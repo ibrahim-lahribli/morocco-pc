@@ -1,7 +1,7 @@
 # Recommendation runtime - loaders and transaction contract
 
 Status: CURRENT for sections 1, 14 and 15 (moved verbatim), and CURRENT for the ownership section
-below: RFC section 11.5's boundary is now implemented (step 5 W1-W3, PR #72 unmerged), so the runtime
+below: RFC section 11.5's boundary is now implemented (step 5 W1-W3, merged as PR #72 on 2026-11-27 and re-merged as PR #75 on 2026-11-28 as `a74539a`), so the runtime
 package holds every loader, the five persistence modules and the eight orchestrator modules. This document owns the **database-facing half** of the engine contract. It was split
 out of `docs/engine/ARCHITECTURE.md` on 2026-11-11 (Roadmap Step 2, RFC §16.5). The moved text is
 verbatim; section numbers are those of the original document so that existing "section 1/14/15"

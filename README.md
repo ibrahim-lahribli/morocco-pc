@@ -20,25 +20,25 @@ below.
 
 ```bash
 npm install
-npm run test:unit        # engine suite, no database needed (774 on master; 774 on the W3 branch)
+npm run test:unit        # engine suite, no database needed (778 on master)
 npm run test:core        # extracted pure core, no database needed (697 tests: 695 pass / 2 skipped on Windows)
-npm run test:runtime     # runtime package harness, no database needed (173 on master; 205 on the W3 branch)
-npm run test:scripts     # gate/CLI suites (963 on master; 970 on the W3 branch)
+npm run test:runtime     # runtime package harness, no database needed (307 on master)
+npm run test:scripts     # gate/CLI suites (970)
 npm run test:api         # HTTP contract suites, DB-free (193)
 npm run test:db          # connectivity + table listing
 npm run start:api        # TEST branch, or API_ALLOW_SHARED=1
 ```
 
 Every figure above is measured, and the two columns are different commits. **`master`** is
-`f1658d936b75a93962251d98486d65edb46b77a6` (the current `master`, and PR #72's base): `test:unit`
-774 / 774, `test:scripts` 963 / 963 (33 suites), `test:core` 697 (695 pass / 2 skipped), `test:api`
-193 / 193, `test:database-guard` 15 / 15, `test:runtime` 173 / 173 (18 suites) — re-measured on
-2026-11-26 in a clean detached worktree at that exact commit, DB-free, hermetic run PASS. **W3 branch**
+`a74539ab550041dd7b23cf0287587484fde30d70` (the current `master`, which merged PR #72's head as PR #75): `test:unit`
+778 / 778, `test:scripts` 970 / 970, `test:core` 697 (695 pass / 2 skipped), `test:api`
+193 / 193, `test:database-guard` 15 / 15, `test:runtime` 307 / 307 — measured by
+CI run 46181413782 on that exact commit, DB-free, hermetic run PASS. **W3 branch**
 figures were measured at `caa236fe063f2a570606f06babcf45973159f718` (2026-11-25): `test:unit` 774,
 `test:scripts` 970, `test:core` 697, `test:runtime` 205, `test:api` 193, `test:database-guard` 15. PR
 #72's later commits (`b0252e0` and the Revision-18 fix-up) are documentation and comment-only — no
-test or module changed — so the branch figures stay attached to `caa236f`. PR #72 is open and unmerged, so the branch column is
-not a claim about merged `master`. On a Windows checkout `test:core` reports 695 pass / 2 skipped (both
+test or module changed — so the branch figures stay attached to `caa236f`. PR #72 merged on 2026-11-27 and PR #75 re-merged its head on 2026-11-28, so the branch column is
+the pre-merge measurement, not the merged tree. On a Windows checkout `test:core` reports 695 pass / 2 skipped (both
 skip cases need file symlinks); CI on Node 22 reports 697 / 697.
 
 `DATABASE_URL` (shared dev), `TEST_DATABASE_URL` (an isolated Neon branch) and

@@ -5,11 +5,12 @@ specified by **Decision 36**, and owns **no engine logic**: every route calls th
 engine through its public barrels and reads or writes Layer 4 rows through one
 repository module.
 
-Status at 2026-10-23: **implemented and running against the TEST branch.** The
-DB-free suite runs on every push/PR; the DB-backed suite is wired into the
-recurring CI job and was **proven there on 2026-10-18** — `test:api:db` answered
-9 passed / 0 failed on the runner (dispatch runs 39119596060 and 39120485573), so
-the local-only caveat this line used to carry is gone. Both
+Status at 2026-11-28: **implemented, shipping contract v1.10.0, and running against the TEST branch.** The
+DB-free suite runs on every push/PR; the DB-backed suite runs in CI and in the recurring nightly job, and was
+last measured on the ephemeral job of CI run `46181413782` at `master` = `a74539a` (2026-11-28): `test:api:db`
+answered **20 passed / 0 failed** against an ephemeral Postgres built from migrations 001-023 plus seeds. The
+earlier record — 2026-10-18, `9 passed` on dispatch runs 39119596060 and 39120485573 — is kept as that dated
+measurement. Both
 databases now carry the schema it reads (019 + 020; shared applied 2026-10-15), while
 the write-safety default still points the API at the isolated branch - see *Database
 target*.

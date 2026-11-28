@@ -34,8 +34,8 @@ behind identity re-export shims at their old paths, and `test/export-surface.jso
 namespaces they publish (added in batch order: PR 2, PR 3, PR 4, PR 5, PR 6 then PR 7), with the RFC
 §11.4 `exports` map declared in `packages/recommendation-core/package.json`.
 
-`packages/recommendation-runtime/` is the impure half, and **step 5's move is complete** (branch
-`feat/step-5-w3-orchestrator`, PR #72, unmerged): the W0 boundary harness (`test/boundary.test.js`
+`packages/recommendation-runtime/` is the impure half, and **step 5's move is complete and merged** (PR #72
+merged 2026-11-27, re-merged as PR #75 on 2026-11-28 as `a74539a`, i.e. `master`): the W0 boundary harness (`test/boundary.test.js`
 with its scanner, `test/surface.test.js`, `test/transaction-ownership.test.js`, the export snapshot at
 `test/export-surface.json`), W1's eight loaders, W2's five persistence modules (the three writers and
 the two validators) and W3's eight orchestrator modules all live under `packages/recommendation-runtime/src/`,
@@ -46,13 +46,13 @@ and `package.json` declares the §11.5 `exports` map (`.`, `./loaders`, `./orche
 no `./package.json`, no deep `src` path), enforced by `scripts/lib/runtime-package-exports.test.js` through
 Node's real resolver from a throwaway consumer. Three composite seam files
 (`src/{candidates,filtering,scoring}/index.js`) are the legacy mixed barrels relocated so the byte-identical
-orchestrator's `require('../candidates')` resolves at both depths; they are unpublished and carry one open
-architectural question recorded in `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5.
+orchestrator's `require('../candidates')` resolves at both depths; they are unpublished and are the **owner-approved
+temporary exception** (Option A, 2026-11-26; RFC §21.4, recorded in `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5), which step 6 must delete.
 **Remaining work**: `apps/api/src/engine.js` still imports `src/recommendation/**` directly (step 6), the
-three composites are split in step 6, PR #72 awaits review, and the Step 5 acceptance items — the Step 5
-acceptance review of the §11.5 surface (A2 approved that interface as written on 2026-11-11; this branch
+three composites are deleted in step 6, and the Step 5 acceptance items — the Step 5
+acceptance review of the §11.5 surface (A2 approved that interface as written on 2026-11-11; `master` now
 implements it, so no further owner ratification of the interface is pending), runtime characterization and
-provenance (`verify:extraction` 70/70 and `check:characterization` pr2-pr7 OK on the branch head), and the
+provenance (`verify:extraction` 70/70 and `check:characterization` pr2-pr7 OK on the merged head), and the
 isolated TEST-branch database suite (UNKNOWN, not run) — are not closed. B1-B8 are open. Do not start the extraction from a documentation task.
 
 ## 2. Read order
@@ -61,7 +61,7 @@ isolated TEST-branch database suite (UNKNOWN, not run) — are not closed. B1-B8
    changed files since the session started.
 1. [`README.md`](README.md) — one page: what this is, safe quick start, navigation.
 2. [`CONTEXT.md`](CONTEXT.md) — the current state: what exists, which environment is which.
-3. [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) — what is still open (R-01 … R-23). This is the ONLY
+3. [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) — what is still open (R-01 … R-37). This is the ONLY
    answer to "what is left"; never reconstruct a backlog from a dated report.
 4. [`docs/ROADMAP.md`](docs/ROADMAP.md) — the programme and sprint ledger.
 5. [`docs/engine/ARCHITECTURE.md`](docs/engine/ARCHITECTURE.md) — the engine contract (pipeline,

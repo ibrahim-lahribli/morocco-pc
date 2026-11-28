@@ -156,8 +156,8 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   `src/candidates/errors.js`, and `./offers` → `src/offers/as-of.js` (there is no `offers/index.js`), with
   no `./package.json` export. **Superseded for the runtime side by the entry below; the sentence was true
   on 2026-11-20 and is kept as the dated measurement it was.**
-- **Step 5 — runtime extractions complete, PR #72 unmerged (branch `feat/step-5-w3-orchestrator`, base
-  and current `master` `f1658d9`, head `b0252e0` plus the Revision-18 documentation commit).** All 23 runtime-target modules now live in `packages/recommendation-runtime/src/`: the
+- **Step 5 — runtime extractions complete and merged (branch `feat/step-5-w3-orchestrator`; PR #72 merged
+  2026-11-27, its head re-merged as PR #75 on 2026-11-28 as `a74539a`, the current `master`; head `b0252e0`).** All 23 runtime-target modules live in `packages/recommendation-runtime/src/` on `master`: the
   eight W1 loaders (`query/`, `candidates/loader.js`, `offers/select.js`,
   `filtering/{context-loader,pipeline}.js`, `scoring/load-*.js`), the five W2 persistence modules
   (`persistence/`: `persist-ranked`, `persist-pass-facts`, `persist-rejections`, `validate-selected`,
@@ -172,16 +172,16 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   `scripts/lib/runtime-package-exports.test.js`. Three composite seam files
   (`src/{candidates,filtering,scoring}/index.js`, unpublished) are the legacy mixed barrels relocated so
   the byte-identical orchestrator's `require('../candidates')` resolves at both depths; that relocation
-  is **one open architectural question**, stated with its alternatives in
-  `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5 and awaiting the owner. The published
-  surface is the one decision A2 approved as written on 2026-11-11 (§11.4/§11.5), so this branch
+  is the **owner-approved temporary exception** (Option A, 2026-11-26; RFC §21.4), stated with its
+  alternatives in `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5, and step 6 must delete them. The published
+  surface is the one decision A2 approved as written on 2026-11-11 (§11.4/§11.5), so `master` now
   implements an approved contract and what remains is the Step 5 **acceptance review** of that
   implementation, not a ratification of the interface. Measured at the branch commit `caa236f`
   (2026-11-25; the docs-and-comment-only `b0252e0` after it changes no test): `test:unit` **774**,
   `test:scripts` **970**, `test:core` **697** (695 pass / 2 skipped on Windows), `test:runtime` **205**,
-  `test:api` **193**, `test:database-guard` **15**. For comparison, the current `master` = `f1658d9`
-  was re-measured the same way on 2026-11-26: `test:unit` **774**, `test:scripts` **963**, `test:core`
-  **697** (695 pass / 2 skipped), `test:runtime` **173**, `test:api` **193**, `test:database-guard` **15**.
+  `test:api` **193**, `test:database-guard` **15**. For comparison, the pre-merge `master` = `f1658d9`
+  was measured the same way on 2026-11-26 at `test:unit` **774**, `test:scripts` **963** and `test:runtime` **173**
+  (that dated figure); the merged `master` `a74539a` measures **778 / 970 / 697 / 307** for `test:unit`, `test:scripts`, `test:core` and `test:runtime`.
   Still open: the
   Step 5 acceptance review, including the DB-backed suite on the isolated TEST branch required by
   RFC §19.3 (UNKNOWN — not run for this branch), `apps/api/src/engine.js`
@@ -257,7 +257,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
 
 ## 6. The HTTP surface (`apps/api/`)
 
-Thin Fastify layer, contract **v1.10.0**, ten `/v1` paths, no engine logic — `engine.js` is the only
+Thin Fastify layer, contract **v1.10.0**, ten documented `/v1` paths (the API registers eleven routes — `GET /v1/docs/json` is served but not in the contract), no engine logic — `engine.js` is the only
 module allowed to require `src/recommendation/**`, and a test enforces it. It serves health, meta,
 presets, the read-only catalog (keyset paginated, provenance-labelled prices), the recommendation
 POST/GET pair, the swap preview and the append-only swap commit. POST and GET share one read path, so
