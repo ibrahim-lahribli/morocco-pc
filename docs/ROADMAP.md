@@ -28,12 +28,12 @@ Unchanged from `PLAN_PLATFORM_CONSTRAINTS.md`, and the same rules `AGENTS.md` §
 | Thing | State |
 |---|---|
 | Schema | 23 migrations, ledger **23** on shared, TEST and EU; `run-migrations.js --check` reports no pending file |
-| API | Fastify, contract **v1.10.0**, ten paths, contract `contract/openapi-1.10.0.json` |
+| API | Fastify, contract **v1.10.0**, 11 registered routes (10 documented paths), contract `contract/openapi-1.10.0.json` |
 | Deployed origins | **one**: `https://morocco-pc-api-eu.onrender.com` (Render Free, Frankfurt, created from `render.yaml`), the private-beta host on the EU database, answering `engine_version: "d2de4fb"`; it scales to zero after 15 idle minutes. The second Render service — the demo origin on the shared database — was **suspended 2026-11-06** (deletion pending, R-05) and is no longer a target. |
 | DB roles | `morocco_pc_api` is provisioned on shared and EU (self-check 21/21) and the EU host **uses it**: `check-deployed-role.js --target=env:TARGET_DATABASE_URL` answers PASS (every tagged `morocco-pc-api` session authenticated as `morocco_pc_api`). The retired demo origin authenticated as `neondb_owner` (FAIL, session started 2026-11-06T18:12Z) until it was suspended that day |
 | Served scoring model | shared serves the newest ACTIVE row, `launch-v2@2.4.0` (six ACTIVE `launch-v2` versions, `seed-minimal-v1` INACTIVE). The EU host is **pinned at deploy**: `render.yaml` sets `SCORING_MODEL_PIN: launch-v2@2.4.0` (Decision 63), and 52 persisted passes record that model |
 | CI | `unit-and-docs` on push/PR (includes the read-only catalogue-identity and deferred-rules gates when the secret exists); `recurring-gates` nightly + dispatch |
-| Tests | engine **982**, scripts **823**, API **193** (0 failed; engine, scripts and core re-measured 2026-11-19 on `master` = `43fd8c8` on Node 24.21.0; API last re-measured 2026-11-15 on Node 24.21.0); `test:database-guard` **15** and `test:core` **432** (430 pass / 2 skipped), both re-measured 2026-11-19; `test:api:db` **17**, nightly only |
+| Tests | **Current (`master` = `a74539a`, CI run `46181413782`, 2026-11-28):** engine **778**, scripts **970**, core **697** (hermetic run PASS), runtime **307**, API **193**, database-guard **15**; `test:api:db` **20** on the ephemeral job. **Historical:** engine 982, scripts 823, core 432 and API 193 were re-measured 2026-11-19 on `master` = `43fd8c8` (Node 24.21.0), and `test:api:db` 17 on TEST — kept as dated measurements, not current figures |
 
 ## 3. Sprint ledger (21 sprints: 16 DONE, 3 PARTIAL, 2 NOT STARTED)
 

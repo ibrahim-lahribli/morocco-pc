@@ -36,11 +36,11 @@ the map through Node's resolver from outside the repository, including that `./p
 `src` paths and the composite seams are unreachable. Every old path in `src/recommendation/**` is an
 identity shim.
 
-One deviation is open, not approved: `src/{candidates,filtering,scoring}/index.js` are the legacy mixed
+One owner-approved deviation: `src/{candidates,filtering,scoring}/index.js` are the legacy mixed
 barrels relocated into this package (unpublished, not in `exports`), because the byte-identical
 orchestrator's `require('../candidates')` and the tests' patch seam both need one object at both depths.
-`docs/MIXED_BARRELS.md` §5 states the RFC requirement, the alternatives and the owner decision
-requested. `src/recommendation/{candidates,filtering,scoring}/index.js` therefore publish the same
+`docs/MIXED_BARRELS.md` §5 states the RFC requirement and the alternatives; the repository owner
+approved **Option A** on 2026-11-26 (RFC §21.4) as an unpublished, temporary, step-6-scoped exception under six conditions, so step 6 must **delete** the three composites. `src/recommendation/{candidates,filtering,scoring}/index.js` therefore publish the same
 composite object through identity shims; the physical split is step 6 work.
 
 ## database-guard: non-negotiables
