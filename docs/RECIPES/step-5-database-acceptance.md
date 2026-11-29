@@ -4,10 +4,12 @@ Covers the database-backed half of the Step 5 acceptance review: §19.3's "DB-ba
 branch with residue asserted to zero", as it applies to the eight W3 orchestrator modules, the five W2
 persistence modules and the API's DB suite.
 
-**Operator-only.** The agent never runs any part of this: no `.env` read, no connection to shared, TEST or
-EU, no migration, seed or DB-writing test, and no `--confirm-test-db` / `--confirm-shared` flag on the
-operator's behalf. The write attestations are the operator's claim that the destination was verified out of
-band; if an agent can pass one, it protects nothing.
+**Operator by default; agent-run only under R-43.** The agent runs no part of this by default: no `.env`
+read, no connection to shared, TEST or EU, no migration, seed or DB-writing test, and no
+`--confirm-test-db` / `--confirm-shared` flag on the operator's behalf. An agent may run the acceptance
+procedure only under the per-run owner authorization and Target Verification Block of root `AGENTS.md` §5
+and §1.1 below; **a prompt without the `OWNER AUTHORIZATION` line means the operator-only path.**
+`--confirm-shared` is never passed by an agent.
 
 ## 1. What this proves — and what it does not
 
@@ -18,6 +20,18 @@ read back, and the API round-trips a real recommendation with no residue.
 
 It does **not** prove runtime characterization (that is the DB-free `check:characterization` gates), engine
 quality, performance, deployed behaviour, or anything about the catalogue's content.
+
+### 1.1 Target Verification Block
+
+Printed and copied into the run record (root `AGENTS.md` §5, R-43).
+
+- Neon project id, target branch id and name, parent branch id with LSN or timestamp.
+- Target endpoint host taken from the Neon API (branch id to host), not from a connection string.
+- TEST_DATABASE_URL host equals that endpoint host.
+- Forbidden hosts (production, persistent TEST, EU, any other branch) fetched from Neon at run time; the target host is not in that list.
+- DATABASE_URL is postgres://acceptance-placeholder.invalid:5432/none, API_ALLOW_SHARED is unset, and no PG* variables are set.
+- Read-only current_database() and current_user round-trip on the target.
+- Baseline counts (queries, build_candidates, presets, profiles) measured before the first write and recorded.
 
 ## 2. The target: an isolated, seeded branch
 
@@ -33,8 +47,8 @@ Two independent blockers stop this suite from running against TEST as it stands 
    029 makes **INACTIVE**. `modelPin.resolvePinnedModel` refuses an inactive pin, so the default fails
    closed even on a pristine branch. `--model=launch-v2@2.5.0` is required.
 
-The resolution is an isolated, fully seeded acceptance branch, provisioned by the operator. Reasons, in
-order of weight:
+The resolution is an isolated, fully seeded acceptance branch, provisioned by the operator — or, under
+R-43, created by the agent for the run (root `AGENTS.md` §5). Reasons, in order of weight:
 
 - The zero-baseline preflight **is** the leak proof for `runRecommendationFullRun`: it is how the harness
   knows that every row it deletes belongs to it, and it is the only reason its id-scoped cleanup can be
@@ -50,7 +64,7 @@ order of weight:
   own scratch database, reachable by nobody else, and the flag is the operator's claim that the destination
   was verified out of band — here it would authorize a write to the WRONG database, so §4.1 step 7 is the
   only seeding path this runbook uses and it takes the TEST-target attestation instead). An acceptance
-  branch is the operator-provisioned version of that CI shape.
+  branch is the operator-provisioned — or, under R-43, agent-created — version of that CI shape.
 
 ### 2.2 The seeded catalogue did not match `EXPECTED` before PR #78 — measured 2026-11-26
 
@@ -107,13 +121,13 @@ A Neon branch **inherits its parent's rows**. Creating a branch from the current
 inherits TEST's unmarked `recommendation_query` rows, and the full-run preflight refuses. "Fresh branch" is
 not the same as "clean branch".
 
-The operator must choose a parent that is **verified** to have:
+The run must use a parent that is **verified** to have:
 
 - `recommendation_query = 0` and `build_candidate = 0` (the full-run preflight's baseline);
 - no Layer-4 test residue and no preset generation;
 - the migration and seed state this acceptance intends to represent.
 
-No clean parent is identified anywhere in this repository. That is an **operator prerequisite**: if none can
+No clean parent is identified anywhere in this repository. That is a **run prerequisite**: if none can
 be verified, acceptance is **BLOCKED** until one is, and no branch name may be assumed. Never reset, clear,
 re-mark or delete the existing TEST rows to manufacture a clean parent.
 
@@ -201,7 +215,8 @@ Remove-Item Env:DATABASE_URL, Env:TEST_DATABASE_URL
 
 ### 3.3 Verify out of band, and record no secrets
 
-Confirm in the Neon console — not from a connection string, which cannot prove the destination — that:
+Confirm out of band — the operator in the Neon console, or an agent under R-43 by passing the §1.1 Target
+Verification Block — not from a connection string, which cannot prove the destination — that:
 
 - `TEST_DATABASE_URL` reaches the intended **project**, **branch** and **database** of the acceptance run;
 - `DATABASE_URL` reaches nothing (it is the placeholder above);
@@ -221,7 +236,7 @@ Part I produces two things: a real-database behaviour result for the W3/W2 modul
 
 1. Verify §3.1 and §3.3. Stop here if either fails.
 2. Create the Neon branch from the verified parent (for example `acceptance-step5-<YYYYMMDD>`).
-3. Set `TEST_DATABASE_URL` and `DATABASE_URL` in the operator's shell (§3.2) — **before** the next step.
+3. Set `TEST_DATABASE_URL` and `DATABASE_URL` in the run's shell (§3.2) — **before** the next step.
 4. Record the restore point.
 5. Apply migrations `001`-`023` **to the TEST target explicitly**:
 
@@ -244,7 +259,7 @@ Part I produces two things: a real-database behaviour result for the W3/W2 modul
    Exit 0 means the ledger matches `database/migrations/`; exit 1 means the apply above was incomplete.
    `--check` executes nothing.
 
-7. Apply the seeds **to the TEST target explicitly, with the operator attestation**:
+7. Apply the seeds **to the TEST target explicitly, with the TEST-target attestation**:
 
    ```
    node scripts/run-seeds.js --test-db --confirm-test-db
@@ -253,12 +268,14 @@ Part I produces two things: a real-database behaviour result for the W3/W2 modul
    - `run-seeds.js` applies **every** file in `database/seeds/*.sql`, in sorted filename order. There is no
      "seed tail" selection in this script and no supported flag that would apply a subset; the whole ordered
      set is what a seeded branch means.
-   - `--confirm-test-db` is **required** for a `--test-db` write. It is the operator's attestation that
+   - `--confirm-test-db` is **required** for a `--test-db` write. It is the destination attestation that
      `TEST_DATABASE_URL` reaches the intended isolated database — the guard compares normalized hostnames
      only and cannot see through a tunnel, proxy or forwarded port. Pass it **only after** §3.3 has been
      verified independently.
-   - The **coding agent must never run this command and must never supply this attestation.** An agent
-     asserting the destination is exactly the claim the flag exists to make impossible to fake.
+   - An **operator runs this command and supplies this attestation by default.** An **agent may run it
+     only under the R-43 rule** in root `AGENTS.md` §5: the prompt carries the `OWNER AUTHORIZATION` line
+     naming this procedure and the parent, and the §1.1 Target Verification Block prints PASS before the
+     first DB command and again before this write. Without both, it is a stop, not a flag to add.
    - `--confirm-shared` is **not** part of this procedure. It authorizes a `DATABASE_URL` write, which here
      would be the wrong database. The CI job uses it against its own throwaway container; that is not this.
    - **Seed `006_offer_refresh.sql` re-dates existing `store_offer` rows.** Its single statement sets
@@ -416,7 +433,8 @@ scoped checks are kept because they are the honest ones, not because the files s
 
 - which part was run, and for Part II the merging PR that reconciled `EXPECTED`;
 - the branch name, the verified parent, the restore point, and how each destination's identity was verified
-  **out of band** (project / branch / database names only — never a connection string);
+  — out of band by the operator, or by an agent under R-43 passing the §1.1 Target Verification Block
+  (project / branch / database names only — never a connection string);
 - the SHA under test (the PR's final head);
 - the §4.2 measurement output, verbatim, and the pin used;
 - one result line per harness (`== RESULT: n pass / m fail`) and `test:api:db: n passed, 0 failed`;
@@ -434,9 +452,11 @@ target is wrong — the seed state, the pin, the identity of the branch — and 
 other than what this runbook describes.
 
 The one response that is never acceptable is passing a confirmation flag to make a refusal go away. The
-distinction is not the flag, it is who is asserting what: a `--test-db --confirm-test-db` seed apply is a
-**verified operator** writing to a branch they have independently confirmed, while an agent adding the same
-flag is authorizing a write it cannot verify. This acceptance is the first case and only the first case.
+distinction is the authorization, not the flag: an operator runs `--test-db --confirm-test-db` by default;
+an agent may pass the same pair only under the R-43 rule in root `AGENTS.md` §5 — the prompt carries the
+`OWNER AUTHORIZATION` line and the §1.1 Target Verification Block printed PASS before the first DB command
+and before the write. Without that line and block, the flag is a write the agent cannot verify, and the
+run stops.
 
 ## 9. Limits
 
@@ -540,6 +560,10 @@ acceptance review (R-34).
    beyond the requested scope.
 4. **D4 — Unexplained.** TEST's metrics moved between 02:38Z and 02:54Z (compute +78 s, transfer +570 bytes,
    `updated_at` unchanged). The cause was not identified; the status is UNKNOWN (R-42).
+
+**R-43 decided 2026-11-29 (owner, option B):** agent-run acceptance is now permitted under root `AGENTS.md`
+§5 and the §1.1 Target Verification Block; D1 above remains the historical record of the exception made
+before that rule.
 
 ### 10.6 Open points this run touches
 
