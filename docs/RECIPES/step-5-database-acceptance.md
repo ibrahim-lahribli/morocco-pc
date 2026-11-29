@@ -474,7 +474,10 @@ exists; its deletion will be recorded in the R-34 closure PR.
 `build_candidate` rows (R-41) — and neither is TEST: 98 `recommendation_query`, 259 `build_candidate` and 36
 `recommendation_preset` rows today (R-32's row records 80 queries as measured 2026-11-21 and is left as
 measured then; R-42 records a separate unexplained movement in the same window). Production's point-in-time
-history reaches back only 6 hours, so the archived October snapshot was the only qualifying clean parent.
+history reaches back only 6 hours, so the archived October snapshot was the only available historical parent
+meeting the measured zero recommendation_query / build_candidate baseline. Whether its inherited
+recommendation_profile row also satisfies §3.1's broader no-Layer-4-residue prerequisite remains unresolved
+(R-41); this record does not characterize it as an unqualified clean parent.
 
 ### 10.2 Catalogue and migration ledger
 
