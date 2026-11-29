@@ -139,14 +139,29 @@ const DECISION_20_TOP10_TEXT = {
 /** Printed comparison band: delta 0 = exact, |delta| <= close = close, else off. */
 const CLAIM_BAND = { exact: 0, close: 2 };
 
-/** Exact seed expectations (seeds 001 + 002 + 003 + 004a + 004b: 004a adds 87
- * GPU/PSU rows for OG-01 batch 1 and 004b adds 63 CPU/MOTHERBOARD rows for
- * batch 2, 25 + 87 + 63 = 175; see docs/archive/OG-01_ASSESSMENT_RESEARCH_PLAN.md).
+/** Exact seed expectations, reconciled 2026-11-29: 113 Seed products, 114 Seed
+ * offers and 319 Seed assessments. The previous pins 100 / 101 / 280 were the
+ * PRE-023 catalogue, so the drift was exactly seeds 023/024/025 (+13 products,
+ * +13 offers, +39 assessments).
+ *
+ * This object and the identical one in scripts/test-orchestrator-full-run.js
+ * move together: both preflight the same seeded catalogue, and a session that
+ * updated one alone would leave the other refusing a correctly seeded branch.
+ *
+ * The per-seed derivation and its two corroborations (ci run 45901715371 and
+ * seed 028's own header) are recorded in scripts/test-orchestrator-full-run.js
+ * above its EXPECTED, so the table is not duplicated here.
+ *
+ * PROVENANCE: docs/RECIPES/step-5-database-acceptance.md §5.1 also requires the
+ * §4.2 measurement from an acceptance branch. That half is OPERATOR-ONLY and
+ * still outstanding, so this figure is derived and twice cross-checked, not
+ * measured on that branch.
+ *
  * Update in the same session as any seed that changes the canonical catalog
  * (AGENTS.md section 8). */
 // `models` counts the rows matching the PIN (Step-2 item 1 / OG-39), not the
 // active models: a two-active-model branch must still resolve its pin to one.
-const EXPECTED = { products: 100, models: 1, offers: 101, assessments: 280, queries: 0 };
+const EXPECTED = { products: 113, models: 1, offers: 114, assessments: 319, queries: 0 };
 
 function fail(message) {
   throw new Error(message);

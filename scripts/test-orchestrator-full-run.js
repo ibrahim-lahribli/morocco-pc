@@ -125,40 +125,59 @@ async function readPassFacts(client, queryId) {
   };
 }
 
-// Canonical seeded state of the test branch: seeds 001 (15 products) + 002
-// (85 products, catalog expansion) = 100 Seed products / 101 Seed offers.
+// Canonical seeded state of the test branch, reconciled 2026-11-29: a fully
+// seeded branch carries 113 Seed products, 114 Seed offers and 319 Seed
+// assessments. The previous pins were 100 / 101 / 280 - the PRE-023 catalogue -
+// so the drift was exactly seeds 023/024/025 (+13 products, +13 offers,
+// +39 assessments), not assessments alone.
 //
-// THREE PINS ARE STALE, and every gap is seeds 023/024/025
-// (products +4/+7/+2, offers +4/+7/+2, assessments +12/+21/+6): a fully seeded
-// branch carries 113 Seed products, 114 Seed offers and 319 Seed assessments.
-// The static seed-file derivation and the CI measurement agree — ci run
-// 45901715371, job ephemeral-eval, log "Seed rows: products=113, offers=114,
-// assessments=319" (measured 2026-11-26 on head 5aab9a6). So on today's seeds
-// this harness mismatches ALL THREE drifted counts, not assessments alone.
+// DERIVATION - static, from database/seeds/*.sql on 2026-11-29. These are
+// INSERT ... VALUES tuple counts, NOT statement counts: seed 001 is a single
+// statement carrying 15 product rows.
 //
-// `assessments` IS NOT RECONCILED, and this comment is the record of that, not a
-// second expectation. EXPECTED pins 280; the note that used to sit here claimed
-// 235; the seed files insert 319 (2026-11-26, read only): 001 = 25, 004a = 87,
-// 004b = 45 case/cooler + 63 CPU/MB + 60 SSD/RAM, 023 = 12, 024 = 21, 025 = 6.
-// The subtotal before seed 025 is 313, which is the same `313 -> 319` seed 025's
-// own header records as MEASURED on TEST on 2026-10-31, so the arithmetic is
-// corroborated and 235 is stale. 280 matches neither figure.
+//   seed                                products / offers / assessments
+//   001_minimal_builds                  15 / 16 / 25
+//   002_catalog_expansion               85 / 85 / 0
+//   004a_component_assessments_gpu_psu  0 / 0 / 87
+//   004b_case_cooler                    0 / 0 / 45
+//   004b_cpu_motherboard                0 / 0 / 63
+//   004b_ssd_ram                        0 / 0 / 60
+//   023_igpu_cpu_catalog_expansion      4 / 4 / 12
+//   024_platform_cost_catalog_expansion 7 / 7 / 21
+//   025_gpu_vram_tier_expansion         2 / 2 / 6
+//   TOTAL                               113 / 114 / 319
 //
-// Do NOT edit EXPECTED to make a run start. The effective count depends on each
-// seed's NOT EXISTS guards and on which rows carry the `Seed %` prefix counted
-// below, so it must be measured read-only on the acceptance target first and
-// reconciled in its own reviewed change
-// (docs/RECIPES/step-5-database-acceptance.md §2.1). There is no "expected to
-// refuse" step: the acceptance runbook §4.4 keeps this harness OUT of Part I —
-// a refusal that writes nothing is neither pass nor evidence — and §5.0/§5.1
-// are the Part II gate that makes it runnable only against a merged, measured
-// EXPECTED.
+// Seeds contributing zero rows to these three tables are omitted: 003 and
+// 005-012 (dimension and connector corrections), 013-022 and 029 (scoring-model
+// rows), 026-027 (UPDATE-only dimensions) and 028 (UPDATE-only identity
+// backfill, which writes 0 rows on a fresh replay).
+//
+// TWO INDEPENDENT CORROBORATIONS. (1) ci run 45901715371, job ephemeral-eval,
+// logged "Seed rows: products=113, offers=114, assessments=319" (2026-11-26,
+// head 5aab9a6) from the same applySeeds SELECTs this preflight mirrors.
+// (2) Seed 028's header records that migration 020 backfilled a 100-row
+// catalogue and that "023, 024 and 025 inserted 13 products": 100 + 13 = 113,
+// and 25 + 87 + 168 = 280 is exactly the pre-023 assessment total, so
+// 280 + 12 + 21 + 6 = 319.
+//
+// PROVENANCE (docs/RECIPES/step-5-database-acceptance.md §5.1). §5.1 asks a
+// reconciling change to carry BOTH the static derivation above AND the §4.2
+// measurement from an acceptance branch, and the two must agree. That
+// measurement is OPERATOR-ONLY and has NOT been run, so Part II stays gated
+// until it lands: these pins are reconciled to a derived, twice-corroborated
+// figure, NOT to a number measured on the acceptance branch.
+//
+// CAVEAT. The queries below count `Seed %`-prefixed rows, and each seed's
+// NOT EXISTS guard means the effective count equals this one only on a fresh
+// target. That is the target this preflight is for; on a populated branch the
+// two legitimately differ, which is why the acceptance runbook provisions an
+// isolated seeded branch rather than reusing TEST.
 //
 // Update this when a seed file changes the canonical catalog (AGENTS.md
 // section 8 same-session rule).
 // `models` counts the rows matching the PIN (Step-2 item 1 / OG-39), not the
 // active models: a two-active-model branch must still resolve its pin to one.
-const EXPECTED = { products: 100, models: 1, offers: 101, assessments: 280, queries: 0 };
+const EXPECTED = { products: 113, models: 1, offers: 114, assessments: 319, queries: 0 };
 
 async function preflight(client, pin = modelPin.DEFAULT_MODEL_PIN) {
   const pinParts = modelPin.parseModelPin(pin);
