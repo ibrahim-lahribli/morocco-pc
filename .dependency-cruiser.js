@@ -29,12 +29,27 @@ module.exports = {
       from: { path: '^apps/web/' },
       to: { path: '(^|/|\\.\\./)apps/api/' },
     },
-    {
+      {
       // The API reaches the engine through exactly one door: engine.js.
+      // Step 6b states that door in two rules because the config schema allows
+      // ONE `to` object per rule, and both spellings must stay forbidden: the old
+      // relative path (the shims under src/recommendation/** still exist, so it
+      // would still resolve) and the package specifier the API now writes.
       name: 'api-engine-single-door',
       severity: 'error',
-      from: { path: '^apps/api/src/', pathNot: '^apps/api/src/engine\\.js$' },
+      from: { path: '^apps/api/src/', pathNot: '^apps/api/src/engine\.js$' },
       to: { path: '^src/recommendation/' },
+    },
+    {
+      // The package half of the same door. `to.path` matches the RESOLVED path
+      // when the cruiser can resolve the specifier and the SPECIFIER ITSELF when
+      // it cannot (apps/api carries its own node_modules; a root install does
+      // not), so both spellings are in one expression. `module` is not a valid
+      // restriction key in dependency-cruiser 16.10.
+      name: 'api-engine-single-door-packages',
+      severity: 'error',
+      from: { path: '^apps/api/src/', pathNot: '^apps/api/src/engine\.js$' },
+      to: { path: '^(?:packages/recommendation-(?:core|runtime)/|@morocco-pc/recommendation-(?:core|runtime)(?:/|$))' },
     },
     {
       // The engine and the pure core never read the schema themselves.

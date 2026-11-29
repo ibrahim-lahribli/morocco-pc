@@ -197,14 +197,22 @@ test('the api-image gate ships the runtime package and proves it loads (C7)', ()
   assert.equal(dockerfile.includes('COPY packages/recommendation-runtime/docs'), false,
     'the runtime docs must not be copied into the image');
 
-  // Placement: after the dependency install (packages are source, not install
-  // inputs) and after the core copy it sits beside. `npm ci` must not be asked
-  // to resolve the package: the root manifest declares no workspace and no
-  // local dependency, so the install is unchanged by this COPY pair.
-  const installAt = dockerfile.indexOf('RUN npm ci --omit=dev');
-  const runtimeAt = dockerfile.indexOf('COPY packages/recommendation-runtime/package.json');
+  // Placement, which step 6b inverted. The runtime MANIFEST must precede the
+  // install: apps/api declares the package as a `file:` dependency, so the
+  // directory has to exist at ../../packages/recommendation-runtime before
+  // `npm ci` runs - that is what makes npm create the relative link the final
+  // stage then preserves. The SOURCE tree must follow it, because src is not an
+  // install input and the install is the API own, run from /app/apps/api.
+  const installAt = dockerfile.indexOf('npm ci --omit=dev');
+  const manifestAt = dockerfile.indexOf('COPY packages/recommendation-runtime/package.json');
+  const srcAt = dockerfile.indexOf(
+    'COPY packages/recommendation-runtime/src ./packages/recommendation-runtime/src');
   assert.ok(installAt >= 0, 'the Dockerfile installs dependencies');
-  assert.ok(runtimeAt > installAt, 'the runtime copy must follow npm ci, not precede it');
+  assert.ok(dockerfile.includes('RUN cd apps/api && npm ci --omit=dev'),
+    'the install must run from apps/api, from its own lockfile');
+  assert.ok(manifestAt > 0 && manifestAt < installAt,
+    'the file: manifest must precede npm ci, not follow it');
+  assert.ok(srcAt > installAt, 'the runtime src tree must follow the install');
 
   // .dockerignore must keep `src` in and `test`/`docs` out. It already lists
   // `test` and `docs`; pinning them here makes the "compatible by accident"
@@ -215,6 +223,13 @@ test('the api-image gate ships the runtime package and proves it loads (C7)', ()
       '.dockerignore must keep excluding ' + excluded
     );
   }
+
+  // Step 6b: a local `cd apps/api && npm ci` leaves a nested node_modules whose
+  // file: links point OUT of the context. A bare `node_modules` entry does not
+  // match it - patterns without a slash are anchored at the context root - so
+  // the nested exclusion has to be the `**/` form.
+  assert.match(ignore, /^\*\*\/node_modules$/m,
+    '.dockerignore must exclude nested node_modules directories');
 
   // A runtime change must rebuild the image: both the push and pull_request
   // path filters need the package, and the workflow file itself stays a trigger.
