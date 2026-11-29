@@ -29,8 +29,8 @@ npm run test:db          # connectivity + table listing
 npm run start:api        # TEST branch, or API_ALLOW_SHARED=1
 ```
 
-Every figure above is measured, and the two columns are different commits. **`master`** is
-`a74539ab550041dd7b23cf0287587484fde30d70` (the current `master`, which merged PR #72's head as PR #75): `test:unit`
+Every figure above is measured, and the two columns are different commits. **The audited code baseline** is
+`a74539ab550041dd7b23cf0287587484fde30d70` (the commit that merged PR #72's head as PR #75; subsequent commits have been documentation-only): `test:unit`
 778 / 778, `test:scripts` 970 / 970, `test:core` 697 (695 pass / 2 skipped), `test:api`
 193 / 193, `test:database-guard` 15 / 15, `test:runtime` 307 / 307 — measured by
 CI run 46181413782 on that exact commit, DB-free, hermetic run PASS. **W3 branch**

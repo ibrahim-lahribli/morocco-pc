@@ -5,7 +5,8 @@ Where this file disagrees with the tree, the tree wins; where it disagrees with 
 the decision wins. Its purpose is to state what was genuinely separated at one commit, what was
 verified, and what the documentation has since corrected (§9.1).
 
-**Audited commit:** `a74539ab550041dd7b23cf0287587484fde30d70` (`master` = `origin/master`, clean tree).
+**Audited commit (the audited code baseline):** `a74539ab550041dd7b23cf0287587484fde30d70` (`master` = `origin/master`, clean tree at the time of the audit).
+**Scope:** the audit is of the code at `a74539a`; every commit merged after it is documentation-only, so no finding here depends on a later SHA.
 **Method:** `git` read-only (`rev-parse`, `ls-tree`, `ls-remote`, `merge-base`, `log`, `status`),
 `gh` read-only (`pr view`, `pr list`, `run list`, `run view --log`), and file inspection.
 **No** database contact, **no** `.env` read, **no** repo script executed, **no** file or ref changed

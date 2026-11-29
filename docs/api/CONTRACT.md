@@ -7,7 +7,7 @@ repository module.
 
 Status at 2026-11-28: **implemented, shipping contract v1.10.0, and running against the TEST branch.** The
 DB-free suite runs on every push/PR; the DB-backed suite runs in CI and in the recurring nightly job, and was
-last measured on the ephemeral job of CI run `46181413782` at `master` = `a74539a` (2026-11-28): `test:api:db`
+last measured on the ephemeral job of CI run `46181413782` at the audited code baseline `a74539a` (2026-11-28): `test:api:db`
 answered **20 passed / 0 failed** against an ephemeral Postgres built from migrations 001-023 plus seeds. The
 earlier record — 2026-10-18, `9 passed` on dispatch runs 39119596060 and 39120485573 — is kept as that dated
 measurement. Both
