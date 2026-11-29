@@ -262,6 +262,31 @@ jobs:
       - name: DB-backed API tests (ephemeral)
         run: npm run test:api:db
 
+  # Step 6a: `apps/api` installs and tests on its OWN manifest. There is
+  # deliberately NO root `npm ci` in this job - that absence IS the assertion.
+  # The root manifest has no `workspaces` and no dependency on the packages, so
+  # `cd apps/api && npm ci` has to supply every bare specifier the unit suite
+  # resolves: fastify, the four @fastify plugins, @sinclair/typebox, pg (via
+  # src/db.js) and dotenv. The API's engine graph (src/recommendation/** ->
+  # packages/*/src) has zero third-party requires, so nothing here may lean on
+  # the root node_modules. If it ever does, this job fails and says so instead
+  # of hiding the dependency.
+  api-standalone:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # The API's own install, from apps/api/package-lock.json only.
+      - name: Install apps/api from its own manifest (no root install)
+        run: cd apps/api && npm ci
+      # The same suite as `npm run test:api`, resolving from the API's own
+      # node_modules: this is the step that proves the manifest is complete.
+      - name: API unit suite against the standalone install
+        run: cd apps/api && npm test
+
   recurring-gates:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
