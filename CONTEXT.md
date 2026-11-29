@@ -184,8 +184,9 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   (that dated figure); the audited code baseline `a74539a` measures **778 / 970 / 697 / 307** for `test:unit`, `test:scripts`, `test:core` and `test:runtime`.
   **DB half recorded 2026-11-29** on tree `ad7c077`: the three suites ran on an isolated seeded branch in
   §5.3 order, exited 0 and left residue 0 (the Step 5 database-acceptance runbook §10 records four
-  deviations). Still open: the
-  §11.5 surface acceptance review and its characterization/provenance record (R-34), `apps/api/src/engine.js`
+  deviations). The §11.5 surface
+  acceptance review and its characterization/provenance record are **recorded 2026-11-29** on tree `970af61`
+  (`docs/RECIPES/step-5-runtime-surface-acceptance.md`), closing R-34. Still open: `apps/api/src/engine.js`
   still importing `src/recommendation/**` (step 6), and the step-6 split of the three composites.
 - **CI boundary gates (2026-11-20).** One contract, `scripts/lib/core-approved-interface.js`, is enforced
   by both sides: `scripts/lib/core-package-surface.test.js` compares the declared `exports` map as a
