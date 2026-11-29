@@ -369,10 +369,12 @@ jobs:
       # independent and the replay is EXPECTED to fail while a migration is
       # branch-only (021/022 against the shared ledger) - which is exactly when a
       # reader needs to know whether the DB-backed suite passed. Still gated on
-      # the dependency install: always() alone would run this after a failed
-      # npm ci and report a second, misleading failure.
+      # BOTH installs: always() alone would run this after a failed npm ci and
+      # report a second, misleading failure, and since step 6b the suite resolves
+      # @morocco-pc/database-guard from apps/api/node_modules, so the root install
+      # succeeding is no longer the whole precondition.
       - name: DB-backed API tests
-        if: always() && steps.deps.outcome == 'success'
+        if: always() && steps.deps.outcome == 'success' && steps.api-deps.outcome == 'success'
         run: npm run test:api:db
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -391,9 +393,10 @@ jobs:
       # the figures are printed, never asserted, because no threshold is defensible
       # until an origin exists; the step fails only if a target cannot be reached.
       # if: always() for the same reason as the suite above - an unrelated red gate
-      # must not hide the number.
+      # must not hide the number - and gated on both installs for the same reason
+      # as the suite: a number from a half-installed tree is not a signal.
       - name: DB round-trip band (V1 latency input)
-        if: always() && steps.deps.outcome == 'success'
+        if: always() && steps.deps.outcome == 'success' && steps.api-deps.outcome == 'success'
         run: |
           node scripts/measure-db-roundtrip.js --target=env:DATABASE_URL
           node scripts/measure-db-roundtrip.js --target=env:TEST_DATABASE_URL
@@ -415,7 +418,7 @@ jobs:
       # It lives in `recurring-gates` ONLY (schedule + workflow_dispatch), so a
       # push/PR never runs it. scripts/lib/ci-workflow.test.js pins all of that.
       - name: Assessment age (nightly warning, never a gate)
-        if: always() && steps.deps.outcome == 'success'
+        if: always() && steps.deps.outcome == 'success' && steps.api-deps.outcome == 'success'
         continue-on-error: true
         run: |
           set +e
