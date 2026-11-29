@@ -117,8 +117,10 @@ test('the assessment-age step cannot fail the job', () => {
     'the nightly step must never pass --strict');
 
   // It is still gated on `npm ci` like its neighbours, so a failed install does
-  // not produce a second, misleading failure.
-  assert.match(nightly, /if: always\(\) && steps\.deps\.outcome == 'success'/);
+  // not produce a second, misleading failure - and, since step 6b, on the
+  // apps/api install too.
+  assert.match(nightly,
+    /if: always\(\) && steps\.deps\.outcome == 'success' && steps\.api-deps\.outcome == 'success'/);
 
   // And it targets the read-only shared catalogue through a variable NAME, never
   // an inline connection string.
@@ -463,5 +465,59 @@ test('the ephemeral-eval job runs the loader parity suite after the harness', ()
     'test:runtime', 'test:database-guard', 'test:coverage']) {
     assert.equal(String(pkg.scripts[name]).includes('test/golden'), false,
       name + ' must not include test/golden');
+  }
+});
+
+// Step 6b added a SECOND install to recurring-gates (`cd apps/api && npm ci`).
+// The steps that opt into `always()` are exactly the ones that would otherwise
+// run after ANY earlier failure - including that install's - and since 6b the
+// DB suite resolves @morocco-pc/database-guard from apps/api/node_modules. A
+// condition that names only the root install therefore reports a DB result from
+// a tree whose packages never installed, which reads as a real signal. This test
+// is the regression: drop `steps.api-deps.outcome == 'success'` from any of the
+// three conditions and it fails, naming the condition.
+test('every always() step in recurring-gates also requires the apps/api install', () => {
+  const job = jobs(readWorkflow())['recurring-gates'];
+  assert.ok(job, 'ci.yml carries the recurring-gates job');
+
+  // The install the conditions must name, declared with the id they reference.
+  assert.match(job,
+    /- id: api-deps\n\s+name: Install apps\/api \(step 6b package specifiers\)\n\s+run: cd apps\/api && npm ci/,
+    'recurring-gates must declare the apps/api install as `id: api-deps`');
+
+  // Every step that runs regardless of earlier failures must require BOTH
+  // installs. Three today: the DB suite, the round-trip band, the warning step.
+  const guarded = job.split('\n').filter((line) => /^\s+if: always\(\)/.test(line));
+  assert.ok(guarded.length >= 3,
+    'the DB suite, the round-trip band and the assessment-age step carry if: always()');
+  for (const line of guarded) {
+    assert.ok(line.includes("steps.deps.outcome == 'success'"),
+      'the condition must keep requiring the root install: ' + line.trim());
+    assert.ok(line.includes("steps.api-deps.outcome == 'success'"),
+      'the condition must require the apps/api install (step 6b): ' + line.trim());
+  }
+
+  // And the DB-backed suite itself is one of them, by name: a renamed or moved
+  // step must not slip past the loop above by dropping its `always()`.
+  const dbStep = namedStep(job, 'DB-backed API tests');
+  assert.ok(dbStep, 'recurring-gates carries the DB-backed API tests step');
+  assert.match(dbStep,
+    /if: always\(\) && steps\.deps\.outcome == 'success' && steps\.api-deps\.outcome == 'success'/,
+    'the DB-backed suite must wait for both installs');
+});
+
+// The other two DB-free jobs run no step with `always()`, so a failed install
+// stops them at the next step and no condition can go stale. Pinned rather than
+// assumed: if a future edit adds `if: always()` to either job, it must carry the
+// same two-install condition, and this test is what says so.
+test('unit-and-docs and ephemeral-eval carry no always() step', () => {
+  const all = jobs(readWorkflow());
+  for (const name of ['unit-and-docs', 'ephemeral-eval']) {
+    assert.ok(all[name], 'ci.yml carries the ' + name + ' job');
+    assert.deepEqual(
+      all[name].split('\n').filter((line) => /^\s+if: always\(\)/.test(line)), [],
+      name + ' must not opt a step into always()');
+    assert.ok(all[name].includes('Install apps/api (step 6b package specifiers)'),
+      name + ' must install apps/api before any step that loads apps/api/src');
   }
 });
