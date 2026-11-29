@@ -105,6 +105,10 @@ record, tree `970af61`). R-34 is therefore **CLOSED 2026-11-29**.
 The acceptance branch `acceptance-step5-20261129` (`br-soft-sky-axngmlry`) was deleted on 2026-11-29; the
 deletion is recorded in `docs/RECIPES/step-5-database-acceptance.md` §10.1.
 
-Step 6 and R-33 remain open and are **not** closed by this record. R-40 is unchanged: the newest scheduled
-`recurring-gates` run is still `46141205208` on `cfd799b`, which is not in `master`'s ancestry, so that row
-stays UNKNOWN.
+Step 6 and R-33 remain open and are **not** closed by this record. R-40's scheduled evidence now exists: run
+`46259593229` (CI run #730), event `schedule`, branch `master`, head
+`970af611abc9b1be0c961fb2e10f8ed604b1488f`, dated 2026-11-29 11:55:12 UTC, completed successfully with its
+`recurring-gates` job green. That head is a descendant of `f0f489a` (12 commits ahead, no divergence), so the
+run executed on post-reset `master`. This record does not change R-40's status: the row stays **UNKNOWN** in
+`docs/OPEN_POINTS.md`, and closing, accepting or otherwise re-statusing it is left to explicit owner
+disposition.
