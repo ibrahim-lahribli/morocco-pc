@@ -465,11 +465,10 @@ governs what it closes.
 | Acceptance branch | `acceptance-step5-20261129` (`br-soft-sky-axngmlry`) |
 | Parent | archived snapshot `pre-023-regrant` — the branch was created from it: production at 2026-10-29T18:29Z, LSN `0/5D29E78` |
 | Restore point | **NOT RECORDED** — §3.3 and §4.1 step 4 require one; the run's evidence does not contain it and it is not invented here |
-| Disposal | disposable per §4.5 — deleted at the end of the run (see the note below) |
+| Disposal | disposable per §4.5 — deletion remains outstanding as of this record |
 
-**Branch lifecycle.** The branch is disposable: §4.5 deletes a branch created for a run, and this one is
-deleted at the end of the run. At the time of writing the acceptance branch still exists; its deletion will
-be recorded in the R-34 closure PR.
+**Branch lifecycle.** The branch is disposable per §4.5. At the time of writing the acceptance branch still
+exists; its deletion will be recorded in the R-34 closure PR.
 
 **Why that parent.** Production HEAD is not clean — it carries 12 `recommendation_query` and 16
 `build_candidate` rows (R-41) — and neither is TEST: 98 `recommendation_query`, 259 `build_candidate` and 36
@@ -507,7 +506,7 @@ Run in §5.3 order on the tree above; every suite exited 0:
 
 **Residue.** The seven tables the suites assert (§6) were counted before and after each suite; every delta is
 zero. One `recommendation_profile` row was inherited from the parent snapshot and the run did not write it
-(R-41). The §3.1/§5.2 clean-parent check covers `recommendation_query` and `build_candidate` only, so this inherited `recommendation_profile` row is outside that definition and is tracked in R-41.
+(R-41). The §5.2 baseline check covers recommendation_query and build_candidate only. The inherited recommendation_profile row was not covered by that check; whether it counts as Layer-4 test residue under §3.1's clean-parent prerequisite is UNRESOLVED (§6 lists recommendation_profile among the API DB suite's residue tables).
 
 **Model note.** Seed 029 makes `seed-minimal-v1@1.0.0` INACTIVE, so a full run needs
 `--model=launch-v2@2.5.0`; the default pin fails closed (§2.1).
