@@ -465,10 +465,11 @@ governs what it closes.
 | Acceptance branch | `acceptance-step5-20261129` (`br-soft-sky-axngmlry`) |
 | Parent | archived snapshot `pre-023-regrant` — the branch was created from it: production at 2026-10-29T18:29Z, LSN `0/5D29E78` |
 | Restore point | **NOT RECORDED** — §3.3 and §4.1 step 4 require one; the run's evidence does not contain it and it is not invented here |
-| Disposal | disposable per §4.5 — deletion remains outstanding as of this record |
+| Disposal | disposable per §4.5 — deleted 2026-11-29 (recorded below) |
 
-**Branch lifecycle.** The branch is disposable per §4.5. At the time of writing the acceptance branch still
-exists; its deletion will be recorded in the R-34 closure PR.
+**Branch lifecycle.** The branch was disposable per §4.5 and was deleted on 2026-11-29, after this record's DB
+run and before the R-34 closure PR. The deletion is recorded here, satisfying §4.5's rule that a branch
+created for a run is deleted at the end of the run.
 
 **Why that parent.** Production HEAD is not clean — it carries 12 `recommendation_query` and 16
 `build_candidate` rows (R-41) — and neither is TEST: 98 `recommendation_query`, 259 `build_candidate` and 36
@@ -546,7 +547,7 @@ acceptance review (R-34).
 |---|---|
 | R-34 | DB half EXECUTED: PASS with recorded deviations D1-D4; owner acceptance recorded 2026-11-29; the §11.5 surface + characterization/provenance record remains |
 | R-35, R-36, R-37 | unchanged |
-| R-40 | unchanged — checked 2026-11-29: no scheduled run on a `master` descendant of `f0f489a` |
+| R-40 | **CLOSED 2026-11-29** — scheduled run `46259593229` (CI #730) on `master` head `970af611` reports `recurring-gates` green with every gate step `success`; the earlier "no scheduled run on a `master` descendant of `f0f489a`" note is superseded. Evidence covers `970af611` only, the assessment-age step is warning-only, and the nightly reads shared read-only while writing only TEST; re-opens if a scheduled `recurring-gates` run on `master` fails |
 | R-41, R-42, R-43 | opened by this run |
 
 ### 10.7 What is still open (per §9)
