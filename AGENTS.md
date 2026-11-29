@@ -35,7 +35,7 @@ namespaces they publish (added in batch order: PR 2, PR 3, PR 4, PR 5, PR 6 then
 §11.4 `exports` map declared in `packages/recommendation-core/package.json`.
 
 `packages/recommendation-runtime/` is the impure half, and **step 5's move is complete and merged** (PR #72
-merged 2026-11-27, re-merged as PR #75 on 2026-11-28 as `a74539a`, i.e. `master`): the W0 boundary harness (`test/boundary.test.js`
+merged 2026-11-27, re-merged as PR #75 on 2026-11-28 as `a74539a`, the audited code baseline; every commit merged after it is documentation-only): the W0 boundary harness (`test/boundary.test.js`
 with its scanner, `test/surface.test.js`, `test/transaction-ownership.test.js`, the export snapshot at
 `test/export-surface.json`), W1's eight loaders, W2's five persistence modules (the three writers and
 the two validators) and W3's eight orchestrator modules all live under `packages/recommendation-runtime/src/`,
@@ -61,7 +61,7 @@ isolated TEST-branch database suite (UNKNOWN, not run) — are not closed. B1-B8
    changed files since the session started.
 1. [`README.md`](README.md) — one page: what this is, safe quick start, navigation.
 2. [`CONTEXT.md`](CONTEXT.md) — the current state: what exists, which environment is which.
-3. [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) — what is still open (R-01 … R-37). This is the ONLY
+3. [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) — what is still open (R-01 … R-40). This is the ONLY
    answer to "what is left"; never reconstruct a backlog from a dated report.
 4. [`docs/ROADMAP.md`](docs/ROADMAP.md) — the programme and sprint ledger.
 5. [`docs/engine/ARCHITECTURE.md`](docs/engine/ARCHITECTURE.md) — the engine contract (pipeline,

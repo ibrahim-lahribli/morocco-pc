@@ -157,7 +157,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   no `./package.json` export. **Superseded for the runtime side by the entry below; the sentence was true
   on 2026-11-20 and is kept as the dated measurement it was.**
 - **Step 5 — runtime extractions complete and merged (branch `feat/step-5-w3-orchestrator`; PR #72 merged
-  2026-11-27, its head re-merged as PR #75 on 2026-11-28 as `a74539a`, the current `master`; head `b0252e0`).** All 23 runtime-target modules live in `packages/recommendation-runtime/src/` on `master`: the
+  2026-11-27, its head re-merged as PR #75 on 2026-11-28 as `a74539a`, the audited code baseline (later commits are documentation-only); head `b0252e0`).** All 23 runtime-target modules live in `packages/recommendation-runtime/src/` on `master`: the
   eight W1 loaders (`query/`, `candidates/loader.js`, `offers/select.js`,
   `filtering/{context-loader,pipeline}.js`, `scoring/load-*.js`), the five W2 persistence modules
   (`persistence/`: `persist-ranked`, `persist-pass-facts`, `persist-rejections`, `validate-selected`,
@@ -181,7 +181,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   `test:scripts` **970**, `test:core` **697** (695 pass / 2 skipped on Windows), `test:runtime` **205**,
   `test:api` **193**, `test:database-guard` **15**. For comparison, the pre-merge `master` = `f1658d9`
   was measured the same way on 2026-11-26 at `test:unit` **774**, `test:scripts` **963** and `test:runtime` **173**
-  (that dated figure); the merged `master` `a74539a` measures **778 / 970 / 697 / 307** for `test:unit`, `test:scripts`, `test:core` and `test:runtime`.
+  (that dated figure); the audited code baseline `a74539a` measures **778 / 970 / 697 / 307** for `test:unit`, `test:scripts`, `test:core` and `test:runtime`.
   Still open: the
   Step 5 acceptance review, including the DB-backed suite on the isolated TEST branch required by
   RFC §19.3 (UNKNOWN — not run for this branch), `apps/api/src/engine.js`

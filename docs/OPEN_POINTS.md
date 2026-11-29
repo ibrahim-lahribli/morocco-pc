@@ -4,7 +4,7 @@
 today, what would close it, and who owns it. Evidence lives in `docs/OPEN_GAPS.md` (the detailed
 register, kept as the audit trail) and in the decision log; this file is the entry point and the
 summary. It was compiled from the 2026-11-02 status review (R-01 … R-22) plus the points recorded since
-(R-23 … R-37).
+(R-23 … R-40).
 
 **Reading the status column.** `OPEN` = nothing has closed it. `ACCEPTED` = a decision deliberately
 takes the cost (name it when you touch the area). `BLOCKED-OWNER` = an agent cannot move it.
@@ -60,6 +60,12 @@ row is neither plain `OPEN` nor `CLOSED`. Severity: **blocker** (release cannot 
 | R-36 | **Steps 7-8 (V2 on `master`, then V2 parity) have not started.** `apps/web-v2` exists only on `feature/v2-design`; `master` carries `apps/api` and `apps/web` only. | architecture | medium | DEFERRED (B3) | Land V2 on `master` behind its own decision, then run the parity suite against the contract V1 serves | owner |
 
 | R-37 | **Step 10 (deployment separation) has not started.** One Docker build context and one `render.yaml` serve the API; `apps/web` is configured for OpenNext/Workers and has never been deployed; the beta serves `engine_version: "d2de4fb"`, not `master`. | ops | medium | DEFERRED (B6) | Decide the frontend descriptor and the API's container boundary, then deploy each from its own manifest and record the served `engine_version` per origin | owner |
+
+| R-38 | **Step 3b (contract & shared-interface preparation) is COMPLETE and was never recorded as such.** RFC §19.1's 3b row carried no status annotation while 3a/4/5 did, so the plan summary read as if the shared contract work were outstanding. It is done at the audited code baseline `a74539a`: `contract/openapi-1.10.0.json` is the only `openapi-*.json` in the tree (`npm run check:contract`), the served document is byte-pinned by `apps/api/test/unit/openapi-snapshot.test.js`, route completeness is gated by `apps/api/test/unit/openapi-coverage.test.js`, the Git-ref compatibility gate is `scripts/check-openapi-compatibility.js --base=origin/master`, and `apps/web`'s `gen:api-types` reads that path. V2 is untouched: `apps/web-v2` is not on `master`. | docs + API | low | **CLOSED 2026-11-28 (recorded)** | — (re-open if the contract path, the snapshot, the coverage gate or V1's generator stops pointing at `contract/openapi-1.10.0.json`) | docs + API |
+
+| R-39 | **C17 — the contract documents 10 paths while the API registers 11.** `GET /v1/docs/json` is served (`apps/api/src/routes/docs.js:20`) but absent from `contract/openapi-1.10.0.json`. The gap is intentional and MECHANICALLY asserted, not missed: the route cannot document itself (`schema.hide`), so `apps/api/test/unit/openapi-coverage.test.js:59` exempts it and `:227-246` prove the exemption matches a real route and that the endpoint is served yet absent from its own document. `CONTEXT.md` §6 and `docs/api/CONTRACT.md` record both numbers; RFC §23.4 C17 records the decision as open. | API | medium | OPEN | An owner decision, not a documentation edit: publish the path in the contract (v1.11.0, ADDITIVE — `check-openapi-compatibility` would allow it) or keep it permanently exempt and record that choice in RFC §23.4 C17 | owner |
+
+| R-40 | **`recurring-gates` has not run on post-reset `master`, so the nightly signal for the audited baseline is UNKNOWN.** The job is `schedule`/`workflow_dispatch`-only by design (`ci.yml:266`, pinned by `scripts/lib/ci-workflow.test.js:96`), so it was skipped on both the PR #75 push (`a74539a`, run 46181413782) and the PR #76 push (run 46202841129). The last green execution, run **46141205208** on 2026-11-28, ran on `cfd799b`, which is **not** in `master`'s ancestry (it is the pre-reset tip and the `backup/master-before-w3-reset` branch). | testing + ops | medium | UNKNOWN | Verify the next scheduled `ci.yml` run on `master` reports `recurring-gates` green; a dispatch (`gh workflow run ci.yml --ref master`) executes the same job and is an operator action, because four of its gates read the shared dev database read-only and two write only the TEST branch | owner + ops |
 
 ## Measured 2026-11-08 (Decision 65 validation pass)
 
