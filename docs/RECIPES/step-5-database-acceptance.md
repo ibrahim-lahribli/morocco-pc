@@ -37,7 +37,7 @@ Printed and copied into the run record (root `AGENTS.md` §5, R-43).
 **Phase B — read-only queries on the target (the first DB commands, allowed only after Phase A PASS); must PASS before the first write-capable command.**
 
 - Read-only current_database() and current_user round-trip on the target.
-- Baseline counts (queries, build_candidates, presets, profiles) measured before the first write, recorded, and checked against the §3.1 clean-parent definition.
+- Baseline counts (queries, build_candidates, presets, profiles) measured before the first write and recorded; they must meet the §3.1 clean-parent definition for Phase B to PASS.
 
 Before each write-capable command (migration, seed, DB-writing suite) re-run Phase A and re-print both phases.
 
