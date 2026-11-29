@@ -52,11 +52,11 @@ order of weight:
   only seeding path this runbook uses and it takes the TEST-target attestation instead). An acceptance
   branch is the operator-provisioned version of that CI shape.
 
-### 2.2 The seeded catalogue does not match `EXPECTED` — measured 2026-11-26
+### 2.2 The seeded catalogue did not match `EXPECTED` before PR #78 — measured 2026-11-26
 
-`scripts/test-orchestrator-full-run.js` pins
-`EXPECTED = { products: 100, models: 1, offers: 101, assessments: 280, queries: 0 }`. A fully seeded
-database does not produce those product, offer or assessment figures.
+Before PR #78, `scripts/test-orchestrator-full-run.js` pinned
+`EXPECTED = { products: 100, models: 1, offers: 101, assessments: 280, queries: 0 }`, and a fully seeded
+database did not produce those product, offer or assessment figures.
 
 **Measured, not inferred.** `ci` run `45901715371` (head `5aab9a6`), job `ephemeral-eval`:
 
@@ -85,17 +85,19 @@ Static count of the same seeds (`database/seeds/*.sql`, 2026-11-26), each with z
 | `025_gpu_vram_tier_expansion.sql` | 2 | 2 | 6 |
 | **total** | **113** | **114** | **319** |
 
-The three totals reproduce the CI lines exactly, so `EXPECTED` is stale by **+13 products, +13 offers and
+The three totals reproduce the CI lines exactly, so `EXPECTED` was stale by **+13 products, +13 offers and
 +39 assessments**, and the gap is entirely seeds `023`-`025` plus the offer split in `001`.
 
-**Consequence.** A correctly seeded branch would report `products: expected 100, found 113`,
-`offers: expected 101, found 114` and `assessments: expected 280, found 319`, and
-`scripts/test-orchestrator-full-run.js` would refuse. That refusal writes nothing and proves nothing, so
-**the full-run harness is not run by this runbook at all** (see §4.4). Do **not** edit `EXPECTED` to make a
-run start, and never with a number nobody measured on the target: the effective count also depends on each
-seed's `NOT EXISTS` guards, so the authoritative figure is the one the read-only preflight returns **on the
-acceptance branch**. Those measured counts are the **input to a separate reviewed reconciliation PR**; this
-runbook does not authorise that edit, and Part II stays gated until it lands.
+**Consequence, as it stood before PR #78.** A correctly seeded branch reported `products: expected 100,
+found 113`, `offers: expected 101, found 114` and `assessments: expected 280, found 319`, so
+`scripts/test-orchestrator-full-run.js` refused. **Corrected 2026-11-29:** PR #78 (merged as `ad7c077`)
+reconciled `EXPECTED` to `{ products: 113, offers: 114, assessments: 319 }` from both the static derivation
+above and the §4.2 measurement (§5.1), so a correctly seeded branch now preflights clean (§10.3). Do **not**
+edit `EXPECTED` to make a run start, and never with a number nobody measured on the target: the effective
+count also depends on each seed's `NOT EXISTS` guards, so the authoritative figure is the one the read-only
+preflight returns **on the acceptance branch**. Those measured counts were the **input to a separate
+reviewed reconciliation PR**; this runbook never authorised that edit, and Part II stayed gated until it
+landed.
 
 ## 3. Prerequisites — establish both targets BEFORE any write
 
@@ -303,15 +305,12 @@ Run them in this order, on the **final SHA** of the branch under test. `test:api
 and the suite asserts loader ORDER BY against rows PostgreSQL actually returned, so it belongs to the
 ephemeral CI job (`ephemeral-eval`) and not to a seeded acceptance branch.
 
-### 4.4 The full-run harness is BLOCKED in Part I
+### 4.4 The full-run harness is not part of Part I
 
-`scripts/test-orchestrator-full-run.js` is **not run** as part of Part I. Its `EXPECTED` catalogue counts are
-stale (§2.2), so on a correctly seeded branch it would refuse, and a refusal that writes nothing is neither
-a pass nor evidence of anything the other two suites do not already show. There is therefore no step in
-Part I whose expected outcome is a refusal.
-
-The harness becomes runnable only in Part II, after a merged PR reconciles `EXPECTED` against the counts
-measured in §4.2.
+`scripts/test-orchestrator-full-run.js` is **not run** as part of Part I. **Corrected 2026-11-29:** the stale
+counts that made it refuse were reconciled by PR #78 (merged as `ad7c077`), so it is runnable on a correctly
+seeded branch, but its place stays §5.3's first step: Part I exists to produce the measurement the
+reconciliation consumed, and a refusal writes nothing (§8).
 
 ### 4.5 Record and close
 
@@ -360,6 +359,11 @@ measured figure with no static derivation behind it cannot be re-checked by a re
 with no measurement is arithmetic about seeds whose `NOT EXISTS` guards only a real apply exercises. If they
 **disagree, STOP** - the branch is not seeded as this runbook assumes, and the difference is its own finding,
 not a number to write into `EXPECTED`.
+
+**Gate discharged 2026-11-29.** The reconciling PR is #78, merged as `ad7c077`, and it carries both
+derivations this section requires. A later run still provisions a fresh §5.0 branch and takes a fresh §4.2
+measurement; a branch whose counts disagree with the merged pin is a STOP (§5.0), never a second
+reconciliation.
 
 ### 5.2 Re-verify the zero baseline first
 
@@ -445,3 +449,110 @@ part of this run: the `EXPECTED` reconciliation itself, the Step 5 acceptance re
 the step 6 migration, and the F1 removal obligation (R-33 — the three composites are an owner-approved
 **temporary** exception that step 6 must delete). Step 5 cannot be declared accepted until Part I and
 Part II have both succeeded on a reconciled `EXPECTED`.
+
+## 10. Acceptance record — 2026-11-29
+
+This book's procedure was executed once, on the tree PR #78 merged. This section records the result; §9
+governs what it closes.
+
+### 10.1 Target and tree
+
+| Item | Value |
+|---|---|
+| Tree under test | `ad7c07739877ccdb2f742aaa0c0907d7247d5562` (PR #78 merged, 2026-11-29) |
+| Date | 2026-11-29 |
+| Project | Neon `morocco-pc`, region `aws-us-east-2` |
+| Acceptance branch | `acceptance-step5-20261129` (`br-soft-sky-axngmlry`) |
+| Parent | archived snapshot `pre-023-regrant` — the branch was created from it: production at 2026-10-29T18:29Z, LSN `0/5D29E78` |
+| Restore point | **NOT RECORDED** — §3.3 and §4.1 step 4 require one; the run's evidence does not contain it and it is not invented here |
+| Disposal | disposable per §4.5 — deletion remains outstanding as of this record |
+
+**Branch lifecycle.** The branch is disposable per §4.5. At the time of writing the acceptance branch still
+exists; its deletion will be recorded in the R-34 closure PR.
+
+**Why that parent.** Production HEAD is not clean — it carries 12 `recommendation_query` and 16
+`build_candidate` rows (R-41) — and neither is TEST: 98 `recommendation_query`, 259 `build_candidate` and 36
+`recommendation_preset` rows today (R-32's row records 80 queries as measured 2026-11-21 and is left as
+measured then; R-42 records a separate unexplained movement in the same window). Production's point-in-time
+history reaches back only 6 hours, so the archived October snapshot was the only available historical parent
+meeting the measured zero recommendation_query / build_candidate baseline. Whether its inherited
+recommendation_profile row also satisfies §3.1's broader no-Layer-4-residue prerequisite remains unresolved
+(R-41); this record does not characterize it as an unqualified clean parent.
+
+### 10.2 Catalogue and migration ledger
+
+**Before seeding, read-only:**
+
+| queries | build_candidates | presets | products | offers | assessments |
+|---|---|---|---|---|---|
+| 0 | 0 | 0 | 100 | 101 | 280 |
+
+**Migration ledger.** 23 rows on the branch = 23 files in `database/migrations/` on master = 23 rows on
+production, so `No pending migrations` was accurate rather than a silently skipped tail. The archived backup
+named `pre-028` is named for **seed** 028; seeds never enter `schema_migrations`.
+
+**Seeds 001-029** measured `products 113, offers 114, assessments 319`, which agrees with the static
+per-seed derivation PR #78 carries (§2.2's table).
+
+**Runtime preflight** (`launch-v2@2.5.0`): `{ products: 113, models: 1, offers: 114, assessments: 319,
+queries: 0 }`.
+
+### 10.3 Suites and residue
+
+Run in §5.3 order on the tree above; every suite exited 0:
+
+| # | Command | Result | Duration |
+|---|---|---|---|
+| 1 | `node scripts/test-orchestrator-full-run.js --model=launch-v2@2.5.0` | 40 pass / 0 fail | 24 s |
+| 2 | `node scripts/test-orchestrator-commit.js` | 51 pass / 0 fail | 24 s |
+| 3 | `npm run test:api:db` | 20 pass / 0 fail | 159 s |
+
+**Residue.** The seven tables the suites assert (§6) were counted before and after each suite; every delta is
+zero. One `recommendation_profile` row was inherited from the parent snapshot and the run did not write it
+(R-41). The §5.2 baseline check covers recommendation_query and build_candidate only. The inherited recommendation_profile row was not covered by that check; whether it counts as Layer-4 test residue under §3.1's clean-parent prerequisite is UNRESOLVED (§6 lists recommendation_profile among the API DB suite's residue tables).
+
+**Model note.** Seed 029 makes `seed-minimal-v1@1.0.0` INACTIVE, so a full run needs
+`--model=launch-v2@2.5.0`; the default pin fails closed (§2.1).
+
+### 10.4 What this proves — and what it does not
+
+It proves the W2/W3 modules and the API against a real PostgreSQL on the acceptance branch: the behaviours
+§1 lists, with residue zero.
+
+It does **not** prove production or TEST data state, HTTP in a deployment, engine quality or performance, an
+image build, or anything about the persistent TEST branch. It also does not contain the §11.5 surface
+acceptance review (R-34).
+
+### 10.5 Deviations D1-D4
+
+1. **D1 — Operator-only procedure, executed by an agent.** The §4.1 steps, including `--confirm-test-db`, are the
+   operator's (root `AGENTS.md`, this book's header and §4.1 step 7). For this run the owner instructed the
+   agent to execute them, and the destination was verified through the Neon API rather than out of band:
+   branch id → endpoint host, plus a `current_database()` / `current_user` round trip. That is an
+   owner-approved exception for this run; the rule in `AGENTS.md` and in this runbook is unchanged, and R-43
+   keeps the policy question open.
+2. **D2 — One branch, two procedures.** The suites ran on the same branch §4.1 provisioned, while §5.0 requires a
+   **new** branch for Part II. Mitigations: the zero baseline was re-verified read-only before the first
+   suite (§5.2), the tree was the merged `ad7c077`, and the runtime preflight returned the exact counts in
+   §10.2. The deviation stands.
+3. **D3 — Out-of-scope read.** The agent also read the migration ledger on production (two read-only `SELECT`s),
+   beyond the requested scope.
+4. **D4 — Unexplained.** TEST's metrics moved between 02:38Z and 02:54Z (compute +78 s, transfer +570 bytes,
+   `updated_at` unchanged). The cause was not identified; the status is UNKNOWN (R-42).
+
+### 10.6 Open points this run touches
+
+| Point | Status after this run |
+|---|---|
+| R-34 | DB half EXECUTED: PASS with recorded deviations D1-D4; owner acceptance recorded 2026-11-29; the §11.5 surface + characterization/provenance record remains |
+| R-35, R-36, R-37 | unchanged |
+| R-40 | unchanged — checked 2026-11-29: no scheduled run on a `master` descendant of `f0f489a` |
+| R-41, R-42, R-43 | opened by this run |
+
+### 10.7 What is still open (per §9)
+
+Per §9 a green run closes the DB half of Step 5 only. Both parts' suites succeeded here on a reconciled
+`EXPECTED` (deviation 2): Part I's §4.3 suites are §10.3's steps 2 and 3, and Part II's §5.3 order is all
+three. The `EXPECTED` reconciliation itself was closed by PR #78, not by this run. Still open — and closed by
+no part of the run: the Step 5 acceptance review of the §11.5 surface, step 6 (R-35), and the F1 removal
+obligation (R-33). **Step 5 is not declared accepted.**
