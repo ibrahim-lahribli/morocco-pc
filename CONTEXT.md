@@ -157,7 +157,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   no `./package.json` export. **Superseded for the runtime side by the entry below; the sentence was true
   on 2026-11-20 and is kept as the dated measurement it was.**
 - **Step 5 — runtime extractions complete and merged (branch `feat/step-5-w3-orchestrator`; PR #72 merged
-  2026-11-27, its head re-merged as PR #75 on 2026-11-28 as `a74539a`, the audited code baseline (later commits are documentation-only); head `b0252e0`).** All 23 runtime-target modules live in `packages/recommendation-runtime/src/` on `master`: the
+  2026-11-27, its head re-merged as PR #75 on 2026-11-28 as `a74539a`, the audited code baseline (later commits are documentation-only)).** All 23 runtime-target modules live in `packages/recommendation-runtime/src/` on `master`: the
   eight W1 loaders (`query/`, `candidates/loader.js`, `offers/select.js`,
   `filtering/{context-loader,pipeline}.js`, `scoring/load-*.js`), the five W2 persistence modules
   (`persistence/`: `persist-ranked`, `persist-pass-facts`, `persist-rejections`, `validate-selected`,
