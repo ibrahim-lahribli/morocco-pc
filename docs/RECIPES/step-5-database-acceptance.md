@@ -463,8 +463,13 @@ governs what it closes.
 | Date | 2026-11-29 |
 | Project | Neon `morocco-pc`, region `aws-us-east-2` |
 | Acceptance branch | `acceptance-step5-20261129` (`br-soft-sky-axngmlry`) |
-| Parent | archived snapshot `pre-023-regrant`: production at 2026-10-29T18:29Z, LSN `0/5D29E78` |
+| Parent | archived snapshot `pre-023-regrant` — the branch was created from it: production at 2026-10-29T18:29Z, LSN `0/5D29E78` |
 | Restore point | **NOT RECORDED** — §3.3 and §4.1 step 4 require one; the run's evidence does not contain it and it is not invented here |
+| Disposal | disposable per §4.5 — deleted at the end of the run (see the note below) |
+
+**Branch lifecycle.** The branch is disposable: §4.5 deletes a branch created for a run, and this one is
+deleted at the end of the run. At the time of writing the acceptance branch still exists; its deletion will
+be recorded in the R-34 closure PR.
 
 **Why that parent.** Production HEAD is not clean — it carries 12 `recommendation_query` and 16
 `build_candidate` rows (R-41) — and neither is TEST: 98 `recommendation_query`, 259 `build_candidate` and 36
@@ -502,7 +507,7 @@ Run in §5.3 order on the tree above; every suite exited 0:
 
 **Residue.** The seven tables the suites assert (§6) were counted before and after each suite; every delta is
 zero. One `recommendation_profile` row was inherited from the parent snapshot and the run did not write it
-(R-41).
+(R-41). The §3.1/§5.2 clean-parent check covers `recommendation_query` and `build_candidate` only, so this inherited `recommendation_profile` row is outside that definition and is tracked in R-41.
 
 **Model note.** Seed 029 makes `seed-minimal-v1@1.0.0` INACTIVE, so a full run needs
 `--model=launch-v2@2.5.0`; the default pin fails closed (§2.1).
@@ -516,28 +521,28 @@ It does **not** prove production or TEST data state, HTTP in a deployment, engin
 image build, or anything about the persistent TEST branch. It also does not contain the §11.5 surface
 acceptance review (R-34).
 
-### 10.5 Deviations
+### 10.5 Deviations D1-D4
 
-1. **Operator-only procedure, executed by an agent.** The §4.1 steps, including `--confirm-test-db`, are the
+1. **D1 — Operator-only procedure, executed by an agent.** The §4.1 steps, including `--confirm-test-db`, are the
    operator's (root `AGENTS.md`, this book's header and §4.1 step 7). For this run the owner instructed the
    agent to execute them, and the destination was verified through the Neon API rather than out of band:
    branch id → endpoint host, plus a `current_database()` / `current_user` round trip. That is an
    owner-approved exception for this run; the rule in `AGENTS.md` and in this runbook is unchanged, and R-43
    keeps the policy question open.
-2. **One branch, two procedures.** The suites ran on the same branch §4.1 provisioned, while §5.0 requires a
+2. **D2 — One branch, two procedures.** The suites ran on the same branch §4.1 provisioned, while §5.0 requires a
    **new** branch for Part II. Mitigations: the zero baseline was re-verified read-only before the first
    suite (§5.2), the tree was the merged `ad7c077`, and the runtime preflight returned the exact counts in
    §10.2. The deviation stands.
-3. **Out-of-scope read.** The agent also read the migration ledger on production (two read-only `SELECT`s),
+3. **D3 — Out-of-scope read.** The agent also read the migration ledger on production (two read-only `SELECT`s),
    beyond the requested scope.
-4. **Unexplained.** TEST's metrics moved between 02:38Z and 02:54Z (compute +78 s, transfer +570 bytes,
+4. **D4 — Unexplained.** TEST's metrics moved between 02:38Z and 02:54Z (compute +78 s, transfer +570 bytes,
    `updated_at` unchanged). The cause was not identified; the status is UNKNOWN (R-42).
 
 ### 10.6 Open points this run touches
 
 | Point | Status after this run |
 |---|---|
-| R-34 | DB half closed 2026-11-29; the §11.5 surface + characterization/provenance record remains |
+| R-34 | DB half EXECUTED: PASS with recorded deviations D1-D4; owner acceptance recorded 2026-11-29; the §11.5 surface + characterization/provenance record remains |
 | R-35, R-36, R-37 | unchanged |
 | R-40 | unchanged — checked 2026-11-29: no scheduled run on a `master` descendant of `f0f489a` |
 | R-41, R-42, R-43 | opened by this run |
