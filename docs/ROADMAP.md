@@ -7,7 +7,7 @@ requests need. It replaces `PLAN_PLATFORM_P0..P3.md`, `PLAN_PLATFORM_STATUS.md`,
 (all now in `docs/archive/`).
 
 **This file does not answer "what is still open".** That is [`OPEN_POINTS.md`](OPEN_POINTS.md)
-(R-01 … R-23, with class, status and owner). This file is the programme history and the sprint ledger.
+(R-01 … R-43, with class, status and owner). This file is the programme history and the sprint ledger.
 
 ## 1. Rules the programme works inside
 

@@ -587,7 +587,7 @@ section 14.
 ## 16. Architecture gaps
 
 The per-gap classification that used to live here is maintained in
-[`OPEN_POINTS.md`](../OPEN_POINTS.md) (R-01 to R-23, each with class, status and owner). Two
+[`OPEN_POINTS.md`](../OPEN_POINTS.md) (R-01 to R-43, each with class, status and owner). Two
 schema-shape items stay documented HERE, because they are limits of the migration chain rather
 than open work items:
 

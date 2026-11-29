@@ -7,8 +7,9 @@ persistence modules and the API's DB suite.
 **Operator by default; agent-run only under R-43.** The agent runs no part of this by default: no `.env`
 read, no connection to shared, TEST or EU, no migration, seed or DB-writing test, and no
 `--confirm-test-db` / `--confirm-shared` flag on the operator's behalf. An agent may run the acceptance
-procedure only under the per-run owner authorization and Target Verification Block of root `AGENTS.md` §5
-and §1.1 below; **a prompt without the `OWNER AUTHORIZATION` line means the operator-only path.**
+procedure only under the per-run owner authorization and the two-phase Target Verification Block of root
+`AGENTS.md` §5 and §1.1 below; **a prompt without the `OWNER AUTHORIZATION` line means the operator-only
+path.**
 `--confirm-shared` is never passed by an agent.
 
 ## 1. What this proves — and what it does not
@@ -25,13 +26,20 @@ quality, performance, deployed behaviour, or anything about the catalogue's cont
 
 Printed and copied into the run record (root `AGENTS.md` §5, R-43).
 
+**Phase A — no connection to the target; must PASS before the first DB command.**
+
 - Neon project id, target branch id and name, parent branch id with LSN or timestamp.
 - Target endpoint host taken from the Neon API (branch id to host), not from a connection string.
 - TEST_DATABASE_URL host equals that endpoint host.
 - Forbidden hosts (production, persistent TEST, EU, any other branch) fetched from Neon at run time; the target host is not in that list.
 - DATABASE_URL is postgres://acceptance-placeholder.invalid:5432/none, API_ALLOW_SHARED is unset, and no PG* variables are set.
+
+**Phase B — read-only queries on the target (the first DB commands, allowed only after Phase A PASS); must PASS before the first write-capable command.**
+
 - Read-only current_database() and current_user round-trip on the target.
-- Baseline counts (queries, build_candidates, presets, profiles) measured before the first write and recorded.
+- Baseline counts (queries, build_candidates, presets, profiles) measured before the first write, recorded, and checked against the §3.1 clean-parent definition.
+
+Before each write-capable command (migration, seed, DB-writing suite) re-run Phase A and re-print both phases.
 
 ## 2. The target: an isolated, seeded branch
 
@@ -274,8 +282,10 @@ Part I produces two things: a real-database behaviour result for the W3/W2 modul
      verified independently.
    - An **operator runs this command and supplies this attestation by default.** An **agent may run it
      only under the R-43 rule** in root `AGENTS.md` §5: the prompt carries the `OWNER AUTHORIZATION` line
-     naming this procedure and the parent, and the §1.1 Target Verification Block prints PASS before the
-     first DB command and again before this write. Without both, it is a stop, not a flag to add.
+     naming this procedure and the parent, and the two-phase §1.1 Target Verification Block prints PASS —
+     Phase A before the first DB command, Phase B before this write — with both phases re-printed before
+     every write-capable command. Without the authorization line and both phases, it is a stop, not a flag
+     to add.
    - `--confirm-shared` is **not** part of this procedure. It authorizes a `DATABASE_URL` write, which here
      would be the wrong database. The CI job uses it against its own throwaway container; that is not this.
    - **Seed `006_offer_refresh.sql` re-dates existing `store_offer` rows.** Its single statement sets
@@ -454,9 +464,9 @@ other than what this runbook describes.
 The one response that is never acceptable is passing a confirmation flag to make a refusal go away. The
 distinction is the authorization, not the flag: an operator runs `--test-db --confirm-test-db` by default;
 an agent may pass the same pair only under the R-43 rule in root `AGENTS.md` §5 — the prompt carries the
-`OWNER AUTHORIZATION` line and the §1.1 Target Verification Block printed PASS before the first DB command
-and before the write. Without that line and block, the flag is a write the agent cannot verify, and the
-run stops.
+`OWNER AUTHORIZATION` line and the two-phase §1.1 Target Verification Block printed PASS, Phase A before the
+first DB command and Phase B before the write, with both phases re-printed before every write-capable
+command. Without that line and both phases, the flag is a write the agent cannot verify, and the run stops.
 
 ## 9. Limits
 

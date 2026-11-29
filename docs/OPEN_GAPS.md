@@ -1,6 +1,6 @@
 # OPEN_GAPS — consolidated open-gap register
 
-> **Open work is [`docs/OPEN_POINTS.md`](OPEN_POINTS.md) (R-01 to R-23, with class, status and
+> **Open work is [`docs/OPEN_POINTS.md`](OPEN_POINTS.md) (R-01 to R-43, with class, status and
 > owner).** This file is the detailed evidence trail behind those rows - the OG ids, the dated
 > measurements and the closed-table ledger that the summary cites. It is kept because a gate parses
 > its shape and because it records WHY a row closed, but it is no longer the answer to "what is
