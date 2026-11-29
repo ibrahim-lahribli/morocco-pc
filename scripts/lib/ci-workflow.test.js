@@ -81,7 +81,8 @@ function stepBlock(jobText) {
 
 test('the assessment-age step runs in the nightly job only, never on push or PR', () => {
   const all = jobs(readWorkflow());
-  assert.deepEqual(Object.keys(all).sort(), ['ephemeral-eval', 'recurring-gates', 'unit-and-docs']);
+  assert.deepEqual(Object.keys(all).sort(),
+    ['api-standalone', 'ephemeral-eval', 'recurring-gates', 'unit-and-docs']);
 
   const nightly = stepBlock(all['recurring-gates']);
   assert.ok(nightly, 'recurring-gates carries the Assessment age step');
@@ -251,8 +252,9 @@ test('the runtime harness runs in unit-and-docs, with discovery before the runne
   );
 
   const all = jobs(readWorkflow());
-  assert.deepEqual(Object.keys(all).sort(), ['ephemeral-eval', 'recurring-gates', 'unit-and-docs'],
-    'the three-job architecture must not change');
+  assert.deepEqual(Object.keys(all).sort(),
+    ['api-standalone', 'ephemeral-eval', 'recurring-gates', 'unit-and-docs'],
+    'the four-job architecture must not change');
   assert.ok(all['unit-and-docs'].includes('npm run test:runtime'),
     'unit-and-docs must run the runtime harness');
   assert.equal(all['recurring-gates'].includes('test:runtime'), false,
@@ -339,8 +341,9 @@ test('the ephemeral-eval job runs the golden harness on a throwaway postgres', (
 
 test('the ephemeral-eval job runs the guarded DB suite after the golden harness', () => {
   const all = jobs(readWorkflow());
-  assert.deepEqual(Object.keys(all).sort(), ['ephemeral-eval', 'recurring-gates', 'unit-and-docs'],
-    'the three-job architecture must not change');
+  assert.deepEqual(Object.keys(all).sort(),
+    ['api-standalone', 'ephemeral-eval', 'recurring-gates', 'unit-and-docs'],
+    'the four-job architecture must not change');
   const job = all['ephemeral-eval'];
   assert.ok(job, 'ci.yml carries the ephemeral-eval job');
 
@@ -398,8 +401,9 @@ function namedStep(jobText, name) {
 
 test('the ephemeral-eval job runs the loader parity suite after the harness', () => {
   const all = jobs(readWorkflow());
-  assert.deepEqual(Object.keys(all).sort(), ['ephemeral-eval', 'recurring-gates', 'unit-and-docs'],
-    'the three-job architecture must not change');
+  assert.deepEqual(Object.keys(all).sort(),
+    ['api-standalone', 'ephemeral-eval', 'recurring-gates', 'unit-and-docs'],
+    'the four-job architecture must not change');
   const job = all['ephemeral-eval'];
   assert.ok(job, 'ci.yml carries the ephemeral-eval job');
 

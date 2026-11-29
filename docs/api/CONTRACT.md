@@ -376,7 +376,7 @@ docker build -f apps/api/Dockerfile -t morocco-pc-api .
 ```
 
 The image runs `node:22-alpine`, installs with `npm ci --omit=dev`, and runs as
-the unprivileged `node` user. There is deliberately **no `apps/api/package.json`**:
+the unprivileged `node` user. Since step 6a `apps/api` carries its own **`package.json`** and lockfile, and `cd apps/api && npm ci && npm test` is gated separately by the `api-standalone` CI job — but the image below still installs from the **root** manifest, because the Dockerfile and `.dockerignore` are unchanged until step 6b:
 the engine's own `require('pg')` / `require('dotenv')` resolve upward, so a
 single root `node_modules` is what makes both the engine and the API work.
 

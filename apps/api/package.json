@@ -1,0 +1,30 @@
+{
+  "name": "morocco-pc-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "morocco-pc HTTP API (Fastify). Packaging only: the app still imports the engine through src/recommendation/** relative paths, and apps/api/Dockerfile still installs from the repository-root manifest. Step 6b repoints the imports and the image build.",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/unit/*.test.js",
+    "test:db": "node test/run-db-tests.js"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.3.0",
+    "@fastify/rate-limit": "^11.2.0",
+    "@fastify/swagger": "^9.9.1",
+    "@morocco-pc/database-guard": "file:../../packages/database-guard",
+    "@morocco-pc/recommendation-core": "file:../../packages/recommendation-core",
+    "@morocco-pc/recommendation-runtime": "file:../../packages/recommendation-runtime",
+    "@sentry/node": "^11.8.0",
+    "@sinclair/typebox": "^0.34.52",
+    "dotenv": "^17.4.2",
+    "fastify": "^5.12.5",
+    "pg": "^8.23.0"
+  },
+  "devDependencies": {
+    "pino-pretty": "^13.2.0"
+  }
+}
