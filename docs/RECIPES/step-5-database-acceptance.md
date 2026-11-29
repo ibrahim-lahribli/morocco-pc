@@ -547,7 +547,7 @@ acceptance review (R-34).
 |---|---|
 | R-34 | DB half EXECUTED: PASS with recorded deviations D1-D4; owner acceptance recorded 2026-11-29; the §11.5 surface + characterization/provenance record remains |
 | R-35, R-36, R-37 | unchanged |
-| R-40 | unchanged — checked 2026-11-29: no scheduled run on a `master` descendant of `f0f489a` |
+| R-40 | **CLOSED 2026-11-29** — scheduled run `46259593229` (CI #730) on `master` head `970af611` reports `recurring-gates` green with every gate step `success`; the earlier "no scheduled run on a `master` descendant of `f0f489a`" note is superseded. Evidence covers `970af611` only, the assessment-age step is warning-only, and the nightly reads shared read-only while writing only TEST; re-opens if a scheduled `recurring-gates` run on `master` fails |
 | R-41, R-42, R-43 | opened by this run |
 
 ### 10.7 What is still open (per §9)

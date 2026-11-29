@@ -74,8 +74,8 @@ Offline, on `970af61`, one sequence, stopping at the first red (none occurred).
 | 5 | `npm run check:characterization:pr5` | 0 | OK | 0.56 s |
 | 6 | `npm run check:characterization:pr6` | 0 | OK | 0.58 s |
 | 7 | `npm run check:characterization:pr7` | 0 | OK | 0.55 s |
-| 8 | `npm run test:core` | 0 | 697 tests — 695 pass, 2 skipped, 0 fail | 1.5 s |
-| 9 | `npm run test:runtime` | 0 | 307 tests — 306 pass, 1 skipped, 0 fail | 2.8 s |
+| 8 | `npm run test:core` | 0 | 697 tests — 695 pass, 2 skipped (file-symlink cases, EPERM on Windows), 0 fail | 1.5 s |
+| 9 | `npm run test:runtime` | 0 | 307 tests — 306 pass, 1 skipped (broken-symlink fixture, EPERM on Windows), 0 fail | 2.8 s |
 | 10 | `npm run test:database-guard` | 0 | 15/15 pass | 0.6 s |
 | 11 | `npm run test:unit` | 0 | 778/778 pass | 1.7 s |
 | 12 | `npm run test:scripts` | 0 | 970/970 pass | 153.1 s |
@@ -83,8 +83,15 @@ Offline, on `970af61`, one sequence, stopping at the first red (none occurred).
 | 14 | `npm run verify:docs -- --offline` | 0 | 9 checks PASS, `verify-docs: OK` | 0.8 s |
 | 15 | `npm run lint:boundaries` | 0 | no violations, 663 modules / 2040 dependencies (12 known ignored) | 2.5 s |
 
-The two skipped core tests and the one skipped runtime test are the suites' existing platform skips, not
-disabled assertions introduced here.
+The three skips are platform skips, not disabled assertions. In `packages/recommendation-core/test/purity.test.js`
+the cases at `:431` and `:485` call `trySymlink` (`:130`), which skips with `symbolic links are not permitted on
+this platform (EPERM)` when Windows refuses the file symlink; in
+`packages/recommendation-runtime/test/composite-lifecycle.test.js` the case at `:949` skips at `:956` with
+`this platform/checkout does not allow creating symlinks (EPERM)` when the broken-symlink fixture cannot be
+created. They are local-Windows only: the Linux `unit-and-docs` job of run **46299057693** (CI run #733, `push`,
+head `1147aa9`) reports `test:core` **697 tests / 697 pass / 0 skipped**, the hermetic run **697 / 697 / 0
+skipped**, and `test:runtime` **307 tests / 307 pass / 0 skipped**. CI is the authoritative figure; a local
+Windows run must never be reported as 697/697 or 307/307.
 
 ## 6. What this proves — and what it does not
 
@@ -105,10 +112,12 @@ record, tree `970af61`). R-34 is therefore **CLOSED 2026-11-29**.
 The acceptance branch `acceptance-step5-20261129` (`br-soft-sky-axngmlry`) was deleted on 2026-11-29; the
 deletion is recorded in `docs/RECIPES/step-5-database-acceptance.md` §10.1.
 
-Step 6 and R-33 remain open and are **not** closed by this record. R-40's scheduled evidence now exists: run
+Step 6 and R-33 remain open and are **not** closed by this record. R-40 is **CLOSED 2026-11-29**: run
 `46259593229` (CI run #730), event `schedule`, branch `master`, head
-`970af611abc9b1be0c961fb2e10f8ed604b1488f`, dated 2026-11-29 11:55:12 UTC, completed successfully with its
-`recurring-gates` job green. That head is a descendant of `f0f489a` (12 commits ahead, no divergence), so the
-run executed on post-reset `master`. This record does not change R-40's status: the row stays **UNKNOWN** in
-`docs/OPEN_POINTS.md`, and closing, accepting or otherwise re-statusing it is left to explicit owner
-disposition.
+`970af611abc9b1be0c961fb2e10f8ed604b1488f`, dated 2026-11-29 11:55:12 UTC, completed successfully with every
+`recurring-gates` step `success` (offer freshness, offer provenance, catalog identity, deferred rules, migration
+replay `--test-db`, DB-backed API tests, the DB round-trip band, and the assessment-age step). That head descends
+from `f0f489a` (12 commits ahead, no divergence). Three limits bound the evidence: it covers `970af611` only; the
+assessment-age step is warning-only (`continue-on-error: true`, `set +e` plus `::warning`, and never `--strict`);
+and the nightly reads the shared dev database read-only in four gates while writing only the TEST branch.
+R-40 re-opens if a scheduled `recurring-gates` run on `master` fails.
