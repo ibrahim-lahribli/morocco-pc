@@ -4,18 +4,20 @@
  * apps/api/src/engine.js - the API's ONLY engine entry point.
  *
  * Boundary: this file exists so the HTTP layer never reaches into an engine
- * module's internals. It requires exactly six PUBLIC BARRELS
- * (`src/recommendation/orchestrator/index.js`,
- * `src/recommendation/candidates/index.js`,
- * `src/recommendation/scoring/index.js`,
- * `src/recommendation/query/index.js`,
- * `src/recommendation/retention/index.js` and, since Decision 55,
- * `src/recommendation/assembly/index.js`) and re-exports nothing the engine
- * does not already export. `import-boundary.test.js` enforces that rule by
- * scanning every file under apps/api/src for a `require` that resolves to a
- * path inside `src/recommendation/` and is neither a stage barrel (`index.js`)
- * nor the one documented exception (persistence/, which has no barrel and is
- * imported as `persistence/persist-ranked`).
+ * module's internals. Since step 6b it requires the engine by PACKAGE
+ * SPECIFIER - two published subpaths of @morocco-pc/recommendation-runtime
+ * (./orchestrator, ./loaders) and four of @morocco-pc/recommendation-core
+ * (./assembly, ./candidates, ./retention, ./scoring) - and re-exports nothing
+ * the engine does not already export. import-boundary.test.js enforces that
+ * rule two ways: no module under apps/api/src may resolve into
+ * src/recommendation/, and engine.js is the only module allowed to name an
+ * @morocco-pc/recommendation-* specifier.
+ *
+ * The old paths still exist as identity shims under src/recommendation/**,
+ * which is why the engine can be reached both ways during step 6. The API no
+ * longer uses them, so nothing on its load path depends on the repository root
+ * - which is what lets apps/api/Dockerfile ship apps/api plus the three
+ * packages and nothing else (RFC 13.4).
  *
  * No engine logic lives here: no scoring, no ranking, no assembly, no SQL.
  * The one decision this module owns is the beta option (Decision 35 /
@@ -28,12 +30,12 @@
  * able to turn the freshness rule back on and change what it gets.
  */
 
-const orchestrator = require('../../../src/recommendation/orchestrator');
-const assembly = require('../../../src/recommendation/assembly');
-const candidates = require('../../../src/recommendation/candidates');
-const scoring = require('../../../src/recommendation/scoring');
-const query = require('../../../src/recommendation/query');
-const retention = require('../../../src/recommendation/retention');
+const orchestrator = require('@morocco-pc/recommendation-runtime/orchestrator');
+const assembly = require('@morocco-pc/recommendation-core/assembly');
+const candidates = require('@morocco-pc/recommendation-core/candidates');
+const scoring = require('@morocco-pc/recommendation-core/scoring');
+const query = require('@morocco-pc/recommendation-runtime/loaders');
+const retention = require('@morocco-pc/recommendation-core/retention');
 
 /** The API's fixed engine options. Frozen so a caller cannot mutate it. */
 const API_ENGINE_OPTIONS = Object.freeze({ allow_unverified_seed_offers: true });

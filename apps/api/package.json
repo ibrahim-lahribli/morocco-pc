@@ -2,7 +2,7 @@
   "name": "morocco-pc-api",
   "version": "0.1.0",
   "private": true,
-  "description": "morocco-pc HTTP API (Fastify). Packaging only: the app still imports the engine through src/recommendation/** relative paths, and apps/api/Dockerfile still installs from the repository-root manifest. Step 6b repoints the imports and the image build.",
+  "description": "morocco-pc HTTP API (Fastify): routes, the TypeBox contracts, the SQL repository and the pg pool, and nothing else. Step 6b repointed it at the extracted packages: the engine is imported by package specifier (@morocco-pc/recommendation-runtime/orchestrator + /loaders, @morocco-pc/recommendation-core/{assembly,candidates,retention,scoring}) and the write-target guard by package specifier (@morocco-pc/database-guard), and apps/api/Dockerfile installs from THIS manifest alone.",
   "main": "src/server.js",
   "engines": {
     "node": ">=22"

@@ -1,13 +1,12 @@
 name: api-image
 
 # The API image is what Render/Fly actually run: apps/api/Dockerfile with the repository
-# root as context. Nothing in ci.yml builds it, and since the step 4B extraction the
-# image needs packages/recommendation-core at runtime (src/recommendation/ shims resolve
-# ../../../packages/recommendation-core/src at require time). The step 5 runtime package
-# (packages/recommendation-runtime) is shipped too, ahead of W1: the loaders and the write
-# transaction will move there, so the image must already carry the path and prove it
-# loads. A source-only test cannot see a missing COPY, so this workflow builds the real
-# image and starts it.
+# root as context. Nothing in ci.yml builds it. Since step 6b the image is installed from
+# apps/api's OWN manifest: the API imports the three @morocco-pc packages by name, npm
+# links them into apps/api/node_modules from file:../../packages/<name>, and the image
+# ships apps/api plus the three packages only - no root src, no root node_modules. A
+# source-only test cannot see a missing COPY or a dangling link, so this workflow builds
+# the real image, proves each package resolves by name from /app/apps/api, and starts it.
 #
 # Path-filtered like web.yml: an unrelated change pays nothing, and this job does not
 # duplicate the engine gates in ci.yml. The workflow file is its own trigger so an edit
@@ -61,7 +60,34 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build the deployment image (root context)
-        run: docker build -f apps/api/Dockerfile -t morocco-pc-api:ci .
+        run: |
+          docker build -f apps/api/Dockerfile -t morocco-pc-api:ci .
+          # Size is evidence, not a gate. Step 6b moved the install into
+          # apps/api and dropped the root src/ and root node_modules, so the
+          # before/after numbers belong in the run log.
+          docker image inspect morocco-pc-api:ci --format 'image size: {{.Size}} bytes'
+
+      - name: Confirm the packages resolve by name from apps/api (step 6b)
+        run: |
+          # The API imports the engine by PACKAGE SPECIFIER, so the three file:
+          # dependencies npm linked into /app/apps/api/node_modules are what make
+          # the image work at all. require.resolve proves each name lands on a
+          # real file (a dangling link throws), and ls -l shows WHICH path it
+          # points at: the links are relative, so the packages must sit at
+          # /app/packages for them to resolve.
+          docker run --rm -w /app/apps/api --entrypoint node morocco-pc-api:ci -e "
+            for (const name of ['@morocco-pc/database-guard',
+              '@morocco-pc/recommendation-core',
+              '@morocco-pc/recommendation-runtime']) {
+              console.log(name + ' -> ' + require.resolve(name));
+            }
+          "
+          docker run --rm -w /app/apps/api --entrypoint sh morocco-pc-api:ci -c '
+            set -e
+            ls -l node_modules/@morocco-pc
+            test ! -e /app/src
+            test ! -e /app/node_modules
+          '
 
       - name: Confirm the extracted core is in the image
         run: |
