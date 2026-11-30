@@ -173,15 +173,15 @@ Suite sizes are deliberately not restated here as fact: this revision did **not*
 
 ### 3.1 Inventory
 
-**CURRENT.** "Manifest" means a `package.json` in that directory with its own dependency list. Verified with `git ls-files | grep -i package.json` on `master` (root + `apps/web`, plus the three `packages/*/package.json` added by PR #27) and `git ls-tree origin/feature/v2-design apps/web-v2/` (adds `apps/web-v2/package.json` + `package-lock.json`).
+**CURRENT.** "Manifest" means a `package.json` in that directory with its own dependency list. Verified with `git ls-files | grep -i package.json` on `master` (root + `apps/web`, plus the three `packages/*/package.json` added by PR #27 and `apps/api/package.json` since step 6a) and `git ls-tree origin/feature/v2-design apps/web-v2/` (adds `apps/web-v2/package.json` + `package-lock.json`).
 
 | Path | Manifest | Independently installable today? | Runtime dependencies | Tests | CI | Deploy artifact |
 |---|---|---|---|---|---|---|
 | repository root | `package.json` (private, no `workspaces`) | yes (it is the only install) | fastify, @fastify/*, @sentry/node, @sinclair/typebox, pg, dotenv, pino-pretty (dev) | `test:unit`, `test:scripts`, `test:api` | `ci.yml` | `Dockerfile` (root context), `render.yaml`, `fly.toml` |
-| `src/recommendation/` | **none** | no — resolved through the root install | **none** (zero non-relative non-test requires) | 63 test files inside the stages | via root `test:unit` | shipped inside the API image |
+| `src/recommendation/` | **none** | no — resolved through the root install | **none** (zero non-relative non-test requires) | 63 test files inside the stages | via root `test:unit` | identity shims only; not in the API image since step 6b (the image copies `packages/*/src`) |
 | `database/` | **none** | n/a — data, not code | none | via `test:scripts` + `verify:replay` | `ci.yml` recurring job | none |
 | `scripts/` | **none** | no | pg, dotenv | `test:scripts` | `test:scripts` | none — the API image copies `packages/database-guard/`, not `scripts/` |
-| `apps/api/` | **none** | **no** | resolves from the root `node_modules` | unit + DB-backed files | `ci.yml` | `Dockerfile`, `render.yaml` |
+| `apps/api/` | **own `package.json` + own lockfile** (step 6a) | **yes** — `cd apps/api && npm ci && npm test` (`api-standalone`) | fastify, @fastify/*, @sentry/node, @sinclair/typebox, pg, dotenv (pino-pretty dev), plus `file:` dependencies on the three packages | unit + DB-backed files | `ci.yml` | two-stage `Dockerfile` (RFC §13.4), `render.yaml` |
 | `apps/web/` (V1) | **own `package.json` + own lockfile** | **yes** | next 16.4.2, react, next-intl, MDX; openapi-typescript, Playwright, LHCI (dev) | Playwright suites | `.github/workflows/web.yml` | `wrangler.jsonc` (undeployed) |
 | `apps/web-v2/` (V2, branch only) | **own `package.json` + own lockfile** | **yes** | next 16.4.5, react, next-intl, @tanstack/react-query, openapi-fetch, zod, zustand, react-hook-form, radix; vitest, Playwright, prettier (dev) | Vitest + Playwright suites | `.github/workflows/web-v2.yml` | **none** |
 | `docs/` | none | n/a | none | doc gates in `test:scripts` + `verify:docs` | `ci.yml` | none |
@@ -190,7 +190,7 @@ Suite sizes are deliberately not restated here as fact: this revision did **not*
 ### 3.2 What this inventory proves
 
 1. **Ownership is uneven, not absent.** Both frontends are genuinely independent packages: own manifest, own lockfile, own workflow, own Node floor, own `AGENTS.md`. V1 and V2 are **not** part of the packaging problem and no proposal in this RFC changes their manifests.
-2. **The API is the weakest link.** It is the only deployable component without a manifest. Its own Dockerfile says so out loud (`apps/api/Dockerfile:8-14`), with the stated reason that the engine's `require('pg')`/`require('dotenv')` must resolve upward. That premise is **already false on inspection** — no non-test engine file requires either package — but the API still resolves `pg` upward, because `apps/api/src/db.js` needs it and there is no local install to put it in.
+2. **The API is the weakest link.** It is the only deployable component without a manifest. Its own Dockerfile says so out loud (`apps/api/Dockerfile:8-14`), with the stated reason that the engine's `require('pg')`/`require('dotenv')` must resolve upward. That premise is **already false on inspection** — no non-test engine file requires either package — but the API still resolves `pg` upward, because `apps/api/src/db.js` needs it and there is no local install to put it in. **Closed 2026-11-30:** step 6a gave `apps/api` its own manifest and lockfile and step 6b its two-stage image; the paragraph is kept as the proposal-era rationale.
 3. **The un-packaged half is exactly the half Option B restructures.** Engine + API + ingestion + database tooling are one install today; core + runtime + guard packages are what gives them addresses.
 4. **Nothing in the tree owns the contract.** The document lives under `apps/api/test/unit/` — a *test* directory — while two applications outside `apps/api` treat it as their build input.
 
@@ -256,11 +256,8 @@ own manifest          own manifest
                │  HTTPS, /v1/**
                ▼
       apps/api  (Fastify, contract v1.10.0, 11 routes)
-        routes/*.js  →  engine.js  →  6 barrels
+        routes/*.js  →  engine.js  →  package specifiers
             │              │
-            │              ▼
-            │      src/recommendation/**  ── SHIM LAYER, 60 identity re-exports
-            │              │  (no manifest; step 6 replaces this edge)
             │              ▼
             │      packages/recommendation-runtime/src/
             │        loaders · orchestrator · persistence   (23 modules)
@@ -269,6 +266,11 @@ own manifest          own manifest
             │      packages/recommendation-core/src/
             │        compatibility · candidates · filtering · assembly · scoring
             │        retention · ranking · explanation · offers   (pure, 9 namespaces)
+            │        (engine.js also imports core directly: assembly ·
+            │         candidates · retention · scoring)
+            │
+            │  src/recommendation/**  ── identity shims only (no manifest);
+            │      no consumer under apps/api since step 6b; step 6 deletes them
             └── repository.js  ──┐
                                  ▼
                           PostgreSQL (one database, 4 logical layers)
