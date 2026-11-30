@@ -48,7 +48,7 @@ Node's real resolver from a throwaway consumer. Three composite seam files
 (`src/{candidates,filtering,scoring}/index.js`) are the legacy mixed barrels relocated so the byte-identical
 orchestrator's `require('../candidates')` resolves at both depths; they are unpublished and are the **owner-approved
 temporary exception** (Option A, 2026-11-26; RFC §21.4, recorded in `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5), which step 6 must delete.
-**Remaining work**: `apps/api/src/engine.js` still imports `src/recommendation/**` directly (step 6), the
+**Remaining work**: `apps/api/src/engine.js` imported `src/recommendation/**` directly until step 6b and now imports the engine and the guard by package specifier (PR #83), the
 three composites are deleted in step 6, and the Step 5 acceptance items — the Step 5
 acceptance review of the §11.5 surface (A2 approved that interface as written on 2026-11-11; `master` now
 implements it, so no further owner ratification of the interface is pending), runtime characterization and

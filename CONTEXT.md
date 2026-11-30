@@ -186,8 +186,8 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   §5.3 order, exited 0 and left residue 0 (the Step 5 database-acceptance runbook §10 records four
   deviations). The §11.5 surface
   acceptance review and its characterization/provenance record are **recorded 2026-11-29** on tree `970af61`
-  (`docs/RECIPES/step-5-runtime-surface-acceptance.md`), closing R-34. Still open: `apps/api/src/engine.js`
-  still importing `src/recommendation/**` (step 6), and the step-6 split of the three composites.
+  (`docs/RECIPES/step-5-runtime-surface-acceptance.md`), closing R-34. Still open: the step-6 removal of the three composites and the old-path shims
+  (R-33, R-35). `apps/api/src/engine.js` now imports the engine and the guard by package specifier (step 6b, PR #83).
 - **CI boundary gates (2026-11-20).** One contract, `scripts/lib/core-approved-interface.js`, is enforced
   by both sides: `scripts/lib/core-package-surface.test.js` compares the declared `exports` map as a
   whole (a missing, additional or wrongly mapped subpath fails; `./package.json` is rejected by name even
@@ -260,7 +260,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
 ## 6. The HTTP surface (`apps/api/`)
 
 Thin Fastify layer, contract **v1.10.0**, ten documented `/v1` paths (the API registers eleven routes — `GET /v1/docs/json` is served but not in the contract), no engine logic — `engine.js` is the only
-module allowed to require `src/recommendation/**`, and a test enforces it. It serves health, meta,
+module that reaches the engine, by package specifier since step 6b, and a test enforces it. It serves health, meta,
 presets, the read-only catalog (keyset paginated, provenance-labelled prices), the recommendation
 POST/GET pair, the swap preview and the append-only swap commit. POST and GET share one read path, so
 they cannot disagree about a persisted field. Rate limits are per-IP and `TRUST_PROXY` names the

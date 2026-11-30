@@ -365,20 +365,24 @@ points the API at the main branch instead (measured 2026-10-18).
 
 ### Docker
 
-The build context is the **repository root**, because the API imports the engine
-from `src/recommendation/`, whose stage shims require the extracted
-`packages/recommendation-core/src/`, and the guard from
-`packages/database-guard/src/`. The image copies exactly those two packages;
-`packages/recommendation-core/test/` is not copied (tests are not runtime).
+The build context is the **repository root** (RFC §13.4). Since step 6b the API
+reaches the engine through the recommendation packages
+(`@morocco-pc/recommendation-runtime/{orchestrator,loaders}` and
+`@morocco-pc/recommendation-core/...`) and the guard through
+`@morocco-pc/database-guard` — all `file:` dependencies of the API's own
+`package.json`. The image is the two-stage build: the deps stage copies the four
+manifests and runs `cd apps/api && npm ci --omit=dev`; the final stage copies
+`apps/api/src` plus the three package `src/` trees. No root manifest, root
+`node_modules` or `test/` tree is part of the image (tests are not runtime).
 
 ```
 docker build -f apps/api/Dockerfile -t morocco-pc-api .
 ```
 
-The image runs `node:22-alpine`, installs with `npm ci --omit=dev`, and runs as
-the unprivileged `node` user. Since step 6a `apps/api` carries its own **`package.json`** and lockfile, and `cd apps/api && npm ci && npm test` is gated separately by the `api-standalone` CI job — but the image below still installs from the **root** manifest, because the Dockerfile and `.dockerignore` are unchanged until step 6b:
-the engine's own `require('pg')` / `require('dotenv')` resolve upward, so a
-single root `node_modules` is what makes both the engine and the API work.
+The image runs `node:22-alpine`, installs with `npm ci --omit=dev` from
+`apps/api/package-lock.json`, and runs as the unprivileged `node` user;
+`cd apps/api && npm ci && npm test` is gated separately by the `api-standalone` CI
+job.
 
 ## Production mode (designed 2026-10-07; role applied to shared 2026-10-19, to EU 2026-10-23)
 
