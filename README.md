@@ -82,7 +82,7 @@ the impure edges, owned by `packages/recommendation-runtime/docs/LOADERS_AND_TRA
 | Question | File |
 |---|---|
 | What exists today, and which environment is which | [`CONTEXT.md`](CONTEXT.md) |
-| What is still open (R-01 … R-23, class/owner) | [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) |
+| What is still open (R-01 … R-43, class/owner) | [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) |
 | Programme, sprint ledger and open backlog | [`docs/ROADMAP.md`](docs/ROADMAP.md) |
 | Vocabulary and the decision-id conventions | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) |
 | Which test pins which contract | [`docs/TEST_MAP.md`](docs/TEST_MAP.md) |

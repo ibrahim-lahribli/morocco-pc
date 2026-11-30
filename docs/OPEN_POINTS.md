@@ -8,7 +8,9 @@ summary. It was compiled from the 2026-11-02 status review (R-01 … R-22) plus 
 
 **Reading the status column.** `OPEN` = nothing has closed it. `ACCEPTED` = a decision deliberately
 takes the cost (name it when you touch the area). `BLOCKED-OWNER` = an agent cannot move it.
-`DEFERRED` = scheduled behind a named trigger. **`OWNER APPROVED — TEMPORARY EXCEPTION; STEP 6 REMOVAL OPEN`** = an owner approved the
+`DEFERRED` = scheduled behind a named trigger. `DECIDED <date>` = an owner decision has settled the
+policy; the row stays visible and re-opens on the condition it names.
+**`OWNER APPROVED — TEMPORARY EXCEPTION; STEP 6 REMOVAL OPEN`** = an owner approved the
 arrangement for a named scope and a named expiry, and the obligation that ends it is still open, so the
 row is neither plain `OPEN` nor `CLOSED`. Severity: **blocker** (release cannot be called honest),
 **high** (a beta would ship a known defect), **medium** (progress cost or a documented drift),
@@ -71,7 +73,7 @@ row is neither plain `OPEN` nor `CLOSED`. Severity: **blocker** (release cannot 
 
 | R-42 | **Unexplained TEST activity on 2026-11-29.** Between 02:38Z and 02:54Z the TEST branch's compute time rose 78 s and its network transfer 570 bytes while `updated_at` was unchanged; no cause was identified. Nothing suggests the acceptance run wrote to TEST (it targeted a separate branch), but the movement is unexplained and is recorded so no TEST-state claim depends on that window. | ops | low | UNKNOWN | Identify a cause (a scheduled job, monitoring, or another operator) before citing TEST state measured inside that window | owner |
 
-| R-43 | **The Step 5 DB acceptance is operator-only by rule, and the 2026-11-29 run was executed by an agent.** Root `AGENTS.md` §5 and runbook §4.1 reserve `--confirm-test-db` and the destination attestation for the operator. The owner instructed the agent to run the procedure for this acceptance and had the destination verified through the Neon API instead of out of band (runbook §10, deviation 1). The exception is scoped to that run; the rule is unchanged, so what the standard should be is still open. | testing + ops | medium | OPEN · BLOCKED-OWNER | An owner decision: keep acceptance operator-only with one-off exceptions, or define (and gate) an agent-run procedure whose destination is proven by API/endpoint evidence rather than an attestation | owner |
+| R-43 | **DECIDED 2026-11-29 (owner, option B).** Agent-run acceptance is permitted under the per-run authorization and Target Verification Block protocol in AGENTS.md and runbook §1.1, for acceptance branches only. `--confirm-shared` stays operator-only. Step 5 deviation D1 stays as the historical record of the exception made before this rule. Re-open if any run lacks the authorization line or the verification block, or touches a forbidden host. | testing + ops | medium | **DECIDED 2026-11-29** | — (re-open if any run lacks the authorization line or the verification block, or touches a forbidden host) | owner |
 
 ## Measured 2026-11-08 (Decision 65 validation pass)
 

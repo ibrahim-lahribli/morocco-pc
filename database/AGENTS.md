@@ -32,12 +32,13 @@ mirror is `docs/SCHEMA_REFERENCE.md` (never hand-edit it).
   throwaway branch, or strip the transaction markers first.
 - **`run-seeds.js` writes only where you tell it to, and says so.** A `DATABASE_URL` apply needs
   `--confirm-shared` or `--restore-point=<id>`; a `--test-db` apply routes through
-  `getWriteTestDbUrl()` **and** needs `--confirm-test-db`. That flag is an **operator attestation**,
+  `getWriteTestDbUrl()` **and** needs `--confirm-test-db`. That flag is an **attestation**,
   not a check: `getWriteTestDbUrl()` compares normalized hostnames only, and a hostname cannot
   establish the destination behind a tunnel — TEST at `127.0.0.1:55432` may forward to the shared
   database and still compare as a different host. Verify the destination out of band before you
-  attest, and remember `--restore-point=<id>` never authorizes a TEST-target apply. An agent must
-  never pass `--confirm-test-db` on the operator's behalf: a refusal is a stop, not a flag to add.
+  attest, and remember `--restore-point=<id>` never authorizes a TEST-target apply. An agent passes
+  `--confirm-test-db` only under the per-run owner authorization and the two-phase Target Verification
+  Block of root `AGENTS.md` §5 (runbook §1.1): a refusal is a stop, not a flag to add.
   To apply branch-first without the CLI, connect through the branch client, run
   `SET search_path = public` (the branch client defaults to `pg_temp`), then send the whole file.
 - **`--dry-run` only counts statements and characters; it never executes**, so it cannot catch a

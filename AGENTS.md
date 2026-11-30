@@ -61,7 +61,7 @@ isolated TEST-branch database suite (UNKNOWN, not run) — are not closed. B1-B8
    changed files since the session started.
 1. [`README.md`](README.md) — one page: what this is, safe quick start, navigation.
 2. [`CONTEXT.md`](CONTEXT.md) — the current state: what exists, which environment is which.
-3. [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) — what is still open (R-01 … R-40). This is the ONLY
+3. [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) — what is still open (R-01 … R-43). This is the ONLY
    answer to "what is left"; never reconstruct a backlog from a dated report.
 4. [`docs/ROADMAP.md`](docs/ROADMAP.md) — the programme and sprint ledger.
 5. [`docs/engine/ARCHITECTURE.md`](docs/engine/ARCHITECTURE.md) — the engine contract (pipeline,
@@ -145,12 +145,12 @@ picking a side.
 - **Never execute a repo script to probe its flags or behavior.** Read its source: `--help` is not
   guaranteed, and an unknown argument may run the default path. `scripts/run-seeds.js` ignored argv,
   loaded `.env` and targeted `DATABASE_URL`, so `--help` applied every seed to the shared database.
-- **The shared/TEST write attestations are the operator's, never an agent's.** `--confirm-shared`
-  and `--confirm-test-db` say the destination was verified out of band, and no code can check that
-  claim - so if an agent can pass the flag, it protects nothing. Never add `--confirm-shared` or
-  `--confirm-test-db` to a command to make a refusal go away, and never pass either on the
-  operator's behalf: stop, report the refusal, and let the operator verify the destination and run
-  the apply.
+- The write attestations are the operator's by default. An agent may pass `--confirm-test-db`, and run the acceptance procedure (runbook §4.1), only when ALL of the following hold:
+  1. The prompt for that run contains the line `OWNER AUTHORIZATION (R-43, <date>): agent may run <named procedure> on a fresh acceptance branch of parent <named parent branch>.` The authorization covers that one run and expires with it.
+  2. The target is a Neon branch the agent created for this run as a child of the parent named in the authorization. Before any write, the agent measures the baseline (queries, build_candidates, presets, profiles) read-only on that new branch and proceeds only if it meets the runbook §3.1 clean-parent definition. Production, the persistent TEST branch, the shared dev branch and every EU database are never targets. Where the §3.1 clean-parent definition is unresolved (R-41), the authorization line states the owner's explicit disposition for that run.
+  3. The Target Verification Block (runbook §1.1) passed in two phases. Phase A (no connection to the target: Neon API and environment checks only) printed PASS before the first DB command. Phase B (read-only identity and baseline queries) printed PASS before the first write-capable command (migration, seed or DB-writing suite). Before each write-capable command Phase A is re-checked and both phases are re-printed.
+  4. The agent deletes only the branch it created, at the end of the run, and records the run per runbook §10.
+  `--confirm-shared` is never passed by an agent. On any mismatch the agent stops and reports; it does not retry with modified commands.
 - **Do not change a count, test figure, decision range or migration range without re-measuring it.**
 - **A gate verdict is evidence; prose is a claim.** Report PASS / FAIL / BLOCKED and say which ran.
 
