@@ -38,7 +38,7 @@ function run(args) {
 
 function tableRows(stdout) {
   const rows = [];
-  const pattern = /^\| (moved|stayed|split) \| (.+?) \| (\d+) -> (\d+) \| (\d+) -> (\d+) \|/gm;
+  const pattern = /^\| (moved|stayed|split|retired) \| (.+?) \| (\d+) -> (\d+) \| (\d+) -> (\d+) \|/gm;
   let match;
   while ((match = pattern.exec(stdout)) !== null) {
     rows.push({
@@ -167,6 +167,59 @@ test('a batch tag the inventory has never seen cannot leak into PR 2', () => {
       'an unknown batch must not be reachable from inventory ' + name
     );
   }
+});
+
+// A `retired` row records a file this batch deleted. It is the one kind whose
+// current file must be ABSENT, so its presence rule is tested directly: a
+// retired file that still exists (or a retired row with no recorded reason)
+// must fail rather than pass as a normal row.
+test('retired rows: a recorded reason with an absent file passes', () => {
+  const audit = require(SCRIPT);
+  const entry = {
+    kind: 'retired',
+    batch: 'step-4b-pr8',
+    baseline: 'src/recommendation/scoring/scoring.test.js',
+    current: 'src/recommendation/scoring/scoring.test.js',
+    reason: 'superseded by the moved scoring tests',
+  };
+  assert.deepEqual(audit.inventoryPresenceFailures(entry, false), []);
+});
+
+test('retired rows: a missing reason fails', () => {
+  const audit = require(SCRIPT);
+  const entry = {
+    kind: 'retired',
+    batch: 'step-4b-pr8',
+    baseline: 'src/recommendation/scoring/scoring.test.js',
+    current: 'src/recommendation/scoring/scoring.test.js',
+  };
+  const failures = audit.inventoryPresenceFailures(entry, false);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /no recorded reason/);
+});
+
+test('retired rows: a file that still exists fails', () => {
+  const audit = require(SCRIPT);
+  const entry = {
+    kind: 'retired',
+    batch: 'step-4b-pr8',
+    baseline: 'src/recommendation/scoring/scoring.test.js',
+    current: 'src/recommendation/scoring/scoring.test.js',
+    reason: 'superseded by the moved scoring tests',
+  };
+  const failures = audit.inventoryPresenceFailures(entry, true);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /still exists; a retired file must be deleted/);
+});
+
+test('non-retired rows: a missing file keeps the original failure wording', () => {
+  const audit = require(SCRIPT);
+  const entry = { kind: 'stayed', baseline: 'src/x.test.js', current: 'src/x.test.js' };
+  assert.deepEqual(
+    audit.inventoryPresenceFailures(entry, false),
+    ['inventory file is missing: src/x.test.js']
+  );
+  assert.deepEqual(audit.inventoryPresenceFailures(entry, true), []);
 });
 
 test('the audit delegates provenance instead of re-implementing it', () => {
