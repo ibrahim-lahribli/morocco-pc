@@ -20,7 +20,7 @@ const { buildIntegratedGpuPresentMap } = require('./igpu-map');
 const { loadFilteringContext } = require('./context-loader');
 const { resolveGpuRequirement } = require('../assembly/gpu-policy');
 const { ROLE_CATEGORIES } = require('../candidates/roles');
-const { createCandidate } = require('../candidates');
+const { createCandidate } = require('../../../packages/recommendation-core/src/candidates');
 const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
 
 // ---------------------------------------------------------------------------

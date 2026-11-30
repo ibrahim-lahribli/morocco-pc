@@ -1074,14 +1074,14 @@ apps/offer-ingestion/
 | Guards | refuses to start unless the target is provably the TEST branch or `API_ALLOW_SHARED=1`; imports `@morocco-pc/database-guard` by package specifier (line 26) since step 6b — step 3a/PR #27 had reached `packages/database-guard/src` by relative path; before that it imported `scripts/lib/db-url.js` |
 | Deploy | two-stage `apps/api/Dockerfile` (RFC §13.4; context = repo root): the deps stage runs `cd apps/api && npm ci --omit=dev` from the four manifests, the final stage copies the four `src/` trees; `render.yaml`, `fly.toml` |
 
-### 13.2 Why it cannot be independent today (CURRENT → consequence)
+### 13.2 Why it could not be independent before step 6 (HISTORICAL — every blocker is closed)
 
-| Blocker | Evidence | Effect |
+| Blocker (as written before step 6) | Evidence then | Effect then |
 |---|---|---|
-| no manifest | `apps/api/` contains no `package.json` | no own dependency set, no own `npm ci`, no version — **Closed 2026-11-30:** step 6a added `apps/api/package.json` and its lockfile, and `api-standalone` gates `cd apps/api && npm ci && npm test`. |
-| root build context | `apps/api/Dockerfile` copies `src/`, `apps/api` and `packages/database-guard/{package.json,src}` | the image is a slice of the repository, not a build of the API — **Closed 2026-11-30:** step 6b (PR #83) ships the RFC §13.4 two-stage image, which installs in `/app/apps/api` and copies only the four manifests and the four `src/` trees. |
-| relative engine path | `engine.js:28-33` requires `../../../src/recommendation/*` | the API's source layout encodes the engine's location — **Closed 2026-11-30:** step 6b (PR #83) imports by package specifier, pinned by `apps/api/test/unit/import-boundary.test.js`. |
-| guard path | `db.js:26` requires `../../../packages/database-guard/src` | the guard is still reached by a relative path across project boundaries: there is no `file:` dependency and no install until step 6, so the API cannot build outside this repository layout — **Closed 2026-11-30:** step 6b (PR #83) imports `@morocco-pc/database-guard` in `db.js` and `apps/api/test/run-db-tests.js` from the `file:` dependency. |
+| ~~no manifest~~ **CLOSED 2026-11-30** | `apps/api/` had no `package.json` | the API had no own dependency set, no own `npm ci`, no version — **closed:** step 6a added `apps/api/package.json` and its lockfile, and `api-standalone` gates `cd apps/api && npm ci && npm test`. |
+| ~~root build context~~ **CLOSED 2026-11-30** | `apps/api/Dockerfile` copied `src/`, `apps/api` and `packages/database-guard/{package.json,src}` | the image was a slice of the repository, not a build of the API — **closed:** step 6b (PR #83) ships the RFC §13.4 two-stage image, which installs in `/app/apps/api` and copies only the four manifests and the four `src/` trees. |
+| ~~relative engine path~~ **CLOSED 2026-11-30** | `engine.js:28-33` required `../../../src/recommendation/*` | the API's source layout encoded the engine's location — **closed:** step 6b (PR #83) imports by package specifier, pinned by `apps/api/test/unit/import-boundary.test.js`. |
+| ~~guard path~~ **CLOSED 2026-11-30** | `db.js:26` required `../../../packages/database-guard/src` | the guard was reached by a relative path across project boundaries: there was no `file:` dependency and no install before step 6, so the API could not build outside this repository layout — **closed:** step 6b (PR #83) imports `@morocco-pc/database-guard` in `db.js` and `apps/api/test/run-db-tests.js` from the `file:` dependency. |
 | ~~contract inside a test directory~~ **CLOSED 2026-11-12** | `contract/openapi-1.10.0.json` — the publication point is a top-level `contract/` directory, and `check:contract` fails if a second `openapi-*.json` appears | the test tree no longer publishes another application's contract (per §15.4 O2 / A4) |
 
 ### 13.3 Target shape (PROPOSED)

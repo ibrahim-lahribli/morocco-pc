@@ -65,7 +65,7 @@ const { getWriteTestDbUrl } = require('../packages/database-guard/src');
 const { runRecommendationSnapshot } = require('../src/recommendation/orchestrator');
 const { rankBuilds, TOP_N_PERSISTED } = require('../src/recommendation/ranking');
 const { EXPANSION_ORDER } = require('../src/recommendation/assembly');
-const { SELECT_SCORING_MODEL_SQL } = require('../src/recommendation/scoring');
+const { SELECT_SCORING_MODEL_SQL } = require('../packages/recommendation-runtime/src/scoring/load-scoring-model');
 const modelPin = require('./lib/model-pin');
 
 /** The uncapped variant cap: never written anywhere, only seen by the loader. */

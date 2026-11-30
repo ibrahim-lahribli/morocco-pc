@@ -233,6 +233,10 @@ const TEST_ALLOWED_UNRESOLVED = new Set(['..']);
  *   split  - one file whose barrel contract is now asserted by two owners:
  *            assertions must be identical, tests may be redistributed
  *   added  - a new file with no baseline: counted, never called "moved"
+ *   retired - the baseline file existed at `--base` and the current file must
+ *            now be absent (deleted, not moved); a recorded `reason` is
+ *            required, and the row must carry the `batch` tag it belongs to so
+ *            a retired file can never join PR 2
  */
 const INVENTORY = [
   // --- moved into the core package (pure: no loader, no environment) ---
@@ -346,14 +350,18 @@ const INVENTORY = [
  * Each batch is measured against ITS OWN baseline (-base), because a row's
  * baseline path stops existing once that batch has moved it.
  *
- * PR 2 is defined by the ABSENCE of a batch tag, never by a list of the tags to
- * exclude. A row that belongs to a later batch carries `batch`; a batch this
- * file has never seen (`step-4b-pr6`, say) carries one too. Naming the tags to
- * exclude would silently adopt every future batch into PR 2 the day it was
+ * PR 2 is defined by the ABSENCE of a usable batch tag, never by a list of the
+ * tags to exclude. A row that belongs to a later batch carries `batch`; a batch
+ * this file has never seen (`step-4b-pr6`, say) carries one too. Naming the tags
+ * to exclude would silently adopt every future batch into PR 2 the day it was
  * appended, which is the regression that
  * scripts/lib/test-ownership-audit-cli.test.js pins. The rule is therefore:
- * **PR 2 measures only untagged rows**, and selectInventoryRows is the single
- * place that decides it.
+ * **PR 2 measures only rows with no usable batch tag**, and selectInventoryRows
+ * is the single place that decides it. "No usable tag" includes a missing tag
+ * AND a whitespace-only one: `'   '` is truthy, so a plain `!row.batch` test
+ * would let such a row escape PR 2 while matching no named batch either - it
+ * would then be measured by NO inventory and never reach the validator that
+ * rejects it.
  */
 const BATCH_INVENTORIES = {
   pr3: 'step-4b-pr3',
@@ -363,13 +371,19 @@ const BATCH_INVENTORIES = {
   pr7: 'step-4b-pr7',
 };
 
+/** Non-empty after trimming. A whitespace-only value is not text. */
+function hasText(value) {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
 /**
- * The rows one named inventory measures. PR 2 is every UNTAGGED row; a batch
- * inventory is every row tagged with that batch; an unknown name measures
- * nothing rather than falling back to the whole inventory.
+ * The rows one named inventory measures. PR 2 is every row with no usable batch
+ * tag (missing or whitespace-only); a batch inventory is every row tagged with
+ * that batch; an unknown name measures nothing rather than falling back to the
+ * whole inventory.
  */
 function selectInventoryRows(rows, name) {
-  if (name === 'pr2') return rows.filter((row) => !row.batch);
+  if (name === 'pr2') return rows.filter((row) => !hasText(row.batch));
   const batch = BATCH_INVENTORIES[name];
   if (!batch) return [];
   return rows.filter((row) => row.batch === batch);
@@ -699,6 +713,31 @@ function ownerOf(currentPath) {
   return currentPath.startsWith('packages/') ? 'core' : 'runtime';
 }
 
+/**
+ * Presence rule per row kind. A normal row must exist in the working tree; a
+ * retired row must be absent and must carry a usable batch tag and a recorded
+ * reason (both non-empty after trimming). selectInventoryRows assigns every row
+ * with no usable tag - including a whitespace-only one - to PR 2, so an
+ * untagged or blank-tagged retired row enters PR 2 and is rejected here rather
+ * than escaping every inventory. Returned strings are the audit's failure
+ * lines, so the pre-retired wording is preserved exactly for non-retired rows.
+ */
+function inventoryPresenceFailures(entry, currentExists) {
+  if (entry.kind === 'retired') {
+    const failures = [];
+    const label = entry.current || entry.baseline;
+    if (!hasText(entry.batch)) {
+      failures.push('retired row ' + label + ' has no batch tag; a retired row must belong to a batch so it cannot join PR 2');
+    }
+    if (!hasText(entry.reason)) {
+      failures.push('retired row ' + label + ' has no recorded reason');
+    }
+    if (currentExists) failures.push('retired row ' + entry.current + ' still exists; a retired file must be deleted');
+    return failures;
+  }
+  return currentExists ? [] : ['inventory file is missing: ' + entry.current];
+}
+
 function reasonFor(kind, owner, dependencies) {
   if (kind === 'added') {
     return 'introduced by this PR: core-side assertions that did not exist at the baseline';
@@ -873,7 +912,7 @@ function main(argv) {
     const before = entry.baseline ? readAtBaseline(baseline, entry.baseline, failures) : '';
     const file = path.join(REPO_ROOT, entry.current);
     const after = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
-    if (after === null) failures.push('inventory file is missing: ' + entry.current);
+    failures.push(...inventoryPresenceFailures(entry, after !== null));
 
     const expansion = deriveLoopExpansion(after || '');
     const baselineMeasured = entry.baseline ? countDeclarations(before) : { tests: 0, assertions: 0 };
@@ -892,7 +931,9 @@ function main(argv) {
       testsComplete: expansion.testsComplete,
       dependencies,
       owner: ownerOf(entry.current),
-      reason: reasonFor(entry.kind, ownerOf(entry.current), dependencies),
+      reason: entry.kind === 'retired'
+        ? (entry.reason || '(no reason recorded)')
+        : reasonFor(entry.kind, ownerOf(entry.current), dependencies),
     };
   });
 
@@ -1086,11 +1127,15 @@ function main(argv) {
   const stayed = byKind('stayed');
   const split = byKind('split');
   const added = byKind('added');
+  const retired = byKind('retired');
+  // A retired row has no after-side by definition; it must never move the
+  // before/after sums (a deleted file is not a lost test).
+  const measured = rows.filter((row) => row.kind !== 'retired');
 
-  const testsBefore = sum(rows, 'testsBefore');
-  const testsAfter = sum(rows, 'testsAfter');
-  const assertsBefore = sum(rows, 'assertsBefore');
-  const assertsAfter = sum(rows, 'assertsAfter');
+  const testsBefore = sum(measured, 'testsBefore');
+  const testsAfter = sum(measured, 'testsAfter');
+  const assertsBefore = sum(measured, 'assertsBefore');
+  const assertsAfter = sum(measured, 'assertsAfter');
   const addedEffective = added.reduce(
     (total, row) => total + (row.assertsComplete ? row.assertsEffective : row.assertsAfter),
     0
@@ -1099,7 +1144,8 @@ function main(argv) {
   process.stdout.write('\n### Totals (static counts, inventory ' + options.inventory + ')\n');
   process.stdout.write(
     '* files: ' + rows.length + ' (moved ' + moved.length + ', stayed ' + stayed.length +
-    ', split ' + split.length + ', added ' + added.length + ')\n'
+    ', split ' + split.length + ', added ' + added.length +
+    (retired.length > 0 ? ', retired ' + retired.length : '') + ')\n'
   );
   process.stdout.write(
     '* relocated tests: ' + sum(moved, 'testsBefore') + ' moved, ' + sum(stayed, 'testsBefore') +
@@ -1181,6 +1227,7 @@ module.exports = {
   selectInventoryRows,
   countDeclarations,
   deriveLoopExpansion,
+  inventoryPresenceFailures,
   corePurityViolations,
   listCoreTestFiles,
   parseArgs,

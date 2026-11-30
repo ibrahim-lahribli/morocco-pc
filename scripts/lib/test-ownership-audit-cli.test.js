@@ -38,7 +38,7 @@ function run(args) {
 
 function tableRows(stdout) {
   const rows = [];
-  const pattern = /^\| (moved|stayed|split) \| (.+?) \| (\d+) -> (\d+) \| (\d+) -> (\d+) \|/gm;
+  const pattern = /^\| (moved|stayed|split|retired) \| (.+?) \| (\d+) -> (\d+) \| (\d+) -> (\d+) \|/gm;
   let match;
   while ((match = pattern.exec(stdout)) !== null) {
     rows.push({
@@ -167,6 +167,157 @@ test('a batch tag the inventory has never seen cannot leak into PR 2', () => {
       'an unknown batch must not be reachable from inventory ' + name
     );
   }
+});
+
+// A `retired` row records a file this batch deleted. It is the one kind whose
+// current file must be ABSENT, so its presence rule is tested directly: a
+// retired file that still exists (or a retired row with no recorded reason)
+// must fail rather than pass as a normal row.
+test('retired rows: a recorded reason with an absent file passes', () => {
+  const audit = require(SCRIPT);
+  const entry = {
+    kind: 'retired',
+    batch: 'step-4b-pr8',
+    baseline: 'src/recommendation/scoring/scoring.test.js',
+    current: 'src/recommendation/scoring/scoring.test.js',
+    reason: 'superseded by the moved scoring tests',
+  };
+  assert.deepEqual(audit.inventoryPresenceFailures(entry, false), []);
+});
+
+test('retired rows: a missing reason fails', () => {
+  const audit = require(SCRIPT);
+  const entry = {
+    kind: 'retired',
+    batch: 'step-4b-pr8',
+    baseline: 'src/recommendation/scoring/scoring.test.js',
+    current: 'src/recommendation/scoring/scoring.test.js',
+  };
+  const failures = audit.inventoryPresenceFailures(entry, false);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /no recorded reason/);
+});
+
+test('retired rows: a file that still exists fails', () => {
+  const audit = require(SCRIPT);
+  const entry = {
+    kind: 'retired',
+    batch: 'step-4b-pr8',
+    baseline: 'src/recommendation/scoring/scoring.test.js',
+    current: 'src/recommendation/scoring/scoring.test.js',
+    reason: 'superseded by the moved scoring tests',
+  };
+  const failures = audit.inventoryPresenceFailures(entry, true);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /still exists; a retired file must be deleted/);
+});
+
+test('retired rows: a missing or blank batch tag fails', () => {
+  const audit = require(SCRIPT);
+  for (const batch of [undefined, '', '   ']) {
+    const entry = {
+      kind: 'retired',
+      batch,
+      baseline: 'src/recommendation/scoring/scoring.test.js',
+      current: 'src/recommendation/scoring/scoring.test.js',
+      reason: 'superseded by the moved scoring tests',
+    };
+    const failures = audit.inventoryPresenceFailures(entry, false);
+    assert.equal(failures.length, 1, 'batch ' + JSON.stringify(batch));
+    assert.match(failures[0], /no batch tag; a retired row must belong to a batch so it cannot join PR 2/);
+  }
+});
+
+test('retired rows: a whitespace-only reason fails', () => {
+  const audit = require(SCRIPT);
+  const entry = {
+    kind: 'retired',
+    batch: 'step-4b-pr8',
+    baseline: 'src/recommendation/scoring/scoring.test.js',
+    current: 'src/recommendation/scoring/scoring.test.js',
+    reason: '   ',
+  };
+  const failures = audit.inventoryPresenceFailures(entry, false);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /no recorded reason/);
+});
+
+test('a properly tagged retired row is excluded from PR 2', () => {
+  const audit = require(SCRIPT);
+  const retired = {
+    kind: 'retired',
+    batch: 'step-4b-pr8',
+    baseline: 'src/recommendation/scoring/scoring.test.js',
+    current: 'src/recommendation/scoring/scoring.test.js',
+    reason: 'superseded by the moved scoring tests',
+  };
+  const rows = [...audit.INVENTORY, retired];
+
+  assert.equal(
+    audit.selectInventoryRows(rows, 'pr2').includes(retired),
+    false,
+    'a tagged retired row leaked into PR 2'
+  );
+  assert.deepEqual(audit.selectInventoryRows(rows, 'pr2'), audit.INVENTORIES.pr2);
+  assert.deepEqual(audit.selectInventoryRows(rows, 'pr8'), []);
+  for (const name of Object.keys(audit.INVENTORIES)) {
+    assert.equal(
+      audit.selectInventoryRows([retired], name).includes(retired),
+      false,
+      'an unknown batch reached inventory ' + name
+    );
+  }
+  assert.deepEqual(audit.inventoryPresenceFailures(retired, false), []);
+});
+
+// A whitespace-only tag is truthy, so a plain `!row.batch` PR 2 filter would
+// exclude it while no named batch matched it either: the row would be selected
+// by NO inventory, and the presence validator would never run on it. The fix
+// treats a blank tag as untagged, so the row enters PR 2 and is rejected there.
+test('a whitespace-only batch tag cannot disappear from every ownership audit', () => {
+  const audit = require(SCRIPT);
+  const retired = {
+    kind: 'retired',
+    batch: '   ',
+    baseline: 'src/recommendation/scoring/scoring.test.js',
+    current: 'src/recommendation/scoring/scoring.test.js',
+    reason: 'superseded by the moved scoring tests',
+  };
+  const rows = [...audit.INVENTORY, retired];
+
+  const selected = Object.keys(audit.INVENTORIES)
+    .flatMap((name) => audit.selectInventoryRows(rows, name));
+  assert.equal(
+    selected.includes(retired),
+    true,
+    'a whitespace-only batch tag was selected by no ownership inventory'
+  );
+  assert.equal(
+    audit.selectInventoryRows(rows, 'pr2').includes(retired),
+    true,
+    'a whitespace-only batch tag must be treated as untagged and enter PR 2'
+  );
+  for (const name of Object.keys(audit.INVENTORIES).filter((entry) => entry !== 'pr2')) {
+    assert.equal(
+      audit.selectInventoryRows([retired], name).includes(retired),
+      false,
+      'a whitespace-only batch tag reached named inventory ' + name
+    );
+  }
+
+  const failures = audit.inventoryPresenceFailures(retired, false);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /no batch tag/);
+});
+
+test('non-retired rows: a missing file keeps the original failure wording', () => {
+  const audit = require(SCRIPT);
+  const entry = { kind: 'stayed', baseline: 'src/x.test.js', current: 'src/x.test.js' };
+  assert.deepEqual(
+    audit.inventoryPresenceFailures(entry, false),
+    ['inventory file is missing: src/x.test.js']
+  );
+  assert.deepEqual(audit.inventoryPresenceFailures(entry, true), []);
 });
 
 test('the audit delegates provenance instead of re-implementing it', () => {

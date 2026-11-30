@@ -22,7 +22,7 @@ const assert = require('node:assert/strict');
 const { loadFilteringContext } = require('./context-loader');
 const { filterCandidates, CANDIDATE_STATUSES } = require('./filter');
 const { COMPONENT_ROLES, ROLE_CATEGORIES } = require('../candidates/roles');
-const { createCandidate } = require('../candidates');
+const { createCandidate } = require('../../../packages/recommendation-core/src/candidates');
 const { FINAL_STATUSES, REASON_CODES } = require('../compatibility');
 
 // ---------------------------------------------------------------------------

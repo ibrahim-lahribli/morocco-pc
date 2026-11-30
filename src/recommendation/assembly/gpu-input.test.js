@@ -25,7 +25,7 @@ const { buildGpuInputs } = require('./gpu-input');
 const { resolveGpuRequirement } = require('./gpu-policy');
 const { validateEngine3Input } = require('./input');
 const { loadFilteringContext } = require('../filtering/context-loader');
-const { createCandidate, ROLE_CATEGORIES } = require('../candidates');
+const { createCandidate, ROLE_CATEGORIES } = require('../../../packages/recommendation-core/src/candidates');
 const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
 
 // ---------------------------------------------------------------------------

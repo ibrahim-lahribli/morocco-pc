@@ -64,7 +64,7 @@ const {
   createCandidate,
   selectCandidatePool,
   CandidateSelectionError,
-} = require('../src/recommendation/candidates');
+} = require('../packages/recommendation-core/src/candidates');
 const { filterCandidates } = require('../src/recommendation/filtering/filter');
 const {
   buildIntegratedGpuPresentMap,
