@@ -11,7 +11,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { ENFORCED_RULES, findStaleEnforcementClaims } = require('./enforcement-claims');
+const { ENFORCED_RULES, findStaleEnforcementClaims, missingRegistryModules } = require('./enforcement-claims');
 
 const ALL_PRESENT = { hasModule: () => true };
 
@@ -94,7 +94,7 @@ describe('findStaleEnforcementClaims', () => {
     const found = findStaleEnforcementClaims(text, ALL_PRESENT);
     assert.equal(found.length, 1);
     assert.equal(found[0].line, 4);
-    assert.equal(found[0].module, 'src/recommendation/compatibility/memory-slots.js');
+    assert.equal(found[0].module, 'packages/recommendation-core/src/compatibility/memory-slots.js');
   });
 
   it('reports every implicated rule on one line', () => {
@@ -130,8 +130,24 @@ describe('findStaleEnforcementClaims', () => {
       ['cooler-tdp', 'cooler-height', 'ram-slots', 'ram-capacity']
     );
     for (const rule of ENFORCED_RULES) {
-      assert.match(rule.module, /^src\/recommendation\/compatibility\/.+\.js$/);
+      assert.match(rule.module, /^packages\/recommendation-core\/src\/compatibility\/.+\.js$/);
       assert.ok(Object.isFrozen(rule));
     }
+  });
+
+  // Fail-closed: a stale registry path must be reported, not silently skipped.
+  it('reports every registry module that does not exist', () => {
+    const missing = missingRegistryModules(ENFORCED_RULES, { hasModule: () => false });
+    assert.deepEqual(missing.map((r) => r.id), ['cooler-tdp', 'cooler-height', 'ram-slots', 'ram-capacity']);
+    assert.ok(missing.every((r) => r.module && Object.isFrozen(r)));
+  });
+
+  it('reports nothing when every registry module exists', () => {
+    assert.deepEqual(missingRegistryModules(ENFORCED_RULES, { hasModule: () => true }), []);
+  });
+
+  it('missingRegistryModules refuses bad input', () => {
+    assert.throws(() => missingRegistryModules(null, { hasModule: () => true }), TypeError);
+    assert.throws(() => missingRegistryModules(ENFORCED_RULES, {}), TypeError);
   });
 });

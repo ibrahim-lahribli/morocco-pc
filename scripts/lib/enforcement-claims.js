@@ -22,8 +22,12 @@
  *   - struck-through history (`~~...~~`) records what was believed then;
  *   - a line that already says SUPERSEDED or CLOSED has been corrected, and is
  *     dropped from its block entirely so its rule names cannot count either;
- *   - a rule whose module is MISSING is genuinely unenforced, so the sentence
- *     is true and the check stays silent.
+ *   - a rule whose module is MISSING is treated as a true deferral by the
+ *     sentence detector below, so it stays silent. That exemption is about the
+ *     DOCUMENT. Registry health is a separate, fail-closed concern: every
+ *     ENFORCED_RULES.module must exist, and `missingRegistryModules` reports any
+ *     that do not so the caller (verify-docs check 9) fails instead of silently
+ *     scanning nothing. A stale registry path used to hide exactly this bug.
  *
  * Scope is a PARAGRAPH, not a line, because the document's worst claims were
  * split: `[DECISION 26 - NOT IMPLEMENTED, EXPLICITLY DEFERRED.` sits on one
@@ -49,25 +53,25 @@ const ENFORCED_RULES = Object.freeze([
     id: 'cooler-tdp',
     label: 'cooler max_tdp_watts vs CPU tdp_watts (SOFT since E8)',
     keywords: /max_tdp_watts|cooler[\s-]tdp|cooler TDP|tdp half/i,
-    module: 'src/recommendation/compatibility/cooler-tdp.js',
+    module: 'packages/recommendation-core/src/compatibility/cooler-tdp.js',
   }),
   Object.freeze({
     id: 'cooler-height',
     label: 'AIR cooler height_mm vs case clearance (HARD since E8)',
     keywords: /max_cpu_cooler_height_mm|height_mm|cooler[\s/-]*height|tdp[\s/,]*(?:and\s+)?height|clearance/i,
-    module: 'src/recommendation/compatibility/cooler-height.js',
+    module: 'packages/recommendation-core/src/compatibility/cooler-height.js',
   }),
   Object.freeze({
     id: 'ram-slots',
     label: 'RAM module_count vs motherboard dimm_slots (HARD since E8)',
     keywords: /module_count|module-count|dimm_slots|slot[\s-]count/i,
-    module: 'src/recommendation/compatibility/memory-slots.js',
+    module: 'packages/recommendation-core/src/compatibility/memory-slots.js',
   }),
   Object.freeze({
     id: 'ram-capacity',
     label: 'RAM total capacity vs motherboard max_memory_capacity_gb (HARD since E8)',
     keywords: /max_memory_capacity_gb|capacity_per_module_gb|total capacity|capacity[\s-]pruning/i,
-    module: 'src/recommendation/compatibility/memory-capacity.js',
+    module: 'packages/recommendation-core/src/compatibility/memory-capacity.js',
   }),
 ]);
 
@@ -161,4 +165,25 @@ function findStaleEnforcementClaims(text, options) {
   return problems;
 }
 
-module.exports = { ENFORCED_RULES, findStaleEnforcementClaims };
+/**
+ * Fail-closed registry health: every ENFORCED_RULES.module must exist, because a
+ * stale path silently disables the check for that rule. Returns the offending
+ * rule objects (id + module) so the caller can fail once per entry. The
+ * detector's own "missing module ⇒ true deferral" exemption stays, but a
+ * registry that points at nothing is a defect, not a deferral.
+ *
+ * @param {{ id: string, module: string }[]} rules
+ * @param {{ hasModule: (relPath: string) => boolean }} options
+ * @returns {{ id: string, module: string }[]}
+ */
+function missingRegistryModules(rules, options) {
+  if (!Array.isArray(rules)) {
+    throw new TypeError('missingRegistryModules expects an array of rules');
+  }
+  if (!options || typeof options.hasModule !== 'function') {
+    throw new TypeError('missingRegistryModules expects { hasModule }');
+  }
+  return rules.filter((rule) => !options.hasModule(rule.module));
+}
+
+module.exports = { ENFORCED_RULES, findStaleEnforcementClaims, missingRegistryModules };

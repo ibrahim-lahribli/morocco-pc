@@ -300,19 +300,31 @@ const decisions = (function checkDecisions() {
 // scripts/lib/enforcement-claims.js, tested by `npm run test:scripts`.
 (function checkEnforcementClaims() {
   const rel = 'docs/engine/ARCHITECTURE.md';
+  const hasModule = (modulePath) => fs.existsSync(path.join(ROOT, modulePath));
   let found;
+  let missing;
   try {
-    const { findStaleEnforcementClaims } = require(
-      path.join(ROOT, 'scripts', 'lib', 'enforcement-claims')
-    );
-    found = findStaleEnforcementClaims(readRepo(rel), {
-      hasModule: (modulePath) => fs.existsSync(path.join(ROOT, modulePath)),
-    });
+    const {
+      ENFORCED_RULES,
+      findStaleEnforcementClaims,
+      missingRegistryModules,
+    } = require(path.join(ROOT, 'scripts', 'lib', 'enforcement-claims'));
+    // Fail closed: a registry path that does not exist silently disables the
+    // check for that rule, which is how the stale src/recommendation paths hid
+    // the cooler-adequacy claim. A miss is a defect, never a deferral.
+    missing = missingRegistryModules(ENFORCED_RULES, { hasModule });
+    found = findStaleEnforcementClaims(readRepo(rel), { hasModule });
   } catch (err) {
     fail('engine-enforcement-claims', 'could not scan ' + rel + ': ' + err.message);
     return;
   }
-  if (found.length === 0) {
+  for (const rule of missing) {
+    fail(
+      'engine-enforcement-claims',
+      'registry entry ' + rule.id + ' points at a missing module: ' + rule.module
+    );
+  }
+  if (found.length === 0 && missing.length === 0) {
     pass('engine-enforcement-claims', rel + ': no claim contradicts an implementing module');
     return;
   }
