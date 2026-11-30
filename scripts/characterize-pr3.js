@@ -55,7 +55,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const assembly = require('../src/recommendation/assembly');
-const { createCandidate, selectCandidatePool } = require('../src/recommendation/candidates');
+const { createCandidate, selectCandidatePool } = require('../packages/recommendation-core/src/candidates');
 const { filterCandidates } = require('../src/recommendation/filtering/filter');
 
 const REPO_ROOT = path.resolve(__dirname, '..');

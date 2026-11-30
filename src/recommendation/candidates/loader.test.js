@@ -8,8 +8,8 @@ const {
   ERROR_CODES,
   CandidateSelectionError,
   createCandidate,
-  loadCandidates,
-} = require('./index');
+} = require('../../../packages/recommendation-core/src/candidates');
+const { loadCandidates } = require('./loader');
 
 const VALID_BASE = {
   budget_amount: 8000,

@@ -7,7 +7,7 @@ const {
   loadFilteringContext, CONTEXT_COMPAT_KEYS,
 } = require('./context-loader');
 const { ROLE_CATEGORIES } = require('../candidates/roles');
-const { createCandidate } = require('../candidates');
+const { createCandidate } = require('../../../packages/recommendation-core/src/candidates');
 
 // ---------------------------------------------------------------------------
 // Fake database: routes parameterized SQL to canned rows and records calls.

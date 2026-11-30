@@ -77,12 +77,36 @@ const COMMAND = 'node scripts/characterize-pr6.js';
 
 // The PRE-MOVE paths: after the extraction these are identity shims, so the
 // same numbers must come back - which is exactly what --check proves.
-const scoringBarrel = require('../src/recommendation/scoring');
 const configurationModule = require('../src/recommendation/scoring/configuration');
 const useCasesModule = require('../src/recommendation/scoring/use-cases');
 const effectiveModule = require('../src/recommendation/scoring/effective-score');
 const candidateModule = require('../src/recommendation/scoring/candidate-score');
 const buildModule = require('../src/recommendation/scoring/build-score');
+
+// Step 6c deletes the composite scoring barrel, so its pre-move export order is
+// recorded here as a frozen literal: the legacy 18 keys in the exact order of
+// packages/recommendation-runtime/src/scoring/index.js. The fixture must not
+// change; reproducing the order without the barrel keeps --check byte-identical.
+const SCORING_BARREL_EXPORTS = Object.freeze([
+  'loadScoringModel',
+  'SELECT_SCORING_MODEL_SQL',
+  'validateScoringModelConfiguration',
+  'SCORING_MODEL_CONFIGURATION_KEYS',
+  'OPTIONAL_CONFIGURATION_KEYS',
+  'listUseCases',
+  'validateUseCaseProfiles',
+  'USE_CASE_PROFILES_KEY',
+  'GPU_POLICIES',
+  'loadComponentAssessments',
+  'SELECT_COMPONENT_ASSESSMENTS_SQL',
+  'selectAssessmentRow',
+  'computeEffectiveScore',
+  'computeCandidateScore',
+  'computeCandidateScores',
+  'computeBuildScore',
+  'computeBuildScores',
+  'computeBuildScoreContributions',
+]);
 
 const {
   validateScoringModelConfiguration,
@@ -276,7 +300,7 @@ function frozenFlags(value) {
 
 function captureBarrel() {
   return {
-    exports: Object.keys(scoringBarrel),
+    exports: SCORING_BARREL_EXPORTS.slice(),
     frozen: {
       SCORING_MODEL_CONFIGURATION_KEYS: Object.isFrozen(SCORING_MODEL_CONFIGURATION_KEYS),
       OPTIONAL_CONFIGURATION_KEYS: Object.isFrozen(OPTIONAL_CONFIGURATION_KEYS),

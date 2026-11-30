@@ -34,7 +34,7 @@ const { filterCandidatesForRecommendation } = pipeline;
 const { loadFilteringContext } = require('./context-loader');
 const { filterCandidates, CANDIDATE_STATUSES } = require('./filter');
 const { ROLE_CATEGORIES } = require('../candidates/roles');
-const { createCandidate } = require('../candidates');
+const { createCandidate } = require('../../../packages/recommendation-core/src/candidates');
 const { FINAL_STATUSES, REASON_CODES } = require('../compatibility');
 const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
 
