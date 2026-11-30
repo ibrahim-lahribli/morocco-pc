@@ -1,0 +1,4546 @@
+{
+  "cell": {
+    "useCase": "GAMING",
+    "budget": 30000,
+    "resolution": null,
+    "priority": null
+  },
+  "catalog_version": "4c47fd266dac2ce744b64075fcc789a2",
+  "measured_at": "2026-11-30T04:17:41.923Z",
+  "row": {
+    "use_case": "GAMING",
+    "budget_amount": 30000,
+    "resolution": "",
+    "priority": "",
+    "model": "launch-v2@2.4.0",
+    "status": "OK",
+    "error_code": "",
+    "error_message": "",
+    "pool_candidates": 114,
+    "verdict_pass": 94,
+    "verdict_unknown": 18,
+    "verdict_reject": 2,
+    "retained": null,
+    "builds": 25,
+    "top_price": 26944,
+    "top_score": 51.25333721265344,
+    "budget_used_pct": 89.81,
+    "over_budget_builds": 0,
+    "archetypes": 3,
+    "archetype_keys": "PERFORMANCE|BALANCED|VALUE",
+    "top3_distinct": "OK[cpu,platform,price>=10%] ; OK[cpu,gpu,price>=10%] ; OK[cpu,gpu,platform,price>=10%]",
+    "distinct_pairs": "3/3",
+    "unknown_pairs_total": 3,
+    "cheapest_floor": 4277,
+    "chicken": true,
+    "latency_ms": 3861.1,
+    "latency_load_ms": 3839.3,
+    "latency_assemble_ms": 19.1,
+    "_fingerprints": [
+      {
+        "cpu": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+        "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500:5936c9b3-d614-46a6-b50b-b2c52d9d384c",
+        "socket": "AM5",
+        "boardSocket": "AM5",
+        "psu": "80 PLUS Gold",
+        "case": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "price": 26944
+      },
+      {
+        "cpu": "231e9a63-d305-47e2-955a-88c895fd733b",
+        "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500:5936c9b3-d614-46a6-b50b-b2c52d9d384c",
+        "socket": "LGA1700",
+        "boardSocket": "LGA1700",
+        "psu": "80 PLUS Gold",
+        "case": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "price": 21243
+      },
+      {
+        "cpu": "1a02209a-68e1-4993-abf6-285554ea5cac",
+        "gpu": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0:d72ec750-4ede-4981-a0d5-dcc1dad9ca66",
+        "socket": "AM5",
+        "boardSocket": "AM5",
+        "psu": "80 PLUS Gold",
+        "case": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "price": 13543
+      }
+    ],
+    "_archetype_summary": [
+      "PERFORMANCE:26944",
+      "BALANCED:21243",
+      "VALUE:13543"
+    ],
+    "_top10": [
+      {
+        "rank": 1,
+        "price": 22444,
+        "score": 51.38,
+        "unknown": 1,
+        "cpu": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+        "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+        "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "socket": "AM5",
+        "psu_class": "80 PLUS Gold",
+        "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "ssd": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+        "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+        "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "names": [
+          "CPU=AMD Ryzen 7 8700G",
+          "MOTHERBOARD=Gigabyte B650M D3HP",
+          "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+          "GPU=GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "PSU=Corsair RM850e 850W",
+          "CASE=MSI MAG PANO 100R PZ Blanc",
+          "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+          "SSD_BOOT=CRUCIAL P310 2TB NVMe"
+        ],
+        "component_ids": [
+          "CPU=3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+          "GPU=befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "SSD_BOOT=2a6e2d4b-85dd-4dac-ada7-ba239239248f"
+        ]
+      },
+      {
+        "rank": 2,
+        "price": 26944,
+        "score": 51.25,
+        "unknown": 1,
+        "cpu": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+        "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+        "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "socket": "AM5",
+        "psu_class": "80 PLUS Gold",
+        "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "ssd": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+        "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+        "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "names": [
+          "CPU=AMD Ryzen 7 8700G",
+          "MOTHERBOARD=Gigabyte B650M D3HP",
+          "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+          "GPU=GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "PSU=Corsair RM850e 850W",
+          "CASE=MSI MAG PANO 100R PZ Blanc",
+          "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+          "SSD_BOOT=SAMSUNG 9100 PRO 4TB NVMe"
+        ],
+        "component_ids": [
+          "CPU=3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+          "GPU=befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "SSD_BOOT=0935e6c6-37da-4399-8a56-4e9e9b833c32"
+        ]
+      },
+      {
+        "rank": 3,
+        "price": 21243,
+        "score": 51.18,
+        "unknown": 1,
+        "cpu": "231e9a63-d305-47e2-955a-88c895fd733b",
+        "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+        "motherboard": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+        "socket": "LGA1700",
+        "psu_class": "80 PLUS Gold",
+        "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "ssd": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+        "ram": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+        "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "names": [
+          "CPU=Intel Core i5-14400",
+          "MOTHERBOARD=Gigabyte B760M DS3H DDR4",
+          "RAM=CORSAIR VENGEANCE LPX DDR4 3600MHz 16GB 2x8 CL18",
+          "GPU=GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "PSU=Corsair RM850e 850W",
+          "CASE=MSI MAG PANO 100R PZ Blanc",
+          "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+          "SSD_BOOT=CRUCIAL P310 2TB NVMe"
+        ],
+        "component_ids": [
+          "CPU=231e9a63-d305-47e2-955a-88c895fd733b",
+          "MOTHERBOARD=e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "RAM=ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "GPU=befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "SSD_BOOT=2a6e2d4b-85dd-4dac-ada7-ba239239248f"
+        ]
+      },
+      {
+        "rank": 4,
+        "price": 14843,
+        "score": 51.17,
+        "unknown": 1,
+        "cpu": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+        "gpu": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+        "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "socket": "AM5",
+        "psu_class": "80 PLUS Gold",
+        "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "ssd": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+        "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+        "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "names": [
+          "CPU=AMD Ryzen 7 8700G",
+          "MOTHERBOARD=Gigabyte B650M D3HP",
+          "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+          "GPU=Intel Arc B580 12 GB",
+          "PSU=Corsair RM850e 850W",
+          "CASE=MSI MAG PANO 100R PZ Blanc",
+          "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+          "SSD_BOOT=CRUCIAL P310 2TB NVMe"
+        ],
+        "component_ids": [
+          "CPU=3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+          "GPU=9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "SSD_BOOT=2a6e2d4b-85dd-4dac-ada7-ba239239248f"
+        ]
+      },
+      {
+        "rank": 5,
+        "price": 21144,
+        "score": 51.16,
+        "unknown": 1,
+        "cpu": "1a02209a-68e1-4993-abf6-285554ea5cac",
+        "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+        "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "socket": "AM5",
+        "psu_class": "80 PLUS Gold",
+        "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "ssd": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+        "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+        "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "names": [
+          "CPU=AMD Ryzen 5 8500G",
+          "MOTHERBOARD=Gigabyte B650M D3HP",
+          "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+          "GPU=GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "PSU=Corsair RM850e 850W",
+          "CASE=MSI MAG PANO 100R PZ Blanc",
+          "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+          "SSD_BOOT=CRUCIAL P310 2TB NVMe"
+        ],
+        "component_ids": [
+          "CPU=1a02209a-68e1-4993-abf6-285554ea5cac",
+          "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+          "GPU=befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "SSD_BOOT=2a6e2d4b-85dd-4dac-ada7-ba239239248f"
+        ]
+      },
+      {
+        "rank": 6,
+        "price": 25743,
+        "score": 51.05,
+        "unknown": 1,
+        "cpu": "231e9a63-d305-47e2-955a-88c895fd733b",
+        "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+        "motherboard": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+        "socket": "LGA1700",
+        "psu_class": "80 PLUS Gold",
+        "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "ssd": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+        "ram": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+        "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "names": [
+          "CPU=Intel Core i5-14400",
+          "MOTHERBOARD=Gigabyte B760M DS3H DDR4",
+          "RAM=CORSAIR VENGEANCE LPX DDR4 3600MHz 16GB 2x8 CL18",
+          "GPU=GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "PSU=Corsair RM850e 850W",
+          "CASE=MSI MAG PANO 100R PZ Blanc",
+          "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+          "SSD_BOOT=SAMSUNG 9100 PRO 4TB NVMe"
+        ],
+        "component_ids": [
+          "CPU=231e9a63-d305-47e2-955a-88c895fd733b",
+          "MOTHERBOARD=e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "RAM=ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "GPU=befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "SSD_BOOT=0935e6c6-37da-4399-8a56-4e9e9b833c32"
+        ]
+      },
+      {
+        "rank": 7,
+        "price": 19343,
+        "score": 51.04,
+        "unknown": 1,
+        "cpu": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+        "gpu": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+        "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "socket": "AM5",
+        "psu_class": "80 PLUS Gold",
+        "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "ssd": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+        "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+        "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "names": [
+          "CPU=AMD Ryzen 7 8700G",
+          "MOTHERBOARD=Gigabyte B650M D3HP",
+          "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+          "GPU=Intel Arc B580 12 GB",
+          "PSU=Corsair RM850e 850W",
+          "CASE=MSI MAG PANO 100R PZ Blanc",
+          "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+          "SSD_BOOT=SAMSUNG 9100 PRO 4TB NVMe"
+        ],
+        "component_ids": [
+          "CPU=3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+          "GPU=9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "SSD_BOOT=0935e6c6-37da-4399-8a56-4e9e9b833c32"
+        ]
+      },
+      {
+        "rank": 8,
+        "price": 25644,
+        "score": 51.04,
+        "unknown": 1,
+        "cpu": "1a02209a-68e1-4993-abf6-285554ea5cac",
+        "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+        "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "socket": "AM5",
+        "psu_class": "80 PLUS Gold",
+        "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "ssd": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+        "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+        "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "names": [
+          "CPU=AMD Ryzen 5 8500G",
+          "MOTHERBOARD=Gigabyte B650M D3HP",
+          "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+          "GPU=GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "PSU=Corsair RM850e 850W",
+          "CASE=MSI MAG PANO 100R PZ Blanc",
+          "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+          "SSD_BOOT=SAMSUNG 9100 PRO 4TB NVMe"
+        ],
+        "component_ids": [
+          "CPU=1a02209a-68e1-4993-abf6-285554ea5cac",
+          "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+          "GPU=befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "SSD_BOOT=0935e6c6-37da-4399-8a56-4e9e9b833c32"
+        ]
+      },
+      {
+        "rank": 9,
+        "price": 13642,
+        "score": 50.97,
+        "unknown": 1,
+        "cpu": "231e9a63-d305-47e2-955a-88c895fd733b",
+        "gpu": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+        "motherboard": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+        "socket": "LGA1700",
+        "psu_class": "80 PLUS Gold",
+        "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "ssd": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+        "ram": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+        "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "names": [
+          "CPU=Intel Core i5-14400",
+          "MOTHERBOARD=Gigabyte B760M DS3H DDR4",
+          "RAM=CORSAIR VENGEANCE LPX DDR4 3600MHz 16GB 2x8 CL18",
+          "GPU=Intel Arc B580 12 GB",
+          "PSU=Corsair RM850e 850W",
+          "CASE=MSI MAG PANO 100R PZ Blanc",
+          "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+          "SSD_BOOT=CRUCIAL P310 2TB NVMe"
+        ],
+        "component_ids": [
+          "CPU=231e9a63-d305-47e2-955a-88c895fd733b",
+          "MOTHERBOARD=e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "RAM=ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "GPU=9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "SSD_BOOT=2a6e2d4b-85dd-4dac-ada7-ba239239248f"
+        ]
+      },
+      {
+        "rank": 10,
+        "price": 13543,
+        "score": 50.95,
+        "unknown": 1,
+        "cpu": "1a02209a-68e1-4993-abf6-285554ea5cac",
+        "gpu": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+        "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "socket": "AM5",
+        "psu_class": "80 PLUS Gold",
+        "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "ssd": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+        "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+        "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "names": [
+          "CPU=AMD Ryzen 5 8500G",
+          "MOTHERBOARD=Gigabyte B650M D3HP",
+          "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+          "GPU=Intel Arc B580 12 GB",
+          "PSU=Corsair RM850e 850W",
+          "CASE=MSI MAG PANO 100R PZ Blanc",
+          "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+          "SSD_BOOT=CRUCIAL P310 2TB NVMe"
+        ],
+        "component_ids": [
+          "CPU=1a02209a-68e1-4993-abf6-285554ea5cac",
+          "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+          "GPU=9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "SSD_BOOT=2a6e2d4b-85dd-4dac-ada7-ba239239248f"
+        ]
+      }
+    ]
+  },
+  "builds": 25,
+  "budget_floor": {
+    "cheapest_total": 4277,
+    "currency": "MAD",
+    "budget_amount": 30000,
+    "within_budget": true,
+    "cheapest_by_role": {
+      "CPU": 899,
+      "GPU": 3200,
+      "MOTHERBOARD": 582,
+      "RAM": 399,
+      "SSD_BOOT": 599,
+      "PSU": 599,
+      "CASE": 849,
+      "CPU_COOLER": 350
+    },
+    "missing_roles": []
+  },
+  "archetypes": [
+    {
+      "strategy_key": "PERFORMANCE",
+      "persisted_rank": 1,
+      "total_price": 26944,
+      "build_score": 51.25333721265344,
+      "unknown_pairwise_count": 1,
+      "explanation": "Ranked 1: best weighted score 51.25; UNKNOWN compatibility; 26944 MAD of 30000 MAD budget; GPU PERFORMANCE dominant; UNKNOWN: MOTHERBOARD",
+      "reasons": [
+        {
+          "code": "STRATEGY",
+          "value": "PERFORMANCE"
+        },
+        {
+          "code": "BUDGET_USED_PCT",
+          "value": 89.81333333333333
+        },
+        {
+          "code": "GPU_SHARE",
+          "value": 0.404542755344418
+        },
+        {
+          "code": "DOMINANT_ROLE",
+          "value": "GPU"
+        },
+        {
+          "code": "UNKNOWN_SPEC",
+          "value": [
+            "MOTHERBOARD"
+          ]
+        },
+        {
+          "code": "INPUT_APPLIED",
+          "value": {
+            "use_case": "GAMING",
+            "resolution": null,
+            "priority": null,
+            "gpu_policy": "REQUIRED"
+          }
+        }
+      ],
+      "components": [
+        {
+          "role": "CPU",
+          "product_id": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "product_variant_id": null,
+          "name": "AMD Ryzen 7 8700G",
+          "variant": null,
+          "status": "PASS",
+          "price": 2999
+        },
+        {
+          "role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "name": "Gigabyte B650M D3HP",
+          "variant": null,
+          "status": "UNKNOWN",
+          "price": 1599
+        },
+        {
+          "role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "name": "Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+          "variant": null,
+          "status": "PASS",
+          "price": 750
+        },
+        {
+          "role": "GPU",
+          "product_id": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "product_variant_id": "5936c9b3-d614-46a6-b50b-b2c52d9d384c",
+          "name": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "variant": null,
+          "status": "PASS",
+          "price": 10900
+        },
+        {
+          "role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "name": "Corsair RM850e 850W",
+          "variant": null,
+          "status": "PASS",
+          "price": 1299
+        },
+        {
+          "role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "name": "MSI MAG PANO 100R PZ Blanc",
+          "variant": null,
+          "status": "PASS",
+          "price": 1699
+        },
+        {
+          "role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "name": "DeepCool MYSTIQUE 360 Black AIO",
+          "variant": null,
+          "status": "PASS",
+          "price": 1699
+        },
+        {
+          "role": "SSD_BOOT",
+          "product_id": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+          "product_variant_id": null,
+          "name": "SAMSUNG 9100 PRO 4TB NVMe",
+          "variant": null,
+          "status": "PASS",
+          "price": 5999
+        }
+      ]
+    },
+    {
+      "strategy_key": "BALANCED",
+      "persisted_rank": 2,
+      "total_price": 21243,
+      "build_score": 51.17918090926912,
+      "unknown_pairwise_count": 1,
+      "explanation": "Ranked 2: best weighted score 51.18; UNKNOWN compatibility; 21243 MAD of 30000 MAD budget; GPU PERFORMANCE dominant; UNKNOWN: CPU, MOTHERBOARD",
+      "reasons": [
+        {
+          "code": "STRATEGY",
+          "value": "BALANCED"
+        },
+        {
+          "code": "BUDGET_USED_PCT",
+          "value": 70.81
+        },
+        {
+          "code": "GPU_SHARE",
+          "value": 0.5131102010073907
+        },
+        {
+          "code": "DOMINANT_ROLE",
+          "value": "GPU"
+        },
+        {
+          "code": "UNKNOWN_SPEC",
+          "value": [
+            "CPU",
+            "MOTHERBOARD"
+          ]
+        },
+        {
+          "code": "INPUT_APPLIED",
+          "value": {
+            "use_case": "GAMING",
+            "resolution": null,
+            "priority": null,
+            "gpu_policy": "REQUIRED"
+          }
+        }
+      ],
+      "components": [
+        {
+          "role": "CPU",
+          "product_id": "231e9a63-d305-47e2-955a-88c895fd733b",
+          "product_variant_id": null,
+          "name": "Intel Core i5-14400",
+          "variant": null,
+          "status": "UNKNOWN",
+          "price": 1899
+        },
+        {
+          "role": "MOTHERBOARD",
+          "product_id": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "product_variant_id": null,
+          "name": "Gigabyte B760M DS3H DDR4",
+          "variant": null,
+          "status": "UNKNOWN",
+          "price": 1349
+        },
+        {
+          "role": "RAM",
+          "product_id": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "product_variant_id": null,
+          "name": "CORSAIR VENGEANCE LPX DDR4 3600MHz 16GB 2x8 CL18",
+          "variant": null,
+          "status": "PASS",
+          "price": 899
+        },
+        {
+          "role": "GPU",
+          "product_id": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "product_variant_id": "5936c9b3-d614-46a6-b50b-b2c52d9d384c",
+          "name": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "variant": null,
+          "status": "PASS",
+          "price": 10900
+        },
+        {
+          "role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "name": "Corsair RM850e 850W",
+          "variant": null,
+          "status": "PASS",
+          "price": 1299
+        },
+        {
+          "role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "name": "MSI MAG PANO 100R PZ Blanc",
+          "variant": null,
+          "status": "PASS",
+          "price": 1699
+        },
+        {
+          "role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "name": "DeepCool MYSTIQUE 360 Black AIO",
+          "variant": null,
+          "status": "PASS",
+          "price": 1699
+        },
+        {
+          "role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "name": "CRUCIAL P310 2TB NVMe",
+          "variant": null,
+          "status": "PASS",
+          "price": 1499
+        }
+      ]
+    },
+    {
+      "strategy_key": "VALUE",
+      "persisted_rank": 3,
+      "total_price": 13543,
+      "build_score": 50.950089274673516,
+      "unknown_pairwise_count": 1,
+      "explanation": "Ranked 3: best weighted score 50.95; UNKNOWN compatibility; 13543 MAD of 30000 MAD budget; GPU PERFORMANCE dominant; UNKNOWN: MOTHERBOARD",
+      "reasons": [
+        {
+          "code": "STRATEGY",
+          "value": "VALUE"
+        },
+        {
+          "code": "BUDGET_USED_PCT",
+          "value": 45.14333333333334
+        },
+        {
+          "code": "GPU_SHARE",
+          "value": 0.24359447685151
+        },
+        {
+          "code": "DOMINANT_ROLE",
+          "value": "GPU"
+        },
+        {
+          "code": "UNKNOWN_SPEC",
+          "value": [
+            "MOTHERBOARD"
+          ]
+        },
+        {
+          "code": "INPUT_APPLIED",
+          "value": {
+            "use_case": "GAMING",
+            "resolution": null,
+            "priority": null,
+            "gpu_policy": "REQUIRED"
+          }
+        }
+      ],
+      "components": [
+        {
+          "role": "CPU",
+          "product_id": "1a02209a-68e1-4993-abf6-285554ea5cac",
+          "product_variant_id": null,
+          "name": "AMD Ryzen 5 8500G",
+          "variant": null,
+          "status": "PASS",
+          "price": 1699
+        },
+        {
+          "role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "name": "Gigabyte B650M D3HP",
+          "variant": null,
+          "status": "UNKNOWN",
+          "price": 1599
+        },
+        {
+          "role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "name": "Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+          "variant": null,
+          "status": "PASS",
+          "price": 750
+        },
+        {
+          "role": "GPU",
+          "product_id": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "product_variant_id": "d72ec750-4ede-4981-a0d5-dcc1dad9ca66",
+          "name": "Intel Arc B580 12 GB",
+          "variant": null,
+          "status": "PASS",
+          "price": 3299
+        },
+        {
+          "role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "name": "Corsair RM850e 850W",
+          "variant": null,
+          "status": "PASS",
+          "price": 1299
+        },
+        {
+          "role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "name": "MSI MAG PANO 100R PZ Blanc",
+          "variant": null,
+          "status": "PASS",
+          "price": 1699
+        },
+        {
+          "role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "name": "DeepCool MYSTIQUE 360 Black AIO",
+          "variant": null,
+          "status": "PASS",
+          "price": 1699
+        },
+        {
+          "role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "name": "CRUCIAL P310 2TB NVMe",
+          "variant": null,
+          "status": "PASS",
+          "price": 1499
+        }
+      ]
+    }
+  ],
+  "raw_builds": [
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 2999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "44a87783-7b1d-4145-86fe-4f4dd680e79c",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "product_variant_id": "5936c9b3-d614-46a6-b50b-b2c52d9d384c",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 10900,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "d1af78d3-46fb-40ce-ab3d-5c9cf201b996",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 22444,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 51.37860600062831
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 2999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "44a87783-7b1d-4145-86fe-4f4dd680e79c",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "product_variant_id": "5936c9b3-d614-46a6-b50b-b2c52d9d384c",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 10900,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "d1af78d3-46fb-40ce-ab3d-5c9cf201b996",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 5999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "22221c2b-5acf-44f8-bab2-34bfb6d5d6a9",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 26944,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 51.25333721265344
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 2999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "44a87783-7b1d-4145-86fe-4f4dd680e79c",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "product_variant_id": "d72ec750-4ede-4981-a0d5-dcc1dad9ca66",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 3299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "c154eeb3-c14f-4da8-a10c-0f7445c870cc",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 14843,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 51.165995776814675
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 2999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "44a87783-7b1d-4145-86fe-4f4dd680e79c",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "product_variant_id": "d72ec750-4ede-4981-a0d5-dcc1dad9ca66",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 3299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "c154eeb3-c14f-4da8-a10c-0f7445c870cc",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 5999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "22221c2b-5acf-44f8-bab2-34bfb6d5d6a9",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 19343,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 51.04072698883981
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 2999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "44a87783-7b1d-4145-86fe-4f4dd680e79c",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "9939101c-8834-4265-b68d-5593733a4bb3",
+          "product_variant_id": "32c07262-db5e-4eba-8ca4-dd01463a338c",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 11500,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "c66296d5-6e3b-493f-a4a0-f6e85daf92d3",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 23044,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 50.67569848338109
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 2999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "44a87783-7b1d-4145-86fe-4f4dd680e79c",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "9939101c-8834-4265-b68d-5593733a4bb3",
+          "product_variant_id": "32c07262-db5e-4eba-8ca4-dd01463a338c",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 11500,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "c66296d5-6e3b-493f-a4a0-f6e85daf92d3",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 5999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "22221c2b-5acf-44f8-bab2-34bfb6d5d6a9",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 27544,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 50.55042969540622
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 2999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "44a87783-7b1d-4145-86fe-4f4dd680e79c",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "c83bbd2a-f81e-42eb-9f4a-a2ee03c4e8c0",
+          "product_variant_id": "0bc3450c-122f-402b-9f49-cb561f791916",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 15900,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "7f250d61-ebd5-4c5b-9207-c7593a3868c8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 27444,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 50.66692644702999
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 2999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "44a87783-7b1d-4145-86fe-4f4dd680e79c",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "c83bbd2a-f81e-42eb-9f4a-a2ee03c4e8c0",
+          "product_variant_id": "0bc3450c-122f-402b-9f49-cb561f791916",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 15900,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "7f250d61-ebd5-4c5b-9207-c7593a3868c8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "c516aa65-c239-4c88-bb75-2ba61d0761f9",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 999,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "65df5e6e-2820-43b6-a90a-0f6433263139",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 26944,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 50.129702925845194
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 2999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "44a87783-7b1d-4145-86fe-4f4dd680e79c",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "e4e4fe46-135f-4b45-936a-0ab8ce279f46",
+          "product_variant_id": "77061b03-8742-473b-baaf-3553d715fd27",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 3200,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "d5ac8df6-a153-4c3c-89ec-2634670e6691",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 14744,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 48.23890091837037
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 2999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "44a87783-7b1d-4145-86fe-4f4dd680e79c",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "e4e4fe46-135f-4b45-936a-0ab8ce279f46",
+          "product_variant_id": "77061b03-8742-473b-baaf-3553d715fd27",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 3200,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "d5ac8df6-a153-4c3c-89ec-2634670e6691",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 5999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "22221c2b-5acf-44f8-bab2-34bfb6d5d6a9",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 19244,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 48.1136321303955
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "231e9a63-d305-47e2-955a-88c895fd733b",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "ff5853fd-fe9b-4a29-bf4c-44dd0f60c9ff",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1349,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "56ef4548-244d-472a-85b2-6fcd7010427f",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "99f84b66-bb99-4929-b0ce-fbca40c9c365",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "product_variant_id": "5936c9b3-d614-46a6-b50b-b2c52d9d384c",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 10900,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "d1af78d3-46fb-40ce-ab3d-5c9cf201b996",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 21243,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 51.17918090926912
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "231e9a63-d305-47e2-955a-88c895fd733b",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "ff5853fd-fe9b-4a29-bf4c-44dd0f60c9ff",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1349,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "56ef4548-244d-472a-85b2-6fcd7010427f",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "99f84b66-bb99-4929-b0ce-fbca40c9c365",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "product_variant_id": "5936c9b3-d614-46a6-b50b-b2c52d9d384c",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 10900,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "d1af78d3-46fb-40ce-ab3d-5c9cf201b996",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 5999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "22221c2b-5acf-44f8-bab2-34bfb6d5d6a9",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 25743,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 51.05391212129425
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "231e9a63-d305-47e2-955a-88c895fd733b",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "ff5853fd-fe9b-4a29-bf4c-44dd0f60c9ff",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1349,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "56ef4548-244d-472a-85b2-6fcd7010427f",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "99f84b66-bb99-4929-b0ce-fbca40c9c365",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "product_variant_id": "d72ec750-4ede-4981-a0d5-dcc1dad9ca66",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 3299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "c154eeb3-c14f-4da8-a10c-0f7445c870cc",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 13642,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 50.96657068545548
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "231e9a63-d305-47e2-955a-88c895fd733b",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "ff5853fd-fe9b-4a29-bf4c-44dd0f60c9ff",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1349,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "56ef4548-244d-472a-85b2-6fcd7010427f",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "99f84b66-bb99-4929-b0ce-fbca40c9c365",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "product_variant_id": "d72ec750-4ede-4981-a0d5-dcc1dad9ca66",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 3299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "c154eeb3-c14f-4da8-a10c-0f7445c870cc",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 5999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "22221c2b-5acf-44f8-bab2-34bfb6d5d6a9",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 18142,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 50.84130189748061
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "231e9a63-d305-47e2-955a-88c895fd733b",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "ff5853fd-fe9b-4a29-bf4c-44dd0f60c9ff",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1349,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "56ef4548-244d-472a-85b2-6fcd7010427f",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "99f84b66-bb99-4929-b0ce-fbca40c9c365",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "9939101c-8834-4265-b68d-5593733a4bb3",
+          "product_variant_id": "32c07262-db5e-4eba-8ca4-dd01463a338c",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 11500,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "c66296d5-6e3b-493f-a4a0-f6e85daf92d3",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 21843,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 50.47627339202189
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "231e9a63-d305-47e2-955a-88c895fd733b",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "ff5853fd-fe9b-4a29-bf4c-44dd0f60c9ff",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1349,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "56ef4548-244d-472a-85b2-6fcd7010427f",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "99f84b66-bb99-4929-b0ce-fbca40c9c365",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "9939101c-8834-4265-b68d-5593733a4bb3",
+          "product_variant_id": "32c07262-db5e-4eba-8ca4-dd01463a338c",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 11500,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "c66296d5-6e3b-493f-a4a0-f6e85daf92d3",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 5999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "22221c2b-5acf-44f8-bab2-34bfb6d5d6a9",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 26343,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 50.35100460404702
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "231e9a63-d305-47e2-955a-88c895fd733b",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "ff5853fd-fe9b-4a29-bf4c-44dd0f60c9ff",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1349,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "56ef4548-244d-472a-85b2-6fcd7010427f",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "99f84b66-bb99-4929-b0ce-fbca40c9c365",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "c83bbd2a-f81e-42eb-9f4a-a2ee03c4e8c0",
+          "product_variant_id": "0bc3450c-122f-402b-9f49-cb561f791916",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 15900,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "7f250d61-ebd5-4c5b-9207-c7593a3868c8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 26243,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 50.46750135567079
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "231e9a63-d305-47e2-955a-88c895fd733b",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "ff5853fd-fe9b-4a29-bf4c-44dd0f60c9ff",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1349,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "56ef4548-244d-472a-85b2-6fcd7010427f",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "99f84b66-bb99-4929-b0ce-fbca40c9c365",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "c83bbd2a-f81e-42eb-9f4a-a2ee03c4e8c0",
+          "product_variant_id": "0bc3450c-122f-402b-9f49-cb561f791916",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 15900,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "7f250d61-ebd5-4c5b-9207-c7593a3868c8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "c516aa65-c239-4c88-bb75-2ba61d0761f9",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 999,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "65df5e6e-2820-43b6-a90a-0f6433263139",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 25743,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 49.930277834486
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "231e9a63-d305-47e2-955a-88c895fd733b",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "ff5853fd-fe9b-4a29-bf4c-44dd0f60c9ff",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1349,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "56ef4548-244d-472a-85b2-6fcd7010427f",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "99f84b66-bb99-4929-b0ce-fbca40c9c365",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "e4e4fe46-135f-4b45-936a-0ab8ce279f46",
+          "product_variant_id": "77061b03-8742-473b-baaf-3553d715fd27",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 3200,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "d5ac8df6-a153-4c3c-89ec-2634670e6691",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 13543,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 48.039475827011174
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "231e9a63-d305-47e2-955a-88c895fd733b",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "ff5853fd-fe9b-4a29-bf4c-44dd0f60c9ff",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1349,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "56ef4548-244d-472a-85b2-6fcd7010427f",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 899,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "99f84b66-bb99-4929-b0ce-fbca40c9c365",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "e4e4fe46-135f-4b45-936a-0ab8ce279f46",
+          "product_variant_id": "77061b03-8742-473b-baaf-3553d715fd27",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 3200,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "d5ac8df6-a153-4c3c-89ec-2634670e6691",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 5999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "22221c2b-5acf-44f8-bab2-34bfb6d5d6a9",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 18043,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 47.914207039036306
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "1a02209a-68e1-4993-abf6-285554ea5cac",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "4df06d86-9474-49b3-8373-04a11c73e2f7",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "product_variant_id": "5936c9b3-d614-46a6-b50b-b2c52d9d384c",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 10900,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "d1af78d3-46fb-40ce-ab3d-5c9cf201b996",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 21144,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 51.16269949848715
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "1a02209a-68e1-4993-abf6-285554ea5cac",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "4df06d86-9474-49b3-8373-04a11c73e2f7",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "product_variant_id": "5936c9b3-d614-46a6-b50b-b2c52d9d384c",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 10900,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "d1af78d3-46fb-40ce-ab3d-5c9cf201b996",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 5999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "22221c2b-5acf-44f8-bab2-34bfb6d5d6a9",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 25644,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 51.03743071051228
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "1a02209a-68e1-4993-abf6-285554ea5cac",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "4df06d86-9474-49b3-8373-04a11c73e2f7",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "product_variant_id": "d72ec750-4ede-4981-a0d5-dcc1dad9ca66",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 3299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "c154eeb3-c14f-4da8-a10c-0f7445c870cc",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 13543,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 50.950089274673516
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "1a02209a-68e1-4993-abf6-285554ea5cac",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "4df06d86-9474-49b3-8373-04a11c73e2f7",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "product_variant_id": "d72ec750-4ede-4981-a0d5-dcc1dad9ca66",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 3299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "c154eeb3-c14f-4da8-a10c-0f7445c870cc",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 5999,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "22221c2b-5acf-44f8-bab2-34bfb6d5d6a9",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 18043,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 50.82482048669865
+    },
+    {
+      "components": [
+        {
+          "component_role": "CPU",
+          "product_id": "1a02209a-68e1-4993-abf6-285554ea5cac",
+          "product_variant_id": null,
+          "category": "CPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "4df06d86-9474-49b3-8373-04a11c73e2f7",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "MOTHERBOARD",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "product_variant_id": null,
+          "category": "MOTHERBOARD",
+          "status": "UNKNOWN",
+          "price": {
+            "selected_price": 1599,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "46f08a1f-9d77-4db7-9820-aa9e8bb808af",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "RAM",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "product_variant_id": null,
+          "category": "MEMORY",
+          "status": "PASS",
+          "price": {
+            "selected_price": 750,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "470db3dd-d47c-4255-8545-db1b4d202522",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "GPU",
+          "product_id": "9939101c-8834-4265-b68d-5593733a4bb3",
+          "product_variant_id": "32c07262-db5e-4eba-8ca4-dd01463a338c",
+          "category": "GPU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 11500,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "c66296d5-6e3b-493f-a4a0-f6e85daf92d3",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "PSU",
+          "product_id": "c776b676-75d0-484d-89ed-5a4f4c72d63b",
+          "product_variant_id": null,
+          "category": "PSU",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1299,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "faa94a52-1e75-4573-9b52-2b881bb28a89",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CASE",
+          "product_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+          "product_variant_id": null,
+          "category": "CASE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "e3558745-a67e-4eb5-a88c-f15ced04aa11",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "CPU_COOLER",
+          "product_id": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+          "product_variant_id": null,
+          "category": "COOLER",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1699,
+            "currency": "MAD",
+            "store_id": "c90a0e68-9db7-412c-834b-810c2c85c7d6",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "df3cf9bf-cff8-4536-9f6e-575ae3b332e8",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        },
+        {
+          "component_role": "SSD_BOOT",
+          "product_id": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+          "product_variant_id": null,
+          "category": "STORAGE",
+          "status": "PASS",
+          "price": {
+            "selected_price": 1499,
+            "currency": "MAD",
+            "store_id": "8a17a1f1-80f4-4cce-88b1-710981739c61",
+            "price_checked_at": "2026-11-30T04:17:41.923Z",
+            "offer_id": "0794ab62-08bf-4233-9716-24462725e6b1",
+            "offer_class": "SEED_UNVERIFIED"
+          },
+          "compatibility_notes": []
+        }
+      ],
+      "total_price": 21744,
+      "currency": "MAD",
+      "unknown_pairwise_count": 1,
+      "build_score": 50.459791981239924
+    }
+  ],
+  "top10": [
+    {
+      "rank": 1,
+      "price": 22444,
+      "score": 51.38,
+      "unknown": 1,
+      "cpu": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+      "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+      "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+      "socket": "AM5",
+      "psu_class": "80 PLUS Gold",
+      "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+      "ssd": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+      "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+      "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+      "names": [
+        "CPU=AMD Ryzen 7 8700G",
+        "MOTHERBOARD=Gigabyte B650M D3HP",
+        "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+        "GPU=GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+        "PSU=Corsair RM850e 850W",
+        "CASE=MSI MAG PANO 100R PZ Blanc",
+        "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+        "SSD_BOOT=CRUCIAL P310 2TB NVMe"
+      ],
+      "component_ids": [
+        "CPU=3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+        "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+        "GPU=befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+        "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+        "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "SSD_BOOT=2a6e2d4b-85dd-4dac-ada7-ba239239248f"
+      ]
+    },
+    {
+      "rank": 2,
+      "price": 26944,
+      "score": 51.25,
+      "unknown": 1,
+      "cpu": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+      "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+      "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+      "socket": "AM5",
+      "psu_class": "80 PLUS Gold",
+      "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+      "ssd": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+      "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+      "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+      "names": [
+        "CPU=AMD Ryzen 7 8700G",
+        "MOTHERBOARD=Gigabyte B650M D3HP",
+        "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+        "GPU=GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+        "PSU=Corsair RM850e 850W",
+        "CASE=MSI MAG PANO 100R PZ Blanc",
+        "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+        "SSD_BOOT=SAMSUNG 9100 PRO 4TB NVMe"
+      ],
+      "component_ids": [
+        "CPU=3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+        "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+        "GPU=befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+        "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+        "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "SSD_BOOT=0935e6c6-37da-4399-8a56-4e9e9b833c32"
+      ]
+    },
+    {
+      "rank": 3,
+      "price": 21243,
+      "score": 51.18,
+      "unknown": 1,
+      "cpu": "231e9a63-d305-47e2-955a-88c895fd733b",
+      "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+      "motherboard": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+      "socket": "LGA1700",
+      "psu_class": "80 PLUS Gold",
+      "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+      "ssd": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+      "ram": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+      "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+      "names": [
+        "CPU=Intel Core i5-14400",
+        "MOTHERBOARD=Gigabyte B760M DS3H DDR4",
+        "RAM=CORSAIR VENGEANCE LPX DDR4 3600MHz 16GB 2x8 CL18",
+        "GPU=GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+        "PSU=Corsair RM850e 850W",
+        "CASE=MSI MAG PANO 100R PZ Blanc",
+        "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+        "SSD_BOOT=CRUCIAL P310 2TB NVMe"
+      ],
+      "component_ids": [
+        "CPU=231e9a63-d305-47e2-955a-88c895fd733b",
+        "MOTHERBOARD=e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+        "RAM=ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+        "GPU=befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+        "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+        "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "SSD_BOOT=2a6e2d4b-85dd-4dac-ada7-ba239239248f"
+      ]
+    },
+    {
+      "rank": 4,
+      "price": 14843,
+      "score": 51.17,
+      "unknown": 1,
+      "cpu": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+      "gpu": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+      "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+      "socket": "AM5",
+      "psu_class": "80 PLUS Gold",
+      "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+      "ssd": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+      "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+      "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+      "names": [
+        "CPU=AMD Ryzen 7 8700G",
+        "MOTHERBOARD=Gigabyte B650M D3HP",
+        "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+        "GPU=Intel Arc B580 12 GB",
+        "PSU=Corsair RM850e 850W",
+        "CASE=MSI MAG PANO 100R PZ Blanc",
+        "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+        "SSD_BOOT=CRUCIAL P310 2TB NVMe"
+      ],
+      "component_ids": [
+        "CPU=3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+        "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+        "GPU=9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+        "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+        "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "SSD_BOOT=2a6e2d4b-85dd-4dac-ada7-ba239239248f"
+      ]
+    },
+    {
+      "rank": 5,
+      "price": 21144,
+      "score": 51.16,
+      "unknown": 1,
+      "cpu": "1a02209a-68e1-4993-abf6-285554ea5cac",
+      "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+      "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+      "socket": "AM5",
+      "psu_class": "80 PLUS Gold",
+      "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+      "ssd": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+      "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+      "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+      "names": [
+        "CPU=AMD Ryzen 5 8500G",
+        "MOTHERBOARD=Gigabyte B650M D3HP",
+        "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+        "GPU=GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+        "PSU=Corsair RM850e 850W",
+        "CASE=MSI MAG PANO 100R PZ Blanc",
+        "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+        "SSD_BOOT=CRUCIAL P310 2TB NVMe"
+      ],
+      "component_ids": [
+        "CPU=1a02209a-68e1-4993-abf6-285554ea5cac",
+        "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+        "GPU=befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+        "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+        "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "SSD_BOOT=2a6e2d4b-85dd-4dac-ada7-ba239239248f"
+      ]
+    },
+    {
+      "rank": 6,
+      "price": 25743,
+      "score": 51.05,
+      "unknown": 1,
+      "cpu": "231e9a63-d305-47e2-955a-88c895fd733b",
+      "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+      "motherboard": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+      "socket": "LGA1700",
+      "psu_class": "80 PLUS Gold",
+      "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+      "ssd": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+      "ram": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+      "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+      "names": [
+        "CPU=Intel Core i5-14400",
+        "MOTHERBOARD=Gigabyte B760M DS3H DDR4",
+        "RAM=CORSAIR VENGEANCE LPX DDR4 3600MHz 16GB 2x8 CL18",
+        "GPU=GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+        "PSU=Corsair RM850e 850W",
+        "CASE=MSI MAG PANO 100R PZ Blanc",
+        "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+        "SSD_BOOT=SAMSUNG 9100 PRO 4TB NVMe"
+      ],
+      "component_ids": [
+        "CPU=231e9a63-d305-47e2-955a-88c895fd733b",
+        "MOTHERBOARD=e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+        "RAM=ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+        "GPU=befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+        "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+        "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "SSD_BOOT=0935e6c6-37da-4399-8a56-4e9e9b833c32"
+      ]
+    },
+    {
+      "rank": 7,
+      "price": 19343,
+      "score": 51.04,
+      "unknown": 1,
+      "cpu": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+      "gpu": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+      "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+      "socket": "AM5",
+      "psu_class": "80 PLUS Gold",
+      "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+      "ssd": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+      "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+      "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+      "names": [
+        "CPU=AMD Ryzen 7 8700G",
+        "MOTHERBOARD=Gigabyte B650M D3HP",
+        "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+        "GPU=Intel Arc B580 12 GB",
+        "PSU=Corsair RM850e 850W",
+        "CASE=MSI MAG PANO 100R PZ Blanc",
+        "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+        "SSD_BOOT=SAMSUNG 9100 PRO 4TB NVMe"
+      ],
+      "component_ids": [
+        "CPU=3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+        "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+        "GPU=9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+        "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+        "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "SSD_BOOT=0935e6c6-37da-4399-8a56-4e9e9b833c32"
+      ]
+    },
+    {
+      "rank": 8,
+      "price": 25644,
+      "score": 51.04,
+      "unknown": 1,
+      "cpu": "1a02209a-68e1-4993-abf6-285554ea5cac",
+      "gpu": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+      "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+      "socket": "AM5",
+      "psu_class": "80 PLUS Gold",
+      "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+      "ssd": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+      "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+      "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+      "names": [
+        "CPU=AMD Ryzen 5 8500G",
+        "MOTHERBOARD=Gigabyte B650M D3HP",
+        "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+        "GPU=GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+        "PSU=Corsair RM850e 850W",
+        "CASE=MSI MAG PANO 100R PZ Blanc",
+        "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+        "SSD_BOOT=SAMSUNG 9100 PRO 4TB NVMe"
+      ],
+      "component_ids": [
+        "CPU=1a02209a-68e1-4993-abf6-285554ea5cac",
+        "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+        "GPU=befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+        "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+        "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "SSD_BOOT=0935e6c6-37da-4399-8a56-4e9e9b833c32"
+      ]
+    },
+    {
+      "rank": 9,
+      "price": 13642,
+      "score": 50.97,
+      "unknown": 1,
+      "cpu": "231e9a63-d305-47e2-955a-88c895fd733b",
+      "gpu": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+      "motherboard": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+      "socket": "LGA1700",
+      "psu_class": "80 PLUS Gold",
+      "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+      "ssd": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+      "ram": "ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+      "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+      "names": [
+        "CPU=Intel Core i5-14400",
+        "MOTHERBOARD=Gigabyte B760M DS3H DDR4",
+        "RAM=CORSAIR VENGEANCE LPX DDR4 3600MHz 16GB 2x8 CL18",
+        "GPU=Intel Arc B580 12 GB",
+        "PSU=Corsair RM850e 850W",
+        "CASE=MSI MAG PANO 100R PZ Blanc",
+        "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+        "SSD_BOOT=CRUCIAL P310 2TB NVMe"
+      ],
+      "component_ids": [
+        "CPU=231e9a63-d305-47e2-955a-88c895fd733b",
+        "MOTHERBOARD=e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+        "RAM=ac4a64db-c72f-4624-ac04-4b3d47e6b15a",
+        "GPU=9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+        "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+        "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "SSD_BOOT=2a6e2d4b-85dd-4dac-ada7-ba239239248f"
+      ]
+    },
+    {
+      "rank": 10,
+      "price": 13543,
+      "score": 50.95,
+      "unknown": 1,
+      "cpu": "1a02209a-68e1-4993-abf6-285554ea5cac",
+      "gpu": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+      "motherboard": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+      "socket": "AM5",
+      "psu_class": "80 PLUS Gold",
+      "case_id": "68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+      "ssd": "2a6e2d4b-85dd-4dac-ada7-ba239239248f",
+      "ram": "214208aa-be44-4f3c-b703-953f170d6875",
+      "cooler": "a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+      "names": [
+        "CPU=AMD Ryzen 5 8500G",
+        "MOTHERBOARD=Gigabyte B650M D3HP",
+        "RAM=Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+        "GPU=Intel Arc B580 12 GB",
+        "PSU=Corsair RM850e 850W",
+        "CASE=MSI MAG PANO 100R PZ Blanc",
+        "CPU_COOLER=DeepCool MYSTIQUE 360 Black AIO",
+        "SSD_BOOT=CRUCIAL P310 2TB NVMe"
+      ],
+      "component_ids": [
+        "CPU=1a02209a-68e1-4993-abf6-285554ea5cac",
+        "MOTHERBOARD=7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+        "RAM=214208aa-be44-4f3c-b703-953f170d6875",
+        "GPU=9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+        "PSU=c776b676-75d0-484d-89ed-5a4f4c72d63b",
+        "CASE=68dbea22-fbbb-44f9-aff9-868c5cc011a3",
+        "CPU_COOLER=a3d6ad99-6985-4950-9ba9-c93afa23c9ce",
+        "SSD_BOOT=2a6e2d4b-85dd-4dac-ada7-ba239239248f"
+      ]
+    }
+  ]
+}

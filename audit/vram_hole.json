@@ -1,0 +1,347 @@
+{
+  "measured_at": "2026-11-30T05:24:52.515Z",
+  "model": "launch-v2@2.4.0",
+  "use_case": "GAMING",
+  "resolution": "2160p",
+  "cells": [
+    {
+      "budget": 12000,
+      "vram_floor_gb": 16,
+      "gpu_policy": "REQUIRED",
+      "gpu_target": 6840,
+      "retained_counts": {
+        "CPU": 10,
+        "GPU": 5,
+        "MOTHERBOARD": 5,
+        "RAM": 5,
+        "SSD_BOOT": 5,
+        "PSU": 5,
+        "CASE": 5,
+        "CPU_COOLER": 5
+      },
+      "retained_gpu": [
+        {
+          "name": "RTX 4060 8GB",
+          "product_id": "e4e4fe46-135f-4b45-936a-0ab8ce279f46",
+          "status": "PASS",
+          "price": 3200,
+          "vram_gb": 8
+        },
+        {
+          "name": "Intel Arc B580 12 GB",
+          "product_id": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "status": "PASS",
+          "price": 3299,
+          "vram_gb": 12
+        },
+        {
+          "name": "ASROCK Radeon RX 9060 XT 16 GB",
+          "product_id": "5fb78068-b526-4a67-9df4-cde697c4c4a4",
+          "status": "UNKNOWN",
+          "price": 5900,
+          "vram_gb": 16
+        },
+        {
+          "name": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "product_id": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "status": "PASS",
+          "price": 10900,
+          "vram_gb": 16
+        },
+        {
+          "name": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "product_id": "9939101c-8834-4265-b68d-5593733a4bb3",
+          "status": "PASS",
+          "price": 11500,
+          "vram_gb": 16
+        }
+      ],
+      "retained_gpu_meeting_vram_floor": 3,
+      "cheapest_eligible_gpu": 5900,
+      "budget_floor": 4277,
+      "floor_plus_gpu": 10177,
+      "fits": true,
+      "builds": [
+        {
+          "gpu": "ASROCK Radeon RX 9060 XT 16 GB",
+          "gpu_vram_gb": 16,
+          "total": 11994
+        },
+        {
+          "gpu": "ASROCK Radeon RX 9060 XT 16 GB",
+          "gpu_vram_gb": 16,
+          "total": 11994
+        },
+        {
+          "gpu": "ASROCK Radeon RX 9060 XT 16 GB",
+          "gpu_vram_gb": 16,
+          "total": 11945
+        },
+        {
+          "gpu": "ASROCK Radeon RX 9060 XT 16 GB",
+          "gpu_vram_gb": 16,
+          "total": 11977
+        },
+        {
+          "gpu": "ASROCK Radeon RX 9060 XT 16 GB",
+          "gpu_vram_gb": 16,
+          "total": 11977
+        },
+        {
+          "gpu": "ASROCK Radeon RX 9060 XT 16 GB",
+          "gpu_vram_gb": 16,
+          "total": 11976
+        },
+        {
+          "gpu": "ASROCK Radeon RX 9060 XT 16 GB",
+          "gpu_vram_gb": 16,
+          "total": 11926
+        }
+      ]
+    },
+    {
+      "budget": 15000,
+      "vram_floor_gb": 16,
+      "gpu_policy": "REQUIRED",
+      "gpu_target": 8550,
+      "retained_counts": {
+        "CPU": 10,
+        "GPU": 5,
+        "MOTHERBOARD": 5,
+        "RAM": 5,
+        "SSD_BOOT": 5,
+        "PSU": 5,
+        "CASE": 5,
+        "CPU_COOLER": 5
+      },
+      "retained_gpu": [
+        {
+          "name": "RTX 4060 8GB",
+          "product_id": "e4e4fe46-135f-4b45-936a-0ab8ce279f46",
+          "status": "PASS",
+          "price": 3200,
+          "vram_gb": 8
+        },
+        {
+          "name": "Intel Arc B580 12 GB",
+          "product_id": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "status": "PASS",
+          "price": 3299,
+          "vram_gb": 12
+        },
+        {
+          "name": "MSI GeForce RTX 5070 12 GB GAMING TRIO",
+          "product_id": "632687b7-fff7-4d9c-bc46-24c1ecfbd95e",
+          "status": "PASS",
+          "price": 9000,
+          "vram_gb": 12
+        },
+        {
+          "name": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "product_id": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "status": "PASS",
+          "price": 10900,
+          "vram_gb": 16
+        },
+        {
+          "name": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "product_id": "9939101c-8834-4265-b68d-5593733a4bb3",
+          "status": "PASS",
+          "price": 11500,
+          "vram_gb": 16
+        }
+      ],
+      "retained_gpu_meeting_vram_floor": 2,
+      "cheapest_eligible_gpu": 10900,
+      "budget_floor": 4277,
+      "floor_plus_gpu": 15177,
+      "fits": false,
+      "builds": []
+    },
+    {
+      "budget": 20000,
+      "vram_floor_gb": 16,
+      "gpu_policy": "REQUIRED",
+      "gpu_target": 11400,
+      "retained_counts": {
+        "CPU": 10,
+        "GPU": 5,
+        "MOTHERBOARD": 5,
+        "RAM": 5,
+        "SSD_BOOT": 5,
+        "PSU": 5,
+        "CASE": 5,
+        "CPU_COOLER": 5
+      },
+      "retained_gpu": [
+        {
+          "name": "RTX 4060 8GB",
+          "product_id": "e4e4fe46-135f-4b45-936a-0ab8ce279f46",
+          "status": "PASS",
+          "price": 3200,
+          "vram_gb": 8
+        },
+        {
+          "name": "Intel Arc B580 12 GB",
+          "product_id": "9d2aedc4-f9f7-43d3-abc1-b735ac4c5ef0",
+          "status": "PASS",
+          "price": 3299,
+          "vram_gb": 12
+        },
+        {
+          "name": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "product_id": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "status": "PASS",
+          "price": 10900,
+          "vram_gb": 16
+        },
+        {
+          "name": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "product_id": "9939101c-8834-4265-b68d-5593733a4bb3",
+          "status": "PASS",
+          "price": 11500,
+          "vram_gb": 16
+        },
+        {
+          "name": "MSI GeForce RTX 5080 16 GB VENTUS 3X",
+          "product_id": "c83bbd2a-f81e-42eb-9f4a-a2ee03c4e8c0",
+          "status": "PASS",
+          "price": 15900,
+          "vram_gb": 16
+        }
+      ],
+      "retained_gpu_meeting_vram_floor": 3,
+      "cheapest_eligible_gpu": 10900,
+      "budget_floor": 4277,
+      "floor_plus_gpu": 15177,
+      "fits": true,
+      "builds": [
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19894
+        },
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19845
+        },
+        {
+          "gpu": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "gpu_vram_gb": 16,
+          "total": 19945
+        },
+        {
+          "gpu": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "gpu_vram_gb": 16,
+          "total": 19745
+        },
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19943
+        },
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19743
+        },
+        {
+          "gpu": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "gpu_vram_gb": 16,
+          "total": 19994
+        },
+        {
+          "gpu": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "gpu_vram_gb": 16,
+          "total": 19894
+        },
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19844
+        },
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19944
+        },
+        {
+          "gpu": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "gpu_vram_gb": 16,
+          "total": 19944
+        },
+        {
+          "gpu": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "gpu_vram_gb": 16,
+          "total": 19895
+        },
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19976
+        },
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19476
+        },
+        {
+          "gpu": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "gpu_vram_gb": 16,
+          "total": 19976
+        },
+        {
+          "gpu": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "gpu_vram_gb": 16,
+          "total": 19676
+        },
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19794
+        },
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19993
+        },
+        {
+          "gpu": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "gpu_vram_gb": 16,
+          "total": 19944
+        },
+        {
+          "gpu": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "gpu_vram_gb": 16,
+          "total": 19644
+        },
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19995
+        },
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19995
+        },
+        {
+          "gpu": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "gpu_vram_gb": 16,
+          "total": 19944
+        },
+        {
+          "gpu": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "gpu_vram_gb": 16,
+          "total": 19944
+        },
+        {
+          "gpu": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "gpu_vram_gb": 16,
+          "total": 19995
+        }
+      ]
+    }
+  ]
+}

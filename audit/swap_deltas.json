@@ -1,0 +1,1477 @@
+{
+  "cell": {
+    "use_case": "GAMING",
+    "budget": 15000,
+    "resolution": "1440p",
+    "priority": 3
+  },
+  "total_price": 12375,
+  "roles": {
+    "CPU": {
+      "current": {
+        "product": "AMD Ryzen 5 5600G",
+        "price": null
+      },
+      "pool_size": 22,
+      "evaluated": 21,
+      "counts": {
+        "PASS": 10,
+        "UNKNOWN": 1,
+        "FAIL": 10,
+        "refused": 0
+      },
+      "with_performance_delta": 21,
+      "with_power_delta": 21,
+      "options": [
+        {
+          "product": "AMD Ryzen 5 5500",
+          "product_id": "0ffb5661-95db-47e4-8c18-27b6b772a150",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 899,
+          "delta_price": -500,
+          "total_with_swap": 11875,
+          "within_budget": true,
+          "delta_performance": 0,
+          "delta_power_w": 0
+        },
+        {
+          "product": "AMD Ryzen 5 3500X",
+          "product_id": "520d0f3c-57a7-4ad2-8b73-bd1117973eb2",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1299,
+          "delta_price": -100,
+          "total_with_swap": 12275,
+          "within_budget": true,
+          "delta_performance": -72,
+          "delta_power_w": 0
+        },
+        {
+          "product": "Intel Core i5-12400F",
+          "product_id": "8ceccab6-0224-48b8-bfdf-cc038fba97b6",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 1549,
+          "delta_price": 150,
+          "total_with_swap": 12525,
+          "within_budget": true,
+          "delta_performance": 1,
+          "delta_power_w": 0
+        },
+        {
+          "product": "AMD Ryzen 5 5600X",
+          "product_id": "467f9702-3499-43b3-b385-111ff42454ca",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1599,
+          "delta_price": 200,
+          "total_with_swap": 12575,
+          "within_budget": true,
+          "delta_performance": 0,
+          "delta_power_w": 0
+        },
+        {
+          "product": "AMD Ryzen 5 3400G",
+          "product_id": "a7e9ca10-dbee-4065-815a-6528c8d5d7a4",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 1599,
+          "delta_price": 200,
+          "total_with_swap": 12575,
+          "within_budget": true,
+          "delta_performance": -13,
+          "delta_power_w": 0
+        },
+        {
+          "product": "AMD Ryzen 5 8500G",
+          "product_id": "1a02209a-68e1-4993-abf6-285554ea5cac",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 1699,
+          "delta_price": 300,
+          "total_with_swap": 12675,
+          "within_budget": true,
+          "delta_performance": 4,
+          "delta_power_w": 0
+        },
+        {
+          "product": "AMD Ryzen 7 8700F",
+          "product_id": "8425d51f-367f-4bf3-ab96-203600097308",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 1749,
+          "delta_price": 350,
+          "total_with_swap": 12725,
+          "within_budget": true,
+          "delta_performance": 8,
+          "delta_power_w": 0
+        },
+        {
+          "product": "Ryzen 5 7500F",
+          "product_id": "fcf4fbb7-db40-467e-9927-c253e8d43468",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 1800,
+          "delta_price": 401,
+          "total_with_swap": 12776,
+          "within_budget": true,
+          "delta_performance": 6,
+          "delta_power_w": 0
+        },
+        {
+          "product": "AMD Ryzen 7 5700X",
+          "product_id": "48efc528-d99d-4ad7-8562-47fe9c6904e1",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1890,
+          "delta_price": 491,
+          "total_with_swap": 12866,
+          "within_budget": true,
+          "delta_performance": 6,
+          "delta_power_w": 0
+        },
+        {
+          "product": "Intel Core i5-14400",
+          "product_id": "231e9a63-d305-47e2-955a-88c895fd733b",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 1899,
+          "delta_price": 500,
+          "total_with_swap": 12875,
+          "within_budget": true,
+          "delta_performance": 7,
+          "delta_power_w": 0
+        },
+        {
+          "product": "AMD Ryzen 5 5600",
+          "product_id": "2bcf2954-ee3a-4b1d-940e-46a9a488418c",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 2199,
+          "delta_price": 800,
+          "total_with_swap": 13175,
+          "within_budget": true,
+          "delta_performance": 1,
+          "delta_power_w": 0
+        },
+        {
+          "product": "AMD Ryzen 7 5800X",
+          "product_id": "4979b6ab-75b8-42bb-9c1f-0a52c35dffce",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 2249,
+          "delta_price": 850,
+          "total_with_swap": 13225,
+          "within_budget": true,
+          "delta_performance": 7,
+          "delta_power_w": 40
+        },
+        {
+          "product": "Intel Core i7-12700KF",
+          "product_id": "48d0df88-8ab4-4c71-9cbf-f85866135155",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 2699,
+          "delta_price": 1300,
+          "total_with_swap": 13675,
+          "within_budget": true,
+          "delta_performance": 14,
+          "delta_power_w": 60
+        },
+        {
+          "product": "AMD Ryzen 5 PRO 5655G",
+          "product_id": "9983547c-13ec-4d1d-8817-25aa6fdf46c1",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 2699,
+          "delta_price": 1300,
+          "total_with_swap": 13675,
+          "within_budget": true,
+          "delta_performance": -72,
+          "delta_power_w": 0
+        },
+        {
+          "product": "AMD Ryzen 7 7700X",
+          "product_id": "196d2d54-7e93-4f2f-b323-17523ca88ecc",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 2799,
+          "delta_price": 1400,
+          "total_with_swap": 13775,
+          "within_budget": true,
+          "delta_performance": 11,
+          "delta_power_w": 40
+        },
+        {
+          "product": "Ryzen 5 8600G",
+          "product_id": "7801beec-5d86-4c2a-8025-34544543f844",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 2800,
+          "delta_price": 1401,
+          "total_with_swap": 13776,
+          "within_budget": true,
+          "delta_performance": 10,
+          "delta_power_w": 0
+        },
+        {
+          "product": "AMD Ryzen 7 8700G",
+          "product_id": "3c7f3e4f-2c1e-480f-b697-f87419b3cb73",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 2999,
+          "delta_price": 1600,
+          "total_with_swap": 13975,
+          "within_budget": true,
+          "delta_performance": 9,
+          "delta_power_w": 0
+        },
+        {
+          "product": "AMD Ryzen 9 5950X",
+          "product_id": "e237fe37-f2d1-4027-b96b-3834bab4422d",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 2999,
+          "delta_price": 1600,
+          "total_with_swap": 13975,
+          "within_budget": true,
+          "delta_performance": 16,
+          "delta_power_w": 40
+        },
+        {
+          "product": "AMD Ryzen 9 5900X",
+          "product_id": "d21d5d2e-37c3-4397-80a0-1c1910c4c67b",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 3199,
+          "delta_price": 1800,
+          "total_with_swap": 14175,
+          "within_budget": true,
+          "delta_performance": 12,
+          "delta_power_w": 40
+        },
+        {
+          "product": "AMD Ryzen 7 7800X3D",
+          "product_id": "7aced2e6-05fe-4603-b0a0-b341bb6c110c",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 3549,
+          "delta_price": 2150,
+          "total_with_swap": 14525,
+          "within_budget": true,
+          "delta_performance": 11,
+          "delta_power_w": 55
+        },
+        {
+          "product": "AMD Ryzen 7 5700G",
+          "product_id": "b1def748-291c-49e1-b995-5d31b985b4af",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 5160,
+          "delta_price": 3761,
+          "total_with_swap": 16136,
+          "within_budget": false,
+          "delta_performance": 4,
+          "delta_power_w": 0
+        }
+      ]
+    },
+    "MOTHERBOARD": {
+      "current": {
+        "product": "MSI A520M A-PRO",
+        "price": null
+      },
+      "pool_size": 11,
+      "evaluated": 10,
+      "counts": {
+        "PASS": 2,
+        "UNKNOWN": 0,
+        "FAIL": 8,
+        "refused": 0
+      },
+      "with_performance_delta": 0,
+      "with_power_delta": 0,
+      "options": [
+        {
+          "product": "MSI PRO H610M-E DDR4",
+          "product_id": "0c44b4b1-5524-418b-bd9d-7cdb44211075",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 899,
+          "delta_price": 317,
+          "total_with_swap": 12692,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "MSI B550M PRO-VDH",
+          "product_id": "fed0f38a-a5d8-47c5-bd80-36e7896ea347",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 952,
+          "delta_price": 370,
+          "total_with_swap": 12745,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "MSI PRO A620M-E",
+          "product_id": "21b5af8e-a088-40cd-9f26-a61872bdc61f",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 999,
+          "delta_price": 417,
+          "total_with_swap": 12792,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "MSI B550M PRO-VDH WIFI",
+          "product_id": "235fafb2-7838-48fd-89ef-d8b4a9e62ee1",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1267,
+          "delta_price": 685,
+          "total_with_swap": 13060,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "Gigabyte B760M DS3H DDR4",
+          "product_id": "e5ecab0a-f437-41b1-a0cb-b529182b87a0",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 1349,
+          "delta_price": 767,
+          "total_with_swap": 13142,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "MSI PRO B650M-P",
+          "product_id": "7885421c-f392-4832-a269-1f062e5a912e",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 1500,
+          "delta_price": 918,
+          "total_with_swap": 13293,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "Gigabyte B650M D3HP",
+          "product_id": "7fe5f081-99e1-4c37-84d7-d8ece3e27362",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 1599,
+          "delta_price": 1017,
+          "total_with_swap": 13392,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "LPC Gaming B650 DDR5",
+          "product_id": "44dde276-03d7-471a-8a24-367fffa9fd93",
+          "status": "FAIL",
+          "unknown_pairs": 1,
+          "price": 2190,
+          "delta_price": 1608,
+          "total_with_swap": 13983,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "Gigabyte B650 AORUS ELITE AX",
+          "product_id": "5917f68f-e753-41fc-8e79-b4b4ed236382",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 2400,
+          "delta_price": 1818,
+          "total_with_swap": 14193,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "MSI Z790 GAMING PLUS WIFI",
+          "product_id": "a1a1c2fd-2766-47b2-badf-336d89f0bad4",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 2649,
+          "delta_price": 2067,
+          "total_with_swap": 14442,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        }
+      ]
+    },
+    "RAM": {
+      "current": {
+        "product": "CORSAIR VENGEANCE LPX DDR4 3600MHz 16GB 2x8 CL18",
+        "price": null
+      },
+      "pool_size": 10,
+      "evaluated": 9,
+      "counts": {
+        "PASS": 5,
+        "UNKNOWN": 0,
+        "FAIL": 4,
+        "refused": 0
+      },
+      "with_performance_delta": 9,
+      "with_power_delta": 0,
+      "options": [
+        {
+          "product": "Crucial DDR5 4800MHz 8GB 1x8 CL40",
+          "product_id": "f91aa83a-5b2e-4aef-af29-3d08b040c944",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 399,
+          "delta_price": -500,
+          "total_with_swap": 11875,
+          "within_budget": true,
+          "delta_performance": -14,
+          "delta_power_w": null
+        },
+        {
+          "product": "INNOVATION IT DDR4 3200MHz 8GB 1x8 CL22",
+          "product_id": "91375ba1-6b25-4084-8b4e-6ff91659255b",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 599,
+          "delta_price": -300,
+          "total_with_swap": 12075,
+          "within_budget": true,
+          "delta_performance": -15,
+          "delta_power_w": null
+        },
+        {
+          "product": "Corsair Vengeance 16GB DDR5-5200",
+          "product_id": "1cadd699-eedb-4aef-a6f1-a260a1a33a13",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 700,
+          "delta_price": -199,
+          "total_with_swap": 12176,
+          "within_budget": true,
+          "delta_performance": 1,
+          "delta_power_w": null
+        },
+        {
+          "product": "Corsair Vengeance DDR5 5600MHz 16GB 2x8 CL36",
+          "product_id": "214208aa-be44-4f3c-b703-953f170d6875",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 750,
+          "delta_price": -149,
+          "total_with_swap": 12226,
+          "within_budget": true,
+          "delta_performance": 4,
+          "delta_power_w": null
+        },
+        {
+          "product": "TWINMOS DDR4 3200MHz 16GB 1x16 CL16",
+          "product_id": "079fa80a-2231-449a-9460-aa3e0bb4a9f9",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1299,
+          "delta_price": 400,
+          "total_with_swap": 12775,
+          "within_budget": true,
+          "delta_performance": -10,
+          "delta_power_w": null
+        },
+        {
+          "product": "LEXAR DDR4 3200MHz 16GB 1x16 CL22",
+          "product_id": "621e3d63-c596-479d-b61e-aaf851f22479",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1299,
+          "delta_price": 400,
+          "total_with_swap": 12775,
+          "within_budget": true,
+          "delta_performance": -13,
+          "delta_power_w": null
+        },
+        {
+          "product": "CORSAIR VENGEANCE RGB PRO DDR4 3200MHz 16GB 2x8 CL16",
+          "product_id": "659cd6b3-c9c7-4a17-99d0-7a46cacf9467",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1349,
+          "delta_price": 450,
+          "total_with_swap": 12825,
+          "within_budget": true,
+          "delta_performance": -2,
+          "delta_power_w": null
+        },
+        {
+          "product": "CORSAIR VENGEANCE LPX DDR4 3200MHz 16GB 1x16 CL16",
+          "product_id": "a523ff0e-5ea7-48ad-aa92-c310708d936e",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1349,
+          "delta_price": 450,
+          "total_with_swap": 12825,
+          "within_budget": true,
+          "delta_performance": -10,
+          "delta_power_w": null
+        },
+        {
+          "product": "G.Skill Flare X5 32GB DDR5-6000",
+          "product_id": "45368a17-902d-4ea0-a766-b5bf74edb60d",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 1400,
+          "delta_price": 501,
+          "total_with_swap": 12876,
+          "within_budget": true,
+          "delta_performance": 11,
+          "delta_power_w": null
+        }
+      ]
+    },
+    "GPU": {
+      "current": {
+        "product": "Intel Arc B580 12 GB",
+        "price": null
+      },
+      "pool_size": 24,
+      "evaluated": 21,
+      "counts": {
+        "PASS": 15,
+        "UNKNOWN": 6,
+        "FAIL": 0,
+        "refused": 2
+      },
+      "with_performance_delta": 23,
+      "with_power_delta": 23,
+      "options": [
+        {
+          "product": "RTX 4060 8GB",
+          "product_id": "e4e4fe46-135f-4b45-936a-0ab8ce279f46",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 3200,
+          "delta_price": -99,
+          "total_with_swap": 12276,
+          "within_budget": true,
+          "delta_performance": 0,
+          "delta_power_w": -40
+        },
+        {
+          "product": "RTX 4060 8GB",
+          "product_id": "e4e4fe46-135f-4b45-936a-0ab8ce279f46",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 4800,
+          "delta_price": 1501,
+          "total_with_swap": 13876,
+          "within_budget": true,
+          "delta_performance": 0,
+          "delta_power_w": -40
+        },
+        {
+          "product": "GIGABYTE GeForce RTX 5060 8 GB",
+          "product_id": "663c6b72-e442-49f8-be47-31bf65dcb95e",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 4990,
+          "delta_price": 1691,
+          "total_with_swap": 14066,
+          "within_budget": true,
+          "delta_performance": 1,
+          "delta_power_w": -45
+        },
+        {
+          "product": "MSI GeForce RTX 5060 8 GB VENTUS 2X",
+          "product_id": "49a10872-bd1f-4fe1-9ce2-ec5d4e879849",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 4999,
+          "delta_price": 1700,
+          "total_with_swap": 14075,
+          "within_budget": true,
+          "delta_performance": 1,
+          "delta_power_w": -45
+        },
+        {
+          "product": "PNY GeForce RTX 5060 8 GB",
+          "product_id": "dbfa503a-21d6-456e-bde9-0279fb6d0f37",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 5090,
+          "delta_price": 1791,
+          "total_with_swap": 14166,
+          "within_budget": true,
+          "delta_performance": 1,
+          "delta_power_w": -45
+        },
+        {
+          "product": "MSI GeForce RTX 5060 Ti 8 GB VENTUS 2X",
+          "product_id": "1677e78f-663a-4734-b07b-41d4f69e84e5",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 5299,
+          "delta_price": 2000,
+          "total_with_swap": 14375,
+          "within_budget": true,
+          "delta_performance": 2,
+          "delta_power_w": -10
+        },
+        {
+          "product": "PNY GeForce RTX 5060 Ti 8 GB DUAL",
+          "product_id": "01e6d4bd-5e50-44e4-8270-410c9e437694",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 5349,
+          "delta_price": 2050,
+          "total_with_swap": 14425,
+          "within_budget": true,
+          "delta_performance": 2,
+          "delta_power_w": -10
+        },
+        {
+          "product": "ASROCK Radeon RX 9060 XT 16 GB",
+          "product_id": "5fb78068-b526-4a67-9df4-cde697c4c4a4",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 5900,
+          "delta_price": 2601,
+          "total_with_swap": 14976,
+          "within_budget": true,
+          "delta_performance": 3,
+          "delta_power_w": -30
+        },
+        {
+          "product": "ZOTAC GeForce RTX 5060 Ti 16 GB TWIN EDGE",
+          "product_id": "90e76c56-65ee-4757-8b40-244be3b0b7d9",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 7999,
+          "delta_price": 4700,
+          "total_with_swap": 17075,
+          "within_budget": false,
+          "delta_performance": 3,
+          "delta_power_w": -10
+        },
+        {
+          "product": "GIGABYTE GeForce RTX 5070 12 GB",
+          "product_id": "cdca76f3-bd4f-401f-b887-6f94fdb570bf",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 8100,
+          "delta_price": 4801,
+          "total_with_swap": 17176,
+          "within_budget": false,
+          "delta_performance": 4,
+          "delta_power_w": 60
+        },
+        {
+          "product": "MSI GeForce RTX 5070 12 GB VENTUS 2X",
+          "product_id": "74a3b1de-f8e3-4a8e-bfee-f193af11cb44",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 8490,
+          "delta_price": 5191,
+          "total_with_swap": 17566,
+          "within_budget": false,
+          "delta_performance": 4,
+          "delta_power_w": 60
+        },
+        {
+          "product": "GIGABYTE GeForce RTX 5070 12 GB EAGLE OC",
+          "product_id": "80e4caf6-8f01-446f-9f5e-40ff0db398a1",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 8500,
+          "delta_price": 5201,
+          "total_with_swap": 17576,
+          "within_budget": false,
+          "delta_performance": 5,
+          "delta_power_w": 60
+        },
+        {
+          "product": "MSI GeForce RTX 5070 12 GB GAMING TRIO",
+          "product_id": "632687b7-fff7-4d9c-bc46-24c1ecfbd95e",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 9000,
+          "delta_price": 5701,
+          "total_with_swap": 18076,
+          "within_budget": false,
+          "delta_performance": 5,
+          "delta_power_w": 60
+        },
+        {
+          "product": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+          "product_id": "befdfb74-7d71-4c9b-9345-7fe1f75f3500",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 10900,
+          "delta_price": 7601,
+          "total_with_swap": 19976,
+          "within_budget": false,
+          "delta_performance": 5,
+          "delta_power_w": 30
+        },
+        {
+          "product": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+          "product_id": "9939101c-8834-4265-b68d-5593733a4bb3",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 11500,
+          "delta_price": 8201,
+          "total_with_swap": 20576,
+          "within_budget": false,
+          "delta_performance": 6,
+          "delta_power_w": 110
+        },
+        {
+          "product": "MSI GeForce RTX 5070 Ti 16 GB VENTUS 3X",
+          "product_id": "50c29efb-3097-4399-96fd-b5f2d11abc58",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 12899,
+          "delta_price": 9600,
+          "total_with_swap": 21975,
+          "within_budget": false,
+          "delta_performance": 6,
+          "delta_power_w": 110
+        },
+        {
+          "product": "MSI GeForce RTX 5080 16 GB VENTUS 3X",
+          "product_id": "c83bbd2a-f81e-42eb-9f4a-a2ee03c4e8c0",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 15900,
+          "delta_price": 12601,
+          "total_with_swap": 24976,
+          "within_budget": false,
+          "delta_performance": 7,
+          "delta_power_w": 170
+        },
+        {
+          "product": "MSI GeForce RTX 5080 16 GB SHADOW 3X",
+          "product_id": "cf22e26b-d720-4db3-89dc-7f660fa03b55",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 16490,
+          "delta_price": 13191,
+          "total_with_swap": 25566,
+          "within_budget": false,
+          "delta_performance": 7,
+          "delta_power_w": 170
+        },
+        {
+          "product": "ZOTAC GeForce RTX 5080 16 GB",
+          "product_id": "78106f9d-f2a3-4304-940d-f636f1389ecf",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 16999,
+          "delta_price": 13700,
+          "total_with_swap": 26075,
+          "within_budget": false,
+          "delta_performance": 7,
+          "delta_power_w": 170
+        },
+        {
+          "product": "GIGABYTE GeForce RTX 5080 16 GB",
+          "product_id": "10d01f3e-ee9c-484f-a645-08978f1a8a23",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 17499,
+          "delta_price": 14200,
+          "total_with_swap": 26575,
+          "within_budget": false,
+          "delta_performance": 7,
+          "delta_power_w": 170
+        },
+        {
+          "product": "GIGABYTE GeForce RTX 5080 16 GB GAMING OC",
+          "refused": "\"candidate.status\" must be an eligible verdict (PASS or UNKNOWN); a rejected can"
+        },
+        {
+          "product": "ASUS GeForce RTX 5090 32 GB TUF GAMING",
+          "refused": "\"candidate.status\" must be an eligible verdict (PASS or UNKNOWN); a rejected can"
+        },
+        {
+          "product": "PNY GeForce RTX 5080 16 GB",
+          "product_id": "fab05dca-fa92-4d5c-8493-e9b788e75a48",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 16499,
+          "delta_price": 13200,
+          "total_with_swap": 25575,
+          "within_budget": false,
+          "delta_performance": 7,
+          "delta_power_w": 170
+        }
+      ]
+    },
+    "PSU": {
+      "current": {
+        "product": "Corsair RM850e 850W",
+        "price": null
+      },
+      "pool_size": 11,
+      "evaluated": 10,
+      "counts": {
+        "PASS": 7,
+        "UNKNOWN": 2,
+        "FAIL": 1,
+        "refused": 0
+      },
+      "with_performance_delta": 0,
+      "with_power_delta": 10,
+      "options": [
+        {
+          "product": "HYBROK PSU 650 Bronze",
+          "product_id": "0582768c-0dbb-4d52-abe5-de9b745ebe8b",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 599,
+          "delta_price": -700,
+          "total_with_swap": 11675,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": -200
+        },
+        {
+          "product": "MSI MAG A650BN 650W",
+          "product_id": "99e69205-d568-4e93-8a59-31828423e954",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 649,
+          "delta_price": -650,
+          "total_with_swap": 11725,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": -200
+        },
+        {
+          "product": "Corsair CX550M 550W",
+          "product_id": "118ed719-2771-4b13-bc86-398011fde333",
+          "status": "FAIL",
+          "unknown_pairs": 0,
+          "price": 650,
+          "delta_price": -649,
+          "total_with_swap": 11726,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": -300
+        },
+        {
+          "product": "Connect PSU 850 Bronze",
+          "product_id": "d3185199-ba69-4ade-9f84-18d1e0dcf436",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 799,
+          "delta_price": -500,
+          "total_with_swap": 11875,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": 0
+        },
+        {
+          "product": "MSI MAG A750GL PCIE5 750W",
+          "product_id": "76c16be4-bc68-423d-bcfb-d6b5845bd376",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 999,
+          "delta_price": -300,
+          "total_with_swap": 12075,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": -100
+        },
+        {
+          "product": "Antec G850 850W Gold",
+          "product_id": "ff6bd66b-2724-4ffb-bd3f-94238c8c55fc",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 999,
+          "delta_price": -300,
+          "total_with_swap": 12075,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": 0
+        },
+        {
+          "product": "Corsair RM750e 750W",
+          "product_id": "f32b8e72-3a63-451b-bf34-127202f2bceb",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1099,
+          "delta_price": -200,
+          "total_with_swap": 12175,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": -100
+        },
+        {
+          "product": "MSI MAG A750GL 750W",
+          "product_id": "19c255bd-3aeb-4258-9ec0-fe86adce6f3b",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1100,
+          "delta_price": -199,
+          "total_with_swap": 12176,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": -100
+        },
+        {
+          "product": "Antec CSK1000 PRO EC ATX3.1 1000W Bronze",
+          "product_id": "2bc22102-1155-43e0-bcba-53acebf2481a",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1299,
+          "delta_price": 0,
+          "total_with_swap": 12375,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": 150
+        },
+        {
+          "product": "Corsair RM1000e 1000W",
+          "product_id": "6f606286-58cd-4bd4-83ab-28797662fd08",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1899,
+          "delta_price": 600,
+          "total_with_swap": 12975,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": 150
+        }
+      ]
+    },
+    "CASE": {
+      "current": {
+        "product": "MSI MAG PANO 100R PZ Blanc",
+        "price": null
+      },
+      "pool_size": 10,
+      "evaluated": 9,
+      "counts": {
+        "PASS": 8,
+        "UNKNOWN": 1,
+        "FAIL": 0,
+        "refused": 0
+      },
+      "with_performance_delta": 0,
+      "with_power_delta": 0,
+      "options": [
+        {
+          "product": "MSI MAG FORGE 320R AIRFLOW White",
+          "product_id": "2ad0a22d-3243-4bb5-ab0e-5a66cfb89602",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 849,
+          "delta_price": -850,
+          "total_with_swap": 11525,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "CORSAIR Frame 4000D RS ARGB Black",
+          "product_id": "5bbd7736-89c0-4110-98c7-b0914045ab2c",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 899,
+          "delta_price": -800,
+          "total_with_swap": 11575,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "NZXT H5 Flow Compact",
+          "product_id": "f60f0866-1e33-4ef6-87bd-d467c78086a5",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 900,
+          "delta_price": -799,
+          "total_with_swap": 11576,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "Corsair 3500X Black",
+          "product_id": "64e04a3b-ec51-41b4-8a99-96771a3ffb18",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 949,
+          "delta_price": -750,
+          "total_with_swap": 11625,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "Corsair 3500X White",
+          "product_id": "757f0eab-ba67-4c00-a2ab-16d32d8d8411",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 949,
+          "delta_price": -750,
+          "total_with_swap": 11625,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "CORSAIR Frame 4000D RS ARGB White",
+          "product_id": "8c4ee168-3d91-4cab-806a-17bc3e0533f2",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 949,
+          "delta_price": -750,
+          "total_with_swap": 11625,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "Fractal Pop XL",
+          "product_id": "477f03ce-f84d-43ef-8898-8b8616e49460",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1400,
+          "delta_price": -299,
+          "total_with_swap": 12076,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "Corsair iCUE LINK 3500X ARGB White",
+          "product_id": "8a3f320d-b6bd-4338-9ebd-8c469ee47012",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1599,
+          "delta_price": -100,
+          "total_with_swap": 12275,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "MSI MPG VELOX 100R WHITE",
+          "product_id": "862c8aaf-36e7-4441-9a2c-c13402288fd3",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1619,
+          "delta_price": -80,
+          "total_with_swap": 12295,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        }
+      ]
+    },
+    "CPU_COOLER": {
+      "current": {
+        "product": "DeepCool MYSTIQUE 360 Black AIO",
+        "price": null
+      },
+      "pool_size": 9,
+      "evaluated": 8,
+      "counts": {
+        "PASS": 4,
+        "UNKNOWN": 4,
+        "FAIL": 0,
+        "refused": 0
+      },
+      "with_performance_delta": 0,
+      "with_power_delta": 0,
+      "options": [
+        {
+          "product": "DeepCool AG400",
+          "product_id": "beca2d5b-d1e0-44c7-9ebb-c2ff179935e3",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 350,
+          "delta_price": -1349,
+          "total_with_swap": 11026,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "MSI MAG COREFROZR AA13 WHITE",
+          "product_id": "33415039-593f-446d-acfa-fe8d020f2436",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 699,
+          "delta_price": -1000,
+          "total_with_swap": 11375,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "MSI MAG COREFROZR AA13 BLACK",
+          "product_id": "7657ad66-2b83-4dc0-82bb-98ad9b4df7ed",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 699,
+          "delta_price": -1000,
+          "total_with_swap": 11375,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "Noctua NH-U12S SE-AM5",
+          "product_id": "0b1ce025-97bf-40cd-9126-477aa3d38af9",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 750,
+          "delta_price": -949,
+          "total_with_swap": 11426,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "MSI MAG CORELIQUID 240R",
+          "product_id": "0452be1f-1391-4d3f-a415-482441a9237b",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 799,
+          "delta_price": -900,
+          "total_with_swap": 11475,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "Corsair Nautilus 240 RS ARGB Black AIO",
+          "product_id": "8cac9820-8509-492f-84c6-6745f60d3e82",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 1099,
+          "delta_price": -600,
+          "total_with_swap": 11775,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "MSI MAG CoreLiquid A13 360 White AIO",
+          "product_id": "73de65a3-4ed1-414b-8db9-5821b49f7e53",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1299,
+          "delta_price": -400,
+          "total_with_swap": 11975,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        },
+        {
+          "product": "Cooler Master MasterLiquid ML280 Mirror",
+          "product_id": "dba0d1e2-9044-4d4a-8975-dce546943654",
+          "status": "UNKNOWN",
+          "unknown_pairs": 1,
+          "price": 1499,
+          "delta_price": -200,
+          "total_with_swap": 12175,
+          "within_budget": true,
+          "delta_performance": null,
+          "delta_power_w": null
+        }
+      ]
+    },
+    "SSD_BOOT": {
+      "current": {
+        "product": "CRUCIAL P310 2TB NVMe",
+        "price": null
+      },
+      "pool_size": 17,
+      "evaluated": 16,
+      "counts": {
+        "PASS": 16,
+        "UNKNOWN": 0,
+        "FAIL": 0,
+        "refused": 0
+      },
+      "with_performance_delta": 16,
+      "with_power_delta": 0,
+      "options": [
+        {
+          "product": "Intenso Premium 1TB",
+          "product_id": "39787ff5-af95-472b-aaa9-069087661405",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 599,
+          "delta_price": -900,
+          "total_with_swap": 11475,
+          "within_budget": true,
+          "delta_performance": -37,
+          "delta_power_w": null
+        },
+        {
+          "product": "Netac N930E Pro 1TB",
+          "product_id": "6a42a493-58e7-4293-aa8e-360874ca240b",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 599,
+          "delta_price": -900,
+          "total_with_swap": 11475,
+          "within_budget": true,
+          "delta_performance": -37,
+          "delta_power_w": null
+        },
+        {
+          "product": "HIKSEMI WAVE 512GB NVMe",
+          "product_id": "fcbb61b1-7129-4125-9f18-36f1738aabbe",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 599,
+          "delta_price": -900,
+          "total_with_swap": 11475,
+          "within_budget": true,
+          "delta_performance": -38,
+          "delta_power_w": null
+        },
+        {
+          "product": "MSI SPATIUM M371 1TB",
+          "product_id": "476fea16-fc61-41d3-9fc4-fdd2d014c8ab",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 649,
+          "delta_price": -850,
+          "total_with_swap": 11525,
+          "within_budget": true,
+          "delta_performance": -35,
+          "delta_power_w": null
+        },
+        {
+          "product": "TeamGroup MP33 1TB",
+          "product_id": "18cdd273-3697-4e03-ad30-fe623f2dc4b5",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 699,
+          "delta_price": -800,
+          "total_with_swap": 11575,
+          "within_budget": true,
+          "delta_performance": -39,
+          "delta_power_w": null
+        },
+        {
+          "product": "LEXAR NM620 512GB NVMe",
+          "product_id": "5d94bc89-b7a5-4115-a011-d290b382c36d",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 699,
+          "delta_price": -800,
+          "total_with_swap": 11575,
+          "within_budget": true,
+          "delta_performance": -30,
+          "delta_power_w": null
+        },
+        {
+          "product": "Kingston NV2 1TB",
+          "product_id": "8b099138-8c83-49ea-9b7e-5c0a83923781",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 699,
+          "delta_price": -800,
+          "total_with_swap": 11575,
+          "within_budget": true,
+          "delta_performance": -28,
+          "delta_power_w": null
+        },
+        {
+          "product": "TeamGroup T-FORCE CARDEA Z44L 1TB",
+          "product_id": "c9ce4654-ff6e-4627-84a8-90d932b2445c",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 799,
+          "delta_price": -700,
+          "total_with_swap": 11675,
+          "within_budget": true,
+          "delta_performance": -25,
+          "delta_power_w": null
+        },
+        {
+          "product": "WD Blue SN580 1TB",
+          "product_id": "1355a4ae-6847-44ad-a210-a8977fbfaf56",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 800,
+          "delta_price": -699,
+          "total_with_swap": 11676,
+          "within_budget": true,
+          "delta_performance": -17,
+          "delta_power_w": null
+        },
+        {
+          "product": "KINGSTON NV3 1TB NVMe",
+          "product_id": "80ebbeed-9e72-41ef-9355-c9befd902174",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 899,
+          "delta_price": -600,
+          "total_with_swap": 11775,
+          "within_budget": true,
+          "delta_performance": -11,
+          "delta_power_w": null
+        },
+        {
+          "product": "MSI SPATIUM M450 1TB",
+          "product_id": "c145ffdf-9d4c-4f04-8fa7-4253712ab68c",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 899,
+          "delta_price": -600,
+          "total_with_swap": 11775,
+          "within_budget": true,
+          "delta_performance": -24,
+          "delta_power_w": null
+        },
+        {
+          "product": "WD_BLACK SN770 1TB",
+          "product_id": "c516aa65-c239-4c88-bb75-2ba61d0761f9",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 999,
+          "delta_price": -500,
+          "total_with_swap": 11875,
+          "within_budget": true,
+          "delta_performance": -10,
+          "delta_power_w": null
+        },
+        {
+          "product": "CRUCIAL E100 1TB NVMe",
+          "product_id": "0e252554-0dc2-4f12-be69-5869ec795d9c",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1099,
+          "delta_price": -400,
+          "total_with_swap": 11975,
+          "within_budget": true,
+          "delta_performance": -18,
+          "delta_power_w": null
+        },
+        {
+          "product": "Samsung SSD 980 1TB",
+          "product_id": "62edfa05-dadb-4602-9201-5196e8750f55",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1099,
+          "delta_price": -400,
+          "total_with_swap": 11975,
+          "within_budget": true,
+          "delta_performance": -27,
+          "delta_power_w": null
+        },
+        {
+          "product": "Samsung 990 Pro 2TB",
+          "product_id": "66f73b8a-083c-4220-9805-f434f261efe2",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 1500,
+          "delta_price": 1,
+          "total_with_swap": 12376,
+          "within_budget": true,
+          "delta_performance": 1,
+          "delta_power_w": null
+        },
+        {
+          "product": "SAMSUNG 9100 PRO 4TB NVMe",
+          "product_id": "0935e6c6-37da-4399-8a56-4e9e9b833c32",
+          "status": "PASS",
+          "unknown_pairs": 0,
+          "price": 5999,
+          "delta_price": 4500,
+          "total_with_swap": 16875,
+          "within_budget": false,
+          "delta_performance": 3,
+          "delta_power_w": null
+        }
+      ]
+    }
+  },
+  "roles_summary": {
+    "CPU": {
+      "pool": 22,
+      "evaluated": 21,
+      "PASS": 10,
+      "UNKNOWN": 1,
+      "FAIL": 10,
+      "refused": 0
+    },
+    "MOTHERBOARD": {
+      "pool": 11,
+      "evaluated": 10,
+      "PASS": 2,
+      "UNKNOWN": 0,
+      "FAIL": 8,
+      "refused": 0
+    },
+    "RAM": {
+      "pool": 10,
+      "evaluated": 9,
+      "PASS": 5,
+      "UNKNOWN": 0,
+      "FAIL": 4,
+      "refused": 0
+    },
+    "GPU": {
+      "pool": 24,
+      "evaluated": 21,
+      "PASS": 15,
+      "UNKNOWN": 6,
+      "FAIL": 0,
+      "refused": 2
+    },
+    "PSU": {
+      "pool": 11,
+      "evaluated": 10,
+      "PASS": 7,
+      "UNKNOWN": 2,
+      "FAIL": 1,
+      "refused": 0
+    },
+    "CASE": {
+      "pool": 10,
+      "evaluated": 9,
+      "PASS": 8,
+      "UNKNOWN": 1,
+      "FAIL": 0,
+      "refused": 0
+    },
+    "CPU_COOLER": {
+      "pool": 9,
+      "evaluated": 8,
+      "PASS": 4,
+      "UNKNOWN": 4,
+      "FAIL": 0,
+      "refused": 0
+    },
+    "SSD_BOOT": {
+      "pool": 17,
+      "evaluated": 16,
+      "PASS": 16,
+      "UNKNOWN": 0,
+      "FAIL": 0,
+      "refused": 0
+    }
+  }
+}

@@ -1,0 +1,1014 @@
+{
+  "totals": {
+    "products": 113,
+    "products_active": 113,
+    "variants": 24,
+    "families": 84,
+    "manufacturers": 31,
+    "assessments": 319,
+    "offers": 114,
+    "stores": 2,
+    "benchmarks": 1,
+    "benchmark_results": 2,
+    "queries": 12,
+    "results": 16,
+    "candidates": 16,
+    "presets": 0,
+    "price_history": 114
+  },
+  "tables": [
+    "benchmark",
+    "benchmark_result",
+    "benchmark_source",
+    "build_candidate",
+    "build_component",
+    "build_rejection",
+    "case_motherboard_form_factor",
+    "case_radiator_support",
+    "case_spec",
+    "chipset",
+    "component_assessment",
+    "cooler_socket_support",
+    "cooler_spec",
+    "cpu_motherboard_support",
+    "cpu_spec",
+    "gpu_board_spec",
+    "gpu_chipset",
+    "ingestion_record",
+    "manufacturer",
+    "memory_type",
+    "motherboard_memory_support",
+    "motherboard_spec",
+    "platform",
+    "platform_memory_support",
+    "price_history",
+    "product",
+    "product_candidate",
+    "product_family",
+    "product_variant",
+    "psu_spec",
+    "ram_spec",
+    "recommendation_preset",
+    "recommendation_profile",
+    "recommendation_query",
+    "recommendation_result",
+    "recommendation_swap",
+    "retailer_listing_alias",
+    "schema_migrations",
+    "scoring_model",
+    "socket",
+    "spec_provenance",
+    "ssd_spec",
+    "store",
+    "store_offer"
+  ],
+  "by_category": [
+    {
+      "category": "CASE",
+      "products": 10,
+      "active": 10
+    },
+    {
+      "category": "COOLER",
+      "products": 9,
+      "active": 9
+    },
+    {
+      "category": "CPU",
+      "products": 22,
+      "active": 22
+    },
+    {
+      "category": "GPU",
+      "products": 23,
+      "active": 23
+    },
+    {
+      "category": "MEMORY",
+      "products": 10,
+      "active": 10
+    },
+    {
+      "category": "MOTHERBOARD",
+      "products": 11,
+      "active": 11
+    },
+    {
+      "category": "PSU",
+      "products": 11,
+      "active": 11
+    },
+    {
+      "category": "STORAGE",
+      "products": 17,
+      "active": 17
+    }
+  ],
+  "products_without_category": 0,
+  "by_manufacturer": [
+    {
+      "manufacturer": "MSI",
+      "products": 27
+    },
+    {
+      "manufacturer": "AMD",
+      "products": 19
+    },
+    {
+      "manufacturer": "Corsair",
+      "products": 15
+    },
+    {
+      "manufacturer": "Gigabyte",
+      "products": 9
+    },
+    {
+      "manufacturer": "Intel",
+      "products": 4
+    },
+    {
+      "manufacturer": "Crucial",
+      "products": 3
+    },
+    {
+      "manufacturer": "PNY",
+      "products": 3
+    },
+    {
+      "manufacturer": "Samsung",
+      "products": 3
+    },
+    {
+      "manufacturer": "ASUS",
+      "products": 2
+    },
+    {
+      "manufacturer": "Antec",
+      "products": 2
+    },
+    {
+      "manufacturer": "DeepCool",
+      "products": 2
+    },
+    {
+      "manufacturer": "Kingston",
+      "products": 2
+    },
+    {
+      "manufacturer": "Lexar",
+      "products": 2
+    },
+    {
+      "manufacturer": "TeamGroup",
+      "products": 2
+    },
+    {
+      "manufacturer": "Western Digital",
+      "products": 2
+    },
+    {
+      "manufacturer": "Zotac",
+      "products": 2
+    },
+    {
+      "manufacturer": "ASRock",
+      "products": 1
+    },
+    {
+      "manufacturer": "Connect",
+      "products": 1
+    },
+    {
+      "manufacturer": "Cooler Master",
+      "products": 1
+    },
+    {
+      "manufacturer": "Fractal Design",
+      "products": 1
+    },
+    {
+      "manufacturer": "G.Skill",
+      "products": 1
+    },
+    {
+      "manufacturer": "HYBROK",
+      "products": 1
+    },
+    {
+      "manufacturer": "Hiksemi",
+      "products": 1
+    },
+    {
+      "manufacturer": "Innovation IT",
+      "products": 1
+    },
+    {
+      "manufacturer": "Intenso",
+      "products": 1
+    },
+    {
+      "manufacturer": "LPC",
+      "products": 1
+    },
+    {
+      "manufacturer": "NZXT",
+      "products": 1
+    },
+    {
+      "manufacturer": "Netac",
+      "products": 1
+    },
+    {
+      "manufacturer": "Noctua",
+      "products": 1
+    },
+    {
+      "manufacturer": "TwinMOS",
+      "products": 1
+    }
+  ],
+  "by_category_manufacturer": [
+    {
+      "category": "CASE",
+      "manufacturer": "Corsair",
+      "products": 5
+    },
+    {
+      "category": "CASE",
+      "manufacturer": "MSI",
+      "products": 3
+    },
+    {
+      "category": "CASE",
+      "manufacturer": "NZXT",
+      "products": 1
+    },
+    {
+      "category": "CASE",
+      "manufacturer": "Fractal Design",
+      "products": 1
+    },
+    {
+      "category": "COOLER",
+      "manufacturer": "MSI",
+      "products": 4
+    },
+    {
+      "category": "COOLER",
+      "manufacturer": "DeepCool",
+      "products": 2
+    },
+    {
+      "category": "COOLER",
+      "manufacturer": "Corsair",
+      "products": 1
+    },
+    {
+      "category": "COOLER",
+      "manufacturer": "Cooler Master",
+      "products": 1
+    },
+    {
+      "category": "COOLER",
+      "manufacturer": "Noctua",
+      "products": 1
+    },
+    {
+      "category": "CPU",
+      "manufacturer": "AMD",
+      "products": 19
+    },
+    {
+      "category": "CPU",
+      "manufacturer": "Intel",
+      "products": 3
+    },
+    {
+      "category": "GPU",
+      "manufacturer": "MSI",
+      "products": 8
+    },
+    {
+      "category": "GPU",
+      "manufacturer": "Gigabyte",
+      "products": 6
+    },
+    {
+      "category": "GPU",
+      "manufacturer": "PNY",
+      "products": 3
+    },
+    {
+      "category": "GPU",
+      "manufacturer": "ASUS",
+      "products": 2
+    },
+    {
+      "category": "GPU",
+      "manufacturer": "Zotac",
+      "products": 2
+    },
+    {
+      "category": "GPU",
+      "manufacturer": "ASRock",
+      "products": 1
+    },
+    {
+      "category": "GPU",
+      "manufacturer": "Intel",
+      "products": 1
+    },
+    {
+      "category": "MEMORY",
+      "manufacturer": "Corsair",
+      "products": 5
+    },
+    {
+      "category": "MEMORY",
+      "manufacturer": "TwinMOS",
+      "products": 1
+    },
+    {
+      "category": "MEMORY",
+      "manufacturer": "Crucial",
+      "products": 1
+    },
+    {
+      "category": "MEMORY",
+      "manufacturer": "G.Skill",
+      "products": 1
+    },
+    {
+      "category": "MEMORY",
+      "manufacturer": "Innovation IT",
+      "products": 1
+    },
+    {
+      "category": "MEMORY",
+      "manufacturer": "Lexar",
+      "products": 1
+    },
+    {
+      "category": "MOTHERBOARD",
+      "manufacturer": "MSI",
+      "products": 7
+    },
+    {
+      "category": "MOTHERBOARD",
+      "manufacturer": "Gigabyte",
+      "products": 3
+    },
+    {
+      "category": "MOTHERBOARD",
+      "manufacturer": "LPC",
+      "products": 1
+    },
+    {
+      "category": "PSU",
+      "manufacturer": "Corsair",
+      "products": 4
+    },
+    {
+      "category": "PSU",
+      "manufacturer": "MSI",
+      "products": 3
+    },
+    {
+      "category": "PSU",
+      "manufacturer": "Antec",
+      "products": 2
+    },
+    {
+      "category": "PSU",
+      "manufacturer": "Connect",
+      "products": 1
+    },
+    {
+      "category": "PSU",
+      "manufacturer": "HYBROK",
+      "products": 1
+    },
+    {
+      "category": "STORAGE",
+      "manufacturer": "Samsung",
+      "products": 3
+    },
+    {
+      "category": "STORAGE",
+      "manufacturer": "Western Digital",
+      "products": 2
+    },
+    {
+      "category": "STORAGE",
+      "manufacturer": "Kingston",
+      "products": 2
+    },
+    {
+      "category": "STORAGE",
+      "manufacturer": "MSI",
+      "products": 2
+    },
+    {
+      "category": "STORAGE",
+      "manufacturer": "TeamGroup",
+      "products": 2
+    },
+    {
+      "category": "STORAGE",
+      "manufacturer": "Crucial",
+      "products": 2
+    },
+    {
+      "category": "STORAGE",
+      "manufacturer": "Intenso",
+      "products": 1
+    },
+    {
+      "category": "STORAGE",
+      "manufacturer": "Netac",
+      "products": 1
+    },
+    {
+      "category": "STORAGE",
+      "manufacturer": "Lexar",
+      "products": 1
+    },
+    {
+      "category": "STORAGE",
+      "manufacturer": "Hiksemi",
+      "products": 1
+    }
+  ],
+  "variants_per_gpu": [
+    {
+      "name": "Seed RTX 4060 8GB",
+      "variants": 2
+    },
+    {
+      "name": "Seed ASROCK Radeon RX 9060 XT 16 GB",
+      "variants": 1
+    },
+    {
+      "name": "Seed ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+      "variants": 1
+    },
+    {
+      "name": "Seed ASUS GeForce RTX 5090 32 GB TUF GAMING",
+      "variants": 1
+    },
+    {
+      "name": "Seed GIGABYTE GeForce RTX 5060 8 GB",
+      "variants": 1
+    },
+    {
+      "name": "Seed GIGABYTE GeForce RTX 5070 12 GB",
+      "variants": 1
+    },
+    {
+      "name": "Seed GIGABYTE GeForce RTX 5070 12 GB EAGLE OC",
+      "variants": 1
+    },
+    {
+      "name": "Seed GIGABYTE GeForce RTX 5080 16 GB",
+      "variants": 1
+    },
+    {
+      "name": "Seed GIGABYTE GeForce RTX 5080 16 GB GAMING OC",
+      "variants": 1
+    },
+    {
+      "name": "Seed GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+      "variants": 1
+    },
+    {
+      "name": "Seed Intel Arc B580 12 GB",
+      "variants": 1
+    },
+    {
+      "name": "Seed MSI GeForce RTX 5060 8 GB VENTUS 2X",
+      "variants": 1
+    },
+    {
+      "name": "Seed MSI GeForce RTX 5060 Ti 8 GB VENTUS 2X",
+      "variants": 1
+    },
+    {
+      "name": "Seed MSI GeForce RTX 5070 12 GB GAMING TRIO",
+      "variants": 1
+    },
+    {
+      "name": "Seed MSI GeForce RTX 5070 12 GB VENTUS 2X",
+      "variants": 1
+    },
+    {
+      "name": "Seed MSI GeForce RTX 5070 Ti 16 GB VENTUS 3X",
+      "variants": 1
+    },
+    {
+      "name": "Seed MSI GeForce RTX 5080 16 GB SHADOW 3X",
+      "variants": 1
+    },
+    {
+      "name": "Seed MSI GeForce RTX 5080 16 GB VENTUS 3X",
+      "variants": 1
+    },
+    {
+      "name": "Seed PNY GeForce RTX 5060 8 GB",
+      "variants": 1
+    },
+    {
+      "name": "Seed PNY GeForce RTX 5060 Ti 8 GB DUAL",
+      "variants": 1
+    },
+    {
+      "name": "Seed PNY GeForce RTX 5080 16 GB",
+      "variants": 1
+    },
+    {
+      "name": "Seed ZOTAC GeForce RTX 5060 Ti 16 GB TWIN EDGE",
+      "variants": 1
+    },
+    {
+      "name": "Seed ZOTAC GeForce RTX 5080 16 GB",
+      "variants": 1
+    }
+  ],
+  "offer_columns": [
+    {
+      "column_name": "id",
+      "data_type": "uuid"
+    },
+    {
+      "column_name": "store_id",
+      "data_type": "uuid"
+    },
+    {
+      "column_name": "product_id",
+      "data_type": "uuid"
+    },
+    {
+      "column_name": "product_variant_id",
+      "data_type": "uuid"
+    },
+    {
+      "column_name": "price",
+      "data_type": "numeric"
+    },
+    {
+      "column_name": "currency",
+      "data_type": "text"
+    },
+    {
+      "column_name": "availability",
+      "data_type": "text"
+    },
+    {
+      "column_name": "product_url",
+      "data_type": "text"
+    },
+    {
+      "column_name": "seller_name",
+      "data_type": "text"
+    },
+    {
+      "column_name": "last_checked_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "column_name": "listing_identifier",
+      "data_type": "text"
+    },
+    {
+      "column_name": "fetched_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "column_name": "ingestion_record_id",
+      "data_type": "uuid"
+    }
+  ],
+  "offer_shape": {
+    "total": 114,
+    "seed_unverified": 114,
+    "verified": 0,
+    "stores": 2,
+    "missing_product_url": 114,
+    "missing_seller": 114,
+    "variant_keyed": 24,
+    "min_price": 350,
+    "max_price": 39990,
+    "oldest_check": "2026-11-23T04:01:22.962Z",
+    "newest_check": "2026-11-23T04:01:22.962Z",
+    "fresh_30d": 114,
+    "stale_30d": 0,
+    "stale_180d": 0
+  },
+  "offer_availability": [
+    {
+      "availability": "IN_STOCK",
+      "n": 114
+    }
+  ],
+  "offer_age_histogram": [
+    {
+      "band": "8-30d",
+      "n": 114
+    }
+  ],
+  "offer_coverage_by_category": [
+    {
+      "category": "CASE",
+      "products": 10,
+      "with_purchasable_offer": 10,
+      "with_any_offer": 10
+    },
+    {
+      "category": "COOLER",
+      "products": 9,
+      "with_purchasable_offer": 9,
+      "with_any_offer": 9
+    },
+    {
+      "category": "CPU",
+      "products": 22,
+      "with_purchasable_offer": 22,
+      "with_any_offer": 22
+    },
+    {
+      "category": "GPU",
+      "products": 23,
+      "with_purchasable_offer": 23,
+      "with_any_offer": 23
+    },
+    {
+      "category": "MEMORY",
+      "products": 10,
+      "with_purchasable_offer": 10,
+      "with_any_offer": 10
+    },
+    {
+      "category": "MOTHERBOARD",
+      "products": 11,
+      "with_purchasable_offer": 11,
+      "with_any_offer": 11
+    },
+    {
+      "category": "PSU",
+      "products": 11,
+      "with_purchasable_offer": 11,
+      "with_any_offer": 11
+    },
+    {
+      "category": "STORAGE",
+      "products": 17,
+      "with_purchasable_offer": 17,
+      "with_any_offer": 17
+    }
+  ],
+  "offers_per_product": [
+    {
+      "offers_per_product": 1,
+      "products": 112
+    },
+    {
+      "offers_per_product": 2,
+      "products": 1
+    }
+  ],
+  "stores": [
+    {
+      "name": "Seed NextGamer",
+      "website_url": "https://example.ma/nextgamer",
+      "country_code": "MA",
+      "currency_code": "MAD",
+      "is_active": true,
+      "offers": 57
+    },
+    {
+      "name": "Seed UltraPC",
+      "website_url": "https://example.ma/ultrapc",
+      "country_code": "MA",
+      "currency_code": "MAD",
+      "is_active": true,
+      "offers": 57
+    }
+  ],
+  "currency": [
+    {
+      "currency": "MAD",
+      "n": 114
+    }
+  ],
+  "price_outliers": [
+    {
+      "category": "CASE",
+      "offers": 10,
+      "min_price": 849,
+      "median_price": 949,
+      "max_price": 1699
+    },
+    {
+      "category": "COOLER",
+      "offers": 9,
+      "min_price": 350,
+      "median_price": 799,
+      "max_price": 1699
+    },
+    {
+      "category": "CPU",
+      "offers": 22,
+      "min_price": 899,
+      "median_price": 2049,
+      "max_price": 5160
+    },
+    {
+      "category": "GPU",
+      "offers": 24,
+      "min_price": 3200,
+      "median_price": 8495,
+      "max_price": 39990
+    },
+    {
+      "category": "MEMORY",
+      "offers": 10,
+      "min_price": 399,
+      "median_price": 1099,
+      "max_price": 1400
+    },
+    {
+      "category": "MOTHERBOARD",
+      "offers": 11,
+      "min_price": 582,
+      "median_price": 1349,
+      "max_price": 2649
+    },
+    {
+      "category": "PSU",
+      "offers": 11,
+      "min_price": 599,
+      "median_price": 999,
+      "max_price": 1899
+    },
+    {
+      "category": "STORAGE",
+      "offers": 17,
+      "min_price": 599,
+      "median_price": 800,
+      "max_price": 5999
+    }
+  ],
+  "assessment_coverage": {
+    "rows": 319,
+    "products_covered": 112,
+    "products_total": 113
+  },
+  "assessment_by_type": [
+    {
+      "assessment_type": "VALUE",
+      "rows": 105,
+      "products": 105,
+      "min_score": 55,
+      "avg_score": 66.5,
+      "max_score": 76,
+      "null_scores": 13
+    },
+    {
+      "assessment_type": "QUALITY",
+      "rows": 103,
+      "products": 103,
+      "min_score": 58,
+      "avg_score": 73.7,
+      "max_score": 88,
+      "null_scores": 4
+    },
+    {
+      "assessment_type": "PERFORMANCE",
+      "rows": 73,
+      "products": 72,
+      "min_score": 48,
+      "avg_score": 76.3,
+      "max_score": 95,
+      "null_scores": 3
+    },
+    {
+      "assessment_type": "THERMALS",
+      "rows": 17,
+      "products": 17,
+      "min_score": 76,
+      "avg_score": 83.4,
+      "max_score": 88,
+      "null_scores": 0
+    },
+    {
+      "assessment_type": "EFFICIENCY",
+      "rows": 11,
+      "products": 11,
+      "min_score": 64,
+      "avg_score": 75.5,
+      "max_score": 85,
+      "null_scores": 0
+    },
+    {
+      "assessment_type": "UPGRADEABILITY",
+      "rows": 10,
+      "products": 10,
+      "min_score": 58,
+      "avg_score": 73.3,
+      "max_score": 92,
+      "null_scores": 0
+    }
+  ],
+  "assessment_rating": [
+    {
+      "rating": "Good",
+      "n": 165
+    },
+    {
+      "rating": "Average",
+      "n": 90
+    },
+    {
+      "rating": "Great",
+      "n": 37
+    },
+    {
+      "rating": "Unrated",
+      "n": 20
+    },
+    {
+      "rating": "Poor",
+      "n": 7
+    }
+  ],
+  "assessment_confidence": [
+    {
+      "confidence": "MEDIUM",
+      "n": 148
+    },
+    {
+      "confidence": "LOW",
+      "n": 84
+    },
+    {
+      "confidence": "HIGH",
+      "n": 81
+    },
+    {
+      "confidence": "CONFIRMED",
+      "n": 6
+    }
+  ],
+  "assessment_unrated": [
+    {
+      "category": "CASE",
+      "products": 10,
+      "products_without_any_assessment": 1
+    },
+    {
+      "category": "COOLER",
+      "products": 9,
+      "products_without_any_assessment": 0
+    },
+    {
+      "category": "CPU",
+      "products": 22,
+      "products_without_any_assessment": 0
+    },
+    {
+      "category": "GPU",
+      "products": 23,
+      "products_without_any_assessment": 0
+    },
+    {
+      "category": "MEMORY",
+      "products": 10,
+      "products_without_any_assessment": 0
+    },
+    {
+      "category": "MOTHERBOARD",
+      "products": 11,
+      "products_without_any_assessment": 0
+    },
+    {
+      "category": "PSU",
+      "products": 11,
+      "products_without_any_assessment": 0
+    },
+    {
+      "category": "STORAGE",
+      "products": 17,
+      "products_without_any_assessment": 0
+    }
+  ],
+  "compat_tables": [
+    "case_motherboard_form_factor",
+    "case_radiator_support",
+    "cooler_socket_support",
+    "cpu_motherboard_support",
+    "gpu_board_spec",
+    "motherboard_memory_support",
+    "platform_memory_support"
+  ],
+  "compat_rule_rows": [
+    {
+      "rule": "cpu_motherboard_support",
+      "rows": "21",
+      "pass": "17",
+      "unknown": "0",
+      "fail": "3",
+      "conditional": "1"
+    },
+    {
+      "rule": "motherboard_memory_support",
+      "rows": "11",
+      "pass": "11",
+      "unknown": "0",
+      "fail": "0",
+      "conditional": "0"
+    },
+    {
+      "rule": "cooler_socket_support",
+      "rows": "22",
+      "pass": "22",
+      "unknown": "0",
+      "fail": "0",
+      "conditional": "0"
+    },
+    {
+      "rule": "platform_memory_support",
+      "rows": "4",
+      "pass": "0",
+      "unknown": "0",
+      "fail": "0",
+      "conditional": "0"
+    },
+    {
+      "rule": "case_motherboard_form_factor",
+      "rows": "27",
+      "pass": "0",
+      "unknown": "0",
+      "fail": "0",
+      "conditional": "0"
+    },
+    {
+      "rule": "case_radiator_support",
+      "rows": "59",
+      "pass": "0",
+      "unknown": "0",
+      "fail": "0",
+      "conditional": "0"
+    }
+  ],
+  "gpu_variant_null_specs": {
+    "variants": 24,
+    "null_length_mm": 0,
+    "null_width_slots": 6,
+    "null_height_mm": 7,
+    "null_connectors": 0,
+    "null_psu_watts": 0
+  },
+  "null_operand_specs": [
+    {
+      "table_name": "psu_spec",
+      "rows": "11",
+      "null_pcie_8pin": 2,
+      "null_12vhpwr": 2,
+      "null_wattage": "0"
+    },
+    {
+      "table_name": "cooler_spec",
+      "rows": "9",
+      "null_pcie_8pin": 0,
+      "null_12vhpwr": 0,
+      "null_wattage": "1"
+    }
+  ],
+  "orphans": {
+    "offers_without_product": 0,
+    "offers_without_store": 0,
+    "variants_without_product": 0,
+    "assessments_without_product": 0
+  },
+  "duplicates": {
+    "dup_slugs": 0,
+    "dup_variant_skus": 0,
+    "dup_product_names": 0
+  },
+  "identity": {
+    "products": 113,
+    "null_slug": 0,
+    "null_display_name": 0,
+    "null_gtin": 113,
+    "null_image": 113,
+    "seed_prefixed": 113
+  },
+  "presets": []
+}

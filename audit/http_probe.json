@@ -1,0 +1,115 @@
+{
+  "measured_at": "2026-11-30T05:26:14.914Z",
+  "transport": "fastify.inject (no socket, no POST)",
+  "iterations": 15,
+  "meta_vocabulary": {
+    "use_cases": [
+      {
+        "value": "GAMING",
+        "label": "Jeux vidéo"
+      },
+      {
+        "value": "OFFICE",
+        "label": "Bureautique"
+      },
+      {
+        "value": "WORKSTATION",
+        "label": "Travail professionnel"
+      }
+    ],
+    "resolutions": [
+      {
+        "value": "1080p",
+        "label": "Full HD (1080p)"
+      },
+      {
+        "value": "1440p",
+        "label": "QHD (1440p)"
+      },
+      {
+        "value": "2160p",
+        "label": "4K UHD (2160p)"
+      }
+    ],
+    "priorities": [
+      {
+        "value": 1,
+        "label": "Prix avant tout"
+      },
+      {
+        "value": 2,
+        "label": "Plutôt le prix"
+      },
+      {
+        "value": 3,
+        "label": "Équilibré"
+      },
+      {
+        "value": 4,
+        "label": "Plutôt la performance"
+      },
+      {
+        "value": 5,
+        "label": "Performance avant tout"
+      }
+    ]
+  },
+  "routes": [
+    {
+      "url": "/v1/health",
+      "status": 200,
+      "p50_ms": 148.5,
+      "p95_ms": 158.3,
+      "bytes": 50,
+      "sample": "{\"status\":\"ok\",\"db\":\"ok\",\"engine_version\":\"audit\"}"
+    },
+    {
+      "url": "/v1/meta/options",
+      "status": 200,
+      "p50_ms": 149.9,
+      "p95_ms": 240.6,
+      "bytes": 623,
+      "sample": "{\"use_cases\":[{\"value\":\"GAMING\",\"label\":\"Jeux vidéo\"},{\"value\":\"OFFICE\",\"label\":\"Bureautique\"},{\"value\":\"WORKSTATION\",\"label\":\"Travail professionnel\"}],\"currencies\":[{\"value\":\"MAD\",\"label\":\"Dirham marocain (MAD)\"}],\"resolutions\":[{\"value\":\"1080p\",\"label\":\"Full HD (1080p)\"},{\"value\":\"1440p\",\"label\":\"QHD (1440p)\"},{\"value\":\"2160p\",\"label\":\"4K UHD (2160p)\"}],\"priorities\":[{\"value\":1,\"label\":\"Prix avant tout\"},{\"value\":2,\"label\":\"Plutôt le prix\"},{\"value\":3,\"label\":\"Équilibré\"},{\"value\":4,\"label\":\"Plutôt la performance\"},{\"value\":5,\"label\":\"Performance avant tout\"}],\"inputs_applied\":[\"use_case\",\"resolution\",\"priority\"]}"
+    },
+    {
+      "url": "/v1/presets?use_case=GAMING&currency=MAD",
+      "status": 200,
+      "p50_ms": 494.6,
+      "p95_ms": 509.9,
+      "bytes": 87,
+      "sample": "{\"catalog_version\":\"4c47fd266dac2ce744b64075fcc789a2\",\"generated_at\":null,\"presets\":[]}"
+    },
+    {
+      "url": "/v1/catalog/products?limit=20",
+      "status": 200,
+      "p50_ms": 150.9,
+      "p95_ms": 162,
+      "bytes": 4342,
+      "sample": "{\"products\":[{\"id\":\"a7e9ca10-dbee-4065-815a-6528c8d5d7a4\",\"slug\":\"amd-ryzen-5-3400g\",\"display_name\":\"AMD Ryzen 5 3400G\",\"category\":\"CPU\",\"from_price\":1599,\"offer_class\":\"SEED_UNVERIFIED\",\"has_offer\":true,\"variants\":[]},{\"id\":\"520d0f3c-57a7-4ad2-8b73-bd1117973eb2\",\"slug\":\"amd-ryzen-5-3500x\",\"display_name\":\"AMD Ryzen 5 3500X\",\"category\":\"CPU\",\"from_price\":1299,\"offer_class\":\"SEED_UNVERIFIED\",\"has_offer\":true,\"variants\":[]},{\"id\":\"0ffb5661-95db-47e4-8c18-27b6b772a150\",\"slug\":\"amd-ryzen-5-5500\",\"display_name\":\"AMD Ryzen 5 5500\",\"category\":\"CPU\",\"from_price\":899,\"offer_class\":\"SEED_UNVERIFIED\",\"has_offer\":true,\"variants\":[]},{\"id\":\"2bcf2954-ee3a-4b1d-940e-46a9a488418c\",\"slug\":\"amd-ryzen-5-5600\",\"display_name\":\"AMD Ryzen 5 5600\",\"category\":\"CPU\",\"from_price\":2199,\"offer_class\":\"SEED_UNVERIFIED\",\"has_offer\":true,\"variants\":[]},{\"id\":\"282dcddd-cd09-4bd9-b0fe-9f5b97185b4e\",\"slug\":\"amd-ryzen-5-5600g\",\"display_name\":\"AMD Ryzen 5 5600G\",\"category\":\"CPU\",\"from_price\":1399,\"offer_class\":\"SEED_UNVERIFIED\",\"has_offer\":true,\"variants\":[]},{\"id\":\"467f9702-3499-43b3-b385-111ff42454ca\",\"slug\":\"amd-ryzen-5-5600x\",\"display_name\":\"AMD Ryzen 5 5600X\",\"category\":\"CPU\",\"from_price\":1599,\"offer_class\":\"SEED_"
+    },
+    {
+      "url": "/v1/catalog/products/amd-ryzen-5-3400g",
+      "status": 200,
+      "p50_ms": 444.7,
+      "p95_ms": 553.5,
+      "bytes": 563,
+      "sample": "{\"slug\":\"amd-ryzen-5-3400g\",\"display_name\":\"AMD Ryzen 5 3400G\",\"category\":\"CPU\",\"specs\":{\"cores\":4,\"threads\":8,\"socket_id\":\"db1f766e-5244-43da-9761-61e1403fe480\",\"tdp_watts\":65,\"package_note\":null,\"pbp_mtp_watts\":null,\"base_clock_mhz\":3700,\"boost_clock_mhz\":4200,\"memory_channels\":2,\"pcie_generation\":3,\"integrated_gpu_model\":\"Radeon Vega 11\",\"integrated_gpu_present\":true,\"max_official_memory_speed_mtps\":2933},\"offers\":[{\"price\":1599,\"currency\":\"MAD\",\"offer_class\":\"SEED_UNVERIFIED\"}],\"price_status\":\"indicative\",\"disclaimer\":\"Prix indicatifs, non actualisés.\"}"
+    },
+    {
+      "url": "/v1/catalog/products/amd-ryzen-5-3400g/price-history",
+      "status": 200,
+      "p50_ms": 296.3,
+      "p95_ms": 301.5,
+      "bytes": 307,
+      "sample": "{\"slug\":\"amd-ryzen-5-3400g\",\"currency\":\"MAD\",\"points\":[{\"observed_at\":\"2026-09-27T00:25:51.593Z\",\"price\":1599,\"offer_class\":\"SEED_UNVERIFIED\"}],\"observation_count\":1,\"latest_price\":1599,\"min_price\":1599,\"max_price\":1599,\"change_amount\":null,\"change_pct\":null,\"disclaimer\":\"Prix indicatifs, non actualisés.\"}"
+    },
+    {
+      "url": "/v1/recommendations/035b0087-4b65-4be6-a716-45ff65d0d5d0",
+      "status": 200,
+      "p50_ms": 300.1,
+      "p95_ms": 319.2,
+      "bytes": 5127,
+      "sample": "{\"id\":\"035b0087-4b65-4be6-a716-45ff65d0d5d0\",\"budget_amount\":22000,\"currency\":\"MAD\",\"use_case\":\"OFFICE\",\"generated_at\":\"2026-11-01T23:13:46.886Z\",\"budget_floor\":{\"cheapest_total\":4777,\"currency\":\"MAD\",\"budget_amount\":22000,\"within_budget\":true,\"cheapest_by_role\":{\"CPU\":1399,\"GPU\":3200,\"PSU\":599,\"RAM\":399,\"CASE\":849,\"SSD_BOOT\":599,\"CPU_COOLER\":350,\"MOTHERBOARD\":582},\"missing_roles\":[]},\"engine_version\":\"dev\",\"catalog_version\":\"fbdd33768bd641580d678331e88b0dbb\",\"reused\":false,\"reason\":null,\"disclaimer\":\"Prix indicatifs, non actualisés.\",\"input_effects\":[{\"input\":\"use_case\",\"effect\":\"APPLIED\",\"reason\":\"USE_CASE_PROFILE\"},{\"input\":\"resolution\",\"effect\":\"NO_EFFECT\",\"reason\":\"NOT_PROVIDED\"},{\"input\":\"priority\",\"effect\":\"NO_EFFECT\",\"reason\":\"DEFAULT_ORDER\"}],\"served_by\":{\"engine_version\":\"audit\"},\"builds\":[{\"rank\":1,\"engine_version\":\"dev\",\"strategy_key\":\"BALANCED\",\"total_price\":9076,\"build_score\":59.72,\"compatibility_status\":\"PASS\",\"explanation\":\"Ranked 1: best weighted score 59.72; PASS compatibility; 9076 MAD of 22000 MAD budget; SSD_BOOT PERFORMANCE dominant\",\"swapped\":null,\"price_status\":\"indicative\",\"components\":[{\"role\":\"CPU\",\"product_id\":\"282dcddd-cd09-4bd9-b0fe-9f5b97185b4e\",\"name"
+    }
+  ]
+}

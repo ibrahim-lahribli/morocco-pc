@@ -1,0 +1,370 @@
+{
+  "measured_at": "2026-11-30T05:23:17.142Z",
+  "generation_columns": [
+    {
+      "table_name": "benchmark",
+      "column_name": "frame_generation_enabled"
+    },
+    {
+      "table_name": "cpu_spec",
+      "column_name": "pcie_generation"
+    },
+    {
+      "table_name": "motherboard_spec",
+      "column_name": "pcie_slot_generation"
+    },
+    {
+      "table_name": "ssd_spec",
+      "column_name": "pcie_generation"
+    }
+  ],
+  "gpu_vram": [
+    {
+      "vram_gb": 8,
+      "variants": 7,
+      "products": 6,
+      "cheapest_mad": 3200,
+      "dearest_mad": 5349
+    },
+    {
+      "vram_gb": 12,
+      "variants": 5,
+      "products": 5,
+      "cheapest_mad": 3299,
+      "dearest_mad": 9000
+    },
+    {
+      "vram_gb": 16,
+      "variants": 11,
+      "products": 11,
+      "cheapest_mad": 5900,
+      "dearest_mad": 17499
+    },
+    {
+      "vram_gb": 32,
+      "variants": 1,
+      "products": 1,
+      "cheapest_mad": 39990,
+      "dearest_mad": 39990
+    }
+  ],
+  "gpu_16gb_min_price": 5900,
+  "gpu_any_min_price": 3200,
+  "retention_band_2160p": {
+    "use_case": "GAMING",
+    "multiplier": 1.5,
+    "tolerance": 0.15,
+    "by_budget": {
+      "12000": {
+        "gpu_target": 6840,
+        "band_lo": 5814,
+        "band_hi": 7866,
+        "ceiling": 13680,
+        "sixteen_gb": [
+          {
+            "name": "ASROCK Radeon RX 9060 XT 16 GB",
+            "price": 5900,
+            "vram_gb": 16,
+            "in_band": true,
+            "within_ceiling": true
+          },
+          {
+            "name": "ZOTAC GeForce RTX 5060 Ti 16 GB TWIN EDGE",
+            "price": 7999,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+            "price": 10900,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+            "price": 11500,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "MSI GeForce RTX 5070 Ti 16 GB VENTUS 3X",
+            "price": 12899,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "GIGABYTE GeForce RTX 5080 16 GB GAMING OC",
+            "price": 15700,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": false
+          },
+          {
+            "name": "MSI GeForce RTX 5080 16 GB VENTUS 3X",
+            "price": 15900,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": false
+          },
+          {
+            "name": "MSI GeForce RTX 5080 16 GB SHADOW 3X",
+            "price": 16490,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": false
+          },
+          {
+            "name": "PNY GeForce RTX 5080 16 GB",
+            "price": 16499,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": false
+          },
+          {
+            "name": "ZOTAC GeForce RTX 5080 16 GB",
+            "price": 16999,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": false
+          },
+          {
+            "name": "GIGABYTE GeForce RTX 5080 16 GB",
+            "price": 17499,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": false
+          },
+          {
+            "name": "ASUS GeForce RTX 5090 32 GB TUF GAMING",
+            "price": 39990,
+            "vram_gb": 32,
+            "in_band": false,
+            "within_ceiling": false
+          }
+        ]
+      },
+      "15000": {
+        "gpu_target": 8550,
+        "band_lo": 7267.5,
+        "band_hi": 9832.5,
+        "ceiling": 17100,
+        "sixteen_gb": [
+          {
+            "name": "ASROCK Radeon RX 9060 XT 16 GB",
+            "price": 5900,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "ZOTAC GeForce RTX 5060 Ti 16 GB TWIN EDGE",
+            "price": 7999,
+            "vram_gb": 16,
+            "in_band": true,
+            "within_ceiling": true
+          },
+          {
+            "name": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+            "price": 10900,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+            "price": 11500,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "MSI GeForce RTX 5070 Ti 16 GB VENTUS 3X",
+            "price": 12899,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "GIGABYTE GeForce RTX 5080 16 GB GAMING OC",
+            "price": 15700,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "MSI GeForce RTX 5080 16 GB VENTUS 3X",
+            "price": 15900,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "MSI GeForce RTX 5080 16 GB SHADOW 3X",
+            "price": 16490,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "PNY GeForce RTX 5080 16 GB",
+            "price": 16499,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "ZOTAC GeForce RTX 5080 16 GB",
+            "price": 16999,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "GIGABYTE GeForce RTX 5080 16 GB",
+            "price": 17499,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": false
+          },
+          {
+            "name": "ASUS GeForce RTX 5090 32 GB TUF GAMING",
+            "price": 39990,
+            "vram_gb": 32,
+            "in_band": false,
+            "within_ceiling": false
+          }
+        ]
+      },
+      "20000": {
+        "gpu_target": 11400,
+        "band_lo": 9690,
+        "band_hi": 13110,
+        "ceiling": 22800,
+        "sixteen_gb": [
+          {
+            "name": "ASROCK Radeon RX 9060 XT 16 GB",
+            "price": 5900,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "ZOTAC GeForce RTX 5060 Ti 16 GB TWIN EDGE",
+            "price": 7999,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "GIGABYTE Radeon RX 9070 16 GB GAMING OC",
+            "price": 10900,
+            "vram_gb": 16,
+            "in_band": true,
+            "within_ceiling": true
+          },
+          {
+            "name": "ASUS GeForce RTX 5070 Ti 16 GB PRIME",
+            "price": 11500,
+            "vram_gb": 16,
+            "in_band": true,
+            "within_ceiling": true
+          },
+          {
+            "name": "MSI GeForce RTX 5070 Ti 16 GB VENTUS 3X",
+            "price": 12899,
+            "vram_gb": 16,
+            "in_band": true,
+            "within_ceiling": true
+          },
+          {
+            "name": "GIGABYTE GeForce RTX 5080 16 GB GAMING OC",
+            "price": 15700,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "MSI GeForce RTX 5080 16 GB VENTUS 3X",
+            "price": 15900,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "MSI GeForce RTX 5080 16 GB SHADOW 3X",
+            "price": 16490,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "PNY GeForce RTX 5080 16 GB",
+            "price": 16499,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "ZOTAC GeForce RTX 5080 16 GB",
+            "price": 16999,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "GIGABYTE GeForce RTX 5080 16 GB",
+            "price": 17499,
+            "vram_gb": 16,
+            "in_band": false,
+            "within_ceiling": true
+          },
+          {
+            "name": "ASUS GeForce RTX 5090 32 GB TUF GAMING",
+            "price": 39990,
+            "vram_gb": 32,
+            "in_band": false,
+            "within_ceiling": false
+          }
+        ]
+      }
+    }
+  },
+  "budget_floor_roles": [
+    "CPU",
+    "MOTHERBOARD",
+    "RAM",
+    "PSU",
+    "CASE",
+    "CPU_COOLER",
+    "SSD_BOOT"
+  ],
+  "swap_timing": {
+    "load_ms": 4960.9,
+    "compute_ms": 26.7,
+    "evaluate_p50_ms": 0.015,
+    "evaluate_p95_ms": 0.046,
+    "evaluate_max_ms": 0.1889,
+    "evaluations": 104,
+    "full_list_all_roles_ms": 3
+  },
+  "memory": {
+    "rss_before_mb": 54.7,
+    "rss_after_load_mb": 56.8,
+    "rss_after_pass_mb": 58.6,
+    "heap_used_after_pass_mb": 11.3,
+    "peak_rss_mb": 58.9
+  },
+  "fail_reason_counts": {
+    "BUDGET_BELOW_FLOOR(4277)": 8,
+    "BUDGET_BELOW_FLOOR_PLUS_GPU(7477)": 12,
+    "(builds returned)": 69,
+    "BUDGET_BELOW_FLOOR_PLUS_GPU(10177)": 8,
+    "POLICY_NO_COMBINATION": 7,
+    "BUDGET_BELOW_FLOOR(4777)": 4
+  },
+  "fail_reason_note": "Derived, not an engine code: BUDGET_BELOW_FLOOR(b) = budget < Engine 2D budget floor b (floor excludes GPU by design); BUDGET_BELOW_FLOOR_PLUS_GPU(t) = budget < floor + cheapest GPU meeting the resolution VRAM floor (t); POLICY_NO_COMBINATION = budget covers that lower bound but retention/assembly/pairing produced no build."
+}

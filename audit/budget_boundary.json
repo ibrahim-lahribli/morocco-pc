@@ -1,0 +1,17 @@
+{
+  "measured_at": "2026-11-30",
+  "method": "node --env-file=.env audit/scripts/coverage-matrix.js --use-case=GAMING --budget=<b> (read-only; one pass per budget)",
+  "cell": { "use_case": "GAMING", "resolution": null, "currency": "MAD" },
+  "why": "The GAMING matrix was sampled at 4/5/6/8k, which hides the real feasibility boundary. These points locate it: the arithmetic lower bound (budget floor 4277 + cheapest GPU 3200 = 7477) is necessary but not sufficient.",
+  "points": [
+    { "budget": 7200, "builds": 0, "top_price": null, "within_budget_floor": false },
+    { "budget": 7400, "builds": 0, "top_price": null, "within_budget_floor": false },
+    { "budget": 7500, "builds": 0, "top_price": null, "within_budget_floor": true },
+    { "budget": 7600, "builds": 0, "top_price": null, "within_budget_floor": true },
+    { "budget": 7700, "builds": 1, "top_price": 7677, "within_budget_floor": true },
+    { "budget": 7800, "builds": 3, "top_price": 7776, "within_budget_floor": true },
+    { "budget": 7900, "builds": 4, "top_price": 7876, "within_budget_floor": true },
+    { "budget": 8000, "builds": 4, "top_price": 7876, "within_budget_floor": true }
+  ],
+  "conclusion": "First build at 7700 MAD (1 build, 7677 MAD); 7600 and below return zero builds while budget_floor.within_budget is true from 5000 up."
+}
