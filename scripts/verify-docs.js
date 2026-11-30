@@ -218,6 +218,9 @@ const decisions = (function checkDecisions() {
   const base = path.join(ROOT, 'src', 'recommendation');
   const expected = ['assembly', 'candidates', 'compatibility', 'explanation', 'filtering',
     'offers', 'orchestrator', 'persistence', 'query', 'ranking', 'retention', 'scoring'];
+  // Step 6c deletes these composite index.js barrels; the stage directory must
+  // still exist, but the barrel is no longer required (exempt, not forbidden).
+  const RETIRED_STAGE_BARRELS = new Set(['candidates', 'filtering', 'scoring']);
   const missing = [];
   const badEntry = [];
   for (const stage of expected) {
@@ -228,13 +231,14 @@ const decisions = (function checkDecisions() {
     }
     if (stage === 'persistence') {
       if (!fs.existsSync(path.join(dir, 'persist-ranked.js'))) badEntry.push(stage + ' (no persist-ranked.js)');
-    } else if (!fs.existsSync(path.join(dir, 'index.js'))) {
+    } else if (!RETIRED_STAGE_BARRELS.has(stage) && !fs.existsSync(path.join(dir, 'index.js'))) {
       badEntry.push(stage + ' (no index.js barrel)');
     }
   }
   if (missing.length > 0) fail('engine-layout', 'missing stages: ' + missing.join(', '));
   else if (badEntry.length > 0) fail('engine-layout', 'bad entry points: ' + badEntry.join(', '));
-  else pass('engine-layout', expected.length + ' stages, barrels OK (persistence/ exception holds)');
+  else pass('engine-layout', expected.length + ' stages; barrels OK (persistence/ exception; ' +
+    'candidates/filtering/scoring exempt: retired by step 6)');
 })();
 
 // 7. Documented npm scripts exist.
