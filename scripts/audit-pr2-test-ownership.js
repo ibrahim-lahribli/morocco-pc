@@ -705,14 +705,23 @@ function ownerOf(currentPath) {
 
 /**
  * Presence rule per row kind. A normal row must exist in the working tree; a
- * retired row must be absent and must carry a recorded reason. Returned strings
- * are the audit's failure lines, so the pre-retired wording is preserved
- * exactly for non-retired rows.
+ * retired row must be absent and must carry a batch tag and a recorded reason
+ * (both non-empty after trimming - selectInventoryRows assigns every untagged
+ * row to PR 2, so an untagged retired row would silently join PR 2). Returned
+ * strings are the audit's failure lines, so the pre-retired wording is
+ * preserved exactly for non-retired rows.
  */
 function inventoryPresenceFailures(entry, currentExists) {
   if (entry.kind === 'retired') {
     const failures = [];
-    if (!entry.reason) failures.push('retired row ' + (entry.current || entry.baseline) + ' has no recorded reason');
+    const label = entry.current || entry.baseline;
+    const hasText = (value) => typeof value === 'string' && value.trim() !== '';
+    if (!hasText(entry.batch)) {
+      failures.push('retired row ' + label + ' has no batch tag; a retired row must belong to a batch so it cannot join PR 2');
+    }
+    if (!hasText(entry.reason)) {
+      failures.push('retired row ' + label + ' has no recorded reason');
+    }
     if (currentExists) failures.push('retired row ' + entry.current + ' still exists; a retired file must be deleted');
     return failures;
   }
