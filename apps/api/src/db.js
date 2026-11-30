@@ -23,7 +23,7 @@
  */
 
 const { Pool } = require('pg');
-const { resolveTestDbUrl } = require('../../../packages/database-guard/src');
+const { resolveTestDbUrl } = require('@morocco-pc/database-guard');
 
 /** Server-side cap on any single statement this API issues. */
 const STATEMENT_TIMEOUT_MS = 10000;

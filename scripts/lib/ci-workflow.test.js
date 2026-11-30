@@ -117,8 +117,10 @@ test('the assessment-age step cannot fail the job', () => {
     'the nightly step must never pass --strict');
 
   // It is still gated on `npm ci` like its neighbours, so a failed install does
-  // not produce a second, misleading failure.
-  assert.match(nightly, /if: always\(\) && steps\.deps\.outcome == 'success'/);
+  // not produce a second, misleading failure - and, since step 6b, on the
+  // apps/api install too.
+  assert.match(nightly,
+    /if: always\(\) && steps\.deps\.outcome == 'success' && steps\.api-deps\.outcome == 'success'/);
 
   // And it targets the read-only shared catalogue through a variable NAME, never
   // an inline connection string.
@@ -197,14 +199,22 @@ test('the api-image gate ships the runtime package and proves it loads (C7)', ()
   assert.equal(dockerfile.includes('COPY packages/recommendation-runtime/docs'), false,
     'the runtime docs must not be copied into the image');
 
-  // Placement: after the dependency install (packages are source, not install
-  // inputs) and after the core copy it sits beside. `npm ci` must not be asked
-  // to resolve the package: the root manifest declares no workspace and no
-  // local dependency, so the install is unchanged by this COPY pair.
-  const installAt = dockerfile.indexOf('RUN npm ci --omit=dev');
-  const runtimeAt = dockerfile.indexOf('COPY packages/recommendation-runtime/package.json');
+  // Placement, which step 6b inverted. The runtime MANIFEST must precede the
+  // install: apps/api declares the package as a `file:` dependency, so the
+  // directory has to exist at ../../packages/recommendation-runtime before
+  // `npm ci` runs - that is what makes npm create the relative link the final
+  // stage then preserves. The SOURCE tree must follow it, because src is not an
+  // install input and the install is the API own, run from /app/apps/api.
+  const installAt = dockerfile.indexOf('npm ci --omit=dev');
+  const manifestAt = dockerfile.indexOf('COPY packages/recommendation-runtime/package.json');
+  const srcAt = dockerfile.indexOf(
+    'COPY packages/recommendation-runtime/src ./packages/recommendation-runtime/src');
   assert.ok(installAt >= 0, 'the Dockerfile installs dependencies');
-  assert.ok(runtimeAt > installAt, 'the runtime copy must follow npm ci, not precede it');
+  assert.ok(dockerfile.includes('RUN cd apps/api && npm ci --omit=dev'),
+    'the install must run from apps/api, from its own lockfile');
+  assert.ok(manifestAt > 0 && manifestAt < installAt,
+    'the file: manifest must precede npm ci, not follow it');
+  assert.ok(srcAt > installAt, 'the runtime src tree must follow the install');
 
   // .dockerignore must keep `src` in and `test`/`docs` out. It already lists
   // `test` and `docs`; pinning them here makes the "compatible by accident"
@@ -215,6 +225,13 @@ test('the api-image gate ships the runtime package and proves it loads (C7)', ()
       '.dockerignore must keep excluding ' + excluded
     );
   }
+
+  // Step 6b: a local `cd apps/api && npm ci` leaves a nested node_modules whose
+  // file: links point OUT of the context. A bare `node_modules` entry does not
+  // match it - patterns without a slash are anchored at the context root - so
+  // the nested exclusion has to be the `**/` form.
+  assert.match(ignore, /^\*\*\/node_modules$/m,
+    '.dockerignore must exclude nested node_modules directories');
 
   // A runtime change must rebuild the image: both the push and pull_request
   // path filters need the package, and the workflow file itself stays a trigger.
@@ -448,5 +465,59 @@ test('the ephemeral-eval job runs the loader parity suite after the harness', ()
     'test:runtime', 'test:database-guard', 'test:coverage']) {
     assert.equal(String(pkg.scripts[name]).includes('test/golden'), false,
       name + ' must not include test/golden');
+  }
+});
+
+// Step 6b added a SECOND install to recurring-gates (`cd apps/api && npm ci`).
+// The steps that opt into `always()` are exactly the ones that would otherwise
+// run after ANY earlier failure - including that install's - and since 6b the
+// DB suite resolves @morocco-pc/database-guard from apps/api/node_modules. A
+// condition that names only the root install therefore reports a DB result from
+// a tree whose packages never installed, which reads as a real signal. This test
+// is the regression: drop `steps.api-deps.outcome == 'success'` from any of the
+// three conditions and it fails, naming the condition.
+test('every always() step in recurring-gates also requires the apps/api install', () => {
+  const job = jobs(readWorkflow())['recurring-gates'];
+  assert.ok(job, 'ci.yml carries the recurring-gates job');
+
+  // The install the conditions must name, declared with the id they reference.
+  assert.match(job,
+    /- id: api-deps\n\s+name: Install apps\/api \(step 6b package specifiers\)\n\s+run: cd apps\/api && npm ci/,
+    'recurring-gates must declare the apps/api install as `id: api-deps`');
+
+  // Every step that runs regardless of earlier failures must require BOTH
+  // installs. Three today: the DB suite, the round-trip band, the warning step.
+  const guarded = job.split('\n').filter((line) => /^\s+if: always\(\)/.test(line));
+  assert.ok(guarded.length >= 3,
+    'the DB suite, the round-trip band and the assessment-age step carry if: always()');
+  for (const line of guarded) {
+    assert.ok(line.includes("steps.deps.outcome == 'success'"),
+      'the condition must keep requiring the root install: ' + line.trim());
+    assert.ok(line.includes("steps.api-deps.outcome == 'success'"),
+      'the condition must require the apps/api install (step 6b): ' + line.trim());
+  }
+
+  // And the DB-backed suite itself is one of them, by name: a renamed or moved
+  // step must not slip past the loop above by dropping its `always()`.
+  const dbStep = namedStep(job, 'DB-backed API tests');
+  assert.ok(dbStep, 'recurring-gates carries the DB-backed API tests step');
+  assert.match(dbStep,
+    /if: always\(\) && steps\.deps\.outcome == 'success' && steps\.api-deps\.outcome == 'success'/,
+    'the DB-backed suite must wait for both installs');
+});
+
+// The other two DB-free jobs run no step with `always()`, so a failed install
+// stops them at the next step and no condition can go stale. Pinned rather than
+// assumed: if a future edit adds `if: always()` to either job, it must carry the
+// same two-install condition, and this test is what says so.
+test('unit-and-docs and ephemeral-eval carry no always() step', () => {
+  const all = jobs(readWorkflow());
+  for (const name of ['unit-and-docs', 'ephemeral-eval']) {
+    assert.ok(all[name], 'ci.yml carries the ' + name + ' job');
+    assert.deepEqual(
+      all[name].split('\n').filter((line) => /^\s+if: always\(\)/.test(line)), [],
+      name + ' must not opt a step into always()');
+    assert.ok(all[name].includes('Install apps/api (step 6b package specifiers)'),
+      name + ' must install apps/api before any step that loads apps/api/src');
   }
 });

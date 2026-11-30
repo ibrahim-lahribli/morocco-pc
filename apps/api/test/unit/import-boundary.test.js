@@ -2,14 +2,19 @@
 
 /**
  * apps/api/test/unit/import-boundary.test.js - the API talks to the engine
- * through barrels, and to PostgreSQL through db.js, and through nothing else.
+ * through the extracted PACKAGES, and to PostgreSQL through db.js, and through
+ * nothing else.
  *
- * A public barrel is `src/recommendation/<stage>/index.js`, with exactly one
- * documented exception: `persistence/` has NO barrel (it is imported directly
- * as `persistence/persist-ranked` by the orchestrator), so an API module needing
- * it must use that exact path. Everything else inside `src/recommendation/` is
- * an internal: importing it would let the HTTP layer depend on a module whose
- * public surface the engine never promised.
+ * Step 6b moved every engine import from a path inside `src/recommendation/` to
+ * a package specifier, so the rule is stated in the packages' own vocabulary:
+ * engine.js names the published subpaths of `@morocco-pc/recommendation-runtime`
+ * and `@morocco-pc/recommendation-core`, and every other module under
+ * apps/api/src names neither those nor a path into `src/recommendation/`.
+ *
+ * The old path rule is kept even though the API no longer uses it: the shims
+ * under `src/recommendation/**` still exist during step 6, so a relative import
+ * would still RESOLVE - and would silently re-couple the API to the repository
+ * tree its image no longer ships.
  */
 
 const test = require('node:test');
@@ -20,8 +25,18 @@ const path = require('node:path');
 const API_SRC = path.resolve(__dirname, '..', '..', 'src');
 const ENGINE_ROOT = path.resolve(API_SRC, '..', '..', '..', 'src', 'recommendation');
 
-/** The one documented non-barrel engine import. */
-const ALLOWED_ENGINE_INTERNAL = 'persistence/persist-ranked';
+/** The published subpaths engine.js requires, sorted the way the test compares. */
+const ENGINE_PACKAGE_SPECIFIERS = [
+  '@morocco-pc/recommendation-core/assembly',
+  '@morocco-pc/recommendation-core/candidates',
+  '@morocco-pc/recommendation-core/retention',
+  '@morocco-pc/recommendation-core/scoring',
+  '@morocco-pc/recommendation-runtime/loaders',
+  '@morocco-pc/recommendation-runtime/orchestrator',
+];
+
+/** Any specifier that names the engine packages: root entry or subpath. */
+const ENGINE_PACKAGE_PREFIX = '@morocco-pc/recommendation-';
 
 const REQUIRE_RE = /require\(\s*['"]([^'"]+)['"]\s*\)/g;
 
@@ -53,27 +68,23 @@ function relativeToApiSrc(file) {
   return path.relative(API_SRC, file).split(path.sep).join('/');
 }
 
-test('no API module imports an engine internal - barrels only', () => {
+function resolvesIntoEngine(file, request) {
+  if (!request.startsWith('.')) {
+    return false;
+  }
+  const resolved = path.resolve(path.dirname(file), request);
+  return resolved === ENGINE_ROOT || resolved.startsWith(ENGINE_ROOT + path.sep);
+}
+
+test('no API module imports a path inside the old engine tree', () => {
   const files = walk(API_SRC, []);
   assert.ok(files.length > 0, 'the API source tree must not be empty');
 
   const violations = [];
   for (const file of files) {
     for (const request of requiresIn(file)) {
-      if (!request.startsWith('.')) {
-        continue;
-      }
-      const resolved = path.resolve(path.dirname(file), request);
-      if (resolved !== ENGINE_ROOT && !resolved.startsWith(ENGINE_ROOT + path.sep)) {
-        continue;
-      }
-      const relative = path.relative(ENGINE_ROOT, resolved).split(path.sep).join('/');
-      if (relative === ALLOWED_ENGINE_INTERNAL) {
-        continue;
-      }
-      const isBarrel = resolved.endsWith('index.js') || fs.existsSync(path.join(resolved, 'index.js'));
-      if (!isBarrel) {
-        violations.push(relativeToApiSrc(file) + ' -> ' + request + ' (' + relative + ')');
+      if (resolvesIntoEngine(file, request)) {
+        violations.push(relativeToApiSrc(file) + ' -> ' + request);
       }
     }
   }
@@ -81,44 +92,26 @@ test('no API module imports an engine internal - barrels only', () => {
   assert.deepEqual(violations, []);
 });
 
-test('the engine is reachable from exactly one module: engine.js', () => {
+test('the engine packages are reachable from exactly one module: engine.js', () => {
   const files = walk(API_SRC, []);
   const importers = files
-    .filter((file) => requiresIn(file).some((request) => {
-      if (!request.startsWith('.')) {
-        return false;
-      }
-      const resolved = path.resolve(path.dirname(file), request);
-      return resolved === ENGINE_ROOT || resolved.startsWith(ENGINE_ROOT + path.sep);
-    }))
+    .filter((file) => requiresIn(file).some((request) => request.startsWith(ENGINE_PACKAGE_PREFIX)))
     .map(relativeToApiSrc);
 
   assert.deepEqual(importers, ['engine.js']);
 });
 
-test('engine.js requires exactly the six public barrels it needs', () => {
+test('engine.js requires exactly the six published subpaths it needs', () => {
   const requests = requiresIn(path.join(API_SRC, 'engine.js'))
-    .filter((request) => request.startsWith('.'))
-    .map((request) => request.replace(/\\/g, '/'))
+    .filter((request) => request.startsWith(ENGINE_PACKAGE_PREFIX))
     .sort();
 
-  // Four since Platform P1 Sprint 5: `query/` supplies Decision 47's
-  // `catalogVersion`, which the POST route needs as a dedupe-key component.
-  // Five since Decision 52: `retention/` supplies the GPU spend multiplier that
-  // `inputs.js` needs to state whether `resolution` changed the pass. SIX since
-  // Decision 55: `assembly/` supplies `EXPANSION_ORDER`, the swappable-role
-  // vocabulary the preview route validates `role` against - never a list
-  // restated in the HTTP layer. All six are stage barrels, so the boundary rule
-  // is unchanged - the assertion is exact rather than a subset, so a seventh
-  // import has to be a deliberate edit here.
-  assert.deepEqual(requests, [
-    '../../../src/recommendation/assembly',
-    '../../../src/recommendation/candidates',
-    '../../../src/recommendation/orchestrator',
-    '../../../src/recommendation/query',
-    '../../../src/recommendation/retention',
-    '../../../src/recommendation/scoring',
-  ]);
+  // Two runtime subpaths and four core subpaths, and no ROOT entry: a
+  // `require('@morocco-pc/recommendation-core')` would pull the whole nine-
+  // namespace barrel onto the API's load path, which is not what the boundary
+  // promises. The assertion is exact rather than a subset, so a seventh import
+  // has to be a deliberate edit here.
+  assert.deepEqual(requests, ENGINE_PACKAGE_SPECIFIERS);
 });
 
 test('pg is required only by db.js - all other SQL goes through the repository seam', () => {
@@ -136,7 +129,8 @@ test('the HTTP layer (app.js and routes) never imports the engine or the reposit
 
   for (const file of guarded) {
     const source = fs.readFileSync(file, 'utf8');
-    assert.ok(!source.includes('src/recommendation'), relativeToApiSrc(file) + ' must not import the engine');
+    assert.ok(!source.includes('src/recommendation'), relativeToApiSrc(file) + ' must not import the engine by path');
+    assert.ok(!source.includes(ENGINE_PACKAGE_PREFIX), relativeToApiSrc(file) + ' must not import the engine packages');
     assert.ok(!/require\(\s*['"]\.\.?\/engine['"]\s*\)/.test(source), relativeToApiSrc(file) + ' must not import engine.js');
     assert.ok(!/require\(\s*['"]\.\.?\/repository['"]\s*\)/.test(source), relativeToApiSrc(file) + ' must not import repository.js');
   }

@@ -1,91 +1,72 @@
 # morocco-pc API image.
 #
-# BUILD CONTEXT IS THE REPOSITORY ROOT, not apps/api: the API imports the engine
-# from src/recommendation/, whose stage shims require the extracted packages
-# (packages/recommendation-core, packages/database-guard) by relative path, and
-# the step 5 runtime package (packages/recommendation-runtime) is the package
-# those shims now move behind: src/recommendation/offers/select.js IS such a
-# shim (step 5 W1), and the API reaches the moved implementation through it
-# (engine.js -> orchestrator -> offers -> shim ->
-# packages/recommendation-runtime/src/offers/select.js). Build it with:
+# BUILD CONTEXT IS THE REPOSITORY ROOT, not apps/api:
 #
 #   docker build -f apps/api/Dockerfile -t morocco-pc-api .
 #
-# There is deliberately NO nested apps/api/package.json. The engine's own
-# require('pg') / require('dotenv') must resolve, and Node resolves a require
-# from the requiring file upward - so the single root node_modules (and the root
-# lockfile) is what makes both the engine and the API work at runtime. A nested
-# package.json would install a second copy of pg and leave the engine's requires
-# pointed at the root anyway.
+# Step 6b moved the API onto its own manifest. apps/api/package.json declares
+# @morocco-pc/{recommendation-core,recommendation-runtime,database-guard} as
+# file: dependencies, and every import of the engine is a PACKAGE SPECIFIER (see
+# apps/api/src/engine.js). That makes this the RFC 13.4 two-stage layout, whose
+# point is what the image is NOT:
 #
-# Line endings: kept LF deliberately. A CRLF Dockerfile can break a `RUN` line
+#   * the install happens in /app/apps/api, from apps/api/package-lock.json. The
+#     root lockfile and the root node_modules are not part of the image;
+#   * npm links the three packages into apps/api/node_modules/@morocco-pc/*.
+#     Those links are RELATIVE (../../packages/<name> from /app/apps/api), so the
+#     package directories must exist at the same relative path in both stages.
+#     The deps stage puts their manifests at /app/packages/<name>; the final
+#     stage copies that whole /app tree and then the sources;
+#   * nothing from the repository root is needed at runtime: there is no
+#     /app/src. The packages have zero third-party requires (enforced by
+#     `npm run lint:boundaries`: core-no-third-party, runtime-no-pg), so pg,
+#     dotenv and fastify resolve from /app/apps/api/node_modules while the engine
+#     resolves inside /app/packages.
+#
+# The API_ALLOW_SHARED guard still decides whether the server may start at all,
+# which is why no connection string is baked in here.
+#
+# Line endings: kept LF deliberately. A CRLF Dockerfile can break a RUN line
 # continuation, so this file uses none - every instruction is a single line and
 # safe either way. (The checkout normalizes text files per core.autocrlf, so the
 # blob is LF and a Windows working copy may materialise CRLF.)
+FROM node:22-alpine AS deps
+
+WORKDIR /app
+
+# Manifests first, so the install layer invalidates on a dependency change and
+# nothing else. The file: dependencies resolve because each package DIRECTORY
+# exists at the path apps/api/package-lock.json records (../../packages/<name>
+# from /app/apps/api) with a package.json inside. No src is needed to install.
+COPY apps/api/package.json apps/api/package-lock.json ./apps/api/
+COPY packages/database-guard/package.json ./packages/database-guard/package.json
+COPY packages/recommendation-core/package.json ./packages/recommendation-core/package.json
+COPY packages/recommendation-runtime/package.json ./packages/recommendation-runtime/package.json
+
+# --omit=dev drops pino-pretty (a devDependency); server.js feature-detects it
+# and falls back to JSON logs, so the image never depends on a dev package.
+RUN cd apps/api && npm ci --omit=dev
+
 FROM node:22-alpine
 
 ENV NODE_ENV=production
 WORKDIR /app
 
-# Dependencies first, so editing source does not invalidate the install layer.
-# --omit=dev drops pino-pretty (a devDependency); server.js feature-detects it
-# and falls back to JSON logs, so the image never depends on a dev package.
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+# The install, the three package manifests and npm's relative symlinks as ONE
+# tree, so node_modules/@morocco-pc/<name> -> ../../packages/<name> still points
+# at a package. COPY preserves symlinks; it does not dereference them.
+COPY --from=deps /app /app
 
-# Application code.
-COPY src ./src
-COPY apps/api ./apps/api
-
-# Runtime packages, copied explicitly rather than as the whole packages/ tree so
-# the runtime dependency stays visible and the image stays small. They are
-# consumed by relative path only: the root package.json declares no `workspaces`
-# and no dependency on any of them, so `npm ci` neither installs nor links them
-# and a bare `require('@morocco-pc/...')` does NOT resolve in this image. A file
-# copy is what makes `/app/packages/<name>` loadable by path. That is now the
-# RULE the tree is built to keep, not a warning about a future move: the runtime
-# reaches the core through a relative package-ROOT specifier
-# (../../recommendation-core, resolved through core's `main`), the old tree
-# reaches the runtime through a relative shim path, and no bare specifier sits
-# on any load path. The fact did not change - only the framing. Path-only
-# correction (owner decision 1, 2026-11-11): the install, the user and the CMD
-# are unchanged.
-
-# database-guard owns the "TEST_DATABASE_URL must not target the shared database"
-# guard that db.js applies at startup.
-COPY packages/database-guard/package.json ./packages/database-guard/package.json
+# Application code and package sources. test/ and docs/ stay out: they are
+# repository tooling, not runtime.
+COPY apps/api/src ./apps/api/src
 COPY packages/database-guard/src ./packages/database-guard/src
-
-# recommendation-core owns the pure stages that src/recommendation/ now only
-# re-exports: every shim there requires
-# ../../../packages/recommendation-core/src/... at require time (retention uses an
-# explicit /index), and engine.js loads those barrels at module load. Its test/
-# tree is NOT copied - tests are not runtime.
-COPY packages/recommendation-core/package.json ./packages/recommendation-core/package.json
 COPY packages/recommendation-core/src ./packages/recommendation-core/src
-
-# recommendation-runtime owns the database-backed execution half: the loaders,
-# the read snapshot and the write transaction. Step 5 W1 put the first module on
-# the API load path, so this package is no longer a slot waiting for an import:
-#   apps/api/src/engine.js -> orchestrator/ -> offers/ -> the identity shim at
-#   src/recommendation/offers/select.js
-#     -> packages/recommendation-runtime/src/offers/select.js
-# W0 shipped the slot before that move for three reasons: the first import must
-# not be the commit that discovers the image never carried the package; the COPY
-# pair is the only thing that makes `/app/packages/recommendation-runtime`
-# loadable by path (no workspace, no npm link); and the image gate could prove
-# presence and loadability while the surface was still empty, instead of pinning
-# an empty surface. test/ and docs/ are NOT copied - tests and documentation are
-# not runtime.
-COPY packages/recommendation-runtime/package.json ./packages/recommendation-runtime/package.json
 COPY packages/recommendation-runtime/src ./packages/recommendation-runtime/src
 
-# node:22-alpine ships an unprivileged `node` user; never run as root.
+# node:22-alpine ships an unprivileged node user; never run as root.
 USER node
 
 EXPOSE 3000
 
-# The server refuses to start unless the target is provably the isolated TEST
-# branch, or API_ALLOW_SHARED=1 is set explicitly. That guard is why no
-# connection string is baked into this image.
 CMD ["node", "apps/api/src/server.js"]

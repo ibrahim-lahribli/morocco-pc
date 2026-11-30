@@ -49,7 +49,7 @@ Morocco-PC is a PC-build recommendation platform for the Moroccan market. It is 
 
 1. a **Node.js recommendation engine** (`src/recommendation/`, 80 non-test modules, 18 297 lines) that has **no third-party runtime dependency** and **no connection ownership**, but that **does execute SQL** through an injected `pg`-compatible handle in 17 of its 80 production modules;
 2. a **PostgreSQL schema** (`database/`, 23 migrations, 32 seed files) that is the single authority for every fact the engine can read;
-3. a **thin Fastify API** (`apps/api/`) that has no `package.json`, resolves its dependencies from the repository root, and reaches the engine through exactly six stage barrels;
+3. a **thin Fastify API** (`apps/api/`) that carries its own `package.json` and lockfile since step 6a and reaches the engine and the write-target guard by package specifier since step 6b;
 4. **two Next.js frontends that already have independent package manifests and lockfiles** — V1 (`apps/web`, on `master`) and V2 (`apps/web-v2`, on `feature/v2-design` only).
 
 Two of the six candidate projects are therefore **already independently packaged**; the packaging work is concentrated in the engine, the API, ingestion and the database tooling. The boundaries between components are partly enforced by tests — `apps/api/test/unit/import-boundary.test.js` pins that only `apps/api/src/engine.js` may require the engine, and that `pg` is required only by `apps/api/src/db.js`. The boundaries between *projects* are not enforced, because there are no projects: there is one root `package.json` for the engine, the API and every script.
@@ -173,15 +173,15 @@ Suite sizes are deliberately not restated here as fact: this revision did **not*
 
 ### 3.1 Inventory
 
-**CURRENT.** "Manifest" means a `package.json` in that directory with its own dependency list. Verified with `git ls-files | grep -i package.json` on `master` (root + `apps/web`, plus the three `packages/*/package.json` added by PR #27) and `git ls-tree origin/feature/v2-design apps/web-v2/` (adds `apps/web-v2/package.json` + `package-lock.json`).
+**CURRENT.** "Manifest" means a `package.json` in that directory with its own dependency list. Verified with `git ls-files | grep -i package.json` on `master` (root + `apps/web`, plus the three `packages/*/package.json` added by PR #27 and `apps/api/package.json` since step 6a) and `git ls-tree origin/feature/v2-design apps/web-v2/` (adds `apps/web-v2/package.json` + `package-lock.json`).
 
 | Path | Manifest | Independently installable today? | Runtime dependencies | Tests | CI | Deploy artifact |
 |---|---|---|---|---|---|---|
 | repository root | `package.json` (private, no `workspaces`) | yes (it is the only install) | fastify, @fastify/*, @sentry/node, @sinclair/typebox, pg, dotenv, pino-pretty (dev) | `test:unit`, `test:scripts`, `test:api` | `ci.yml` | `Dockerfile` (root context), `render.yaml`, `fly.toml` |
-| `src/recommendation/` | **none** | no — resolved through the root install | **none** (zero non-relative non-test requires) | 63 test files inside the stages | via root `test:unit` | shipped inside the API image |
+| `src/recommendation/` | **none** | no — resolved through the root install | **none** (zero non-relative non-test requires) | 63 test files inside the stages | via root `test:unit` | identity shims only; not in the API image since step 6b (the image copies `packages/*/src`) |
 | `database/` | **none** | n/a — data, not code | none | via `test:scripts` + `verify:replay` | `ci.yml` recurring job | none |
 | `scripts/` | **none** | no | pg, dotenv | `test:scripts` | `test:scripts` | none — the API image copies `packages/database-guard/`, not `scripts/` |
-| `apps/api/` | **none** | **no** | resolves from the root `node_modules` | unit + DB-backed files | `ci.yml` | `Dockerfile`, `render.yaml` |
+| `apps/api/` | **own `package.json` + own lockfile** (step 6a) | **yes** — `cd apps/api && npm ci && npm test` (`api-standalone`) | fastify, @fastify/*, @sentry/node, @sinclair/typebox, pg, dotenv (pino-pretty dev), plus `file:` dependencies on the three packages | unit + DB-backed files | `ci.yml` | two-stage `Dockerfile` (RFC §13.4), `render.yaml` |
 | `apps/web/` (V1) | **own `package.json` + own lockfile** | **yes** | next 16.4.2, react, next-intl, MDX; openapi-typescript, Playwright, LHCI (dev) | Playwright suites | `.github/workflows/web.yml` | `wrangler.jsonc` (undeployed) |
 | `apps/web-v2/` (V2, branch only) | **own `package.json` + own lockfile** | **yes** | next 16.4.5, react, next-intl, @tanstack/react-query, openapi-fetch, zod, zustand, react-hook-form, radix; vitest, Playwright, prettier (dev) | Vitest + Playwright suites | `.github/workflows/web-v2.yml` | **none** |
 | `docs/` | none | n/a | none | doc gates in `test:scripts` + `verify:docs` | `ci.yml` | none |
@@ -190,7 +190,7 @@ Suite sizes are deliberately not restated here as fact: this revision did **not*
 ### 3.2 What this inventory proves
 
 1. **Ownership is uneven, not absent.** Both frontends are genuinely independent packages: own manifest, own lockfile, own workflow, own Node floor, own `AGENTS.md`. V1 and V2 are **not** part of the packaging problem and no proposal in this RFC changes their manifests.
-2. **The API is the weakest link.** It is the only deployable component without a manifest. Its own Dockerfile says so out loud (`apps/api/Dockerfile:8-14`), with the stated reason that the engine's `require('pg')`/`require('dotenv')` must resolve upward. That premise is **already false on inspection** — no non-test engine file requires either package — but the API still resolves `pg` upward, because `apps/api/src/db.js` needs it and there is no local install to put it in.
+2. **The API is the weakest link.** It is the only deployable component without a manifest. Its own Dockerfile says so out loud (`apps/api/Dockerfile:8-14`), with the stated reason that the engine's `require('pg')`/`require('dotenv')` must resolve upward. That premise is **already false on inspection** — no non-test engine file requires either package — but the API still resolves `pg` upward, because `apps/api/src/db.js` needs it and there is no local install to put it in. **Closed 2026-11-30:** step 6a gave `apps/api` its own manifest and lockfile and step 6b its two-stage image; the paragraph is kept as the proposal-era rationale.
 3. **The un-packaged half is exactly the half Option B restructures.** Engine + API + ingestion + database tooling are one install today; core + runtime + guard packages are what gives them addresses.
 4. **Nothing in the tree owns the contract.** The document lives under `apps/api/test/unit/` — a *test* directory — while two applications outside `apps/api` treat it as their build input.
 
@@ -256,11 +256,8 @@ own manifest          own manifest
                │  HTTPS, /v1/**
                ▼
       apps/api  (Fastify, contract v1.10.0, 11 routes)
-        routes/*.js  →  engine.js  →  6 barrels
+        routes/*.js  →  engine.js  →  package specifiers
             │              │
-            │              ▼
-            │      src/recommendation/**  ── SHIM LAYER, 60 identity re-exports
-            │              │  (no manifest; step 6 replaces this edge)
             │              ▼
             │      packages/recommendation-runtime/src/
             │        loaders · orchestrator · persistence   (23 modules)
@@ -269,6 +266,11 @@ own manifest          own manifest
             │      packages/recommendation-core/src/
             │        compatibility · candidates · filtering · assembly · scoring
             │        retention · ranking · explanation · offers   (pure, 9 namespaces)
+            │        (engine.js also imports core directly: assembly ·
+            │         candidates · retention · scoring)
+            │
+            │  src/recommendation/**  ── identity shims only (no manifest);
+            │      no consumer under apps/api since step 6b; step 6 deletes them
             └── repository.js  ──┐
                                  ▼
                           PostgreSQL (one database, 4 logical layers)
@@ -279,11 +281,11 @@ own manifest          own manifest
 
 **CURRENT path-level truth the diagram hides:**
 
-- `apps/api/src/engine.js` is the *only* file that requires `src/recommendation/**`, and it requires exactly six barrels: `orchestrator`, `assembly`, `candidates`, `scoring`, `query`, `retention` (`apps/api/src/engine.js:28-33`; pinned by `apps/api/test/unit/import-boundary.test.js`). Those six barrels are identity-shim barrels: the implementations live in `packages/recommendation-core/src/` and `packages/recommendation-runtime/src/` (Revision 20).
-- `apps/api` has **no `package.json`**: the engine is reached by relative path, and `apps/api/Dockerfile` copies the root manifest plus `src/`, `apps/api/`, `packages/database-guard/`, `packages/recommendation-core/` and `packages/recommendation-runtime/` into the image. Step 6 adds the manifest, extends the package `exports` and replaces the six shim imports.
-- `apps/api/src/db.js` is the *only* file that requires `pg`, and it also requires `../../../packages/database-guard/src` (line 26).
+- `apps/api/src/engine.js` is the *only* file that reaches the engine, and since step 6b it does so by package specifier: `@morocco-pc/recommendation-runtime/{orchestrator,loaders}` and `@morocco-pc/recommendation-core/{assembly,candidates,retention,scoring}` (`apps/api/src/engine.js:33-38`; pinned by `apps/api/test/unit/import-boundary.test.js`). No file under `apps/api/` requires `src/recommendation/**` any more; the implementations live in `packages/recommendation-core/src/` and `packages/recommendation-runtime/src/`.
+- `apps/api` has **its own `package.json`** since step 6a (private, own lockfile, four `file:` dependencies); since step 6b `apps/api/Dockerfile` is the RFC §13.4 two-stage build that installs from that manifest and copies only `apps/api/src` and the three package `src/` trees into the image.
+- `apps/api/src/db.js` is the *only* file that requires `pg`, and it imports the guard as `@morocco-pc/database-guard` (line 26) from the `file:` dependency since step 6b.
 - `apps/api/src/repository.js` is the only file with API-owned SQL.
-- The engine is reached by `../../../src/recommendation/...`, a relative path that escapes the application directory.
+- Nothing under `apps/api/` reaches the engine by a relative path that escapes the application directory; `src/recommendation/**` remains only as the identity-shim layer until step 6 deletes it.
 
 ### 5.2 Target architecture with Option B (PROPOSED)
 
@@ -1063,23 +1065,23 @@ apps/offer-ingestion/
 
 | Aspect | Fact |
 |---|---|
-| Manifest | **none** — dependencies resolve from the root `package.json` |
+| Manifest | **own `apps/api/package.json`** (private `morocco-pc-api`, own lockfile, root-equal version ranges, `file:` dependencies on `@morocco-pc/recommendation-core`, `@morocco-pc/recommendation-runtime` and `@morocco-pc/database-guard`) since step 6a; since step 6b `apps/api/src` imports the engine and the guard by package specifier and the image installs from this manifest alone |
 | Entry | `apps/api/src/server.js` → `app.js` (Fastify construction) |
 | Routes (11 registrations) | `GET /v1/health`, `GET /v1/meta/options`, `GET /v1/presets`, `GET /v1/catalog/products`, `GET /v1/catalog/products/:slug`, `GET /v1/catalog/products/:slug/price-history`, `GET /v1/docs/json`, `POST /v1/recommendations`, `GET /v1/recommendations/:id`, `GET /v1/recommendations/:id/builds/:rank/swap-preview`, `POST /v1/recommendations/:id/builds/:rank/swap` |
 | Contract | v1.10.0, `contract/openapi-1.10.0.json` (published there 2026-11-12; it was `apps/api/test/unit/openapi-v1.10.json` before), served at `/v1/docs/json`, byte-compared by `openapi-snapshot.test.js` and compatibility-gated by `scripts/check-openapi-compatibility.js` |
-| Engine reach | `engine.js` only, six barrels, one frozen option (`allow_unverified_seed_offers: true`) |
+| Engine reach | `engine.js` only, package specifiers — `@morocco-pc/recommendation-runtime/{orchestrator,loaders}` and `@morocco-pc/recommendation-core/{assembly,candidates,retention,scoring}` since step 6b — one frozen option (`allow_unverified_seed_offers: true`) |
 | SQL | `repository.js` (API-owned SQL) + `db.js` (the only `pg` importer; pool tagged `application_name = 'morocco-pc-api'`) |
-| Guards | refuses to start unless the target is provably the TEST branch or `API_ALLOW_SHARED=1`; imports `packages/database-guard/src` (line 26) — since PR #27; before that it imported `scripts/lib/db-url.js` |
-| Deploy | `apps/api/Dockerfile` (context = repo root), `render.yaml`, `fly.toml` |
+| Guards | refuses to start unless the target is provably the TEST branch or `API_ALLOW_SHARED=1`; imports `@morocco-pc/database-guard` by package specifier (line 26) since step 6b — step 3a/PR #27 had reached `packages/database-guard/src` by relative path; before that it imported `scripts/lib/db-url.js` |
+| Deploy | two-stage `apps/api/Dockerfile` (RFC §13.4; context = repo root): the deps stage runs `cd apps/api && npm ci --omit=dev` from the four manifests, the final stage copies the four `src/` trees; `render.yaml`, `fly.toml` |
 
 ### 13.2 Why it cannot be independent today (CURRENT → consequence)
 
 | Blocker | Evidence | Effect |
 |---|---|---|
-| no manifest | `apps/api/` contains no `package.json` | no own dependency set, no own `npm ci`, no version |
-| root build context | `apps/api/Dockerfile` copies `src/`, `apps/api` and `packages/database-guard/{package.json,src}` | the image is a slice of the repository, not a build of the API |
-| relative engine path | `engine.js:28-33` requires `../../../src/recommendation/*` | the API's source layout encodes the engine's location |
-| guard path | `db.js:26` requires `../../../packages/database-guard/src` | the guard is still reached by a relative path across project boundaries: there is no `file:` dependency and no install until step 6, so the API cannot build outside this repository layout |
+| no manifest | `apps/api/` contains no `package.json` | no own dependency set, no own `npm ci`, no version — **Closed 2026-11-30:** step 6a added `apps/api/package.json` and its lockfile, and `api-standalone` gates `cd apps/api && npm ci && npm test`. |
+| root build context | `apps/api/Dockerfile` copies `src/`, `apps/api` and `packages/database-guard/{package.json,src}` | the image is a slice of the repository, not a build of the API — **Closed 2026-11-30:** step 6b (PR #83) ships the RFC §13.4 two-stage image, which installs in `/app/apps/api` and copies only the four manifests and the four `src/` trees. |
+| relative engine path | `engine.js:28-33` requires `../../../src/recommendation/*` | the API's source layout encodes the engine's location — **Closed 2026-11-30:** step 6b (PR #83) imports by package specifier, pinned by `apps/api/test/unit/import-boundary.test.js`. |
+| guard path | `db.js:26` requires `../../../packages/database-guard/src` | the guard is still reached by a relative path across project boundaries: there is no `file:` dependency and no install until step 6, so the API cannot build outside this repository layout — **Closed 2026-11-30:** step 6b (PR #83) imports `@morocco-pc/database-guard` in `db.js` and `apps/api/test/run-db-tests.js` from the `file:` dependency. |
 | ~~contract inside a test directory~~ **CLOSED 2026-11-12** | `contract/openapi-1.10.0.json` — the publication point is a top-level `contract/` directory, and `check:contract` fails if a second `openapi-*.json` appears | the test tree no longer publishes another application's contract (per §15.4 O2 / A4) |
 
 ### 13.3 Target shape (PROPOSED)
@@ -1933,9 +1935,9 @@ A project is "separated" when: (1) it has a `README.md` stating responsibility a
 
 | Claim | Reference |
 |---|---|
-| API reaches the engine only through six barrels | `apps/api/src/engine.js:28-33`; `apps/api/test/unit/import-boundary.test.js` |
+| API reaches the engine only through package specifiers | `apps/api/src/engine.js:33-38`; `apps/api/test/unit/import-boundary.test.js` |
 | `pg` only in `db.js`; guard imported at `db.js:26` | `apps/api/src/db.js` |
-| API has no manifest; Dockerfile is root-context | `git ls-files`; `apps/api/Dockerfile:1-14,33-40` |
+| API has its own manifest; the Dockerfile is the two-stage root-context build | `apps/api/package.json`; `apps/api/Dockerfile` |
 | Assembly is pure (no DB) | `src/recommendation/assembly/index.js:1-58` |
 | Mixed barrels | `candidates/index.js`, `filtering/index.js`, `scoring/index.js` (§6.4) |
 | Runtime-only barrels (not mixed) | `offers/index.js`, `query/index.js`; the pure `offers/as-of.js` is extracted separately (§6.4) |

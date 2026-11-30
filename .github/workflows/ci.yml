@@ -28,6 +28,14 @@ jobs:
       # The engine suites need no dependencies, but test:api requires the
       # API dependencies (fastify, typebox, pg).
       - run: npm ci
+      # Step 6b: apps/api imports the engine and the write-target guard by
+      # PACKAGE SPECIFIER, and the root manifest declares none of the three
+      # packages (no workspaces, no root dependency on them). Module resolution
+      # starts at the requiring file, so apps/api/node_modules is what makes
+      # every step that executes apps/api/src work: test:api, and test:scripts
+      # through scripts/lib/deployed-role-cli.test.js -> apps/api/src/db.js.
+      - name: Install apps/api (step 6b package specifiers)
+        run: cd apps/api && npm ci
       - run: npm run test:unit
       - run: npm run test:scripts
       # Layer boundaries (dependency-cruiser): the web app never imports the API,
@@ -236,7 +244,13 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
+      # Step 6b: the DB-backed API suite resolves the guard by PACKAGE
+      # SPECIFIER (run-db-tests.js and every *.db.test.js), so apps/api needs
+      # its own install here too. An install, not database contact.
+      - name: Install apps/api (step 6b package specifiers)
+        run: cd apps/api && npm ci
       - name: Apply migrations 001-023 (ephemeral)
+
         run: node scripts/run-migrations.js --test-db
       - name: Apply all seeds (ephemeral)
         # --confirm-shared is the opt-in, and it is deliberate here: the seeder
@@ -314,6 +328,11 @@ jobs:
           test -n "${{ secrets.TEST_DATABASE_URL }}" || { echo "::error::TEST_DATABASE_URL secret is not set"; exit 1; }
       - id: deps
         run: npm ci
+      # Step 6b: the nightly DB suite imports the guard by PACKAGE SPECIFIER,
+      # which resolves from apps/api/node_modules only.
+      - id: api-deps
+        name: Install apps/api (step 6b package specifiers)
+        run: cd apps/api && npm ci
       # --fail-days=14, NOT the default 7 and NOT the space-separated form: the
       # script parses --fail-days=N and rejects "--fail-days 14" with exit 2. A
       # nightly job on a 7-day threshold would only page someone a week before the
@@ -350,10 +369,12 @@ jobs:
       # independent and the replay is EXPECTED to fail while a migration is
       # branch-only (021/022 against the shared ledger) - which is exactly when a
       # reader needs to know whether the DB-backed suite passed. Still gated on
-      # the dependency install: always() alone would run this after a failed
-      # npm ci and report a second, misleading failure.
+      # BOTH installs: always() alone would run this after a failed npm ci and
+      # report a second, misleading failure, and since step 6b the suite resolves
+      # @morocco-pc/database-guard from apps/api/node_modules, so the root install
+      # succeeding is no longer the whole precondition.
       - name: DB-backed API tests
-        if: always() && steps.deps.outcome == 'success'
+        if: always() && steps.deps.outcome == 'success' && steps.api-deps.outcome == 'success'
         run: npm run test:api:db
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -372,9 +393,10 @@ jobs:
       # the figures are printed, never asserted, because no threshold is defensible
       # until an origin exists; the step fails only if a target cannot be reached.
       # if: always() for the same reason as the suite above - an unrelated red gate
-      # must not hide the number.
+      # must not hide the number - and gated on both installs for the same reason
+      # as the suite: a number from a half-installed tree is not a signal.
       - name: DB round-trip band (V1 latency input)
-        if: always() && steps.deps.outcome == 'success'
+        if: always() && steps.deps.outcome == 'success' && steps.api-deps.outcome == 'success'
         run: |
           node scripts/measure-db-roundtrip.js --target=env:DATABASE_URL
           node scripts/measure-db-roundtrip.js --target=env:TEST_DATABASE_URL
@@ -396,7 +418,7 @@ jobs:
       # It lives in `recurring-gates` ONLY (schedule + workflow_dispatch), so a
       # push/PR never runs it. scripts/lib/ci-workflow.test.js pins all of that.
       - name: Assessment age (nightly warning, never a gate)
-        if: always() && steps.deps.outcome == 'success'
+        if: always() && steps.deps.outcome == 'success' && steps.api-deps.outcome == 'success'
         continue-on-error: true
         run: |
           set +e

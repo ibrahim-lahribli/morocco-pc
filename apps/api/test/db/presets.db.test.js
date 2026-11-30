@@ -55,7 +55,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Pool, Client } = require('pg');
 
-const { resolveTestDbUrl, getWriteTestDbUrl } = require('../../../../packages/database-guard/src');
+const { resolveTestDbUrl, getWriteTestDbUrl } = require('@morocco-pc/database-guard');
 const { buildApp } = require('../../src/app');
 const repository = require('../../src/repository');
 const engine = require('../../src/engine');
