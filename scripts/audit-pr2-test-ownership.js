@@ -350,14 +350,18 @@ const INVENTORY = [
  * Each batch is measured against ITS OWN baseline (-base), because a row's
  * baseline path stops existing once that batch has moved it.
  *
- * PR 2 is defined by the ABSENCE of a batch tag, never by a list of the tags to
- * exclude. A row that belongs to a later batch carries `batch`; a batch this
- * file has never seen (`step-4b-pr6`, say) carries one too. Naming the tags to
- * exclude would silently adopt every future batch into PR 2 the day it was
+ * PR 2 is defined by the ABSENCE of a usable batch tag, never by a list of the
+ * tags to exclude. A row that belongs to a later batch carries `batch`; a batch
+ * this file has never seen (`step-4b-pr6`, say) carries one too. Naming the tags
+ * to exclude would silently adopt every future batch into PR 2 the day it was
  * appended, which is the regression that
  * scripts/lib/test-ownership-audit-cli.test.js pins. The rule is therefore:
- * **PR 2 measures only untagged rows**, and selectInventoryRows is the single
- * place that decides it.
+ * **PR 2 measures only rows with no usable batch tag**, and selectInventoryRows
+ * is the single place that decides it. "No usable tag" includes a missing tag
+ * AND a whitespace-only one: `'   '` is truthy, so a plain `!row.batch` test
+ * would let such a row escape PR 2 while matching no named batch either - it
+ * would then be measured by NO inventory and never reach the validator that
+ * rejects it.
  */
 const BATCH_INVENTORIES = {
   pr3: 'step-4b-pr3',
@@ -367,13 +371,19 @@ const BATCH_INVENTORIES = {
   pr7: 'step-4b-pr7',
 };
 
+/** Non-empty after trimming. A whitespace-only value is not text. */
+function hasText(value) {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
 /**
- * The rows one named inventory measures. PR 2 is every UNTAGGED row; a batch
- * inventory is every row tagged with that batch; an unknown name measures
- * nothing rather than falling back to the whole inventory.
+ * The rows one named inventory measures. PR 2 is every row with no usable batch
+ * tag (missing or whitespace-only); a batch inventory is every row tagged with
+ * that batch; an unknown name measures nothing rather than falling back to the
+ * whole inventory.
  */
 function selectInventoryRows(rows, name) {
-  if (name === 'pr2') return rows.filter((row) => !row.batch);
+  if (name === 'pr2') return rows.filter((row) => !hasText(row.batch));
   const batch = BATCH_INVENTORIES[name];
   if (!batch) return [];
   return rows.filter((row) => row.batch === batch);
@@ -705,17 +715,17 @@ function ownerOf(currentPath) {
 
 /**
  * Presence rule per row kind. A normal row must exist in the working tree; a
- * retired row must be absent and must carry a batch tag and a recorded reason
- * (both non-empty after trimming - selectInventoryRows assigns every untagged
- * row to PR 2, so an untagged retired row would silently join PR 2). Returned
- * strings are the audit's failure lines, so the pre-retired wording is
- * preserved exactly for non-retired rows.
+ * retired row must be absent and must carry a usable batch tag and a recorded
+ * reason (both non-empty after trimming). selectInventoryRows assigns every row
+ * with no usable tag - including a whitespace-only one - to PR 2, so an
+ * untagged or blank-tagged retired row enters PR 2 and is rejected here rather
+ * than escaping every inventory. Returned strings are the audit's failure
+ * lines, so the pre-retired wording is preserved exactly for non-retired rows.
  */
 function inventoryPresenceFailures(entry, currentExists) {
   if (entry.kind === 'retired') {
     const failures = [];
     const label = entry.current || entry.baseline;
-    const hasText = (value) => typeof value === 'string' && value.trim() !== '';
     if (!hasText(entry.batch)) {
       failures.push('retired row ' + label + ' has no batch tag; a retired row must belong to a batch so it cannot join PR 2');
     }

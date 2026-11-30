@@ -270,6 +270,46 @@ test('a properly tagged retired row is excluded from PR 2', () => {
   assert.deepEqual(audit.inventoryPresenceFailures(retired, false), []);
 });
 
+// A whitespace-only tag is truthy, so a plain `!row.batch` PR 2 filter would
+// exclude it while no named batch matched it either: the row would be selected
+// by NO inventory, and the presence validator would never run on it. The fix
+// treats a blank tag as untagged, so the row enters PR 2 and is rejected there.
+test('a whitespace-only batch tag cannot disappear from every ownership audit', () => {
+  const audit = require(SCRIPT);
+  const retired = {
+    kind: 'retired',
+    batch: '   ',
+    baseline: 'src/recommendation/scoring/scoring.test.js',
+    current: 'src/recommendation/scoring/scoring.test.js',
+    reason: 'superseded by the moved scoring tests',
+  };
+  const rows = [...audit.INVENTORY, retired];
+
+  const selected = Object.keys(audit.INVENTORIES)
+    .flatMap((name) => audit.selectInventoryRows(rows, name));
+  assert.equal(
+    selected.includes(retired),
+    true,
+    'a whitespace-only batch tag was selected by no ownership inventory'
+  );
+  assert.equal(
+    audit.selectInventoryRows(rows, 'pr2').includes(retired),
+    true,
+    'a whitespace-only batch tag must be treated as untagged and enter PR 2'
+  );
+  for (const name of Object.keys(audit.INVENTORIES).filter((entry) => entry !== 'pr2')) {
+    assert.equal(
+      audit.selectInventoryRows([retired], name).includes(retired),
+      false,
+      'a whitespace-only batch tag reached named inventory ' + name
+    );
+  }
+
+  const failures = audit.inventoryPresenceFailures(retired, false);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /no batch tag/);
+});
+
 test('non-retired rows: a missing file keeps the original failure wording', () => {
   const audit = require(SCRIPT);
   const entry = { kind: 'stayed', baseline: 'src/x.test.js', current: 'src/x.test.js' };
