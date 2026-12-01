@@ -44,7 +44,6 @@
  */
 
 const core = require('../core-entry');
-const scoring = require('../scoring');
 const retention = core.retention;
 const assembly = core.assembly;
 const { CandidateSelectionError, ERROR_CODES } = core.candidates;
@@ -92,7 +91,7 @@ function computeFromLoaded(loaded) {
 
   // 10. Engine 4 STEP 2 over the Stage 1 pool (REJECT verdicts are scored too
   //     and simply ignored by retention).
-  const candidateScores = scoring.computeCandidateScores({
+  const candidateScores = core.scoring.computeCandidateScores({
     candidates: offerResult.pool,
     assessments,
     configuration,
@@ -162,7 +161,7 @@ function computeFromLoaded(loaded) {
 
   // 13. Engine 4 STEP 3 (index-aligned with the builds in discovery order; the
   //     Decision 23 build-local UNKNOWN count is read per build).
-  const buildScores = scoring.computeBuildScores({
+  const buildScores = core.scoring.computeBuildScores({
     builds: assemblyResult.builds,
     assessments,
     configuration,
@@ -180,7 +179,7 @@ function computeFromLoaded(loaded) {
   //      produced each build_score, same arguments, same discovery order, ONE
   //      extra pure call. Additive only - the builds above are untouched and
   //      nothing else in this pass consumes the result (Engine 6 does).
-  const buildContributions = scoring.computeBuildScoreContributions({
+  const buildContributions = core.scoring.computeBuildScoreContributions({
     builds: assemblyResult.builds,
     assessments,
     configuration,
