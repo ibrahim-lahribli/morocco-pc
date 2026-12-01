@@ -464,6 +464,18 @@
           "approved_by": "ibrahim-lahribli",
           "approved_on": "2026-12-01",
           "approval_ref": "RFC §21.4 Option A (owner decision 2026-11-26), condition 5; docs/OPEN_POINTS.md R-33"
+        },
+        {
+          "id": "step6c-rewire-compute",
+          "destination": "packages/recommendation-runtime/src/orchestrator/compute.js",
+          "edit_commit": "a5518814bcc7d74b1ac56a8db696ba3343693afb",
+          "previous_commit": "2844182b80d67dafd7260f78c9ce4c2325f06a55",
+          "previous_blob": "a34cac03f226b10a87f0da970046087f8e7a513c",
+          "new_blob": "6336b1802bfc9f96940123a48fa6a9d5fea982d5",
+          "reason": "rewire the orchestrator to published package homes so the composite barrel can be deleted (R-33); specifier and call-site prefix changes only",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-01",
+          "approval_ref": "RFC §21.4 Option A (owner decision 2026-11-26), condition 5; docs/OPEN_POINTS.md R-33"
         }
       ]
     }
