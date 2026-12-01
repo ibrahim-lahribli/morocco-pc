@@ -73,8 +73,8 @@
 const { randomUUID } = require('node:crypto');
 
 const core = require('../core-entry');
+const loaders = require('../loaders');
 const assembly = core.assembly;
-const scoring = require('../scoring');
 const { CandidateSelectionError, ERROR_CODES } = core.candidates;
 const { composeSwap } = require('./swap-preview');
 const { SELECT_NOW_SQL } = require('./run');
@@ -360,13 +360,13 @@ async function commitSwap(args) {
 
   // 5. Engine 4, under the pass's OWN pinned model: a score that did not move
   //    with the parts would be a lie.
-  const scoringModel = await scoring.loadScoringModel(composed.query.scoring_model_id, db);
-  const assessmentResult = await scoring.loadComponentAssessments(
+  const scoringModel = await loaders.loadScoringModel(composed.query.scoring_model_id, db);
+  const assessmentResult = await loaders.loadComponentAssessments(
     uniqueProductIds(components),
     db
   );
   const nowMs = await readNowMs(db);
-  const score = scoring.computeBuildScore({
+  const score = core.scoring.computeBuildScore({
     build: Object.freeze({
       components: Object.freeze(components.map((component) => Object.freeze({
         component_role: component.component_role,
