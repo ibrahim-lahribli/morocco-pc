@@ -440,6 +440,18 @@
           "approved_by": "ibrahim-lahribli",
           "approved_on": "2026-12-01",
           "approval_ref": "RFC §21.4 Option A (owner decision 2026-11-26), condition 5; docs/OPEN_POINTS.md R-33"
+        },
+        {
+          "id": "step6c-rewire-swap-preview",
+          "destination": "packages/recommendation-runtime/src/orchestrator/swap-preview.js",
+          "edit_commit": "be7c6483acf857802927e2e2bc02843387e58f39",
+          "previous_commit": "457413544d0fdb6a57a9b1d5be87f259da53db58",
+          "previous_blob": "1da1ed3e01c8b196ac42b92f957d97b2a8afa743",
+          "new_blob": "38ab58b6b5ab62303f2421dbfecc00fdcc6a7be5",
+          "reason": "rewire the orchestrator to published package homes so the composite barrel can be deleted (R-33); specifier and call-site prefix changes only",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-01",
+          "approval_ref": "RFC §21.4 Option A (owner decision 2026-11-26), condition 5; docs/OPEN_POINTS.md R-33"
         }
       ]
     }
