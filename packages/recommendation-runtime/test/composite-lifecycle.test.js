@@ -31,7 +31,7 @@
 //
 //   npm run test:runtime        (from the repo root)
 
-const { describe, it } = require('node:test');
+const { describe, it, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -65,12 +65,40 @@ const OLD_TREE = path.join(REPO_ROOT, 'src', 'recommendation');
 // literals this gate searches for. Every OTHER reference is a consumer.
 const SELF = new Set([__filename, path.join(__dirname, 'composite-lifecycle-scanner.js')]);
 
-// A reference to a runtime composite: a repository path to the stage BARREL
-// (\`.../src/<stage>\` or \`.../src/<stage>/index[.js]\`), or (checked separately) a
-// \`require('../<stage>')\` inside the package. A SIBLING module is not the barrel:
+// A reference to a runtime composite is a repository path to the stage BARREL -
+// `.../src/<stage>` or `.../src/<stage>/index[.js]` - or (checked separately) a
+// `require('../<stage>')` inside the package. A SIBLING module is NOT the barrel:
 // the old-path identity shims for the loaders legitimately require
-// \`.../src/scoring/load-scoring-model\`, a module that still exists.
+// `.../src/scoring/load-scoring-model`, a module that still exists. Counting that
+// as an obsolete consumer made MIGRATED unreachable until step 6c tightened
+// this pattern; the probe below pins the boundary.
 const RUNTIME_COMPOSITE_REFERENCE = /recommendation-runtime[\/]+src[\/]+(candidates|filtering|scoring)(?:[\/]index(?:\.js)?)?(?![\w/])/;
+
+// The detector is the control that certifies "no obsolete consumer is left", so
+// its boundary is pinned rather than trusted: the BARREL is a reference, a
+// sibling module under the same stage directory is not.
+test('the composite detector names the barrel, never a sibling module', () => {
+  const barrels = [
+    'packages/recommendation-runtime/src/candidates/index.js',
+    'packages/recommendation-runtime/src/filtering/index.js',
+    'packages/recommendation-runtime/src/scoring/index.js',
+    'packages/recommendation-runtime/src/scoring/index',
+    'packages/recommendation-runtime/src/scoring',
+  ];
+  for (const reference of barrels) {
+    assert.match(reference, RUNTIME_COMPOSITE_REFERENCE, reference + ' must be a composite reference');
+  }
+  const siblings = [
+    'packages/recommendation-runtime/src/scoring/load-scoring-model.js',
+    'packages/recommendation-runtime/src/scoring/load-assessments.js',
+    'packages/recommendation-runtime/src/candidates/loader.js',
+    'packages/recommendation-runtime/src/filtering/context-loader.js',
+    'packages/recommendation-runtime/src/filtering/pipeline.js',
+  ];
+  for (const reference of siblings) {
+    assert.doesNotMatch(reference, RUNTIME_COMPOSITE_REFERENCE, reference + ' is a sibling module, not the barrel');
+  }
+});
 
 // The inventory walk (skip sets, extension filter, fail-closed read) lives with
 // the detectors in ./composite-lifecycle-scanner.js: `walkJs` and
@@ -250,6 +278,12 @@ describe('F1 lifecycle — the real tree is in exactly one valid state', () => {
   });
 
   it('ACTIVE: the old paths are identity shims to the composites (the patch seam)', (t) => {
+    // STATE-DEPENDENT BY DESIGN: this asserts the pre-6c seam, so it can only run
+    // while the composites exist. On a MIGRATED tree (step 6c, R-33) the seam is
+    // gone and the MIGRATED assertions below prove the absence instead. It is
+    // SKIPPED, never weakened: on Linux CI this is the runtime suite's one state
+    // skip from step 6c on, and it is expected (the Windows-only symlink probe at
+    // "1b" is a separate, pre-existing platform skip).
     if (verdict.state !== 'ACTIVE') {
       t.skip('the composites are gone, so there is no seam left to check');
       return;

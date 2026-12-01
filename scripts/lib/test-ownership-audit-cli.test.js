@@ -146,7 +146,17 @@ test('a batch tag the inventory has never seen cannot leak into PR 2', () => {
   };
 
   for (const row of audit.INVENTORIES.pr2) {
-    assert.equal(row.batch, undefined, 'PR 2 carries only untagged rows: ' + (row.current || row.baseline));
+    if (row.kind === 'retired') {
+      // The one tagged row PR 2 may carry: the file this batch deleted (R-33).
+      // Any other tag here would be a later batch leaking in.
+      assert.equal(
+        row.batch,
+        audit.PR2_BATCH,
+        'PR 2 carries only its own retirements among tagged rows: ' + (row.current || row.baseline)
+      );
+    } else {
+      assert.equal(row.batch, undefined, 'PR 2 carries only untagged rows: ' + (row.current || row.baseline));
+    }
   }
 
   const rowsWithFuture = [...audit.INVENTORY, future];
@@ -224,7 +234,7 @@ test('retired rows: a missing or blank batch tag fails', () => {
     };
     const failures = audit.inventoryPresenceFailures(entry, false);
     assert.equal(failures.length, 1, 'batch ' + JSON.stringify(batch));
-    assert.match(failures[0], /no batch tag; a retired row must belong to a batch so it cannot join PR 2/);
+    assert.match(failures[0], /no batch tag; a retired row must name the batch that deleted it/);
   }
 });
 
@@ -325,4 +335,109 @@ test('the audit delegates provenance instead of re-implementing it', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /### Provenance \(delegated to scripts\/verify-pr2-provenance\.js\)/);
   assert.match(result.stdout, /: \*\*PASS\*\*/);
+});
+
+
+// ---------------------------------------------------------------------------
+// Step 6c follow-up (R-33): the retired runtime half of the split
+//
+// The runtime half of the filtering barrel split, src/recommendation/filtering/
+// index.test.js, was deleted with its composite barrel. It is PR 2's OWN file,
+// so PR 2 must account for it: a tagged retired row is admitted by selection,
+// while another batch's retired row still cannot enter. The core half keeps the
+// contract, and its facts are checked whether or not the runtime half exists.
+// ---------------------------------------------------------------------------
+
+test('PR 2 selects the retired row of its own batch, and no other batch\'s', () => {
+  const audit = require(SCRIPT);
+  const own = {
+    kind: 'retired',
+    batch: audit.PR2_BATCH,
+    baseline: 'src/recommendation/filtering/index.test.js',
+    current: 'src/recommendation/filtering/index.test.js',
+    reason: 'deleted with the composite barrel it pinned (R-33)',
+  };
+  const other = {
+    kind: 'retired',
+    batch: 'step-4b-pr8',
+    baseline: 'src/recommendation/scoring/scoring.test.js',
+    current: 'src/recommendation/scoring/scoring.test.js',
+    reason: 'superseded by the moved scoring tests',
+  };
+  const taggedLive = {
+    kind: 'stayed',
+    batch: 'step-4b-pr8',
+    baseline: 'src/recommendation/scoring/load-assessments.test.js',
+    current: 'src/recommendation/scoring/load-assessments.test.js',
+  };
+  const selected = audit.selectInventoryRows([...audit.INVENTORY, own, other, taggedLive], 'pr2');
+
+  assert.ok(selected.includes(own), 'PR 2 must account for the file it retired');
+  assert.equal(selected.includes(other), false, 'another batch\'s retired row leaked into PR 2');
+  assert.equal(selected.includes(taggedLive), false, 'a tagged live row leaked into PR 2');
+  // Selection is not a bypass: the row still needs a recorded reason.
+  assert.match(
+    audit.inventoryPresenceFailures({ ...own, reason: '   ' }, false)[0],
+    /no recorded reason/
+  );
+});
+
+test('the real PR 2 run accounts for the retired runtime half', () => {
+  const result = run([]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(
+    result.stdout.includes('files: 19 (moved 11, stayed 5, split 0, added 3); retired 1'),
+    result.stdout
+  );
+  assert.match(result.stdout, /every absent one has a row/);
+  assert.match(result.stdout, /audit: PASS/);
+});
+
+test('accounting: an absent baseline test file with no row fails', () => {
+  const audit = require(SCRIPT);
+  const file = 'src/recommendation/filtering/index.test.js';
+  const missing = audit.accountingFailures([file], [], () => false);
+  assert.equal(missing.length, 1);
+  assert.match(missing[0], /is absent from the tree and no row owns it/);
+  assert.deepEqual(
+    audit.accountingFailures(
+      [file],
+      [{ kind: 'retired', batch: audit.PR2_BATCH, baseline: file, current: file, reason: 'deleted with its barrel (R-33)' }],
+      () => false
+    ),
+    []
+  );
+  assert.deepEqual(audit.accountingFailures([file], [], () => true), []);
+});
+
+test('the core half of the split is checked after the runtime half is retired', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ownership-audit-'));
+  try {
+    for (const file of git(['ls-files', '-z']).split('\u0000').filter(Boolean)) {
+      const target = path.join(tmp, file);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(path.join(REPO_ROOT, file), target);
+    }
+    const coreTest = path.join(tmp, 'packages/recommendation-core/test/filtering-barrel.test.js');
+    const source = fs.readFileSync(coreTest, 'utf8');
+    assert.ok(source.includes('  it('), 'the fixture expects it() declarations');
+    fs.writeFileSync(coreTest, source.replace('  it(', '  xit('));
+
+    const result = run(['--current-tree=' + tmp]);
+    assert.equal(
+      result.status,
+      1,
+      'the audit must fail on a changed core test after the runtime half is retired'
+    );
+    assert.match(result.stderr, /core filtering-barrel tests: expected 3, found 2/);
+    assert.equal(
+      result.stdout.includes('split facts retired'),
+      false,
+      'the audit must not claim the split facts are retired when the core facts failed'
+    );
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });

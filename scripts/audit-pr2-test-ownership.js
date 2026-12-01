@@ -226,6 +226,11 @@ const FILESYSTEM_EXCEPTIONS = new Map([
  */
 const TEST_ALLOWED_UNRESOLVED = new Set(['..']);
 
+/** The batch tag PR 2's own retired rows carry. There is no PR 2 key in
+ * BATCH_INVENTORIES on purpose: PR 2 measures its untagged rows plus the rows
+ * this batch retired, and a later batch's retired row stays excluded. */
+const PR2_BATCH = 'step-4b-pr2';
+
 /**
  * The ownership inventory. `kind` is what the row is allowed to do:
  *   moved  - same content at a new path: counts must be identical
@@ -236,7 +241,10 @@ const TEST_ALLOWED_UNRESOLVED = new Set(['..']);
  *   retired - the baseline file existed at `--base` and the current file must
  *            now be absent (deleted, not moved); a recorded `reason` is
  *            required, and the row must carry the `batch` tag it belongs to so
- *            a retired file can never join PR 2
+ *            a retired file of ANOTHER batch can never join PR 2. PR 2 also
+ *            selects the rows it retired itself (PR2_BATCH), so a file PR 2
+ *            deleted is accounted for instead of vanishing from the inventory;
+ *            a retired row never enters the before/after totals.
  */
 const INVENTORY = [
   // --- moved into the core package (pure: no loader, no environment) ---
@@ -337,11 +345,13 @@ const INVENTORY = [
 
   // --- split: the same barrel contract, now asserted by two owners ---
   // The split's runtime half, `src/recommendation/filtering/index.test.js`, is
-  // DELETED with its composite barrel (R-33). It cannot be carried here as a
-  // retired row: this array's PR 2 selection is "untagged", and a retired row
-  // must carry a batch tag precisely so it can never join PR 2. The core owner
-  // below keeps the contract, so the split collapses to one owner rather than
-  // losing an assertion; recordValidationSplit() below checks that.
+  // DELETED with its composite barrel (R-33). It stays in the inventory as a
+  // retired row of PR 2's own batch, so the deletion is RECORDED rather than
+  // silently absorbed: the row states that the file existed at the baseline and
+  // is now absent, and accountingFailures() below fails if any other absent
+  // baseline test file loses its row. The core owner below keeps the contract;
+  // the split-facts block checks it whether or not this half is retired.
+  { batch: PR2_BATCH, kind: 'retired', baseline: 'src/recommendation/filtering/index.test.js', current: 'src/recommendation/filtering/index.test.js', reason: 'the runtime filtering barrel contract test is deleted with the composite barrel it pinned (R-33)' },
 
   // --- added: no baseline, so never counted as relocated ---
   { kind: 'added', current: 'packages/recommendation-core/test/filtering-barrel.test.js' },
@@ -361,8 +371,8 @@ const INVENTORY = [
  * to exclude would silently adopt every future batch into PR 2 the day it was
  * appended, which is the regression that
  * scripts/lib/test-ownership-audit-cli.test.js pins. The rule is therefore:
- * **PR 2 measures only rows with no usable batch tag**, and selectInventoryRows
- * is the single place that decides it. "No usable tag" includes a missing tag
+ * **PR 2 measures rows with no usable batch tag plus the rows it retired**
+ * (PR2_BATCH), and selectInventoryRows is the single place that decides it. "No usable tag" includes a missing tag
  * AND a whitespace-only one: `'   '` is truthy, so a plain `!row.batch` test
  * would let such a row escape PR 2 while matching no named batch either - it
  * would then be measured by NO inventory and never reach the validator that
@@ -388,7 +398,14 @@ function hasText(value) {
  * whole inventory.
  */
 function selectInventoryRows(rows, name) {
-  if (name === 'pr2') return rows.filter((row) => !hasText(row.batch));
+  if (name === 'pr2') {
+    // PR 2 measures the rows it owns (no usable batch tag) and the rows it
+    // retired itself (PR2_BATCH). A retired row of any OTHER batch still cannot
+    // join, so the exclusion that keeps later batches out of PR 2 is intact.
+    return rows.filter(
+      (row) => !hasText(row.batch) || (row.kind === 'retired' && row.batch === PR2_BATCH)
+    );
+  }
   const batch = BATCH_INVENTORIES[name];
   if (!batch) return [];
   return rows.filter((row) => row.batch === batch);
@@ -724,7 +741,8 @@ function ownerOf(currentPath) {
  * reason (both non-empty after trimming). selectInventoryRows assigns every row
  * with no usable tag - including a whitespace-only one - to PR 2, so an
  * untagged or blank-tagged retired row enters PR 2 and is rejected here rather
- * than escaping every inventory. Returned strings are the audit's failure
+ * than escaping every inventory. A row tagged PR2_BATCH is accounted for by
+ * PR 2 as a retirement and still needs its recorded reason. Returned strings are the audit's failure
  * lines, so the pre-retired wording is preserved exactly for non-retired rows.
  */
 function inventoryPresenceFailures(entry, currentExists) {
@@ -732,7 +750,7 @@ function inventoryPresenceFailures(entry, currentExists) {
     const failures = [];
     const label = entry.current || entry.baseline;
     if (!hasText(entry.batch)) {
-      failures.push('retired row ' + label + ' has no batch tag; a retired row must belong to a batch so it cannot join PR 2');
+      failures.push('retired row ' + label + ' has no batch tag; a retired row must name the batch that deleted it');
     }
     if (!hasText(entry.reason)) {
       failures.push('retired row ' + label + ' has no recorded reason');
@@ -741,6 +759,39 @@ function inventoryPresenceFailures(entry, currentExists) {
     return failures;
   }
   return currentExists ? [] : ['inventory file is missing: ' + entry.current];
+}
+
+/**
+ * Accounting: an ABSENT baseline test file must be owned by a row. Without this
+ * a deletion (or a dropped row) leaves every total intact and the audit silent,
+ * which is how the runtime half of the split briefly vanished from the
+ * inventory in step 6c. A file that still exists is not this check's business -
+ * its row, if any, is measured on its own merits.
+ */
+function accountingFailures(baselineFiles, rows, currentExists) {
+  const covered = new Set(rows.map((row) => row.baseline).filter(Boolean));
+  const failures = [];
+  for (const file of baselineFiles) {
+    if (covered.has(file) || currentExists(file)) continue;
+    failures.push(
+      'baseline test file is not accounted for: ' + file +
+      ' is absent from the tree and no row owns it (add a moved/stayed/split row, or a retired row saying what deleted it)'
+    );
+  }
+  return failures;
+}
+
+/** Every `*.test.js` under src/recommendation/ at the given revision. */
+function listBaselineTestFiles(revision) {
+  const result = tryGit(REPO_ROOT, ['ls-tree', '-r', '--name-only', revision, '--', 'src/recommendation']);
+  if (!result.ok) return { ok: false, files: [] };
+  return {
+    ok: true,
+    files: result.out
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => /^src\/recommendation\/.*\.test\.js$/.test(line)),
+  };
 }
 
 function reasonFor(kind, owner, dependencies) {
@@ -807,12 +858,16 @@ function corePurityViolations(source, file, relativePath) {
 }
 
 function parseArgs(argv) {
-  const options = { base: null, inventory: 'pr2', errors: [] };
+  const options = { base: null, inventory: 'pr2', currentTree: null, errors: [] };
   for (const arg of argv) {
     if (arg === '--base=') {
       options.errors.push('--base= needs a git reference');
     } else if (arg.startsWith('--base=')) {
       options.base = arg.slice('--base='.length);
+    } else if (arg === '--current-tree=') {
+      options.errors.push('--current-tree= needs a directory');
+    } else if (arg.startsWith('--current-tree=')) {
+      options.currentTree = arg.slice('--current-tree='.length);
     } else if (arg.startsWith('--inventory=')) {
       const value = arg.slice('--inventory='.length);
       if (!Object.prototype.hasOwnProperty.call(INVENTORIES, value)) {
@@ -896,12 +951,21 @@ function main(argv) {
   const options = parseArgs(argv);
   if (options.errors.length > 0) {
     process.stderr.write('audit-pr2-test-ownership: ' + options.errors.join('\n  ') + '\n');
-    process.stderr.write('usage: node scripts/audit-pr2-test-ownership.js [--base=<git-ref>] [--inventory=pr2|pr3|pr4|pr5|pr6|pr7]\n');
+    process.stderr.write('usage: node scripts/audit-pr2-test-ownership.js [--base=<git-ref>] [--inventory=pr2|pr3|pr4|pr5|pr6|pr7] [--current-tree=<dir>]\n');
     return 2;
   }
   if (!isGitRepository(REPO_ROOT)) {
     process.stderr.write('audit: FAIL\n  - ' + REPO_ROOT + ' is not a git repository\n');
     return 1;
+  }
+  // Test seam: CURRENT-side reads come from this tree; git, the manifest and
+  // every baseline read stay on REPO_ROOT. It lets a fixture tree prove the gate
+  // still fails after the runtime half is retired. CI never passes it; the
+  // default is REPO_ROOT and a non-directory value fails closed.
+  const currentTree = options.currentTree ? path.resolve(REPO_ROOT, options.currentTree) : REPO_ROOT;
+  if (!fs.existsSync(currentTree) || !fs.statSync(currentTree).isDirectory()) {
+    process.stderr.write('audit-pr2-test-ownership: --current-tree=' + options.currentTree + ' is not a directory\n');
+    return 2;
   }
   const selection = resolveBaseline(options);
   if (!selection.ok) {
@@ -915,7 +979,7 @@ function main(argv) {
   process.stdout.write('inventory: ' + options.inventory + ' (' + inventory.length + ' file(s))\n');
   const rows = inventory.map((entry) => {
     const before = entry.baseline ? readAtBaseline(baseline, entry.baseline, failures) : '';
-    const file = path.join(REPO_ROOT, entry.current);
+    const file = path.join(currentTree, entry.current);
     const after = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
     failures.push(...inventoryPresenceFailures(entry, after !== null));
 
@@ -941,6 +1005,28 @@ function main(argv) {
         : reasonFor(entry.kind, ownerOf(entry.current), dependencies),
     };
   });
+
+  // --- accounting: an absent baseline test file needs a row ---------------
+  if (options.inventory === 'pr2') {
+    const baselineTree = listBaselineTestFiles(baseline);
+    if (!baselineTree.ok) {
+      failures.push('cannot list the baseline test files at ' + baseline.slice(0, 7) + ' for the accounting check');
+    } else {
+      const ownedByOtherBatches = new Set(
+        INVENTORY.filter((row) => hasText(row.batch)).map((row) => row.baseline)
+      );
+      const pr2BaselineFiles = baselineTree.files.filter((file) => !ownedByOtherBatches.has(file));
+      const unaccounted = accountingFailures(pr2BaselineFiles, inventory, (file) =>
+        fs.existsSync(path.join(currentTree, file))
+      );
+      failures.push(...unaccounted);
+      process.stdout.write(
+        '\n### Accounting (absent baseline test files)\n* ' + pr2BaselineFiles.length +
+        ' baseline test file(s) belong to PR 2; ' +
+        (unaccounted.length === 0 ? 'every absent one has a row' : unaccounted.length + ' NOT accounted for') + '\n'
+      );
+    }
+  }
 
   process.stdout.write('baseline: ' + baseline + '\n');
   process.stdout.write('baseline source: ' + selection.source + '\n\n');
@@ -1042,14 +1128,36 @@ function main(argv) {
 
   // --- the split's declared facts, with the effective count DERIVED --------
   // A retired row keeps its current path but has no after-side, so it can never
-  // satisfy the split check: only a LIVE row selects the split.
+  // satisfy the split check: only a LIVE row selects the split. The CORE half is
+  // located independently of that selection: the survivor of the split must be
+  // measured whether or not the runtime half is retired (R-33), or the facts
+  // would go unchecked exactly when the split collapses to one owner.
+  const liveRows = rows.filter((row) => row.kind !== 'retired');
+  const splitSelected = liveRows.some((row) => row.current === SPLIT_FACTS.runtimeBarrel.path);
   const splitRetired =
-    !INVENTORY.some((row) => row.current === SPLIT_FACTS.runtimeBarrel.path) &&
-    !fs.existsSync(path.join(REPO_ROOT, SPLIT_FACTS.runtimeBarrel.path));
-  const splitSelected = rows.some((row) => row.current === SPLIT_FACTS.runtimeBarrel.path);
-  const coreBarrel = splitSelected ? rows.find((row) => row.current === SPLIT_FACTS.coreBarrel.path) : null;
-  const runtimeBarrel = splitSelected ? rows.find((row) => row.current === SPLIT_FACTS.runtimeBarrel.path) : null;
+    !INVENTORY.some((row) => row.kind !== 'retired' && row.current === SPLIT_FACTS.runtimeBarrel.path) &&
+    !fs.existsSync(path.join(currentTree, SPLIT_FACTS.runtimeBarrel.path));
+  const runtimeBarrel = splitSelected
+    ? liveRows.find((row) => row.current === SPLIT_FACTS.runtimeBarrel.path)
+    : null;
   const coreFacts = SPLIT_FACTS.coreBarrel;
+  const coreFile = path.join(currentTree, coreFacts.path);
+  const coreFileExists = fs.existsSync(coreFile);
+  const coreRow = rows.find((row) => row.kind !== 'retired' && row.current === coreFacts.path) || null;
+  // The facts are a property of the FILE, not of this inventory: when the core
+  // test is not one of the selected rows it is measured straight from source, so
+  // the check runs in EVERY inventory, not only the one that owns the row.
+  const coreMeasured = coreRow || (coreFileExists
+    ? (() => {
+        const expansion = deriveLoopExpansion(fs.readFileSync(coreFile, 'utf8'));
+        return {
+          testsAfter: expansion.testsStatic,
+          assertsComplete: expansion.assertionsComplete,
+          loops: expansion.loops,
+          assertsEffective: expansion.assertionsEffective,
+        };
+      })()
+    : null);
 
   process.stdout.write('\n### Derived from source (loop expansion)\n');
   for (const row of rows.filter((entry) => entry.kind === 'added')) {
@@ -1079,27 +1187,21 @@ function main(argv) {
     }
   }
 
-  const derivedBarrel = coreBarrel ? coreBarrel.assertsEffective : null;
-  if (splitRetired) {
-    process.stdout.write(
-      '* split facts retired: the runtime half was deleted with its composite barrel (R-33); ' +
-      SPLIT_FACTS.coreBarrel.path + ' keeps the contract, and no assertion was dropped\n'
-    );
-  } else if (!splitSelected) {
-    process.stdout.write('* split facts not asserted: they belong to the pr2 inventory\n');
-  } else if (!coreBarrel) {
-    failures.push('the core filtering-barrel test is missing from the inventory: ' + coreFacts.path);
+  const derivedBarrel = coreMeasured ? coreMeasured.assertsEffective : null;
+  const coreFailureCount = failures.length;
+  if (!coreFileExists) {
+    failures.push('the core filtering-barrel test is missing from the tree: ' + coreFacts.path);
   } else {
-    if (coreBarrel.testsAfter !== coreFacts.tests) {
-      failures.push('core filtering-barrel tests: expected ' + coreFacts.tests + ', found ' + coreBarrel.testsAfter);
+    if (coreMeasured.testsAfter !== coreFacts.tests) {
+      failures.push('core filtering-barrel tests: expected ' + coreFacts.tests + ', found ' + coreMeasured.testsAfter);
     }
-    if (!coreBarrel.assertsComplete) {
+    if (!coreMeasured.assertsComplete) {
       failures.push('core filtering-barrel assertion count cannot be derived: a loop in it is not a literal array or is nested');
     }
-    if (coreBarrel.loops.length !== coreFacts.loops) {
-      failures.push('core filtering-barrel loops: expected ' + coreFacts.loops + ', found ' + coreBarrel.loops.length);
+    if (coreMeasured.loops.length !== coreFacts.loops) {
+      failures.push('core filtering-barrel loops: expected ' + coreFacts.loops + ', found ' + coreMeasured.loops.length);
     }
-    for (const loop of coreBarrel.loops) {
+    for (const loop of coreMeasured.loops) {
       if (loop.cases !== coreFacts.loopCases) {
         failures.push('core filtering-barrel loop at line ' + loop.line + ': expected ' + coreFacts.loopCases + ' literal cases, found ' + loop.cases);
       }
@@ -1115,10 +1217,16 @@ function main(argv) {
       );
     }
     process.stdout.write(
-      '* `' + coreFacts.path + '` structural check: ' + coreBarrel.loops.length + ' loop(s), ' +
-      coreBarrel.loops.map((loop) => loop.cases + ' literal cases / ' + loop.assertions + ' assertion expression').join(', ') +
+      '* `' + coreFacts.path + '` structural check: ' + coreMeasured.loops.length + ' loop(s), ' +
+      coreMeasured.loops.map((loop) => loop.cases + ' literal cases / ' + loop.assertions + ' assertion expression').join(', ') +
       ' -> derived ' + derivedBarrel + ' effective assertions (review\'s figure: ' + coreFacts.effectiveAssertions + ')\n'
     );
+    if (failures.length === coreFailureCount && !splitSelected) {
+      process.stdout.write(
+        '* split facts retired: the runtime half was deleted with its composite barrel (R-33); ' +
+        coreFacts.path + ' keeps the contract and its facts were CHECKED above, so no assertion was dropped\n'
+      );
+    }
   }
   if (!splitSelected) {
     // nothing to check: not this inventory
@@ -1165,9 +1273,9 @@ function main(argv) {
 
   process.stdout.write('\n### Totals (static counts, inventory ' + options.inventory + ')\n');
   process.stdout.write(
-    '* files: ' + rows.length + ' (moved ' + moved.length + ', stayed ' + stayed.length +
-    ', split ' + split.length + ', added ' + added.length +
-    (retired.length > 0 ? ', retired ' + retired.length : '') + ')\n'
+    '* files: ' + measured.length + ' (moved ' + moved.length + ', stayed ' + stayed.length +
+    ', split ' + split.length + ', added ' + added.length + ')' +
+    (retired.length > 0 ? '; retired ' + retired.length + ' (absent, never counted above)' : '') + '\n'
   );
   process.stdout.write(
     '* relocated tests: ' + sum(moved, 'testsBefore') + ' moved, ' + sum(stayed, 'testsBefore') +
@@ -1232,7 +1340,8 @@ function main(argv) {
   }
 
   process.stdout.write(
-    '\naudit: PASS - ' + rows.length + ' files classified; no moved or split assertion was dropped; ' +
+    '\naudit: PASS - ' + measured.length + ' files classified' +
+    (retired.length > 0 ? ' (+' + retired.length + ' retired)' : '') + '; no moved or split assertion was dropped; ' +
     sum(added, 'testsAfter') + ' added tests (' + addedEffective +
     ' effective assertions derived from source, at minimum) accounted for; ' + coreTestFiles.length +
     ' core test files pure with ' + FILESYSTEM_EXCEPTIONS.size + ' scoped filesystem exception(s)\n'
@@ -1254,6 +1363,10 @@ module.exports = {
   countDeclarations,
   deriveLoopExpansion,
   inventoryPresenceFailures,
+  accountingFailures,
+  listBaselineTestFiles,
+  PR2_BATCH,
+  SPLIT_FACTS,
   corePurityViolations,
   listCoreTestFiles,
   parseArgs,
