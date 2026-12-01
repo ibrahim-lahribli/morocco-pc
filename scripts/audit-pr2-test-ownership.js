@@ -947,7 +947,14 @@ function readAtBaseline(baseline, file, failures) {
   return result.out;
 }
 
-function main(argv) {
+/**
+ * Run the audit. `argv` is the command line; `inventoryRows` is the inventory to
+ * measure and defaults to INVENTORY. The second parameter exists for the test
+ * suite: the command-level negative cases inject a mutated inventory and assert
+ * the exit code, and there is deliberately no CLI flag for it, so the gate CI
+ * runs always measures the committed inventory.
+ */
+function main(argv, inventoryRows = INVENTORY) {
   const options = parseArgs(argv);
   if (options.errors.length > 0) {
     process.stderr.write('audit-pr2-test-ownership: ' + options.errors.join('\n  ') + '\n');
@@ -975,7 +982,7 @@ function main(argv) {
   const baseline = selection.sha;
   const failures = [];
 
-  const inventory = INVENTORIES[options.inventory];
+  const inventory = selectInventoryRows(inventoryRows, options.inventory);
   process.stdout.write('inventory: ' + options.inventory + ' (' + inventory.length + ' file(s))\n');
   const rows = inventory.map((entry) => {
     const before = entry.baseline ? readAtBaseline(baseline, entry.baseline, failures) : '';
@@ -1012,8 +1019,15 @@ function main(argv) {
     if (!baselineTree.ok) {
       failures.push('cannot list the baseline test files at ' + baseline.slice(0, 7) + ' for the accounting check');
     } else {
+      // Only OTHER batches may be set aside here. A PR 2 row (PR2_BATCH) must
+      // stay in the baseline list: PR 2 selects just its own RETIREMENTS among
+      // tagged rows, so a PR 2-tagged row of any other kind is selected by no
+      // inventory - if its baseline were also filtered out here, a deleted file
+      // would be checked by neither the presence rule nor this accounting rule.
       const ownedByOtherBatches = new Set(
-        INVENTORY.filter((row) => hasText(row.batch)).map((row) => row.baseline)
+        inventoryRows
+          .filter((row) => hasText(row.batch) && row.batch !== PR2_BATCH)
+          .map((row) => row.baseline)
       );
       const pr2BaselineFiles = baselineTree.files.filter((file) => !ownedByOtherBatches.has(file));
       const unaccounted = accountingFailures(pr2BaselineFiles, inventory, (file) =>
@@ -1359,6 +1373,7 @@ module.exports = {
   DEFAULT_BASELINE_BATCH,
   INVENTORIES,
   INVENTORY,
+  main,
   selectInventoryRows,
   countDeclarations,
   deriveLoopExpansion,

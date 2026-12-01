@@ -36,6 +36,30 @@ function run(args) {
   return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: REPO_ROOT, encoding: 'utf8' });
 }
 
+// Run the audit IN PROCESS with an injected inventory and captured output, so a
+// negative case can assert the exit code and the exact failure line. main()
+// takes the inventory as an argument and there is no CLI flag for it, so the
+// gate CI runs always measures the committed inventory.
+function runMain(args, rows) {
+  const audit = require(SCRIPT);
+  const stdout = [];
+  const stderr = [];
+  const writeStdout = process.stdout.write;
+  const writeStderr = process.stderr.write;
+  process.stdout.write = (chunk) => { stdout.push(String(chunk)); return true; };
+  process.stderr.write = (chunk) => { stderr.push(String(chunk)); return true; };
+  try {
+    return {
+      status: audit.main(args, rows),
+      stdout: stdout.join(''),
+      stderr: stderr.join(''),
+    };
+  } finally {
+    process.stdout.write = writeStdout;
+    process.stderr.write = writeStderr;
+  }
+}
+
 function tableRows(stdout) {
   const rows = [];
   const pattern = /^\| (moved|stayed|split|retired) \| (.+?) \| (\d+) -> (\d+) \| (\d+) -> (\d+) \|/gm;
@@ -408,6 +432,65 @@ test('accounting: an absent baseline test file with no row fails', () => {
     []
   );
   assert.deepEqual(audit.accountingFailures([file], [], () => true), []);
+});
+
+// The row rules are only real if the COMMAND fails on them, so these cases run
+// main() with a mutated inventory and assert exit code 1. The first one is the
+// accounting bypass: a PR 2-tagged LIVE row is selected by no inventory, so only
+// the accounting rule can notice its missing file - and only when PR 2's own
+// batch is not set aside as "owned by another batch".
+const RETIRED_HALF = 'src/recommendation/filtering/index.test.js';
+
+function mutatePr2RetiredRow(change) {
+  const audit = require(SCRIPT);
+  return audit.INVENTORY.map((row) =>
+    row.baseline === RETIRED_HALF ? { ...row, ...change } : { ...row }
+  );
+}
+
+test('the command fails when a PR 2 row is tagged live and its file is gone', () => {
+  const audit = require(SCRIPT);
+  const rows = mutatePr2RetiredRow({ kind: 'stayed' });
+  assert.equal(
+    audit.selectInventoryRows(rows, 'pr2').some((row) => row.baseline === RETIRED_HALF),
+    false,
+    'the fixture must be a row PR 2 does not select'
+  );
+  const result = runMain([], rows);
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(
+    result.stderr,
+    /baseline test file is not accounted for: src\/recommendation\/filtering\/index\.test\.js/
+  );
+});
+
+test('the command fails when a retired row has no recorded reason', () => {
+  const result = runMain([], mutatePr2RetiredRow({ reason: '   ' }));
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(
+    result.stderr,
+    /retired row src\/recommendation\/filtering\/index\.test\.js has no recorded reason/
+  );
+});
+
+test('the command fails when a retired row still exists', () => {
+  const result = runMain(
+    [],
+    mutatePr2RetiredRow({ current: 'packages/recommendation-core/test/filtering-barrel.test.js' })
+  );
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /still exists; a retired file must be deleted/);
+});
+
+test('the command fails when a baseline test file has no row at all', () => {
+  const audit = require(SCRIPT);
+  const rows = audit.INVENTORY.filter((row) => row.baseline !== RETIRED_HALF);
+  const result = runMain([], rows);
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(
+    result.stderr,
+    /baseline test file is not accounted for: src\/recommendation\/filtering\/index\.test\.js/
+  );
 });
 
 test('the core half of the split is checked after the runtime half is retired', () => {
