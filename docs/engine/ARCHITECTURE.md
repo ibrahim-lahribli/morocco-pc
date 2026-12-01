@@ -660,9 +660,12 @@ existing `scripts/test-*.js` transaction/rollback style.
 * Derived GPU<->case, GPU<->PSU, cooler adequacy checks from numeric specs -
   no new join tables.
   [DECISION 26 (2026-09-28): the GPU<->case and GPU<->PSU halves (including the
-  section 5.2 HIGH-TGP escalation) are implemented; the "cooler adequacy" half
-  is NOT - it is deferred and unenforced. See section 5.3 and the section 16
-  gap rows.]
+  section 5.2 HIGH-TGP escalation) are implemented. The "cooler adequacy" half
+  followed: AIR-cooler height vs `case_spec.max_cpu_cooler_height_mm` in
+  `compatibility/cooler-height.js` (Decision 30, 2026-10-05) and cooler
+  `max_tdp_watts` vs CPU `tdp_watts` in `compatibility/cooler-tdp.js`
+  (Decision 45, E8, 2026-10-14). See section 5.3 and "Current enforcement
+  status of the once-deferred rules" above.]
 * Platform chain as RAM source of truth + single motherboard memory_type
   exact-match rule.
 * Single-currency budget policy; offer selection before scoring; snapshot

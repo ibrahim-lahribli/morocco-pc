@@ -52,13 +52,13 @@ const ENFORCED_RULES = Object.freeze([
   Object.freeze({
     id: 'cooler-tdp',
     label: 'cooler max_tdp_watts vs CPU tdp_watts (SOFT since E8)',
-    keywords: /max_tdp_watts|cooler[\s-]tdp|cooler TDP|tdp half/i,
+    keywords: /max_tdp_watts|cooler[\s-]tdp|cooler TDP|cooler[\s-]+adequacy|tdp half/i,
     module: 'packages/recommendation-core/src/compatibility/cooler-tdp.js',
   }),
   Object.freeze({
     id: 'cooler-height',
     label: 'AIR cooler height_mm vs case clearance (HARD since E8)',
-    keywords: /max_cpu_cooler_height_mm|height_mm|cooler[\s/-]*height|tdp[\s/,]*(?:and\s+)?height|clearance/i,
+    keywords: /max_cpu_cooler_height_mm|height_mm|cooler[\s/-]*height|tdp[\s/,]*(?:and\s+)?height|clearance|cooler[\s-]+adequacy/i,
     module: 'packages/recommendation-core/src/compatibility/cooler-height.js',
   }),
   Object.freeze({
