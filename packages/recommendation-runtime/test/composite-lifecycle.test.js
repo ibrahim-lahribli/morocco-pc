@@ -65,9 +65,12 @@ const OLD_TREE = path.join(REPO_ROOT, 'src', 'recommendation');
 // literals this gate searches for. Every OTHER reference is a consumer.
 const SELF = new Set([__filename, path.join(__dirname, 'composite-lifecycle-scanner.js')]);
 
-// A reference to a runtime composite: either a repository path into the package,
-// or (checked separately) a `require('../<stage>')` inside the package.
-const RUNTIME_COMPOSITE_REFERENCE = /recommendation-runtime[\\/]+src[\\/]+(candidates|filtering|scoring)\b/;
+// A reference to a runtime composite: a repository path to the stage BARREL
+// (\`.../src/<stage>\` or \`.../src/<stage>/index[.js]\`), or (checked separately) a
+// \`require('../<stage>')\` inside the package. A SIBLING module is not the barrel:
+// the old-path identity shims for the loaders legitimately require
+// \`.../src/scoring/load-scoring-model\`, a module that still exists.
+const RUNTIME_COMPOSITE_REFERENCE = /recommendation-runtime[\/]+src[\/]+(candidates|filtering|scoring)(?:[\/]index(?:\.js)?)?(?![\w/])/;
 
 // The inventory walk (skip sets, extension filter, fail-closed read) lives with
 // the detectors in ./composite-lifecycle-scanner.js: `walkJs` and
@@ -219,7 +222,10 @@ const baseMigrated = {
 };
 
 describe('F1 lifecycle — the real tree is in exactly one valid state', () => {
-  it('classifies as ACTIVE or MIGRATED, and no condition is violated', () => {
+  it('classifies as ACTIVE or MIGRATED, and no condition is violated', (t) => {
+    // The verdict this file reaches on the REAL tree, printed so CI (and a reviewer)
+    // can read the state instead of inferring it: step 6c's exit condition is MIGRATED.
+    t.diagnostic('phase 6c lifecycle: ' + verdict.state + ' with ' + verdict.problems.length + ' problem(s)');
     assert.ok(
       verdict.state === 'ACTIVE' || verdict.state === 'MIGRATED',
       'the tree is in state ' + verdict.state + ': ' + verdict.problems.join(' | ')
@@ -1084,6 +1090,25 @@ describe('F1 lifecycle — phase 5b probe table (g1-n3 + o1)', () => {
         fs.writeFileSync(file, source);
         return file;
       };
+      // Step 6c deleted the three composites from the real tree, so a plain copy is
+      // MIGRATED. This table judges the ACTIVE branch and the scanner resolution
+      // rules, so the fixture supplies the step-5 shape: one composite per stage.
+      for (const stage of STAGES) {
+        write('src/' + stage + '/index.js',
+          "const core = require('../core-entry');\nmodule.exports = { ...core." + stage + " };\n");
+      }
+      // The four step-5 consumers carried the composite requires the gate pins; the
+      // committed tree no longer does (they read the core adapter and the loaders),
+      // so the fixture restores their exact dependency edges.
+      const STEP5_CONSUMERS = {
+        'run.js': "require('../candidates');\nrequire('../filtering');\nrequire('../scoring');\n",
+        'swap-preview.js': "require('../candidates');\nrequire('../filtering');\n",
+        'swap-commit.js': "require('../scoring');\n",
+        'compute.js': "require('../scoring');\n",
+      };
+      for (const [name, source] of Object.entries(STEP5_CONSUMERS)) {
+        write('src/orchestrator/' + name, source);
+      }
       mutate(temp, write);
       const inventory = collectJsSources(temp.src, { skipDirectories: SRC_SKIP_DIRS });
       assert.deepEqual(inventory.problems, [], inventory.problems.join(' | '));

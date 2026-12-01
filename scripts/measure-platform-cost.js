@@ -62,10 +62,12 @@ const { Client } = require('pg');
 const modelPin = require('./lib/model-pin');
 
 const root = path.join(__dirname, '..', 'src', 'recommendation');
-const candidates = require(path.join(root, 'candidates'));
+const core = require('../packages/recommendation-core');
+const loaders = require('../packages/recommendation-runtime/src/loaders');
+const candidates = core.candidates;
 const offers = require(path.join(root, 'offers', 'index.js'));
-const filtering = require(path.join(root, 'filtering', 'index.js'));
-const scoring = require(path.join(root, 'scoring', 'index.js'));
+const filtering = core.filtering;
+const scoring = core.scoring;
 const retention = require(path.join(root, 'retention', 'index.js'));
 const assembly = require(path.join(root, 'assembly', 'index.js'));
 const ranking = require(path.join(root, 'ranking', 'index.js'));
@@ -180,14 +182,14 @@ async function main() {
       + ' | model ' + MODEL_PIN + ' | top_k_per_role ' + topK
     );
 
-    const loaded = await candidates.loadCandidates(INPUT, db);
+    const loaded = await loaders.loadCandidates(INPUT, db);
     const poolResult = candidates.selectCandidatePool(loaded.input, loaded.candidates);
     const offerResult = await offers.selectOfferPrices(poolResult, db);
-    const filteringContext = await filtering.loadFilteringContext(offerResult, db);
+    const filteringContext = await loaders.loadFilteringContext(offerResult, db);
     const filterResult = filtering.filterCandidates(filteringContext);
 
     const poolIds = new Set(offerResult.pool.map((candidate) => candidate.product_id));
-    const assessmentResult = await scoring.loadComponentAssessments([...poolIds], db);
+    const assessmentResult = await loaders.loadComponentAssessments([...poolIds], db);
     const candidateScores = scoring.computeCandidateScores({
       candidates: offerResult.pool,
       assessments: assessmentResult.assessments,

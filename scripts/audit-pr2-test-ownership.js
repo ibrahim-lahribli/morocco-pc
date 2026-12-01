@@ -319,7 +319,7 @@ const INVENTORY = [
   // The mixed barrel and both loaders stay: index.js composes the loaders with
   // the pure modules and keeps its 18-key runtime contract; the loaders execute
   // SQL. None of them may enter the pure package.
-  { batch: 'step-4b-pr6', kind: 'stayed', baseline: 'src/recommendation/scoring/index.test.js', current: 'src/recommendation/scoring/index.test.js' },
+  { batch: 'step-4b-pr6', kind: 'retired', baseline: 'src/recommendation/scoring/index.test.js', current: 'src/recommendation/scoring/index.test.js', reason: 'the runtime scoring barrel contract test is deleted with the composite barrel it pinned (R-33)' },
   { batch: 'step-4b-pr6', kind: 'stayed', baseline: 'src/recommendation/scoring/load-assessments.test.js', current: 'src/recommendation/scoring/load-assessments.test.js' },
   { batch: 'step-4b-pr6', kind: 'stayed', baseline: 'src/recommendation/scoring/load-scoring-model.test.js', current: 'src/recommendation/scoring/load-scoring-model.test.js' },
 
@@ -336,7 +336,12 @@ const INVENTORY = [
   { batch: 'step-4b-pr7', kind: 'stayed', baseline: 'src/recommendation/offers/select.test.js', current: 'src/recommendation/offers/select.test.js' },
 
   // --- split: the same barrel contract, now asserted by two owners ---
-  { kind: 'split', baseline: 'src/recommendation/filtering/index.test.js', current: 'src/recommendation/filtering/index.test.js' },
+  // The split's runtime half, `src/recommendation/filtering/index.test.js`, is
+  // DELETED with its composite barrel (R-33). It cannot be carried here as a
+  // retired row: this array's PR 2 selection is "untagged", and a retired row
+  // must carry a batch tag precisely so it can never join PR 2. The core owner
+  // below keeps the contract, so the split collapses to one owner rather than
+  // losing an assertion; recordValidationSplit() below checks that.
 
   // --- added: no baseline, so never counted as relocated ---
   { kind: 'added', current: 'packages/recommendation-core/test/filtering-barrel.test.js' },
@@ -1036,6 +1041,11 @@ function main(argv) {
   );
 
   // --- the split's declared facts, with the effective count DERIVED --------
+  // A retired row keeps its current path but has no after-side, so it can never
+  // satisfy the split check: only a LIVE row selects the split.
+  const splitRetired =
+    !INVENTORY.some((row) => row.current === SPLIT_FACTS.runtimeBarrel.path) &&
+    !fs.existsSync(path.join(REPO_ROOT, SPLIT_FACTS.runtimeBarrel.path));
   const splitSelected = rows.some((row) => row.current === SPLIT_FACTS.runtimeBarrel.path);
   const coreBarrel = splitSelected ? rows.find((row) => row.current === SPLIT_FACTS.coreBarrel.path) : null;
   const runtimeBarrel = splitSelected ? rows.find((row) => row.current === SPLIT_FACTS.runtimeBarrel.path) : null;
@@ -1070,7 +1080,12 @@ function main(argv) {
   }
 
   const derivedBarrel = coreBarrel ? coreBarrel.assertsEffective : null;
-  if (!splitSelected) {
+  if (splitRetired) {
+    process.stdout.write(
+      '* split facts retired: the runtime half was deleted with its composite barrel (R-33); ' +
+      SPLIT_FACTS.coreBarrel.path + ' keeps the contract, and no assertion was dropped\n'
+    );
+  } else if (!splitSelected) {
     process.stdout.write('* split facts not asserted: they belong to the pr2 inventory\n');
   } else if (!coreBarrel) {
     failures.push('the core filtering-barrel test is missing from the inventory: ' + coreFacts.path);
@@ -1115,10 +1130,17 @@ function main(argv) {
 
   const splitFamilyAssertions =
     (runtimeBarrel ? runtimeBarrel.assertsAfter : 0) + (derivedBarrel === null ? 0 : derivedBarrel);
-  process.stdout.write(
-    '* split family (barrel contract): ' + (runtimeBarrel ? runtimeBarrel.assertsBefore : '?') +
-    ' -> ' + splitFamilyAssertions + ' assertions across the runtime and core halves\n'
-  );
+  if (runtimeBarrel) {
+    process.stdout.write(
+      '* split family (barrel contract): ' + runtimeBarrel.assertsBefore +
+      ' -> ' + splitFamilyAssertions + ' assertions across the runtime and core halves\n'
+    );
+  } else if (splitRetired) {
+    process.stdout.write(
+      '* split family (barrel contract): retired - the runtime half is deleted with its barrel (R-33); ' +
+      SPLIT_FACTS.coreBarrel.path + ' keeps the contract\n'
+    );
+  }
 
   // --- totals -------------------------------------------------------------
   const byKind = (kind) => rows.filter((row) => row.kind === kind);
@@ -1151,11 +1173,15 @@ function main(argv) {
     '* relocated tests: ' + sum(moved, 'testsBefore') + ' moved, ' + sum(stayed, 'testsBefore') +
     ' stayed (both classes must keep their counts)\n'
   );
-  process.stdout.write(
-    '* split: `' + (runtimeBarrel ? runtimeBarrel.current : '?') + '` ' +
-    (runtimeBarrel ? runtimeBarrel.testsBefore + ' -> ' + runtimeBarrel.testsAfter + ' tests, ' +
-      runtimeBarrel.assertsBefore + ' -> ' + runtimeBarrel.assertsAfter + ' assertions' : '?') + '\n'
-  );
+  if (runtimeBarrel) {
+    process.stdout.write(
+      '* split: `' + runtimeBarrel.current + '` ' + runtimeBarrel.testsBefore + ' -> ' +
+      runtimeBarrel.testsAfter + ' tests, ' + runtimeBarrel.assertsBefore + ' -> ' +
+      runtimeBarrel.assertsAfter + ' assertions\n'
+    );
+  } else if (splitRetired) {
+    process.stdout.write('* split: none - the runtime half is retired (R-33)\n');
+  }
   const underivableFiles = added.filter((row) => !row.assertsComplete).length;
   process.stdout.write(
     '* added (new files, never counted as moved): ' + sum(added, 'testsAfter') + ' tests, ' +

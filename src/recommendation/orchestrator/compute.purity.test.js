@@ -49,7 +49,6 @@ const FORBIDDEN = [
 /** The only relative modules the seam may require. */
 const ALLOWED_REQUIRES = [
   '../core-entry',
-  '../scoring',
 ];
 
 function violations(source) {

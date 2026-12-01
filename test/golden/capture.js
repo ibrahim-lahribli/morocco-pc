@@ -53,10 +53,11 @@ const SUITE_FILE = path.join(GOLDEN_DIR, 'scenarios.json');
 
 const orchestrator = require('../../src/recommendation/orchestrator/run');
 const queryNs = require('../../src/recommendation/query');
-const candidatesNs = require('../../src/recommendation/candidates');
 const offersNs = require('../../src/recommendation/offers');
-const filteringNs = require('../../src/recommendation/filtering');
-const scoringNs = require('../../src/recommendation/scoring');
+const core = require('../../packages/recommendation-core');
+const loaders = require('../../packages/recommendation-runtime/src/loaders');
+const filteringNs = core.filtering;
+const scoringNs = core.scoring;
 const retentionNs = require('../../src/recommendation/retention');
 const assemblyNs = require('../../src/recommendation/assembly');
 
@@ -162,11 +163,11 @@ function observe(namespace, method, record, key) {
 
 const OBSERVED = [
   [queryNs, 'loadQueryInput', 'query'],
-  [scoringNs, 'loadScoringModel', 'scoringModel'],
+  [loaders, 'loadScoringModel', 'scoringModel'],
   [offersNs, 'selectOfferPrices', 'candidatePoolResult'],
-  [filteringNs, 'loadFilteringContext', 'filteringContext'],
+  [loaders, 'loadFilteringContext', 'filteringContext'],
   [filteringNs, 'filterCandidates', 'filterResult'],
-  [scoringNs, 'loadComponentAssessments', 'assessments'],
+  [loaders, 'loadComponentAssessments', 'assessments'],
   [retentionNs, 'excludedCpuProductIds', 'excludedCpuIds'],
   [retentionNs, 'retainTopKPerRole', 'retention'],
   [retentionNs, 'computeBudgetFloor', 'budgetFloor'],

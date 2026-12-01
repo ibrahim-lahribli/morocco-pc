@@ -122,15 +122,13 @@ test('no orchestrator source writes, commits, or reaches for a driver', () => {
 
 test('orchestrator modules import exactly their collaborators', () => {
   assert.deepEqual(requiresOf('run.js'), [
-    '../candidates',
     '../core-entry',
-    '../filtering',
+    '../loaders',
     '../offers',
     '../query',
-    '../scoring',
     './compute',
   ]);
-  assert.deepEqual(requiresOf('compute.js'), ['../core-entry', '../scoring']);
+  assert.deepEqual(requiresOf('compute.js'), ['../core-entry']);
   assert.deepEqual(requiresOf('snapshot.js'), ['../core-entry', './run']);
   assert.deepEqual(requiresOf('index.js'), [
     './full-run',
@@ -141,15 +139,14 @@ test('orchestrator modules import exactly their collaborators', () => {
   ]);
   assert.deepEqual(requiresOf('full-run.js'), ['../core-entry', './commit', './snapshot']);
   assert.deepEqual(requiresOf('swap-preview.js'), [
-    '../candidates',
     '../core-entry',
-    '../filtering',
+    '../loaders',
     '../offers',
     '../query',
   ]);
   assert.deepEqual(requiresOf('swap-commit.js'), [
     '../core-entry',
-    '../scoring',
+    '../loaders',
     './run',
     './swap-preview',
     'node:crypto',
@@ -158,15 +155,15 @@ test('orchestrator modules import exactly their collaborators', () => {
 
 test('run.js composes the two Engine 2D stages itself (the B2-G helper is never imported)', () => {
   const source = stripComments(readSource('run.js'));
-  assert.ok(source.includes('filtering.loadFilteringContext('));
-  assert.ok(source.includes('filtering.filterCandidates('));
+  assert.ok(source.includes('loaders.loadFilteringContext('));
+  assert.ok(source.includes('core.filtering.filterCandidates('));
   assert.equal(source.includes('filterCandidatesForRecommendation'), false);
 });
 
 test('swap-preview.js takes the SAME Engine 2D path, and prices through the engine', () => {
   const source = stripComments(readSource('swap-preview.js'));
-  assert.ok(source.includes('filtering.loadFilteringContext('));
-  assert.ok(source.includes('filtering.filterCandidates('));
+  assert.ok(source.includes('loaders.loadFilteringContext('));
+  assert.ok(source.includes('core.filtering.filterCandidates('));
   assert.equal(source.includes('filterCandidatesForRecommendation'), false);
   assert.ok(source.includes('assembly.evaluateBuildReplacement('));
   assert.ok(source.includes('assembly.lookupPrice('));

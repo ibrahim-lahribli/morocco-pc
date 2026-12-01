@@ -33,9 +33,11 @@ const { getWriteTestDbUrl, describeTarget } = require('../../packages/database-g
 
 const orchestrator = require('../../src/recommendation/orchestrator/run');
 const queryNs = require('../../src/recommendation/query');
-const scoringNs = require('../../src/recommendation/scoring');
+const core = require('../../packages/recommendation-core');
+const loaders = require('../../packages/recommendation-runtime/src/loaders');
+const scoringNs = core.scoring;
 const offersNs = require('../../src/recommendation/offers');
-const filteringNs = require('../../src/recommendation/filtering');
+const filteringNs = core.filtering;
 const identity = require('./loader-identity');
 const order = require('./loader-order');
 
@@ -62,11 +64,11 @@ const GPU_REASON_PLACEHOLDER = '<GPU_BOTH_RULES_FAIL>';
 
 const OBSERVED = [
   [queryNs, 'loadQueryInput', 'query'],
-  [scoringNs, 'loadScoringModel', 'scoringModel'],
+  [loaders, 'loadScoringModel', 'scoringModel'],
   [offersNs, 'selectOfferPrices', 'candidatePoolResult'],
-  [filteringNs, 'loadFilteringContext', 'filteringContext'],
+  [loaders, 'loadFilteringContext', 'filteringContext'],
   [filteringNs, 'filterCandidates', 'filterResult'],
-  [scoringNs, 'loadComponentAssessments', 'assessments'],
+  [loaders, 'loadComponentAssessments', 'assessments'],
 ];
 
 // The suite and fixture files are static, and the per-scenario tests are

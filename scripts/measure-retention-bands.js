@@ -40,10 +40,12 @@ const { Client } = require('pg');
 const { getWriteTestDbUrl, describeTarget } = require('../packages/database-guard/src');
 const modelPin = require('./lib/model-pin');
 
-const candidates = require(path.join(__dirname, '..', 'src', 'recommendation', 'candidates'));
+const core = require('../packages/recommendation-core');
+const loaders = require('../packages/recommendation-runtime/src/loaders');
+const candidates = core.candidates;
 const offers = require(path.join(__dirname, '..', 'src', 'recommendation', 'offers', 'index.js'));
-const filtering = require(path.join(__dirname, '..', 'src', 'recommendation', 'filtering', 'index.js'));
-const scoring = require(path.join(__dirname, '..', 'src', 'recommendation', 'scoring', 'index.js'));
+const filtering = core.filtering;
+const scoring = core.scoring;
 const retention = require(path.join(__dirname, '..', 'src', 'recommendation', 'retention', 'index.js'));
 
 const ARGS = process.argv.slice(2);
@@ -131,13 +133,13 @@ async function main() {
         use_case: USE_CASE,
         required_roles: ['CPU', 'GPU', 'MOTHERBOARD', 'RAM', 'SSD_BOOT', 'PSU', 'CASE', 'CPU_COOLER'],
       };
-      const loaded = await candidates.loadCandidates(input, db);
+      const loaded = await loaders.loadCandidates(input, db);
       const poolResult = await candidates.selectCandidatePool(loaded.input, loaded.candidates);
       const offerResult = await offers.selectOfferPrices(poolResult, db);
-      const filteringContext = await filtering.loadFilteringContext(offerResult, db);
+      const filteringContext = await loaders.loadFilteringContext(offerResult, db);
       const filterResult = filtering.filterCandidates(filteringContext);
       const productIds = [...new Set(offerResult.pool.map((c) => c.product_id))];
-      const assessmentResult = await scoring.loadComponentAssessments(productIds, db);
+      const assessmentResult = await loaders.loadComponentAssessments(productIds, db);
       const candidateScores = scoring.computeCandidateScores({
         candidates: offerResult.pool,
         assessments: assessmentResult.assessments,

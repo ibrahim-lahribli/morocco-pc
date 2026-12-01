@@ -38,17 +38,12 @@ const path = require('path');
 
 const modelPin = require('./lib/model-pin');
 
-const candidates = require(path.join(__dirname, '..', 'src', 'recommendation', 'candidates'));
+const core = require('../packages/recommendation-core');
+const loaders = require('../packages/recommendation-runtime/src/loaders');
+const candidates = core.candidates;
 const offers = require(path.join(__dirname, '..', 'src', 'recommendation', 'offers', 'index.js'));
-const filtering = require(path.join(
-  __dirname,
-  '..',
-  'src',
-  'recommendation',
-  'filtering',
-  'index.js'
-));
-const scoring = require(path.join(__dirname, '..', 'src', 'recommendation', 'scoring', 'index.js'));
+const filtering = core.filtering;
+const scoring = core.scoring;
 const retention = require(path.join(
   __dirname,
   '..',
@@ -123,14 +118,14 @@ async function main() {
 
     // Stages 4-11 (read-only). See orchestrator/run.js steps 4-11 for the
     // authoritative comments; stage 12 (persistence) is deliberately absent.
-    const loaded = await candidates.loadCandidates(INPUT, db);
+    const loaded = await loaders.loadCandidates(INPUT, db);
     const poolResult = candidates.selectCandidatePool(loaded.input, loaded.candidates);
     const offerResult = await offers.selectOfferPrices(poolResult, db);
-    const filteringContext = await filtering.loadFilteringContext(offerResult, db);
+    const filteringContext = await loaders.loadFilteringContext(offerResult, db);
     const filterResult = filtering.filterCandidates(filteringContext);
 
     const productIds = new Set(offerResult.pool.map((c) => c.product_id));
-    const assessmentResult = await scoring.loadComponentAssessments(
+    const assessmentResult = await loaders.loadComponentAssessments(
       [...productIds],
       db
     );

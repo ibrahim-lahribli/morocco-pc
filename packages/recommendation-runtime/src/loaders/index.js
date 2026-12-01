@@ -17,8 +17,9 @@
 //
 // The SQL constants and vocabulary the loader modules also export
 // (`SELECT_*_SQL`, `REQUIRED_ROLES`, `CONTEXT_COMPAT_KEYS`, `CATALOG_*`) are
-// deliberately absent: the §11.5 table lists functions only, and they stay
-// public at their old stage barrels. See docs/MIXED_BARRELS.md rule 4.
+// deliberately absent: the §11.5 table lists functions only. Until step 6c they
+// stayed public at the old stage barrels (docs/MIXED_BARRELS.md rule 4); those
+// barrels are deleted, so they are now private to their owning module files.
 //
 // This file exists so the root namespace and the `./loaders` subpath are the
 // SAME object: `require('@morocco-pc/recommendation-runtime').loaders ===
