@@ -427,6 +427,20 @@
           "source": "src/recommendation/orchestrator/index.js",
           "destination": "packages/recommendation-runtime/src/orchestrator/index.js"
         }
+      ],
+      "edits": [
+        {
+          "id": "step6c-rewire-run",
+          "destination": "packages/recommendation-runtime/src/orchestrator/run.js",
+          "edit_commit": "6580d1dcab9edc3851d706153e87d10cd7edfb47",
+          "previous_commit": "febd7be999a1aaee48367eeb103b47192dad87ee",
+          "previous_blob": "6e75dbcca48e5cacc8dbae02c4dd72536a31efe3",
+          "new_blob": "9dd739968882a6751637475c4296cc4eed93a9b6",
+          "reason": "rewire the orchestrator to published package homes so the composite barrel can be deleted (R-33); specifier and call-site prefix changes only",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-01",
+          "approval_ref": "RFC §21.4 Option A (owner decision 2026-11-26), condition 5; docs/OPEN_POINTS.md R-33"
+        }
       ]
     }
   ]
