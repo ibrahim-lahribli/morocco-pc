@@ -74,9 +74,8 @@
 
 const core = require('../core-entry');
 const query = require('../query');
-const candidates = require('../candidates');
+const loaders = require('../loaders');
 const offers = require('../offers');
-const filtering = require('../filtering');
 const assembly = core.assembly;
 const { CandidateSelectionError, ERROR_CODES } = core.candidates;
 
@@ -297,8 +296,8 @@ async function composeSwap(args) {
   const queryInput = await query.loadQueryInput(args.queryId, db);
 
   // 2./3. Engine 2B load, then Engine 2C pool selection over that exact output.
-  const loaded = await candidates.loadCandidates(queryInput.input, db);
-  const poolResult = candidates.selectCandidatePool(loaded.input, loaded.candidates);
+  const loaded = await loaders.loadCandidates(queryInput.input, db);
+  const poolResult = core.candidates.selectCandidatePool(loaded.input, loaded.candidates);
 
   // 4. Stage 1: cheapest eligible offer per candidate + the price carrier. Its
   //    pool is a strict subset of the 2C pool; the carrier covers exactly it.
@@ -306,8 +305,8 @@ async function composeSwap(args) {
 
   // 5./6. Engine 2D: one context, one pure filter - the same pair of calls, over
   //    the same objects, that a pass makes.
-  const filteringContext = await filtering.loadFilteringContext(offerResult, db);
-  const filterResult = filtering.filterCandidates(filteringContext);
+  const filteringContext = await loaders.loadFilteringContext(offerResult, db);
+  const filterResult = core.filtering.filterCandidates(filteringContext);
 
   // 7. Index the live verdicts by identity.
   const verdicts = new Map();

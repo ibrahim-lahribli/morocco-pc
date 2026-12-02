@@ -27,10 +27,12 @@ const path = require('node:path');
 
 const { runRecommendation, SELECT_NOW_SQL } = require('./run');
 const { runRecommendationSnapshot, BEGIN_SQL, ROLLBACK_SQL } = require('./snapshot');
-const candidatesModule = require('../candidates');
+const core = require('../../../packages/recommendation-core');
+const loaders = require('../../../packages/recommendation-runtime/src/loaders');
+const candidatesModule = core.candidates;
 const offersModule = require('../offers');
-const filteringModule = require('../filtering');
-const scoringModule = require('../scoring');
+const filteringModule = core.filtering;
+const scoringModule = core.scoring;
 const retentionModule = require('../retention');
 const assemblyModule = require('../assembly');
 const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
@@ -442,8 +444,8 @@ test('each build is the Engine 3 build plus exactly one build_score field', asyn
 test('build_score is the index-aligned computeBuildScores value for the same model, assessments and nowMs', async () => {
   const db = createDb();
   await withSpies([
-    { key: 'model', namespace: scoringModule, name: 'loadScoringModel' },
-    { key: 'assessment', namespace: scoringModule, name: 'loadComponentAssessments' },
+    { key: 'model', namespace: loaders, name: 'loadScoringModel' },
+    { key: 'assessment', namespace: loaders, name: 'loadComponentAssessments' },
     { key: 'assembly', namespace: assemblyModule, name: 'assembleBuildsForRecommendation' },
     { key: 'buildScores', namespace: scoringModule, name: 'computeBuildScores' },
   ], async (spies) => {
@@ -470,8 +472,8 @@ test('build_score is the index-aligned computeBuildScores value for the same mod
 test('build_contributions is the index-aligned computeBuildScoreContributions value (Decision 22 item 1)', async () => {
   const db = createDb();
   await withSpies([
-    { key: 'model', namespace: scoringModule, name: 'loadScoringModel' },
-    { key: 'assessment', namespace: scoringModule, name: 'loadComponentAssessments' },
+    { key: 'model', namespace: loaders, name: 'loadScoringModel' },
+    { key: 'assessment', namespace: loaders, name: 'loadComponentAssessments' },
     { key: 'assembly', namespace: assemblyModule, name: 'assembleBuildsForRecommendation' },
     { key: 'contributions', namespace: scoringModule, name: 'computeBuildScoreContributions' },
   ], async (spies) => {
@@ -584,7 +586,7 @@ test('the recorded statement order is the Decision 17.3 order, each loader exact
 test('the 2C pool is built from the loadCandidates output: selectCandidatePool(loaded.input, loaded.candidates)', async () => {
   const db = createDb();
   await withSpies([
-    { key: 'load', namespace: candidatesModule, name: 'loadCandidates' },
+    { key: 'load', namespace: loaders, name: 'loadCandidates' },
     { key: 'pool', namespace: candidatesModule, name: 'selectCandidatePool' },
   ], async (spies) => {
     await runRecommendation({ db, queryId: QUERY_ID });
@@ -608,10 +610,10 @@ test('Stage 1 output is the only pool the later stages receive (an offer-less ca
   await withSpies([
     { key: 'pool', namespace: candidatesModule, name: 'selectCandidatePool' },
     { key: 'offers', namespace: offersModule, name: 'selectOfferPrices' },
-    { key: 'context', namespace: filteringModule, name: 'loadFilteringContext' },
+    { key: 'context', namespace: loaders, name: 'loadFilteringContext' },
     { key: 'filter', namespace: filteringModule, name: 'filterCandidates' },
     { key: 'candidateScores', namespace: scoringModule, name: 'computeCandidateScores' },
-    { key: 'assessment', namespace: scoringModule, name: 'loadComponentAssessments' },
+    { key: 'assessment', namespace: loaders, name: 'loadComponentAssessments' },
     { key: 'assembly', namespace: assemblyModule, name: 'assembleBuildsForRecommendation' },
   ], async (spies) => {
     const out = await runRecommendation({ db, queryId: QUERY_ID });
@@ -658,9 +660,9 @@ test('Stage 1 output is the only pool the later stages receive (an offer-less ca
 test('one context object reaches filterCandidates and Engine 3; assessments load once for both scorers', async () => {
   const db = createDb();
   await withSpies([
-    { key: 'context', namespace: filteringModule, name: 'loadFilteringContext' },
+    { key: 'context', namespace: loaders, name: 'loadFilteringContext' },
     { key: 'filter', namespace: filteringModule, name: 'filterCandidates' },
-    { key: 'assessment', namespace: scoringModule, name: 'loadComponentAssessments' },
+    { key: 'assessment', namespace: loaders, name: 'loadComponentAssessments' },
     { key: 'candidateScores', namespace: scoringModule, name: 'computeCandidateScores' },
     { key: 'buildScores', namespace: scoringModule, name: 'computeBuildScores' },
     { key: 'assembly', namespace: assemblyModule, name: 'assembleBuildsForRecommendation' },
@@ -699,7 +701,7 @@ test('one context object reaches filterCandidates and Engine 3; assessments load
 test("retention receives this run's filterCandidates output and its result replaces filterResult for Engine 3", async () => {
   const db = createDb();
   await withSpies([
-    { key: 'model', namespace: scoringModule, name: 'loadScoringModel' },
+    { key: 'model', namespace: loaders, name: 'loadScoringModel' },
     { key: 'filter', namespace: filteringModule, name: 'filterCandidates' },
     { key: 'candidateScores', namespace: scoringModule, name: 'computeCandidateScores' },
     { key: 'offerPrices', namespace: offersModule, name: 'selectOfferPrices' },
@@ -979,7 +981,7 @@ test('zero builds is not an error: the pass runs to the end and returns frozen b
     },
   });
   await withSpies([
-    { key: 'assessment', namespace: scoringModule, name: 'loadComponentAssessments' },
+    { key: 'assessment', namespace: loaders, name: 'loadComponentAssessments' },
     { key: 'assembly', namespace: assemblyModule, name: 'assembleBuildsForRecommendation' },
     { key: 'buildScores', namespace: scoringModule, name: 'computeBuildScores' },
   ], async (spies) => {
@@ -1105,19 +1107,19 @@ test('the orchestrator calls its collaborators in the Decision 17.3 order, each 
   const sequence = [
     'query.loadQueryInput(',
     'await readTransactionTimestamp(',
-    'scoring.loadScoringModel(',
-    'candidates.loadCandidates(',
-    'candidates.selectCandidatePool(',
+    'loaders.loadScoringModel(',
+    'loaders.loadCandidates(',
+    'core.candidates.selectCandidatePool(',
     'offers.selectOfferPrices(',
-    'filtering.loadFilteringContext(',
-    'filtering.filterCandidates(',
-    'scoring.loadComponentAssessments(',
+    'loaders.loadFilteringContext(',
+    'core.filtering.filterCandidates(',
+    'loaders.loadComponentAssessments(',
     'compute.computeFromLoaded(',
-    'scoring.computeCandidateScores(',
+    'core.scoring.computeCandidateScores(',
     'retention.retainTopKPerRole(',
     'assembly.assembleBuildsForRecommendation(',
-    'scoring.computeBuildScores(',
-    'scoring.computeBuildScoreContributions(',
+    'core.scoring.computeBuildScores(',
+    'core.scoring.computeBuildScoreContributions(',
   ];
   let cursor = -1;
   for (const needle of sequence) {

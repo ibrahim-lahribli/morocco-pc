@@ -31,9 +31,11 @@ const {
   PRODUCT_NOT_CANDIDATE,
 } = require('./swap-preview');
 const queryModule = require('../query');
-const candidatesModule = require('../candidates');
+const core = require('../../../packages/recommendation-core');
+const loaders = require('../../../packages/recommendation-runtime/src/loaders');
+const candidatesModule = core.candidates;
 const offersModule = require('../offers');
-const filteringModule = require('../filtering');
+const filteringModule = core.filtering;
 const assemblyModule = require('../assembly');
 const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
 
@@ -236,7 +238,7 @@ function install(options) {
       order.push('loadQueryInput');
       return opts.queryInput || QUERY_INPUT;
     }),
-    loadCandidates: spyOn(candidatesModule, 'loadCandidates', () => {
+    loadCandidates: spyOn(loaders, 'loadCandidates', () => {
       order.push('loadCandidates');
       return { input: QUERY_INPUT.input, candidates: candidatePool() };
     }),
@@ -252,7 +254,7 @@ function install(options) {
         prices: opts.prices || carrier(DEFAULT_PRICES),
       };
     }),
-    loadFilteringContext: spyOn(filteringModule, 'loadFilteringContext', () => {
+    loadFilteringContext: spyOn(loaders, 'loadFilteringContext', () => {
       order.push('loadFilteringContext');
       return context;
     }),

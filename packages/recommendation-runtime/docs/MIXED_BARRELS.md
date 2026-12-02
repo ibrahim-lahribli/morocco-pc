@@ -196,3 +196,29 @@ future merge is exercised today rather than for the first time on the day it mat
 
 **How the question in this document closes:** step 6 deletes the three files and their old-path shims,
 every consumer migrates, and `npm run test:runtime` runs green in MIGRATED state. Nothing else is owed.
+
+#### 5.4.2 Resolution - step 6c deleted them (2026-12-01)
+
+Condition 5 is discharged by PR-B of step 6c, in this order:
+
+- **The consumers migrated first.** `run.js`, `swap-preview.js`, `swap-commit.js` and `compute.js` were
+  rewired one module per commit, each followed by its own manifest record commit in
+  `extraction-manifest.json` (batch `step-5-w3-orchestrator`, four events). They now require
+  `../core-entry` for the pure members and `../loaders` for the SQL ones; the diffs are specifier
+  replacements and call-site prefix changes only, and `npm run verify:extraction` PASSes after every
+  pair, so provenance never depends on the deletion commit.
+- **Then the final commit deleted them.** The three composite barrels
+  (`src/{candidates,filtering,scoring}/index.js`), their three old-path shims and the two barrel tests
+  are gone. Nothing was repointed to core, emptied or kept "just in case".
+- **`test/namespace-barrels.test.js` was rewritten IN PLACE** (same file name): instead of the
+  composites' key sets it now asserts the post-deletion surface - the eight loaders and the root
+  identity, the core namespace identity, and the ABSENCE of the three stage barrels (file, resolution
+  and published-root checks).
+
+Conditions 1-4 and 6 keep their existing proofs. Condition 5's executable gate now reports **MIGRATED
+with zero problems** on the real tree inside `npm run test:runtime`.
+
+Consequence for rule 4 of "Rules the split must keep": the SQL constants and vocabulary
+(`SELECT_*_SQL`, `REQUIRED_ROLES`, `CONTEXT_COMPAT_KEYS`, `CATALOG_*`) that used to stay public at the
+stage barrels are now private to their owning module files. No published namespace exposes them, and
+no consumer needs them at a stage path.

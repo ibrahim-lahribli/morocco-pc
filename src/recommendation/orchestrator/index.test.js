@@ -127,17 +127,15 @@ test('orchestrator modules import exactly their collaborators', () => {
   // collaborators - ./compute is. The pin is exact, not a subset: the seam is
   // the only new edge, and no stage internal was imported to replace them.
   assert.deepEqual(requiresOf('run.js'), [
-    '../candidates',
     '../core-entry',
-    '../filtering',
+    '../loaders',
     '../offers',
     '../query',
-    '../scoring',
     './compute',
   ]);
   // ./compute is pure composition: the three stage barrels it calls through and
   // the shared error vocabulary. No loader, no query module, no as-of parser.
-  assert.deepEqual(requiresOf('compute.js'), ['../core-entry', '../scoring']);
+  assert.deepEqual(requiresOf('compute.js'), ['../core-entry']);
   assert.deepEqual(requiresOf('snapshot.js'), ['../core-entry', './run']);
   assert.deepEqual(requiresOf('index.js'), [
     './full-run',
@@ -152,9 +150,8 @@ test('orchestrator modules import exactly their collaborators', () => {
   // it deliberately does NOT require ../scoring or ../retention (see the
   // module header: neither a pass's scoring model nor its retention is read).
   assert.deepEqual(requiresOf('swap-preview.js'), [
-    '../candidates',
     '../core-entry',
-    '../filtering',
+    '../loaders',
     '../offers',
     '../query',
   ]);
@@ -163,10 +160,9 @@ test('orchestrator modules import exactly their collaborators', () => {
   // score under the pass's own pinned model. It reaches for no stage internal.
   assert.deepEqual(requiresOf('swap-commit.js'), [
     '../core-entry',
-    '../scoring',
+    '../loaders',
     './run',
     './swap-preview',
-    // The row ids are generated in JS, as the pass's writer does (Decision 19.4).
     'node:crypto',
   ]);
 });
@@ -254,15 +250,15 @@ test('orchestrator modules take exactly these members from ../core-entry', () =>
 
 test('run.js composes the two Engine 2D stages itself (the B2-G helper is never imported)', () => {
   const source = stripComments(readSource('run.js'));
-  assert.ok(source.includes('filtering.loadFilteringContext('));
-  assert.ok(source.includes('filtering.filterCandidates('));
+  assert.ok(source.includes('loaders.loadFilteringContext('));
+  assert.ok(source.includes('core.filtering.filterCandidates('));
   assert.equal(source.includes('filterCandidatesForRecommendation'), false);
 });
 
 test('swap-preview.js takes the SAME Engine 2D path, and prices through the engine', () => {
   const source = stripComments(readSource('swap-preview.js'));
-  assert.ok(source.includes('filtering.loadFilteringContext('));
-  assert.ok(source.includes('filtering.filterCandidates('));
+  assert.ok(source.includes('loaders.loadFilteringContext('));
+  assert.ok(source.includes('core.filtering.filterCandidates('));
   assert.equal(source.includes('filterCandidatesForRecommendation'), false);
   // The verdict and the price are the ENGINE's; a re-implementation here would
   // be the second vocabulary Decision 55 exists to prevent.

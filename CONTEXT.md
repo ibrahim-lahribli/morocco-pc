@@ -164,16 +164,22 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   `validate-rejections`), and the eight W3 orchestrator modules (`orchestrator/`: `run`, `snapshot`,
   `full-run`, `commit`, `swap-preview`, `swap-commit`, `compute`, `index`). Every old path in
   `src/recommendation/**` is an identity re-export shim, and `npm run verify:extraction` reports
-  **70 / 70 blob-identical moves across 12 batches** (W3's batch `step-5-w3-orchestrator` on baseline
-  `598e442` is 8 / 8). The entry point publishes the RFC §11.5 namespaces
+  **66 blob-identical moves plus 4 recorded edits** across 12 batches (W3's batch `step-5-w3-orchestrator`
+  on baseline `598e442`: 4 blob-identical + 4 recorded edits — the step-6c consumer repoints, each proven
+  from its edit+record commit pair). The entry point publishes the RFC §11.5 namespaces
   `{ loaders, orchestrator, persistence }` (the third added by W3, when its consumers existed), and
   `package.json` declares the §11.5 `exports` map — `.`, `./loaders`, `./orchestrator`, `./persistence`,
   no `./package.json`, no deep `src` path — proved through Node's resolver from a throwaway consumer by
-  `scripts/lib/runtime-package-exports.test.js`. Three composite seam files
-  (`src/{candidates,filtering,scoring}/index.js`, unpublished) are the legacy mixed barrels relocated so
-  the byte-identical orchestrator's `require('../candidates')` resolves at both depths; that relocation
-  is the **owner-approved temporary exception** (Option A, 2026-11-26; RFC §21.4), stated with its
-  alternatives in `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5, and step 6 must delete them. The published
+  `scripts/lib/runtime-package-exports.test.js`. The three composite seam files
+  (`src/{candidates,filtering,scoring}/index.js`, unpublished) were the legacy mixed barrels relocated so
+  the byte-identical orchestrator's `require('../candidates')` resolved at both depths; that relocation
+  was the **owner-approved temporary exception** (Option A, 2026-11-26; RFC §21.4), stated with its
+  alternatives in `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5. **They are DELETED by step 6c
+  (PR #87, head `faca77c`, pending owner merge):** the four orchestrator consumers were repointed first
+  through the recorded-edit chain, then the three files and their old-path shims were deleted; the
+  composite-lifecycle gate runs **MIGRATED with 0 problems** and the DB acceptance is recorded 2026-12-02
+  (runbook §10.8), so R-33 is **CLOSED 2026-12-02**. The resolution is recorded in
+  `MIXED_BARRELS.md` §5.4.2 and RFC §21.4. The published
   surface is the one decision A2 approved as written on 2026-11-11 (§11.4/§11.5), so `master` now
   implements an approved contract and what remains is the Step 5 **acceptance review** of that
   implementation, not a ratification of the interface. Measured at the branch commit `caa236f`
@@ -186,8 +192,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   §5.3 order, exited 0 and left residue 0 (the Step 5 database-acceptance runbook §10 records four
   deviations). The §11.5 surface
   acceptance review and its characterization/provenance record are **recorded 2026-11-29** on tree `970af61`
-  (`docs/RECIPES/step-5-runtime-surface-acceptance.md`), closing R-34. Still open: the step-6 removal of the three composites and the old-path shims
-  (R-33, R-35). `apps/api/src/engine.js` now imports the engine and the guard by package specifier (step 6b, PR #83).
+  (`docs/RECIPES/step-5-runtime-surface-acceptance.md`), closing R-34. Still open: retirement of the 57 old-path identity shims (R-35, step 6d); the composites are deleted (R-33 CLOSED 2026-12-02). `apps/api/src/engine.js` now imports the engine and the guard by package specifier (step 6b, PR #83).
 - **CI boundary gates (2026-11-20).** One contract, `scripts/lib/core-approved-interface.js`, is enforced
   by both sides: `scripts/lib/core-package-surface.test.js` compares the declared `exports` map as a
   whole (a missing, additional or wrongly mapped subpath fails; `./package.json` is rejected by name even

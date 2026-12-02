@@ -46,9 +46,10 @@
 // What this file does NOT close, all recorded rather than hidden: the Step 5
 // acceptance review of this implementation (the §11.5 interface itself was
 // approved as written by decision A2 on 2026-11-11, so no owner ratification of
-// the surface is pending), and the three composite seam barrels this package carries
-// for the orchestrator's both-depth specifiers await the decision documented in
-// docs/MIXED_BARRELS.md §5. Runtime characterization and provenance are verified
+// the surface is pending). The three composite seam barrels this package carried
+// for the orchestrator's both-depth specifiers are DELETED (step 6c, R-33); the
+// orchestrator reads the pure namespaces through ./core-entry and the SQL ones
+// through ./loaders, and docs/MIXED_BARRELS.md §5.4.2 records the closure. Runtime characterization and provenance are verified
 // by the manifest batch in extraction-manifest.json, not by this file.
 
 const loaders = require('./loaders');

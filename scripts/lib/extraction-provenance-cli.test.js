@@ -618,8 +618,11 @@ test('the real manifest still verifies every batch (21/21, 7/7, 4/4, 5/5, 5/5, 5
   // behind identity shims against the core-entry adapter commit.
   assert.match(result.stdout, /## batch step-5-w3-orchestrator/);
   assert.match(result.stdout, /baseline: 598e4423d52da20479db39887aee26456a27e3d4/);
-  assert.match(result.stdout, /blob-identical in 'step-5-w3-orchestrator': 8 \/ 8/);
-  assert.match(result.stdout, /blob-identical: 70 \/ 70/);
+  // Step 6c rewired four of the eight behind the recorded-edit chain (edit commit,
+  // then manifest record commit), so those four are certified by their edit pair
+  // instead of by blob identity; the other four stay byte-identical.
+  assert.ok(result.stdout.includes("blob-identical in 'step-5-w3-orchestrator': 4 / 8 (+ 4 recorded edit(s))"), result.stdout);
+  assert.ok(result.stdout.includes('blob-identical: 66 / 70'), result.stdout);
   assert.match(
     result.stdout,
     /characterization verified for: step-4b-pr2, step-4b-pr3, step-4b-pr4, step-4b-pr5, step-4b-pr6, step-4b-pr7/

@@ -96,7 +96,9 @@ Windows run must never be reported as 697/697 or 307/307.
 ## 6. What this proves — and what it does not
 
 It proves that on `970af61` the §11.5 subpaths and key sets are exactly the approved ones, the transaction
-contract is documented and exercised, every declared move is blob-identical to its batch baseline, and every
+contract is documented and exercised, every declared move is blob-identical to its batch baseline (the
+manifest then read 70/70; after step 6c's four recorded edits it reads **66 blob-identical plus 4 recorded
+edits** in `step-5-w3-orchestrator`, re-verified 2026-12-02 on `faca77c`), and every
 characterization fixture still reproduces the pre-move behaviour.
 
 It does **not** prove database behaviour (that is §10's record, on tree `ad7c077`), a deployed HTTP surface,
@@ -121,3 +123,9 @@ from `f0f489a` (12 commits ahead, no divergence). Three limits bound the evidenc
 assessment-age step is warning-only (`continue-on-error: true`, `set +e` plus `::warning`, and never `--strict`);
 and the nightly reads the shared dev database read-only in four gates while writing only the TEST branch.
 R-40 re-opens if a scheduled `recurring-gates` run on `master` fails.
+
+**Provenance re-verified 2026-12-02.** Step 6c (PR #87, head `faca77c`) changed the provenance manifest
+through four recorded edits in batch `step-5-w3-orchestrator`; `npm run verify:extraction` PASSes on that
+tree at 66 blob-identical + 4 recorded edits (12 batches, 6 fixture origins). The §11.5 subpath set and the
+characterization fixtures are unchanged, so R-34's re-open clause is not triggered and R-34 stays CLOSED.
+The §4/§5 gate outputs above remain the dated 2026-11-29 measurement on `970af61`.

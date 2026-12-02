@@ -33,11 +33,13 @@ const {
 } = require('./swap-commit');
 const { SELECT_NOW_SQL } = require('./run');
 const queryModule = require('../query');
-const candidatesModule = require('../candidates');
+const core = require('../../../packages/recommendation-core');
+const loaders = require('../../../packages/recommendation-runtime/src/loaders');
+const candidatesModule = core.candidates;
 const offersModule = require('../offers');
-const filteringModule = require('../filtering');
+const filteringModule = core.filtering;
 const assemblyModule = require('../assembly');
-const scoringModule = require('../scoring');
+const scoringModule = core.scoring;
 const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
 
 // ---------------------------------------------------------------------------
@@ -250,7 +252,7 @@ function install(options) {
       order.push('loadQueryInput');
       return QUERY_INPUT;
     }),
-    loadCandidates: spyOn(candidatesModule, 'loadCandidates', () => {
+    loadCandidates: spyOn(loaders, 'loadCandidates', () => {
       order.push('loadCandidates');
       return { input: QUERY_INPUT.input, candidates: POOL };
     }),
@@ -262,7 +264,7 @@ function install(options) {
       order.push('selectOfferPrices');
       return { input: QUERY_INPUT.input, pool: POOL, prices: carrier(CARRIER_ROWS) };
     }),
-    loadFilteringContext: spyOn(filteringModule, 'loadFilteringContext', () => {
+    loadFilteringContext: spyOn(loaders, 'loadFilteringContext', () => {
       order.push('loadFilteringContext');
       return context;
     }),
@@ -293,11 +295,11 @@ function install(options) {
         args[1].component_role
       )];
     }),
-    loadScoringModel: spyOn(scoringModule, 'loadScoringModel', () => {
+    loadScoringModel: spyOn(loaders, 'loadScoringModel', () => {
       order.push('loadScoringModel');
       return { id: MODEL_ID, configuration: Object.freeze({ pinned: true }) };
     }),
-    loadComponentAssessments: spyOn(scoringModule, 'loadComponentAssessments', () => {
+    loadComponentAssessments: spyOn(loaders, 'loadComponentAssessments', () => {
       order.push('loadComponentAssessments');
       return { assessments: Object.freeze({}), loaded_at: null };
     }),

@@ -482,8 +482,9 @@ Part II have both succeeded on a reconciled `EXPECTED`.
 
 ## 10. Acceptance record — 2026-11-29
 
-This book's procedure was executed once, on the tree PR #78 merged. This section records the result; §9
-governs what it closes.
+This book's procedure has been executed twice: on the tree PR #78 merged (§10.1-§10.7, 2026-11-29) and
+on the PR #87 head tree for step 6c's composite deletion (§10.8, 2026-12-02). Each subsection records its
+own result; §9 governs what a run closes.
 
 ### 10.1 Target and tree
 
@@ -591,3 +592,222 @@ Per §9 a green run closes the DB half of Step 5 only. Both parts' suites succee
 three. The `EXPECTED` reconciliation itself was closed by PR #78, not by this run. Still open — and closed by
 no part of the run: the Step 5 acceptance review of the §11.5 surface, step 6 (R-35), and the F1 removal
 obligation (R-33). **Step 5 is not declared accepted.**
+
+### 10.8 Acceptance record — 2026-12-02 (step 6c composite deletion, PR #87)
+
+The procedure was executed a second time under a per-run R-43 owner authorization, for the tree at
+PR #87 head — the step-6c change that deletes the three composite barrels (R-33, §21.4 condition 5).
+The authorization, verbatim:
+
+> OWNER AUTHORIZATION (R-43, 2026-12-02): agent may run the runbook §4.1 setup (migrations --test-db,
+> --check, seeds --test-db --confirm-test-db) and the §5.3 suites (full run with --model=launch-v2@2.5.0,
+> commit harness, npm run test:api:db) on fresh acceptance branches of parent pre-023-regrant, one branch
+> per the runbook's §5.0 branch rule, for the tree at PR #87 head faca77c2d408f2f917901bf3039d1b85030ee5d6.
+> Owner interpretation of runbook §5.0 for this run: the tree under test is the PR head, which contains the
+> merged PR #78 EXPECTED reconciliation (113/114/319); the PR itself need not be merged, and master is
+> frozen until this run is recorded. Owner disposition (R-41), this run only (given 2026-11-30): the 1
+> inherited recommendation_profile row in that parent is accepted, on two conditions: (1) before any write,
+> cite file:line proving the API DB suites compare profile counts against their own pre-run snapshot, and
+> stop if they do not; (2) record that row's id and created_at in Phase B and confirm it is unchanged after
+> the suite. Pass criterion: zero delta in all seven residue tables. The authorization expires with this
+> run; a re-run needs a new line.
+
+**Owner interpretation of §5.0/§5.1 applied.** Where those sections require a merged tree, the tree under
+test is the PR head `faca77c` (it contains the merged PR #78 `EXPECTED` reconciliation); the PR need not be
+merged first, and `master` stayed frozen at `febd7be999a1aaee48367eeb103b47192dad87ee` for the whole run.
+CI was green on the tested head before the run: runs **46747637359** (push) and **46747649446** (PR), both
+`success` at `faca77c`.
+
+#### 10.8.1 Target and branches
+
+| Item | Value |
+|---|---|
+| Tree under test | `faca77c2d408f2f917901bf3039d1b85030ee5d6` (PR #87 head, `feat/step6c-delete-composites`, unmerged) |
+| Date | 2026-12-02 |
+| Project | Neon `gentle-fog-04615130` (`morocco-pc`), region `aws-us-east-2` |
+| Parent | `pre-023-regrant` (`br-silent-cake-ax5q21at`), created 2026-10-29T18:29:36Z — existence and usability re-verified at run time |
+| Restore point | parent LSN **`0/5D29E78`** — the branch-creation point the Neon API returned for BOTH children (§3.3, §4.1 step 4) |
+| Frozen master | `febd7be999a1aaee48367eeb103b47192dad87ee` (re-confirmed before the run and before the docs push) |
+
+Two fresh branches, both children of the authorized parent — the stricter reading of §5.0 (deviation 3):
+
+| Branch | id | Created (UTC) | Endpoint host | Suites | Disposal |
+|---|---|---|---|---|---|
+| `acceptance-step6c-20261202-1` | `br-empty-haze-axq3wvys` | 2026-12-02T00:51:22Z | `ep-twilight-wave-ax8ga620.c-4.us-east-2.aws.neon.tech` | §4.1 setup, full-run harness | deleted (§10.8.6) |
+| `acceptance-step6c-20261202-2` | `br-crimson-feather-axj2kq7m` | 2026-12-02T00:55:42Z | `ep-red-field-ax92cuu9.c-4.us-east-2.aws.neon.tech` | §4.1 setup, commit harness, `test:api:db` | deleted (§10.8.6) |
+
+#### 10.8.2 Owner condition (1) — profile-snapshot proof, cited before any write
+
+The expected helper path `apps/api/test/db/recommendation-test-helpers.js` does not exist at `faca77c`;
+the comparisons are inline in the test files (deviation 1). Citations, tree `faca77c`:
+
+- `apps/api/test/db/recommendations.db.test.js:120-131` `countAll` (profiles at :123); :141
+  `beforeCounts = await countAll(pool)`; :540-544 `assert.deepEqual(await countAll(pool), beforeCounts, …)`
+- `apps/api/test/db/swap-commit.db.test.js:107-119` `countAll` (profiles at :110); :144 `before`;
+  :404 `assert.deepEqual(after, before, …)`
+- `apps/api/test/db/swap-preview.db.test.js:107-117` `countAll`; :142 `before`; :261 `assert.deepEqual(after, before, …)`
+- `apps/api/test/db/presets.db.test.js:310` profiles checked **id-scoped** (its own profile ids captured
+  :254-255); the single global count is `recommendation_preset`
+
+Every suite compares against its own pre-run snapshot (or id-scoped residue), so the inherited profile row
+is tolerated and never deleted. Condition met in substance; the missing-helper path is recorded as a
+deviation, not a failure.
+
+#### 10.8.3 Phase A / Phase B blocks, as printed
+
+Phase A ran with no connection to the target; forbidden hosts were fetched from Neon at run time
+(9 other branches in the project + 8 EU branches → 7 distinct forbidden hosts). Phase B is read-only.
+Both phases were re-printed before EVERY write-capable command (migrations, `--check`, seeds, each suite);
+every later re-print was identical to the first full pair per branch, reproduced here.
+
+Branch -1:
+
+```
+=== PHASE A (no target connection) ===
+PASS | target branch identity | project=gentle-fog-04615130 branch=br-empty-haze-axq3wvys name=acceptance-step6c-20261202-1
+PASS | parent is the authorized parent | parent_id=br-silent-cake-ax5q21at created_at=2026-12-02T00:51:22Z parent_lsn=0/5D29E78
+PASS | endpoint host from Neon API | endpoint=ep-twilight-wave-ax8ga620 host=ep-twilight-wave-ax8ga620.c-4.us-east-2.aws.neon.tech
+PASS | TEST_DATABASE_URL host equals endpoint host | TEST_DATABASE_URL host=ep-twilight-wave-ax8ga620.c-4.us-east-2.aws.neon.tech
+PASS | forbidden hosts fetched at run time | other branches in project=9, EU branches=8, forbidden hosts=7
+PASS | target host NOT in forbidden list | target=ep-twilight-wave-ax8ga620.c-4.us-east-2.aws.neon.tech
+PASS | DATABASE_URL is the unreachable placeholder | DATABASE_URL host=acceptance-placeholder.invalid
+PASS | API_ALLOW_SHARED unset | value=(unset)
+PASS | no PG* variables | (none)
+PHASE A: PASS
+=== PHASE B (read-only on target) ===
+current_database=neondb current_user=neondb_owner
+baseline: queries=0 build_candidates=0 presets=0 profiles=1 (expected 0/0/0/1 per owner R-41 disposition)
+inherited profile row: id=918f1ae8-279b-444f-937a-ae2193c2f738 created_at=2026-10-28T23:50:47.566Z
+profile-snapshot proof (tree faca77c): recommendations.db.test.js:141,540-544; swap-commit.db.test.js:144,404; swap-preview.db.test.js:142,261; presets.db.test.js:310 id-scoped
+PHASE B: PASS
+```
+
+Branch -2:
+
+```
+=== PHASE A (no target connection) ===
+PASS | target branch identity | project=gentle-fog-04615130 branch=br-crimson-feather-axj2kq7m name=acceptance-step6c-20261202-2
+PASS | parent is the authorized parent | parent_id=br-silent-cake-ax5q21at created_at=2026-12-02T00:55:42Z parent_lsn=0/5D29E78
+PASS | endpoint host from Neon API | endpoint=ep-red-field-ax92cuu9 host=ep-red-field-ax92cuu9.c-4.us-east-2.aws.neon.tech
+PASS | TEST_DATABASE_URL host equals endpoint host | TEST_DATABASE_URL host=ep-red-field-ax92cuu9.c-4.us-east-2.aws.neon.tech
+PASS | forbidden hosts fetched at run time | other branches in project=9, EU branches=8, forbidden hosts=7
+PASS | target host NOT in forbidden list | target=ep-red-field-ax92cuu9.c-4.us-east-2.aws.neon.tech
+PASS | DATABASE_URL is the unreachable placeholder | DATABASE_URL host=acceptance-placeholder.invalid
+PASS | API_ALLOW_SHARED unset | value=(unset)
+PASS | no PG* variables | (none)
+PHASE A: PASS
+=== PHASE B (read-only on target) ===
+current_database=neondb current_user=neondb_owner
+baseline: queries=0 build_candidates=0 presets=0 profiles=1 (expected 0/0/0/1 per owner R-41 disposition)
+inherited profile row: id=918f1ae8-279b-444f-937a-ae2193c2f738 created_at=2026-10-28T23:50:47.566Z
+profile-snapshot proof (tree faca77c): recommendations.db.test.js:141,540-544; swap-commit.db.test.js:144,404; swap-preview.db.test.js:142,261; presets.db.test.js:310 id-scoped
+PHASE B: PASS
+```
+
+**The first Phase A print on branch -1 was FAIL**: the `connection_uri` route returned the POOLER host
+(`ep-…-pooler.c-4…`) while the endpoint host is the direct one. No DB command had run; the URI retrieval
+was corrected (`pooled=false`) and Phase A re-printed PASS before the first DB contact (deviation 2).
+
+#### 10.8.4 Setup and measurement (§4.1, §4.2, §5.2)
+
+Per branch, every write-capable command preceded by re-run Phase A and re-printed A/B:
+
+| Command | Branch -1 | Branch -2 |
+|---|---|---|
+| `node scripts/run-migrations.js --test-db` | EXIT 0, "No pending migrations" (2 s) | EXIT 0, "No pending migrations" |
+| `node scripts/run-migrations.js --test-db --check` | EXIT 0 | EXIT 0 |
+| `node scripts/run-seeds.js --test-db --confirm-test-db` | EXIT 0 (8 s), 32 files, `Seed rows: products=113, offers=114, assessments=319` | EXIT 0 (8 s), same |
+
+§4.2 read-only output, branch -1 (verbatim):
+
+```
+§4.2: {"seed_products":113,"seed_offers":114,"seed_assessments":319,"queries":0,"build_candidates":0}
+scoring_model: [{"name":"launch-v2","version":"1.0.0","is_active":true},{"name":"launch-v2","version":"2.0.0","is_active":true},{"name":"launch-v2","version":"2.1.0","is_active":true},{"name":"launch-v2","version":"2.2.0","is_active":true},{"name":"launch-v2","version":"2.3.0","is_active":true},{"name":"launch-v2","version":"2.4.0","is_active":true},{"name":"launch-v2","version":"2.5.0","is_active":true},{"name":"seed-minimal-v1","version":"1.0.0","is_active":false}]
+```
+
+§4.2 read-only output, branch -2 (verbatim):
+
+```
+§4.2: {"seed_products":113,"seed_offers":114,"seed_assessments":319,"queries":0,"build_candidates":0}
+model pins: [{"name":"launch-v2","version":"2.5.0","is_active":true},{"name":"seed-minimal-v1","version":"1.0.0","is_active":false}]
+```
+
+Both agree with the merged `EXPECTED` pin `{ products: 113, models: 1, offers: 114, assessments: 319,
+queries: 0 }` (`scripts/test-orchestrator-full-run.js:180`): `launch-v2@2.5.0` ACTIVE,
+`seed-minimal-v1@1.0.0` INACTIVE. The §5.2 zero baseline was re-verified read-only on each branch
+(queries 0, build_candidates 0). Full-run preflight on branch -1:
+`preflight ok: launch-v2@2.5.0, {"products":113,"models":1,"offers":114,"assessments":319,"queries":0}`.
+
+#### 10.8.5 Suites and residue (§5.3 order across the two branches)
+
+| # | Branch | Command | Result | Exit | Duration |
+|---|---|---|---|---|---|
+| 1 | -1 | `node scripts/test-orchestrator-full-run.js --model=launch-v2@2.5.0` | `== RESULT: 40 pass / 0 fail` | 0 | 24 s |
+| 2 | -2 | `node scripts/test-orchestrator-commit.js` | `== RESULT: 51 pass / 0 fail` | 0 | 25 s |
+| 3 | -2 | `npm run test:api:db` | `tests 20 / pass 20 / fail 0`, `duration_ms 167730.1737` | 0 | 168 s |
+
+The residue probe (read-only; the seven asserted tables of §6 plus `recommendation_swap`) ran before and
+after EACH suite on both branches. Every print was identical — every delta zero:
+
+```
+{"profiles":1,"queries":0,"results":0,"candidates":0,"components":0,"rejections":0,"presets":0,"swaps":0}
+```
+
+| Table | Before | After | Delta |
+|---|---|---|---|
+| `recommendation_profile` | 1 | 1 | 0 |
+| `recommendation_query` | 0 | 0 | 0 |
+| `recommendation_result` | 0 | 0 | 0 |
+| `build_candidate` | 0 | 0 | 0 |
+| `build_component` | 0 | 0 | 0 |
+| `build_rejection` | 0 | 0 | 0 |
+| `recommendation_preset` | 0 | 0 | 0 |
+| `recommendation_swap` (extra probe) | 0 | 0 | 0 |
+
+**Owner condition (2) — the inherited profile row.** On BOTH branches Phase B recorded
+`id=918f1ae8-279b-444f-937a-ae2193c2f738`, `created_at=2026-10-28T23:50:47.566Z`; the same id and
+created_at were re-read after every suite — unchanged. The run never wrote or deleted that row.
+
+#### 10.8.6 Branch lifecycle
+
+After all output was saved, only the two created branches were deleted, through the Neon API:
+`DELETE …/branches/br-empty-haze-axq3wvys` → **HTTP 200**, follow-up GET → **HTTP 404**;
+`DELETE …/branches/br-crimson-feather-axj2kq7m` → **HTTP 200**, follow-up GET → **HTTP 404**.
+No TEST, shared, production or EU row was touched; the shell's `DATABASE_URL` stayed the unreachable
+placeholder and `TEST_DATABASE_URL` was unset at the end of the run.
+
+#### 10.8.7 Deviations (this run)
+
+1. **Expected helper path absent.** `apps/api/test/db/recommendation-test-helpers.js` does not exist at
+   `faca77c`; the profile-snapshot proof is inline in the three test files (§10.8.2 citations), and
+   `presets.db.test.js` is id-scoped for profiles. Condition (1) was satisfied in substance before any write.
+2. **Neon API host and URI route.** `api.neon.tech` DNS fails on this host; the same API was reached at
+   `console.neon.tech/api/v2`. The connection URI comes from
+   `GET /projects/{pid}/connection_uri?branch_id=…&database_name=neondb&role_name=neondb_owner&pooled=false`
+   (the branch-scoped route 404s; without `pooled=false` the pooler host is returned — the first Phase A
+   FAIL, corrected before any DB contact).
+3. **Two-branch stricter reading of §5.0** (owner-sanctioned in the authorization): the full run took its
+   own fresh branch; the commit harness and `test:api:db` shared a second fresh branch. This avoids the
+   2026-11-29 D2 deviation; each branch got its own §4.1 setup and §4.2 measurement.
+4. **Detached worktree.** The run used a detached worktree at `faca77c` because the PR branch is checked
+   out in another session's worktree; the docs commit is pushed with `HEAD:feat/step6c-delete-composites`.
+5. **Neon API key shared in chat.** The owner provided a fresh key in the session chat; it was used inline
+   in API calls only, never written to disk or printed. Rotation recommended after the run.
+
+#### 10.8.8 What this proves — and what it does not
+
+It proves the step-6c tree (`faca77c`) against a real PostgreSQL on two isolated seeded branches: the §1
+behaviours with residue zero — the composites deleted without behavioural regression in the three suites.
+Per §9 it does not prove production or TEST data state, a deployed HTTP surface, engine quality or
+performance, or an image build. The parent's archived-state field is not exposed by the list API; its
+usability was proven by successful child creation and the measured baseline. R-41 stays OPEN: the owner
+disposition accepted the inherited row for THIS run only.
+
+#### 10.8.9 Open points this run touches
+
+| Point | Status after this run |
+|---|---|
+| R-33 | **CLOSED 2026-12-02** — lifecycle gate MIGRATED with 0 problems on `faca77c`, this acceptance, and the recorded-edit chain (four consumer repoints, each followed by its own manifest record commit) |
+| R-34 | stays CLOSED — provenance re-verified 2026-12-02 after the manifest's four recorded edits (66 blob-identical + 4 recorded edits); the §11.5 subpath set and the characterization fixtures are unchanged |
+| R-35 | 6c's deletion evidenced here (PR #87 pending owner merge); remaining work is 6d: retire the 57 old-path identity shims |
+| R-41 | OPEN — the disposition was per-run only |

@@ -50,10 +50,12 @@ const swapCommitModule = require('../../../src/recommendation/orchestrator/swap-
 const ranking = require('../../../src/recommendation/ranking');
 const explanation = require('../../../src/recommendation/explanation');
 const query = require('../../../src/recommendation/query');
-const candidates = require('../../../src/recommendation/candidates');
+const core = require('../../../packages/recommendation-core');
+const loaders = require('../../../packages/recommendation-runtime/src/loaders');
+const candidates = core.candidates;
 const offers = require('../../../src/recommendation/offers');
-const filtering = require('../../../src/recommendation/filtering');
-const scoring = require('../../../src/recommendation/scoring');
+const filtering = core.filtering;
+const scoring = core.scoring;
 const assembly = require('../../../src/recommendation/assembly');
 const compute = require('../../../src/recommendation/orchestrator/compute');
 const { CandidateSelectionError, ERROR_CODES } = require('../../../src/recommendation/candidates/errors');
@@ -251,14 +253,14 @@ function swapCompositionStubs() {
   const filteringContext = Object.freeze({ candidates: Object.freeze({}) });
   return [
     [query, 'loadQueryInput', async () => SWAP_QUERY_INPUT],
-    [candidates, 'loadCandidates', async () => ({ input: SWAP_QUERY_INPUT.input, candidates: SWAP_POOL })],
+    [loaders, 'loadCandidates', async () => ({ input: SWAP_QUERY_INPUT.input, candidates: SWAP_POOL })],
     [candidates, 'selectCandidatePool', (input) => ({ input, pool: SWAP_POOL })],
     [offers, 'selectOfferPrices', () => ({
       input: SWAP_QUERY_INPUT.input,
       pool: SWAP_POOL,
       prices: swapCarrier(),
     })],
-    [filtering, 'loadFilteringContext', async () => filteringContext],
+    [loaders, 'loadFilteringContext', async () => filteringContext],
     [filtering, 'filterCandidates', () => ({
       results: [
         swapVerdict('CPU', SWAP_ROLE_IDS.CPU, null, 'PASS'),
@@ -282,8 +284,8 @@ function swapCompositionStubs() {
       pairs: Object.freeze([]),
       unknown_pairwise_count: 2,
     })],
-    [scoring, 'loadScoringModel', async () => ({ id: SWAP_MODEL_ID, configuration: Object.freeze({}) })],
-    [scoring, 'loadComponentAssessments', async () => ({ assessments: Object.freeze({}), loaded_at: null })],
+    [loaders, 'loadScoringModel', async () => ({ id: SWAP_MODEL_ID, configuration: Object.freeze({}) })],
+    [loaders, 'loadComponentAssessments', async () => ({ assessments: Object.freeze({}), loaded_at: null })],
     [scoring, 'computeBuildScore', () => 74.256],
   ];
 }
@@ -616,13 +618,13 @@ test('C4: a run issues exactly one statement - the transaction timestamp - and n
   const result = await withStubs(
     [
       [query, 'loadQueryInput', async () => ({ scoring_model_id: 'sm-1', input: {} })],
-      [scoring, 'loadScoringModel', async () => ({ configuration: {} })],
-      [candidates, 'loadCandidates', async () => ({ input: {}, candidates: [] })],
+      [loaders, 'loadScoringModel', async () => ({ configuration: {} })],
+      [loaders, 'loadCandidates', async () => ({ input: {}, candidates: [] })],
       [candidates, 'selectCandidatePool', () => ({ pool: [] })],
       [offers, 'selectOfferPrices', async () => ({ pool: [] })],
-      [filtering, 'loadFilteringContext', async () => ({})],
+      [loaders, 'loadFilteringContext', async () => ({})],
       [filtering, 'filterCandidates', () => ({ results: [] })],
-      [scoring, 'loadComponentAssessments', async () => ({ assessments: [] })],
+      [loaders, 'loadComponentAssessments', async () => ({ assessments: [] })],
       [compute, 'computeFromLoaded', () => computed],
     ],
     () => orchestrator.runRecommendation({ db: client, queryId: QUERY_ID })

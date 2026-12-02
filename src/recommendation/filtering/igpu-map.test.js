@@ -372,9 +372,9 @@ test('malformed contexts fail fast with CandidateSelectionError', () => {
   }
 });
 
-test('the barrel re-exports the handoff without wrappers', () => {
-  const barrel = require('./index');
-  assert.equal(barrel.buildIntegratedGpuPresentMap, buildIntegratedGpuPresentMap);
+test('the core filtering namespace re-exports the handoff without wrappers', () => {
+  const coreFiltering = require('../../../packages/recommendation-core').filtering;
+  assert.equal(coreFiltering.buildIntegratedGpuPresentMap, buildIntegratedGpuPresentMap);
 });
 
 

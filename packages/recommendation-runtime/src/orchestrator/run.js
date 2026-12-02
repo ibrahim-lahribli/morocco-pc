@@ -137,10 +137,8 @@
 
 const core = require('../core-entry');
 const query = require('../query');
-const candidates = require('../candidates');
+const loaders = require('../loaders');
 const offers = require('../offers');
-const filtering = require('../filtering');
-const scoring = require('../scoring');
 const compute = require('./compute');
 const { CandidateSelectionError, ERROR_CODES } = core.candidates;
 const { parseAsOf } = core.offers;
@@ -287,11 +285,11 @@ async function runRecommendation(args) {
   // 3. Pinned scoring model (Decision 11; position clarified in Decision 17,
   //    2026-09-21). Fails fast with SCORING_MODEL_UNAVAILABLE before the
   //    candidate / offer / filtering / assessment work.
-  const scoringModel = await scoring.loadScoringModel(queryInput.scoring_model_id, db);
+  const scoringModel = await loaders.loadScoringModel(queryInput.scoring_model_id, db);
 
   // 4./5. Engine 2B load, then Engine 2C pool selection over that exact output.
-  const loaded = await candidates.loadCandidates(queryInput.input, db);
-  const poolResult = candidates.selectCandidatePool(loaded.input, loaded.candidates);
+  const loaded = await loaders.loadCandidates(queryInput.input, db);
+  const poolResult = core.candidates.selectCandidatePool(loaded.input, loaded.candidates);
 
   // 6. Stage 1: cheapest eligible offer per candidate + the Engine 3 price
   //    carrier. Its pool is a SUBSET of the 2C pool (candidates without a
@@ -301,11 +299,11 @@ async function runRecommendation(args) {
 
   // 7./8. Engine 2D: the context is loaded ONCE and the SAME object is handed
   //    to the pure filter and to Engine 3 (Decision 16 pairwise gate).
-  const filteringContext = await filtering.loadFilteringContext(offerResult, db);
-  const filterResult = filtering.filterCandidates(filteringContext);
+  const filteringContext = await loaders.loadFilteringContext(offerResult, db);
+  const filterResult = core.filtering.filterCandidates(filteringContext);
 
   // 9. Engine 4 data, ONCE, covering candidate scoring and build scoring.
-  const assessmentResult = await scoring.loadComponentAssessments(
+  const assessmentResult = await loaders.loadComponentAssessments(
     assessmentProductIds(offerResult.pool),
     db
   );
