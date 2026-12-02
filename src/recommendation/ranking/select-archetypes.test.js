@@ -8,9 +8,9 @@ const {
   PERFORMANCE_FLOOR,
   STRATEGIES,
   REASON_CODES,
-} = require('./select-archetypes');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
-const { selectDiverseTop } = require('./select-diverse');
+} = require('../../../packages/recommendation-core/src/ranking/select-archetypes');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
+const { selectDiverseTop } = require('../../../packages/recommendation-core/src/ranking/select-diverse');
 
 /** A ranked entry shaped like rankBuilds output (fresh object each call). */
 function rankedEntry(index, overrides) {
@@ -380,7 +380,7 @@ test('Decision 58: malformed objectives are refused at the boundary', () => {
 });
 
 test('Decision 58: the load-time archetype vocabulary matches the runtime one', () => {
-  const { ARCHETYPE_STRATEGIES, validateUseCaseProfiles } = require('../scoring/use-cases');
+  const { ARCHETYPE_STRATEGIES, validateUseCaseProfiles } = require('../../../packages/recommendation-core/src/scoring/use-cases');
   // The two layers deliberately keep separate copies of the vocabulary (neither
   // may import the other), so this pin is what stops a future strategy rename
   // from validating at load and then failing every pass at the runtime boundary.

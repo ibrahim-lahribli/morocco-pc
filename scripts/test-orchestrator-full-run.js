@@ -20,8 +20,8 @@ require('dotenv').config();
 const { Client } = require('pg');
 
 const { getWriteTestDbUrl } = require('../packages/database-guard/src');
-const { runRecommendationFullRun } = require('../src/recommendation/orchestrator/full-run');
-const { ERROR_CODES, CandidateSelectionError } = require('../src/recommendation/candidates/errors');
+const { runRecommendationFullRun } = require('../packages/recommendation-runtime/src/orchestrator/full-run');
+const { ERROR_CODES, CandidateSelectionError } = require('../packages/recommendation-core/src/candidates/errors');
 const modelPin = require('./lib/model-pin');
 const passRows = require('./lib/pass-rows');
 

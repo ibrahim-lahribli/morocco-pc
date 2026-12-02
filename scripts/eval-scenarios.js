@@ -62,8 +62,8 @@ const { spawnSync } = require('child_process');
 const { Client } = require('pg');
 
 const { getWriteTestDbUrl, describeTarget } = require('../packages/database-guard/src');
-const orchestrator = require('../src/recommendation/orchestrator');
-const ranking = require('../src/recommendation/ranking');
+const orchestrator = require('../packages/recommendation-runtime/src/orchestrator/index');
+const ranking = require('../packages/recommendation-core/src/ranking');
 const scenarioEval = require('./lib/scenario-eval');
 const orphans = require('./lib/harness-orphans');
 const passRows = require('./lib/pass-rows');

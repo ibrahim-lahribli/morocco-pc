@@ -16,7 +16,8 @@
  *
  * What it is NOT
  *   It is not a test and not a fixture for runtime code. It reads the engine
- *   through its `src/` modules, exactly as the pre-move tree exposes them (the
+ *   through the package modules the `src/` shims re-export, exactly as the
+ *   pre-move tree exposes them (the
  *   scoring barrel plus the five pure modules - no loader, no `pg`, no
  *   filesystem input), and writes one JSON document. Run it ONCE, at the
  *   baseline SHA, before the first `git mv`; the committed document is the
@@ -75,13 +76,14 @@ const OUT_FILE = path.join(
 const FIXTURE_REL = 'packages/recommendation-core/test/fixtures/pr6-characterization.json';
 const COMMAND = 'node scripts/characterize-pr6.js';
 
-// The PRE-MOVE paths: after the extraction these are identity shims, so the
-// same numbers must come back - which is exactly what --check proves.
-const configurationModule = require('../src/recommendation/scoring/configuration');
-const useCasesModule = require('../src/recommendation/scoring/use-cases');
-const effectiveModule = require('../src/recommendation/scoring/effective-score');
-const candidateModule = require('../src/recommendation/scoring/candidate-score');
-const buildModule = require('../src/recommendation/scoring/build-score');
+// Step 6d repointed these reads from the pre-move `src/` paths (identity
+// shims) to the package modules themselves, so the same numbers must come
+// back - which is exactly what --check proves.
+const configurationModule = require('../packages/recommendation-core/src/scoring/configuration');
+const useCasesModule = require('../packages/recommendation-core/src/scoring/use-cases');
+const effectiveModule = require('../packages/recommendation-core/src/scoring/effective-score');
+const candidateModule = require('../packages/recommendation-core/src/scoring/candidate-score');
+const buildModule = require('../packages/recommendation-core/src/scoring/build-score');
 
 // Step 6c deletes the composite scoring barrel, so its pre-move export order is
 // recorded here as a frozen literal: the legacy 18 keys in the exact order of

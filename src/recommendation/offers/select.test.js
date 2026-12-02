@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { selectOfferPrices, SELECT_OFFER_PRICES_SQL } = require('./select');
+const { selectOfferPrices, SELECT_OFFER_PRICES_SQL } = require('../../../packages/recommendation-runtime/src/offers/select');
 
 /**
  * Step 5 W1 made this path an identity shim: the implementation now lives in
@@ -15,8 +15,8 @@ const { selectOfferPrices, SELECT_OFFER_PRICES_SQL } = require('./select');
 const SELECT_SOURCE = path.join(
   __dirname, '..', '..', '..', 'packages', 'recommendation-runtime', 'src', 'offers', 'select.js'
 );
-const { priceKey, validatePrices } = require('../assembly/prices');
-const { ERROR_CODES, CandidateSelectionError } = require('../candidates/errors');
+const { priceKey, validatePrices } = require('../../../packages/recommendation-core/src/assembly/prices');
+const { ERROR_CODES, CandidateSelectionError } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 const STORE_A = '11111111-1111-4111-8111-111111111111';
 const STORE_B = '22222222-2222-4222-8222-222222222222';

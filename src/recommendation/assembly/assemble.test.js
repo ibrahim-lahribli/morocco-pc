@@ -10,12 +10,12 @@ const {
   EXPANSION_ORDER,
   evaluateBuild,
   evaluateBuildReplacement,
-} = require('./assemble');
-const { priceKey, validatePrices } = require('./prices');
-const { selectDiverseTop } = require('../ranking/select-diverse');
-const { validateEngine3Input } = require('./input');
-const { ROLE_CATEGORIES, COMPONENT_ROLES } = require('../candidates/roles');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+} = require('../../../packages/recommendation-core/src/assembly/assemble');
+const { priceKey, validatePrices } = require('../../../packages/recommendation-core/src/assembly/prices');
+const { selectDiverseTop } = require('../../../packages/recommendation-core/src/ranking/select-diverse');
+const { validateEngine3Input } = require('../../../packages/recommendation-core/src/assembly/input');
+const { ROLE_CATEGORIES, COMPONENT_ROLES } = require('../../../packages/recommendation-core/src/candidates/roles');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 const STORE_A = '11111111-1111-4111-8111-111111111111';
 const TS = '2026-09-14T00:00:00.000Z';
@@ -1615,7 +1615,7 @@ test('Decision 16: a malformed filtering_context fails fast before expansion', (
 });
 
 test('public surface is assembleBuilds plus the Decision 55/56 verdicts', () => {
-  const api = require('./assemble');
+  const api = require('../../../packages/recommendation-core/src/assembly/assemble');
   assert.deepEqual(Object.keys(api).sort(), [
     'EXPANSION_ORDER',
     'assembleBuilds',

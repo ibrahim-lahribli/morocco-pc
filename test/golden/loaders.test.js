@@ -31,12 +31,12 @@ const path = require('node:path');
 const { Client } = require('pg');
 const { getWriteTestDbUrl, describeTarget } = require('../../packages/database-guard/src');
 
-const orchestrator = require('../../src/recommendation/orchestrator/run');
-const queryNs = require('../../src/recommendation/query');
+const orchestrator = require('../../packages/recommendation-runtime/src/orchestrator/run');
+const queryNs = require('../../packages/recommendation-runtime/src/query/index');
 const core = require('../../packages/recommendation-core');
 const loaders = require('../../packages/recommendation-runtime/src/loaders');
 const scoringNs = core.scoring;
-const offersNs = require('../../src/recommendation/offers');
+const offersNs = require('../../packages/recommendation-runtime/src/offers/index');
 const filteringNs = core.filtering;
 const identity = require('./loader-identity');
 const order = require('./loader-order');

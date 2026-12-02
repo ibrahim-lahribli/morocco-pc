@@ -17,7 +17,8 @@
  *
  * What it is NOT
  *   It is not a test and not a fixture for runtime code. It reads the engine
- *   through its `src/` modules, exactly as the pre-move tree exposes them (the
+ *   through the package modules the `src/` shims re-export, exactly as the
+ *   pre-move tree exposes them (the
  *   explanation barrel plus the three implementation modules and as-of.js - no
  *   loader, no `pg`, no filesystem input), and writes one JSON document. Run it
  *   ONCE, at the baseline SHA, before the first `git mv`; the committed document
@@ -77,13 +78,14 @@ const OUT_FILE = path.join(
 const FIXTURE_REL = 'packages/recommendation-core/test/fixtures/pr7-characterization.json';
 const COMMAND = 'node scripts/characterize-pr7.js';
 
-// The PRE-MOVE paths: after the extraction these are identity shims, so the
-// same numbers must come back - which is exactly what --check proves.
-const explanationBarrel = require('../src/recommendation/explanation');
-const buildFactsModule = require('../src/recommendation/explanation/build-facts');
-const explainModule = require('../src/recommendation/explanation/explain');
-const reasonsModule = require('../src/recommendation/explanation/reasons');
-const asOfModule = require('../src/recommendation/offers/as-of');
+// Step 6d repointed these reads from the pre-move `src/` paths (identity
+// shims) to the package modules themselves, so the same numbers must come
+// back - which is exactly what --check proves.
+const explanationBarrel = require('../packages/recommendation-core/src/explanation');
+const buildFactsModule = require('../packages/recommendation-core/src/explanation/build-facts');
+const explainModule = require('../packages/recommendation-core/src/explanation/explain');
+const reasonsModule = require('../packages/recommendation-core/src/explanation/reasons');
+const asOfModule = require('../packages/recommendation-core/src/offers/as-of');
 
 const { explainSelection } = explainModule;
 const { deriveReasons, REASON_CODES, REASON_ORDER } = reasonsModule;

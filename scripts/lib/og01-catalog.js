@@ -37,8 +37,9 @@ const { ROLE_CATEGORIES } = require(path.join(
   __dirname,
   '..',
   '..',
+  'packages',
+  'recommendation-core',
   'src',
-  'recommendation',
   'candidates',
   'roles'
 ));

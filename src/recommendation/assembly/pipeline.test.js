@@ -25,14 +25,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { assembleBuildsForRecommendation } = require('./pipeline');
-const { EXPANSION_ORDER } = require('./assemble');
-const { priceKey, validatePrices } = require('./prices');
-const { selectCandidatePool } = require('../candidates/select');
-const { selectOfferPrices } = require('../offers/select');
-const { loadFilteringContext } = require('../filtering/context-loader');
-const { filterCandidates } = require('../filtering/filter');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { assembleBuildsForRecommendation } = require('../../../packages/recommendation-core/src/assembly/pipeline');
+const { EXPANSION_ORDER } = require('../../../packages/recommendation-core/src/assembly/assemble');
+const { priceKey, validatePrices } = require('../../../packages/recommendation-core/src/assembly/prices');
+const { selectCandidatePool } = require('../../../packages/recommendation-core/src/candidates/select');
+const { selectOfferPrices } = require('../../../packages/recommendation-runtime/src/offers/select');
+const { loadFilteringContext } = require('../../../packages/recommendation-runtime/src/filtering/context-loader');
+const { filterCandidates } = require('../../../packages/recommendation-core/src/filtering/filter');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 // ---------------------------------------------------------------------------
 // Deterministic ids (distinct prefixes so parameter scoping cannot collide).
@@ -763,7 +763,7 @@ test('pipeline.js composes exactly the six allowed engine modules', () => {
 });
 
 test('public surface is exactly assembleBuildsForRecommendation', () => {
-  const api = require('./pipeline');
+  const api = require('../../../packages/recommendation-core/src/assembly/pipeline');
   assert.deepEqual(Object.keys(api), ['assembleBuildsForRecommendation']);
   assert.equal(typeof assembleBuildsForRecommendation, 'function');
   assert.equal(assembleBuildsForRecommendation.length, 1);

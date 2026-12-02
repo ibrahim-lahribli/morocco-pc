@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 
 const {
   loadFilteringContext, CONTEXT_COMPAT_KEYS,
-} = require('./context-loader');
-const { ROLE_CATEGORIES } = require('../candidates/roles');
+} = require('../../../packages/recommendation-runtime/src/filtering/context-loader');
+const { ROLE_CATEGORIES } = require('../../../packages/recommendation-core/src/candidates/roles');
 const { createCandidate } = require('../../../packages/recommendation-core/src/candidates');
 
 // ---------------------------------------------------------------------------

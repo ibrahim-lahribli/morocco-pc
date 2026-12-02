@@ -36,8 +36,8 @@ const {
   validatePassFacts,
   UPDATE_RECOMMENDATION_QUERY_FLOOR_SQL,
   UPDATE_RECOMMENDATION_RESULT_FACTS_SQL,
-} = require('./persist-pass-facts');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+} = require('../../../packages/recommendation-runtime/src/persistence/persist-pass-facts');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 const QUERY_ID = '00000000-0000-4000-8000-000000000946';
 

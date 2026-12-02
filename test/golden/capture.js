@@ -51,15 +51,15 @@ const FIXTURE_DIR = path.join(GOLDEN_DIR, 'fixtures');
 const EXPECTED_DIR = path.join(GOLDEN_DIR, 'expected');
 const SUITE_FILE = path.join(GOLDEN_DIR, 'scenarios.json');
 
-const orchestrator = require('../../src/recommendation/orchestrator/run');
-const queryNs = require('../../src/recommendation/query');
-const offersNs = require('../../src/recommendation/offers');
+const orchestrator = require('../../packages/recommendation-runtime/src/orchestrator/run');
+const queryNs = require('../../packages/recommendation-runtime/src/query/index');
+const offersNs = require('../../packages/recommendation-runtime/src/offers/index');
 const core = require('../../packages/recommendation-core');
 const loaders = require('../../packages/recommendation-runtime/src/loaders');
 const filteringNs = core.filtering;
 const scoringNs = core.scoring;
-const retentionNs = require('../../src/recommendation/retention');
-const assemblyNs = require('../../src/recommendation/assembly');
+const retentionNs = require('../../packages/recommendation-core/src/retention/index');
+const assemblyNs = require('../../packages/recommendation-core/src/assembly');
 
 const PROFILE_PREFIX = 'golden-capture-';
 const QUERY_ID_PIN = '<ID>';

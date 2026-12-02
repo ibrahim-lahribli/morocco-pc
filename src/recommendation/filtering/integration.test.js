@@ -19,11 +19,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { loadFilteringContext } = require('./context-loader');
-const { filterCandidates, CANDIDATE_STATUSES } = require('./filter');
-const { COMPONENT_ROLES, ROLE_CATEGORIES } = require('../candidates/roles');
+const { loadFilteringContext } = require('../../../packages/recommendation-runtime/src/filtering/context-loader');
+const { filterCandidates, CANDIDATE_STATUSES } = require('../../../packages/recommendation-core/src/filtering/filter');
+const { COMPONENT_ROLES, ROLE_CATEGORIES } = require('../../../packages/recommendation-core/src/candidates/roles');
 const { createCandidate } = require('../../../packages/recommendation-core/src/candidates');
-const { FINAL_STATUSES, REASON_CODES } = require('../compatibility');
+const { FINAL_STATUSES, REASON_CODES } = require('../../../packages/recommendation-core/src/compatibility');
 
 // ---------------------------------------------------------------------------
 // Fake database (same approach as context-loader.test.js).

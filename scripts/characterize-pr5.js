@@ -15,7 +15,8 @@
  *
  * What it is NOT
  *   It is not a test and not a fixture for runtime code. It reads the engine
- *   through its `src/` modules, exactly as the pre-move tree exposes them (the
+ *   through the package modules the `src/` shims re-export, exactly as the
+ *   pre-move tree exposes them (the
  *   retention barrel plus the four stage modules, and only the pure helpers the
  *   fixtures need - no loader, no `pg`, no filesystem input), and writes one
  *   JSON document. Run it ONCE, at the baseline SHA, before the first `git mv`;
@@ -76,22 +77,23 @@ const OUT_FILE = path.join(
 const FIXTURE_REL = 'packages/recommendation-core/test/fixtures/pr5-characterization.json';
 const COMMAND = 'node scripts/characterize-pr5.js';
 
-// The PRE-MOVE paths: after the extraction these are identity shims, so the
-// same numbers must come back - which is exactly what --check proves.
-const retention = require('../src/recommendation/retention');
-const retainModule = require('../src/recommendation/retention/retain');
-const budgetFloorModule = require('../src/recommendation/retention/budget-floor');
-const targetsModule = require('../src/recommendation/retention/targets');
-const igpuPoolModule = require('../src/recommendation/retention/igpu-pool');
+// Step 6d repointed these reads from the pre-move `src/` paths (identity
+// shims) to the package modules themselves, so the same numbers must come
+// back - which is exactly what --check proves.
+const retention = require('../packages/recommendation-core/src/retention/index');
+const retainModule = require('../packages/recommendation-core/src/retention/retain');
+const budgetFloorModule = require('../packages/recommendation-core/src/retention/budget-floor');
+const targetsModule = require('../packages/recommendation-core/src/retention/targets');
+const igpuPoolModule = require('../packages/recommendation-core/src/retention/igpu-pool');
 
 const { retainTopKPerRole } = retainModule;
 const { computeBudgetFloor, BUDGET_FLOOR_ROLES } = budgetFloorModule;
 const { computeRoleTargets, resolutionMultiplier } = targetsModule;
 const { excludedCpuProductIds, GPU_POLICY_VALUES } = igpuPoolModule;
 
-const { CANDIDATE_STATUSES } = require('../src/recommendation/filtering/filter');
-const { ROLE_CATEGORIES } = require('../src/recommendation/candidates/roles');
-const { priceKey } = require('../src/recommendation/assembly/prices');
+const { CANDIDATE_STATUSES } = require('../packages/recommendation-core/src/filtering/filter');
+const { ROLE_CATEGORIES } = require('../packages/recommendation-core/src/candidates/roles');
+const { priceKey } = require('../packages/recommendation-core/src/assembly/prices');
 
 // ---------------------------------------------------------------------------
 // Literal fixture builders. Every value is supplied here; nothing is derived

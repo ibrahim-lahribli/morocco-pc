@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { validateEngine3Input } = require('./input');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { validateEngine3Input } = require('../../../packages/recommendation-core/src/assembly/input');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 // Strict mode is enabled file-wide so that writes to frozen structures raise a
 // TypeError instead of silently no-oping (test group L).
@@ -717,7 +717,7 @@ test('preserves caller-provided semantics byte-for-byte', () => {
 // ---------------------------------------------------------------------------
 
 test('exports exactly validateEngine3Input with arity 1', () => {
-  const moduleApi = require('./input');
+  const moduleApi = require('../../../packages/recommendation-core/src/assembly/input');
   assert.deepEqual(Object.keys(moduleApi), ['validateEngine3Input']);
   assert.equal(typeof moduleApi.validateEngine3Input, 'function');
   assert.equal(moduleApi.validateEngine3Input.length, 1);

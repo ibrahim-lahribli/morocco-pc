@@ -19,8 +19,8 @@ const {
   loadQueryInput,
   SELECT_QUERY_INPUT_SQL,
   REQUIRED_ROLES,
-} = require('./load-query-input');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+} = require('../../../packages/recommendation-runtime/src/query/load-query-input');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 const QUERY_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const MODEL_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';

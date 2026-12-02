@@ -61,17 +61,16 @@ const { Client } = require('pg');
 
 const modelPin = require('./lib/model-pin');
 
-const root = path.join(__dirname, '..', 'src', 'recommendation');
 const core = require('../packages/recommendation-core');
 const loaders = require('../packages/recommendation-runtime/src/loaders');
 const candidates = core.candidates;
-const offers = require(path.join(root, 'offers', 'index.js'));
+const offers = require(path.join(__dirname, '..', 'packages', 'recommendation-runtime', 'src', 'offers', 'index.js'));
 const filtering = core.filtering;
 const scoring = core.scoring;
-const retention = require(path.join(root, 'retention', 'index.js'));
-const assembly = require(path.join(root, 'assembly', 'index.js'));
-const ranking = require(path.join(root, 'ranking', 'index.js'));
-const { priceKey } = require(path.join(root, 'assembly', 'prices'));
+const retention = require(path.join(__dirname, '..', 'packages', 'recommendation-core', 'src', 'retention', 'index.js'));
+const assembly = require(path.join(__dirname, '..', 'packages', 'recommendation-core', 'src', 'assembly', 'index.js'));
+const ranking = require(path.join(__dirname, '..', 'packages', 'recommendation-core', 'src', 'ranking', 'index.js'));
+const { priceKey } = require(path.join(__dirname, '..', 'packages', 'recommendation-core', 'src', 'assembly', 'prices'));
 const {
   FINAL_STATUSES,
   aggregateCompatibilityResults,
@@ -80,7 +79,7 @@ const {
   evaluateMotherboardMemoryPair,
   evaluateMotherboardMemorySlotsPair,
   evaluateMotherboardMemoryCapacityPair,
-} = require(path.join(root, 'filtering', 'filter.js'));
+} = require(path.join(__dirname, '..', 'packages', 'recommendation-core', 'src', 'filtering', 'filter.js'));
 
 const ARGS = process.argv.slice(2);
 function valueOf(flag) {

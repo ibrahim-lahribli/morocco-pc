@@ -35,17 +35,17 @@ const {
   ROLLBACK_SQL,
   LOCK_RECOMMENDATION_QUERY_SQL,
   EXISTING_BUILD_CANDIDATES_SQL,
-} = require('./commit');
-const persistenceModule = require('../persistence/persist-ranked');
+} = require('../../../packages/recommendation-runtime/src/orchestrator/commit');
+const persistenceModule = require('../../../packages/recommendation-runtime/src/persistence/persist-ranked');
 const {
   DELETE_BUILD_REJECTION_SQL,
   INSERT_BUILD_REJECTION_SQL,
-} = require('../persistence/persist-rejections');
+} = require('../../../packages/recommendation-runtime/src/persistence/persist-rejections');
 const {
   UPDATE_RECOMMENDATION_QUERY_FLOOR_SQL,
   UPDATE_RECOMMENDATION_RESULT_FACTS_SQL,
-} = require('../persistence/persist-pass-facts');
-const { ERROR_CODES, CandidateSelectionError } = require('../candidates/errors');
+} = require('../../../packages/recommendation-runtime/src/persistence/persist-pass-facts');
+const { ERROR_CODES, CandidateSelectionError } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 /**
  * Recording fake client. Default outcome = happy path (the query row exists

@@ -14,12 +14,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const orchestrator = require('./index');
-const run = require('./run');
-const snapshot = require('./snapshot');
-const fullRun = require('./full-run');
-const swapPreview = require('./swap-preview');
-const swapCommit = require('./swap-commit');
+const orchestrator = require('../../../packages/recommendation-runtime/src/orchestrator/index');
+const run = require('../../../packages/recommendation-runtime/src/orchestrator/run');
+const snapshot = require('../../../packages/recommendation-runtime/src/orchestrator/snapshot');
+const fullRun = require('../../../packages/recommendation-runtime/src/orchestrator/full-run');
+const swapPreview = require('../../../packages/recommendation-runtime/src/orchestrator/swap-preview');
+const swapCommit = require('../../../packages/recommendation-runtime/src/orchestrator/swap-commit');
 
 /** Strip block and line comments so a source assertion cannot self-match docs. */
 function stripComments(source) {
@@ -29,8 +29,8 @@ function stripComments(source) {
 }
 
 // Step 5 W3: every source assertion scans the IMPLEMENTATION under the runtime
-// package. The barrel/identity tests below still load the old path, which is an
-// identity shim - but reading the shim's TEXT would prove nothing.
+// package. The barrel/identity tests below load the package modules directly
+// (step 6d repointed the old paths) - reading a shim's TEXT would prove nothing.
 const IMPLEMENTATION_DIR = path.resolve(
   __dirname,
   '../../../packages/recommendation-runtime/src/orchestrator'

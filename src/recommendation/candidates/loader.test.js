@@ -9,7 +9,7 @@ const {
   CandidateSelectionError,
   createCandidate,
 } = require('../../../packages/recommendation-core/src/candidates');
-const { loadCandidates } = require('./loader');
+const { loadCandidates } = require('../../../packages/recommendation-runtime/src/candidates/loader');
 
 const VALID_BASE = {
   budget_amount: 8000,

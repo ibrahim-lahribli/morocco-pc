@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { validateSelected } = require('./validate-selected');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { validateSelected } = require('../../../packages/recommendation-runtime/src/persistence/validate-selected');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 const STORE_A = '11111111-1111-4111-8111-111111111111';
 const TS = '2026-09-20T12:00:00.000Z';

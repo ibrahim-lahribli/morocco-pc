@@ -30,17 +30,17 @@ const {
   INSERT_BUILD_COMPONENT_SQL,
   INSERT_RECOMMENDATION_SWAP_SQL,
   SELECT_COMMITTED_SWAP_SQL,
-} = require('./swap-commit');
-const { SELECT_NOW_SQL } = require('./run');
-const queryModule = require('../query');
+} = require('../../../packages/recommendation-runtime/src/orchestrator/swap-commit');
+const { SELECT_NOW_SQL } = require('../../../packages/recommendation-runtime/src/orchestrator/run');
+const queryModule = require('../../../packages/recommendation-runtime/src/query/index');
 const core = require('../../../packages/recommendation-core');
 const loaders = require('../../../packages/recommendation-runtime/src/loaders');
 const candidatesModule = core.candidates;
-const offersModule = require('../offers');
+const offersModule = require('../../../packages/recommendation-runtime/src/offers/index');
 const filteringModule = core.filtering;
-const assemblyModule = require('../assembly');
+const assemblyModule = require('../../../packages/recommendation-core/src/assembly');
 const scoringModule = core.scoring;
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 // ---------------------------------------------------------------------------
 // Fixtures
