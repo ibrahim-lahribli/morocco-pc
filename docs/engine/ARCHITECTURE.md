@@ -13,13 +13,13 @@ behaviour. Known superseded passages, each marked inline below:
 | S13 third sort key | candidate created order / candidate id ASC | **Decision 18.3**: build_score DESC -> total_price ASC -> signature ASC (code-unit compare) |
 | S13 templates | versioned with the scoring model | templates are code constants in explanation/explain.js; NOT model-versioned |
 | S5.2 connector rule | high-TGP GPU (>=200W) + NULL connector count -> REJECT | **IMPLEMENTED BY DECISION 26** (2026-09-28): Rule 11 returns FAIL `GPU_PSU_CONNECTOR_NULL_HIGH_TGP` when a required, KNOWN connector's PSU availability is NULL and `gpu_board_spec.board_tgp_watts >= 200`; the escalation is decided BEFORE the unknown-name branch, so FAIL outranks UNKNOWN. Before that Rule 11 returned UNKNOWN unconditionally - its own design, never a decision |
-| S5.3/S6 four HARD rules | cooler TDP, cooler height, RAM slots, RAM capacity | **SUPERSEDED 2026-10-14 by Decision 45 (E8):** all four ship. Three are HARD (AIR-cooler height, RAM slots, RAM capacity -> REJECT); cooler TDP is SOFT on purpose (UNKNOWN, never a REJECT). See "Current enforcement status" below |
-| S3 definitive hard list (11 items) | omits all four rules above even though S5.3/S6 call them HARD (internal inconsistency; found by the D2 verification) | audit D2: the list is incomplete as written - item 9 is the only connector rule, and no cooler-TDP / cooler-height / RAM-slot / RAM-capacity item exists. SUPERSEDED 2026-10-14: the four rules ARE implemented (Decision 45/E8), so this cell now records the original inconsistency only - the S3 banner below points to the enforcement table |
+| S5.3/S6 four HARD rules | cooler TDP, cooler height, RAM slots, RAM capacity | **SUPERSEDED: AIR-cooler height by Decision 30 (2026-10-05), the other three by Decision 45 (E8, 2026-10-14):** all four ship. Three are HARD (AIR-cooler height, RAM slots, RAM capacity -> REJECT); cooler TDP is SOFT on purpose (UNKNOWN, never a REJECT). See "Current enforcement status" below |
+| S3 definitive hard list (11 items) | omits all four rules above even though S5.3/S6 call them HARD (internal inconsistency; found by the D2 verification) | audit D2: the list is incomplete as written - item 9 is the only connector rule, and no cooler-TDP / cooler-height / RAM-slot / RAM-capacity item exists. SUPERSEDED: the four rules ARE implemented (AIR-cooler height by Decision 30, 2026-10-05; the other three by Decision 45/E8, 2026-10-14), so this cell now records the original inconsistency only - the S3 banner below points to the enforcement table |
 
 ### Current enforcement status of the once-deferred rules (2026-10-29)
 
 Decision 26 item B deferred four rules on 2026-09-28 and this document recorded
-each deferral inline. **Decision 45 (E8, 2026-10-14) implemented all four**, so
+each deferral inline. **Decision 30 (2026-10-05) implemented the AIR-cooler height rule and Decision 45 (E8, 2026-10-14) implemented the other three**, so
 this table is now their single home: the historical notes elsewhere in this
 document point here instead of restating a status they can no longer get right.
 
@@ -113,7 +113,7 @@ A build candidate must NEVER survive when a hard constraint is definitively
 incompatible. Hard constraints are evaluated in stage 2 (per-pair) and stage 7
 (build-level). The definitive hard list:
 
-> **HISTORICAL (2026-09-28):** this list omits the four rules S5.3 and S6 prescribe (cooler `max_tdp_watts` vs CPU TDP; AIR-cooler `height_mm` vs case clearance; RAM `module_count` vs `dimm_slots`; total RAM capacity vs `max_memory_capacity_gb`). **SUPERSEDED 2026-10-14 by Decision 45 (E8):** three ship as HARD compatibility rules and cooler TDP ships SOFT. See "Current enforcement status of the once-deferred rules" above - the list below still enumerates the original eleven items.
+> **HISTORICAL (2026-09-28):** this list omits the four rules S5.3 and S6 prescribe (cooler `max_tdp_watts` vs CPU TDP; AIR-cooler `height_mm` vs case clearance; RAM `module_count` vs `dimm_slots`; total RAM capacity vs `max_memory_capacity_gb`). **SUPERSEDED: AIR-cooler height by Decision 30 (2026-10-05), the other three by Decision 45 (E8, 2026-10-14):** three ship as HARD compatibility rules and cooler TDP ships SOFT. See "Current enforcement status of the once-deferred rules" above - the list below still enumerates the original eleven items.
 
 1. CPU socket vs motherboard socket (`cpu_spec.socket_id` !=
    `motherboard_spec.socket_id` -> structural FAIL; do not even consult rules).
@@ -299,7 +299,7 @@ available in at least the required count
 
 ### 5.3 Cooler adequacy (derived: height HARD, TDP SOFT)
 
-Two rules ship (Decision 45, E8), and they are not the same kind of claim:
+Two rules ship (height: Decision 30, 2026-10-05; TDP: Decision 45, E8, 2026-10-14), and they are not the same kind of claim:
 
 * **AIR-cooler height vs `case_spec.max_cpu_cooler_height_mm`** - HARD:
   `height_mm > max` -> FAIL `COOLER_TOO_TALL` -> REJECT; either value NULL ->
