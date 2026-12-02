@@ -14,8 +14,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { loadScoringModel, SELECT_SCORING_MODEL_SQL } = require('./load-scoring-model');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { loadScoringModel, SELECT_SCORING_MODEL_SQL } = require('../../../packages/recommendation-runtime/src/scoring/load-scoring-model');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 const MODEL_ID = '11111111-1111-4111-8111-111111111111';
 const CREATED_AT = new Date('2026-01-01T09:00:00.000Z');

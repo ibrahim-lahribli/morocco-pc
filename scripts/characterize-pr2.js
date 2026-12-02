@@ -14,7 +14,8 @@
  *
  * What it is NOT
  *   It is not a test and not a fixture for runtime code. It reads the engine
- *   through its `src/` modules, exactly as the pre-move tree exposes them, and
+ *   through the package modules the `src/` shims re-export, exactly as the
+ *   pre-move tree exposes them, and
  *   writes one JSON document. Run it ONCE, at the baseline SHA, before the
  *   first `git mv`; the committed document is the baseline, and
  *   `packages/recommendation-core/test/characterization.test.js` compares the
@@ -58,17 +59,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const { ROLE_CATEGORIES } = require('../src/recommendation/candidates/roles');
+const { ROLE_CATEGORIES } = require('../packages/recommendation-core/src/candidates/roles');
 const {
   createCandidateSelectionInput,
   createCandidate,
   selectCandidatePool,
   CandidateSelectionError,
 } = require('../packages/recommendation-core/src/candidates');
-const { filterCandidates } = require('../src/recommendation/filtering/filter');
+const { filterCandidates } = require('../packages/recommendation-core/src/filtering/filter');
 const {
   buildIntegratedGpuPresentMap,
-} = require('../src/recommendation/filtering/igpu-map');
+} = require('../packages/recommendation-core/src/filtering/igpu-map');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const OUT_FILE = path.join(

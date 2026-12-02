@@ -45,8 +45,8 @@
 require('dotenv').config();
 const { Client } = require('pg');
 const { getWriteTestDbUrl } = require('../packages/database-guard/src');
-const { runRecommendationSnapshot } = require('../src/recommendation/orchestrator');
-const { rankBuilds } = require('../src/recommendation/ranking');
+const { runRecommendationSnapshot } = require('../packages/recommendation-runtime/src/orchestrator/index');
+const { rankBuilds } = require('../packages/recommendation-core/src/ranking');
 const { captureScoreVector, scoreVectorDrift } = require('./lib/score-vector');
 const modelPin = require('./lib/model-pin');
 const { classifyRun, VERDICTS } = require('./lib/pool-independence');

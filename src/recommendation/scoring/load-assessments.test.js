@@ -13,8 +13,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { loadComponentAssessments, SELECT_COMPONENT_ASSESSMENTS_SQL } = require('./load-assessments');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { loadComponentAssessments, SELECT_COMPONENT_ASSESSMENTS_SQL } = require('../../../packages/recommendation-runtime/src/scoring/load-assessments');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 const P1 = '11111111-1111-4111-8111-111111111111';
 const P2 = '22222222-2222-4222-8222-222222222222';

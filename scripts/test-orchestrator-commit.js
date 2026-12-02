@@ -39,8 +39,8 @@ const { Client } = require('pg');
 
 const { getWriteTestDbUrl } = require('../packages/database-guard/src');
 const passRows = require('./lib/pass-rows');
-const { runRecommendationCommit } = require('../src/recommendation/orchestrator/commit');
-const { ERROR_CODES, CandidateSelectionError } = require('../src/recommendation/candidates/errors');
+const { runRecommendationCommit } = require('../packages/recommendation-runtime/src/orchestrator/commit');
+const { ERROR_CODES, CandidateSelectionError } = require('../packages/recommendation-core/src/candidates/errors');
 
 let passed = 0;
 let failed = 0;

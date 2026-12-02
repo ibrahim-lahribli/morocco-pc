@@ -43,10 +43,10 @@ const modelPin = require('./lib/model-pin');
 const core = require('../packages/recommendation-core');
 const loaders = require('../packages/recommendation-runtime/src/loaders');
 const candidates = core.candidates;
-const offers = require(path.join(__dirname, '..', 'src', 'recommendation', 'offers', 'index.js'));
+const offers = require(path.join(__dirname, '..', 'packages', 'recommendation-runtime', 'src', 'offers', 'index.js'));
 const filtering = core.filtering;
 const scoring = core.scoring;
-const retention = require(path.join(__dirname, '..', 'src', 'recommendation', 'retention', 'index.js'));
+const retention = require(path.join(__dirname, '..', 'packages', 'recommendation-core', 'src', 'retention', 'index.js'));
 
 const ARGS = process.argv.slice(2);
 

@@ -12,11 +12,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runRecommendationFullRun } = require('./full-run');
-const snapshot = require('./snapshot');
-const commit = require('./commit');
-const ranking = require('../ranking');
-const explanation = require('../explanation');
+const { runRecommendationFullRun } = require('../../../packages/recommendation-runtime/src/orchestrator/full-run');
+const snapshot = require('../../../packages/recommendation-runtime/src/orchestrator/snapshot');
+const commit = require('../../../packages/recommendation-runtime/src/orchestrator/commit');
+const ranking = require('../../../packages/recommendation-core/src/ranking');
+const explanation = require('../../../packages/recommendation-core/src/explanation');
 
 const QUERY_ID = '00000000-0000-4000-8000-000000000921';
 
@@ -459,7 +459,7 @@ test("Decision 38: full-run forwards explicit asOf unchanged into the snapshot",
 const {
   UPDATE_RECOMMENDATION_QUERY_FLOOR_SQL,
   UPDATE_RECOMMENDATION_RESULT_FACTS_SQL,
-} = require('../persistence/persist-pass-facts');
+} = require('../../../packages/recommendation-runtime/src/persistence/persist-pass-facts');
 
 const OFFER_ID = '00000000-0000-4000-8000-0000000000ff';
 

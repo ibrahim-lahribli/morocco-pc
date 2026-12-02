@@ -16,9 +16,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runRecommendationSnapshot, BEGIN_SQL, ROLLBACK_SQL } = require('./snapshot');
-const runModule = require('./run');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { runRecommendationSnapshot, BEGIN_SQL, ROLLBACK_SQL } = require('../../../packages/recommendation-runtime/src/orchestrator/snapshot');
+const runModule = require('../../../packages/recommendation-runtime/src/orchestrator/run');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 /** Recording fake client; onQuery may make one statement fail. */
 function createClient(options = {}) {

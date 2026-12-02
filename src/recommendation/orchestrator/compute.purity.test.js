@@ -93,7 +93,7 @@ describe('compute.js is pure', () => {
   });
 
   it('exports the seam and the four derivations the golden test pins', () => {
-    const compute = require('./compute');
+    const compute = require('../../../packages/recommendation-runtime/src/orchestrator/compute');
     for (const name of [
       'computeFromLoaded',
       'resolveGpuPolicy',

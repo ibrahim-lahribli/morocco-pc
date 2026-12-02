@@ -29,15 +29,15 @@ const {
   ELIGIBILITY_CHECK,
   NO_ELIGIBLE_OFFER,
   PRODUCT_NOT_CANDIDATE,
-} = require('./swap-preview');
-const queryModule = require('../query');
+} = require('../../../packages/recommendation-runtime/src/orchestrator/swap-preview');
+const queryModule = require('../../../packages/recommendation-runtime/src/query/index');
 const core = require('../../../packages/recommendation-core');
 const loaders = require('../../../packages/recommendation-runtime/src/loaders');
 const candidatesModule = core.candidates;
-const offersModule = require('../offers');
+const offersModule = require('../../../packages/recommendation-runtime/src/offers/index');
 const filteringModule = core.filtering;
-const assemblyModule = require('../assembly');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const assemblyModule = require('../../../packages/recommendation-core/src/assembly');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 // ---------------------------------------------------------------------------
 // Fixtures

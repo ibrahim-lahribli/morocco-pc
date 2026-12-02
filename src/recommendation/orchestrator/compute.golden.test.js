@@ -25,8 +25,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const compute = require('./compute');
-const retention = require('../retention');
+const compute = require('../../../packages/recommendation-runtime/src/orchestrator/compute');
+const retention = require('../../../packages/recommendation-core/src/retention/index');
 
 const GOLDEN_DIR = path.resolve(__dirname, '..', '..', '..', 'test', 'golden');
 const FIXTURE_DIR = path.join(GOLDEN_DIR, 'fixtures');

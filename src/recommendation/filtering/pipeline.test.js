@@ -29,14 +29,14 @@ const PIPELINE_SOURCE = path.join(
   __dirname, '..', '..', '..', 'packages', 'recommendation-runtime', 'src', 'filtering', 'pipeline.js'
 );
 
-const pipeline = require('./pipeline');
+const pipeline = require('../../../packages/recommendation-runtime/src/filtering/pipeline');
 const { filterCandidatesForRecommendation } = pipeline;
-const { loadFilteringContext } = require('./context-loader');
-const { filterCandidates, CANDIDATE_STATUSES } = require('./filter');
-const { ROLE_CATEGORIES } = require('../candidates/roles');
+const { loadFilteringContext } = require('../../../packages/recommendation-runtime/src/filtering/context-loader');
+const { filterCandidates, CANDIDATE_STATUSES } = require('../../../packages/recommendation-core/src/filtering/filter');
+const { ROLE_CATEGORIES } = require('../../../packages/recommendation-core/src/candidates/roles');
 const { createCandidate } = require('../../../packages/recommendation-core/src/candidates');
-const { FINAL_STATUSES, REASON_CODES } = require('../compatibility');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { FINAL_STATUSES, REASON_CODES } = require('../../../packages/recommendation-core/src/compatibility');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 // ---------------------------------------------------------------------------
 // Fake database (same approach as integration.test.js).

@@ -15,7 +15,8 @@
  *
  * What it is NOT
  *   It is not a test and not a fixture for runtime code. It reads the engine
- *   through its `src/` modules, exactly as the pre-move tree exposes them (the
+ *   through the package modules the `src/` shims re-export, exactly as the
+ *   pre-move tree exposes them (the
  *   assembly barrel and the pure candidate/filtering contracts - no loader, no
  *   `pg`, no filesystem input), and writes one JSON document. Run it ONCE, at
  *   the baseline SHA, before the first `git mv`; the committed document is the
@@ -54,9 +55,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const assembly = require('../src/recommendation/assembly');
+const assembly = require('../packages/recommendation-core/src/assembly');
 const { createCandidate, selectCandidatePool } = require('../packages/recommendation-core/src/candidates');
-const { filterCandidates } = require('../src/recommendation/filtering/filter');
+const { filterCandidates } = require('../packages/recommendation-core/src/filtering/filter');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const OUT_FILE = path.join(

@@ -1,8 +1,10 @@
 'use strict';
 
 // packages/recommendation-runtime/test/transaction-behavior.test.js — the
-// orchestrator's BEHAVIOURAL transaction contract, pinned at its CURRENT legacy
-// paths (`src/recommendation/orchestrator/`) through the public barrel.
+// orchestrator's BEHAVIOURAL transaction contract, exercised through
+// package-relative module paths and the loaders/core namespaces (step 6d
+// repointed the legacy `src/recommendation/orchestrator/` paths), with no
+// identity assertions.
 //
 // PR #67 is tests-only: no orchestrator module moves here. W3 (PR #68) moves the
 // seven modules, and this file is the specification that move must keep — it
@@ -39,26 +41,26 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-// The surface W3 moves: the barrel at its legacy path, plus the collaborator
+// The surface W3 moves: the barrel at its package path, plus the collaborator
 // namespaces the composition calls through (the documented stub seam).
-const orchestrator = require('../../../src/recommendation/orchestrator');
-const runModule = require('../../../src/recommendation/orchestrator/run');
-const commitModule = require('../../../src/recommendation/orchestrator/commit');
-const snapshotModule = require('../../../src/recommendation/orchestrator/snapshot');
-const swapPreviewModule = require('../../../src/recommendation/orchestrator/swap-preview');
-const swapCommitModule = require('../../../src/recommendation/orchestrator/swap-commit');
-const ranking = require('../../../src/recommendation/ranking');
-const explanation = require('../../../src/recommendation/explanation');
-const query = require('../../../src/recommendation/query');
+const orchestrator = require('../src/orchestrator/index');
+const runModule = require('../src/orchestrator/run');
+const commitModule = require('../src/orchestrator/commit');
+const snapshotModule = require('../src/orchestrator/snapshot');
+const swapPreviewModule = require('../src/orchestrator/swap-preview');
+const swapCommitModule = require('../src/orchestrator/swap-commit');
+const ranking = require('../../recommendation-core/src/ranking');
+const explanation = require('../../recommendation-core/src/explanation');
+const query = require('../src/query/index');
 const core = require('../../../packages/recommendation-core');
 const loaders = require('../../../packages/recommendation-runtime/src/loaders');
 const candidates = core.candidates;
-const offers = require('../../../src/recommendation/offers');
+const offers = require('../src/offers/index');
 const filtering = core.filtering;
 const scoring = core.scoring;
-const assembly = require('../../../src/recommendation/assembly');
-const compute = require('../../../src/recommendation/orchestrator/compute');
-const { CandidateSelectionError, ERROR_CODES } = require('../../../src/recommendation/candidates/errors');
+const assembly = require('../../recommendation-core/src/assembly');
+const compute = require('../src/orchestrator/compute');
+const { CandidateSelectionError, ERROR_CODES } = require('../../recommendation-core/src/candidates/errors');
 
 const {
   createRecordingClient,
@@ -413,7 +415,8 @@ test('C2: the commit entry point runs BEGIN, both guards, the writes, then COMMI
   const client = guardedClient();
 
   // runRecommendationCommit is INTERNAL to the pass: the barrel publishes the
-  // eight entry points, and this wrapper is reached at its own legacy path.
+  // eight entry points, and this wrapper is reached at its own package module
+  // path.
   await commitModule.runRecommendationCommit(client, QUERY_ID, SELECTED);
 
   const statements = statementsOf(client);

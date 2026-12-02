@@ -3,8 +3,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { priceKey, validatePrices, lookupPrice } = require('./prices');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { priceKey, validatePrices, lookupPrice } = require('../../../packages/recommendation-core/src/assembly/prices');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 // Strict mode file-wide: writes to frozen structures raise TypeError.
 
@@ -532,7 +532,7 @@ test('revalidating a frozen carrier is idempotent', () => {
 });
 
 test('exports exactly the Step 2 API', () => {
-  const mod = require('./prices');
+  const mod = require('../../../packages/recommendation-core/src/assembly/prices');
   assert.deepEqual(Object.keys(mod).sort(), ['lookupPrice', 'priceKey', 'validatePrices']);
 });
 

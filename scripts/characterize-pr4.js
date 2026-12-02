@@ -15,7 +15,8 @@
  *
  * What it is NOT
  *   It is not a test and not a fixture for runtime code. It reads the engine
- *   through its `src/` modules, exactly as the pre-move tree exposes them (the
+ *   through the package modules the `src/` shims re-export, exactly as the
+ *   pre-move tree exposes them (the
  *   ranking barrel plus the three stage modules - no loader, no `pg`, no
  *   filesystem input), and writes one JSON document. Run it ONCE, at the
  *   baseline SHA, before the first `git mv`; the committed document is the
@@ -63,10 +64,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const ranking = require('../src/recommendation/ranking');
-const rank = require('../src/recommendation/ranking/rank');
-const diverse = require('../src/recommendation/ranking/select-diverse');
-const archetypes = require('../src/recommendation/ranking/select-archetypes');
+const ranking = require('../packages/recommendation-core/src/ranking');
+const rank = require('../packages/recommendation-core/src/ranking/rank');
+const diverse = require('../packages/recommendation-core/src/ranking/select-diverse');
+const archetypes = require('../packages/recommendation-core/src/ranking/select-archetypes');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const OUT_FILE = path.join(

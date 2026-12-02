@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { resolveGpuRequirement } = require('./gpu-policy');
+const { resolveGpuRequirement } = require('../../../packages/recommendation-core/src/assembly/gpu-policy');
 
 function makeArgs(overrides = {}) {
   return {
@@ -240,7 +240,7 @@ test('does not mutate on the OPTIONAL path and is deterministic', () => {
 });
 
 test('exports exactly resolveGpuRequirement with arity 1', () => {
-  const moduleApi = require('./gpu-policy');
+  const moduleApi = require('../../../packages/recommendation-core/src/assembly/gpu-policy');
   assert.deepEqual(Object.keys(moduleApi).sort(), ['resolveGpuRequirement']);
   assert.equal(typeof moduleApi.resolveGpuRequirement, 'function');
   assert.equal(moduleApi.resolveGpuRequirement.length, 1);

@@ -21,12 +21,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { buildGpuInputs } = require('./gpu-input');
-const { resolveGpuRequirement } = require('./gpu-policy');
-const { validateEngine3Input } = require('./input');
-const { loadFilteringContext } = require('../filtering/context-loader');
+const { buildGpuInputs } = require('../../../packages/recommendation-core/src/assembly/gpu-input');
+const { resolveGpuRequirement } = require('../../../packages/recommendation-core/src/assembly/gpu-policy');
+const { validateEngine3Input } = require('../../../packages/recommendation-core/src/assembly/input');
+const { loadFilteringContext } = require('../../../packages/recommendation-runtime/src/filtering/context-loader');
 const { createCandidate, ROLE_CATEGORIES } = require('../../../packages/recommendation-core/src/candidates');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 // ---------------------------------------------------------------------------
 // Fake database (same routing/scoping approach as filtering/igpu-map.test.js).
@@ -546,7 +546,7 @@ test('gpu-input.js uses only the three allowed engine requires', () => {
 });
 
 test('public surface is exactly buildGpuInputs, in one export object', () => {
-  const api = require('./gpu-input');
+  const api = require('../../../packages/recommendation-core/src/assembly/gpu-input');
   assert.deepEqual(Object.keys(api), ['buildGpuInputs']);
   assert.equal(typeof buildGpuInputs, 'function');
   assert.equal(buildGpuInputs.length, 1);

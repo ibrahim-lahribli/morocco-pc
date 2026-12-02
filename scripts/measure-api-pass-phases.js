@@ -60,20 +60,20 @@ const modelPin = require('./lib/model-pin');
 const passRows = require('./lib/pass-rows');
 
 // Namespace seams (all called through their module namespace by the engine).
-const run = require('../src/recommendation/orchestrator/run');
-const snapshotModule = require('../src/recommendation/orchestrator/snapshot');
-const commitModule = require('../src/recommendation/orchestrator/commit');
-const ranking = require('../src/recommendation/ranking');
-const explanation = require('../src/recommendation/explanation');
-const queryStage = require('../src/recommendation/query');
+const run = require('../packages/recommendation-runtime/src/orchestrator/run');
+const snapshotModule = require('../packages/recommendation-runtime/src/orchestrator/snapshot');
+const commitModule = require('../packages/recommendation-runtime/src/orchestrator/commit');
+const ranking = require('../packages/recommendation-core/src/ranking');
+const explanation = require('../packages/recommendation-core/src/explanation');
+const queryStage = require('../packages/recommendation-runtime/src/query/index');
 const core = require('../packages/recommendation-core');
 const loaders = require('../packages/recommendation-runtime/src/loaders');
 const candidates = core.candidates;
-const offers = require('../src/recommendation/offers');
+const offers = require('../packages/recommendation-runtime/src/offers/index');
 const filtering = core.filtering;
 const scoring = core.scoring;
-const retention = require('../src/recommendation/retention');
-const assembly = require('../src/recommendation/assembly');
+const retention = require('../packages/recommendation-core/src/retention/index');
+const assembly = require('../packages/recommendation-core/src/assembly');
 const repository = require('../apps/api/src/repository');
 
 /**

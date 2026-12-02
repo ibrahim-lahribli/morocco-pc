@@ -15,13 +15,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const assembly = require('./index');
-const input = require('./input');
-const prices = require('./prices');
-const gpuPolicy = require('./gpu-policy');
-const assemble = require('./assemble');
-const gpuInput = require('./gpu-input');
-const pipeline = require('./pipeline');
+const assembly = require('../../../packages/recommendation-core/src/assembly');
+const input = require('../../../packages/recommendation-core/src/assembly/input');
+const prices = require('../../../packages/recommendation-core/src/assembly/prices');
+const gpuPolicy = require('../../../packages/recommendation-core/src/assembly/gpu-policy');
+const assemble = require('../../../packages/recommendation-core/src/assembly/assemble');
+const gpuInput = require('../../../packages/recommendation-core/src/assembly/gpu-input');
+const pipeline = require('../../../packages/recommendation-core/src/assembly/pipeline');
 
 test('assembly barrel exposes exactly the eleven-export public API, in order', () => {
   // The eleven expected exports exist - and only those eleven, in this order.

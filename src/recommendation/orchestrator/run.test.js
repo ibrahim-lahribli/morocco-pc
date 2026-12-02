@@ -25,17 +25,17 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runRecommendation, SELECT_NOW_SQL } = require('./run');
-const { runRecommendationSnapshot, BEGIN_SQL, ROLLBACK_SQL } = require('./snapshot');
+const { runRecommendation, SELECT_NOW_SQL } = require('../../../packages/recommendation-runtime/src/orchestrator/run');
+const { runRecommendationSnapshot, BEGIN_SQL, ROLLBACK_SQL } = require('../../../packages/recommendation-runtime/src/orchestrator/snapshot');
 const core = require('../../../packages/recommendation-core');
 const loaders = require('../../../packages/recommendation-runtime/src/loaders');
 const candidatesModule = core.candidates;
-const offersModule = require('../offers');
+const offersModule = require('../../../packages/recommendation-runtime/src/offers/index');
 const filteringModule = core.filtering;
 const scoringModule = core.scoring;
-const retentionModule = require('../retention');
-const assemblyModule = require('../assembly');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const retentionModule = require('../../../packages/recommendation-core/src/retention/index');
+const assemblyModule = require('../../../packages/recommendation-core/src/assembly');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 // ---------------------------------------------------------------------------
 // Fixture ids and the one timestamp every assertion shares.

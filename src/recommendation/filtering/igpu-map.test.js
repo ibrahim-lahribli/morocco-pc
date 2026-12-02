@@ -16,12 +16,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { buildIntegratedGpuPresentMap } = require('./igpu-map');
-const { loadFilteringContext } = require('./context-loader');
-const { resolveGpuRequirement } = require('../assembly/gpu-policy');
-const { ROLE_CATEGORIES } = require('../candidates/roles');
+const { buildIntegratedGpuPresentMap } = require('../../../packages/recommendation-core/src/filtering/igpu-map');
+const { loadFilteringContext } = require('../../../packages/recommendation-runtime/src/filtering/context-loader');
+const { resolveGpuRequirement } = require('../../../packages/recommendation-core/src/assembly/gpu-policy');
+const { ROLE_CATEGORIES } = require('../../../packages/recommendation-core/src/candidates/roles');
 const { createCandidate } = require('../../../packages/recommendation-core/src/candidates');
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 // ---------------------------------------------------------------------------
 // Fake database: same routing/scoping approach as context-loader.test.js.

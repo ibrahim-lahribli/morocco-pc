@@ -27,9 +27,9 @@ const {
   CATALOG_VERSION_RE,
   buildCatalogVersionSql,
   fingerprintArm,
-} = require('./catalog-version');
+} = require('../../../packages/recommendation-runtime/src/query/catalog-version');
 
-const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { CandidateSelectionError, ERROR_CODES } = require('../../../packages/recommendation-core/src/candidates/errors');
 
 const DIGEST = '0123456789abcdef0123456789abcdef';
 
