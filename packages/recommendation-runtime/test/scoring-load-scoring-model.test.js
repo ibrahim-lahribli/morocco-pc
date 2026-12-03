@@ -5,13 +5,13 @@
 // `step-5-w1-query-scoring`.
 //
 // What it proves, and why each point is here rather than in the L1 suite that
-// stayed at the old path (src/recommendation/scoring/load-scoring-model.test.js):
-//   1. the module is loadable from its NEW path and still exports its surface;
-//   2. the old path is the SAME module by identity, not a second copy;
-//   3. the lookup is still the exact pinned-ID query on $1, with the is_active
+// lives under src/recommendation/scoring/load-scoring-model.test.js:
+//   1. the module is loadable from its package path and still exports its
+//      surface;
+//   2. the lookup is still the exact pinned-ID query on $1, with the is_active
 //      eligibility predicate deliberately NOT in the WHERE clause (Decision 11
 //      Rule 1: an eligibility check, never discovery);
-//   4. the failure path still fails fast through the injected client: no row
+//   3. the failure path still fails fast through the injected client: no row
 //      means SCORING_MODEL_UNAVAILABLE, with the id carried in `field`.
 //
 // It asserts no valid configuration fixture on purpose: the Decision 3(a)
@@ -30,7 +30,6 @@ const {
   loadScoringModel,
   SELECT_SCORING_MODEL_SQL,
 } = require('../src/scoring/load-scoring-model');
-const shim = require('../../../src/recommendation/scoring/load-scoring-model');
 
 const core = require('../src/core-entry');
 const { CandidateSelectionError, ERROR_CODES } = core.candidates;
@@ -53,11 +52,6 @@ test('loads from the runtime package and exports the Decision 11 surface', () =>
   assert.equal(typeof loadScoringModel, 'function');
   assert.equal(typeof SELECT_SCORING_MODEL_SQL, 'string');
   assert.ok(SELECT_SCORING_MODEL_SQL.includes('FROM scoring_model'));
-});
-
-test('the old path is the same module by identity, not a second implementation', () => {
-  assert.equal(shim.loadScoringModel, loadScoringModel);
-  assert.equal(shim.SELECT_SCORING_MODEL_SQL, SELECT_SCORING_MODEL_SQL);
 });
 
 test('the lookup stays pinned on $1 and keeps eligibility out of the WHERE clause', () => {

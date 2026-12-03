@@ -3,10 +3,9 @@
 // packages/recommendation-runtime/test/persist-rejections.test.js — Engine 5b's
 // rejection writer now lives in this package, batch `step-5-w2-persistence`.
 //
-// What it proves, beyond the L1 suite that stayed at the old path
-// (src/recommendation/persistence/persist-rejections.test.js):
-//   1. the writer loads from its NEW path and the old path is the same module
-//      by identity;
+// What it proves, beyond the L1 suite that lives under
+// src/recommendation/persistence/:
+//   1. the writer loads from its package path;
 //   2. the Decision 31 replace sequence is exactly DELETE-then-INSERT, both
 //      scoped to this query, and a re-commit repeats the same sequence rather
 //      than appending;
@@ -22,7 +21,6 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { persistRejections } = require('../src/persistence/persist-rejections');
-const shim = require('../../../src/recommendation/persistence/persist-rejections');
 const core = require('../../../packages/recommendation-core');
 
 const QUERY_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -61,9 +59,8 @@ function verdict(overrides) {
   );
 }
 
-test('loads from the runtime package and the old path is the same module', () => {
+test('loads from the runtime package', () => {
   assert.equal(typeof persistRejections, 'function');
-  assert.equal(shim.persistRejections, persistRejections);
 });
 
 test('the replace sequence is DELETE then one INSERT carrying only REJECT verdicts', async () => {
