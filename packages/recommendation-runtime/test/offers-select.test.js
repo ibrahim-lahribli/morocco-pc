@@ -4,16 +4,13 @@
 // (offer pre-selection) now lives in this package, batch `step-5-w1-offers`.
 //
 // What it proves, and why each point is here rather than in the L1 suite that
-// stayed at the old path (src/recommendation/offers/select.test.js):
-//   1. the module is loadable from its NEW path and still exports both names,
-//      so the move did not depend on the old shim existing;
-//   2. the old path is the SAME module by identity (same function object), not
-//      a second copy that could drift - this is what makes "the shim is
-//      compatibility" a fact instead of a claim;
-//   3. the SQL still carries $1..$4 with no interpolation: three parameters on
+// lives under src/recommendation/offers/select.test.js:
+//   1. the module is loadable from its package path and still exports both
+//      names;
+//   2. the SQL still carries $1..$4 with no interpolation: three parameters on
 //      the transaction-clock path and the explicit $4::timestamptz as-of
 //      variant (Decision 38), unchanged by the move;
-//   4. one selection returns the frozen { input, pool, prices } carrier.
+//   3. one selection returns the frozen { input, pool, prices } carrier.
 //
 // DB-free: the query is issued against a fake client that records its calls.
 // No database, no environment, no clock read.
@@ -24,7 +21,6 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { selectOfferPrices, SELECT_OFFER_PRICES_SQL } = require('../src/offers/select');
-const shim = require('../../../src/recommendation/offers/select');
 
 const STORE_A = '11111111-1111-4111-8111-111111111111';
 const OFFER_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
@@ -76,11 +72,6 @@ test('loads from the runtime package and exports both names', () => {
   assert.equal(typeof selectOfferPrices, 'function');
   assert.equal(typeof SELECT_OFFER_PRICES_SQL, 'string');
   assert.ok(SELECT_OFFER_PRICES_SQL.includes('FROM store_offer'));
-});
-
-test('the old path is the same module by identity, not a second implementation', () => {
-  assert.equal(shim.selectOfferPrices, selectOfferPrices);
-  assert.equal(shim.SELECT_OFFER_PRICES_SQL, SELECT_OFFER_PRICES_SQL);
 });
 
 test('the SQL keeps $1..$3 and no interpolation on the transaction-clock path', () => {

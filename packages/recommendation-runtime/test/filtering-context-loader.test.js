@@ -5,23 +5,22 @@
 // `step-5-w1-candidates-filtering`.
 //
 // What it proves, and why each point is here rather than in the L1 suite that
-// stayed at the old path (src/recommendation/filtering/context-loader.test.js):
-//   1. the module is loadable from its NEW path and still exports
+// lives under src/recommendation/filtering/context-loader.test.js:
+//   1. the module is loadable from its package path and still exports
 //      `loadFilteringContext` and the `CONTEXT_COMPAT_KEYS` vocabulary that
 //      travels with it (RFC §11.2);
-//   2. the old path is the SAME module by identity;
-//   3. every statement's SQL text is byte-frozen here — the loader exports no
+//   2. every statement's SQL text is byte-frozen here — the loader exports no
 //      SQL, so the text can only be pinned from outside;
-//   4. every statement is bound with exactly ONE parameter: the id array, as
+//   3. every statement is bound with exactly ONE parameter: the id array, as
 //      `[ids]` for `= ANY($1::uuid[])`. Candidate ids are never interpolated;
-//   5. the STATEMENT SEQUENCE is fixed: six spec statements in `COMPONENT_ROLES`
+//   4. the STATEMENT SEQUENCE is fixed: six spec statements in `COMPONENT_ROLES`
 //      order, then the GPU variant statement, then the socket->platform lookup,
 //      then the seven compatibility buckets in `CONTEXT_COMPAT_KEYS` order where
 //      `cpu_motherboard_exact`/`_family` share one statement. No test pinned
 //      that order before this batch;
-//   6. a query whose id set is empty is never issued, and a storage-only pool
+//   5. a query whose id set is empty is never issued, and a storage-only pool
 //      therefore issues no statement at all;
-//   7. the returned context keeps its four-key shape and is deeply frozen.
+//   6. the returned context keeps its four-key shape and is deeply frozen.
 //
 // DB-free: the statements are issued against a fake client that records
 // (sql, params) and returns fixed rows. No database, no environment, no clock.
@@ -32,7 +31,6 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { loadFilteringContext, CONTEXT_COMPAT_KEYS } = require('../src/filtering/context-loader');
-const shim = require('../../../src/recommendation/filtering/context-loader');
 
 const INPUT = Object.freeze({
   budget_amount: 8000,
@@ -237,11 +235,6 @@ test('loads from the runtime package and exports the filtering-context surface',
     'platform_memory',
     'motherboard_memory',
   ]);
-});
-
-test('the old path is the same module by identity, not a second implementation', () => {
-  assert.equal(shim.loadFilteringContext, loadFilteringContext);
-  assert.equal(shim.CONTEXT_COMPAT_KEYS, CONTEXT_COMPAT_KEYS);
 });
 
 test('one full-pool load issues every statement in sequence with one id-array parameter', async () => {

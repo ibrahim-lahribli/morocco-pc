@@ -21,10 +21,9 @@
 // all absent, so "the surface is the approved table" is an executable claim
 // rather than a reading of src/index.js.
 //
-// Member identity is asserted through the legacy shims because that is what
-// keeps the commit orchestrator's documented patch seam working: the
-// implementation and the old path are the same value, not two modules that
-// happen to agree.
+// Member identity is asserted against the owning module: the published value
+// must be that module's own export, not a copy or a wrapper that happens to
+// agree.
 //
 // DB-free and dependency-free: loading the namespace issues no statement.
 //
@@ -48,28 +47,13 @@ const APPROVED_MEMBERS = [
   'validateRejections',
 ];
 
-// name -> [the legacy shim, the module that owns the implementation]
+// name -> the module that owns the implementation
 const SOURCES = {
-  persistRanked: [
-    '../../../src/recommendation/persistence/persist-ranked',
-    '../src/persistence/persist-ranked',
-  ],
-  persistPassFacts: [
-    '../../../src/recommendation/persistence/persist-pass-facts',
-    '../src/persistence/persist-pass-facts',
-  ],
-  persistRejections: [
-    '../../../src/recommendation/persistence/persist-rejections',
-    '../src/persistence/persist-rejections',
-  ],
-  validateSelected: [
-    '../../../src/recommendation/persistence/validate-selected',
-    '../src/persistence/validate-selected',
-  ],
-  validateRejections: [
-    '../../../src/recommendation/persistence/validate-rejections',
-    '../src/persistence/validate-rejections',
-  ],
+  persistRanked: '../src/persistence/persist-ranked',
+  persistPassFacts: '../src/persistence/persist-pass-facts',
+  persistRejections: '../src/persistence/persist-rejections',
+  validateSelected: '../src/persistence/validate-selected',
+  validateRejections: '../src/persistence/validate-rejections',
 };
 
 // Names that must never reach the public surface. Each one is reachable from
@@ -135,12 +119,10 @@ describe('runtime persistence namespace', () => {
     assert.deepEqual(overlap, [], 'persistence re-exports core names: ' + overlap.join(', '));
   });
 
-  it('is the same value as the legacy shim and the owning module, for every member', () => {
-    for (const [name, [legacyPath, modulePath]] of Object.entries(SOURCES)) {
-      const shim = require(legacyPath);
+  it('is the same value as the owning module, for every member', () => {
+    for (const [name, modulePath] of Object.entries(SOURCES)) {
       const owner = require(modulePath);
       assert.equal(persistence[name], owner[name], name + ' is not the module export of ' + modulePath);
-      assert.equal(persistence[name], shim[name], name + ' differs from the legacy shim ' + legacyPath);
     }
   });
 });

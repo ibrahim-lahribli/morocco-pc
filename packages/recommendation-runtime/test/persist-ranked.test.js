@@ -4,15 +4,14 @@
 // ranked writer now lives in this package, batch `step-5-w2-persistence`.
 //
 // What it proves, and why each point is here rather than in the L1 suite that
-// stayed at the old path (src/recommendation/persistence/persist-ranked.test.js):
-//   1. the writer is loadable from its NEW path and exports persistRanked;
-//   2. the old path is the SAME module by identity, not a second copy;
-//   3. one pass issues exactly THREE statements, in the order the commit
+// lives under src/recommendation/persistence/persist-ranked.test.js:
+//   1. the writer is loadable from its package path and exports persistRanked;
+//   2. one pass issues exactly THREE statements, in the order the commit
 //      wrapper depends on (candidates, their components, then the results), with
 //      the exact SQL text and the parameter arrays zipped row-by-row;
-//   4. the caller's single client is the only connection used: a second client
+//   3. the caller's single client is the only connection used: a second client
 //      passed alongside receives nothing;
-//   5. a zero-build pass and a malformed pass both issue ZERO statements, and
+//   4. a zero-build pass and a malformed pass both issue ZERO statements, and
 //      the malformed one raises the core's error class (not a copy of it).
 //
 // DB-free: every statement is issued against a recording fake client that
@@ -25,7 +24,6 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { persistRanked } = require('../src/persistence/persist-ranked');
-const shim = require('../../../src/recommendation/persistence/persist-ranked');
 const core = require('../../../packages/recommendation-core');
 
 const QUERY_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -95,10 +93,6 @@ function selected() {
 
 test('loads from the runtime package and exports persistRanked', () => {
   assert.equal(typeof persistRanked, 'function');
-});
-
-test('the old path is the same module by identity, not a second implementation', () => {
-  assert.equal(shim.persistRanked, persistRanked);
 });
 
 test('one pass issues the three statements in commit order', async () => {

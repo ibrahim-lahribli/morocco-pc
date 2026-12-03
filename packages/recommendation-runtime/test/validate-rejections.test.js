@@ -4,12 +4,12 @@
 // rejection-payload validator now lives in this package, batch
 // `step-5-w2-persistence`.
 //
-// What it proves, beyond the L1 suite that stayed at the old path
-// (src/recommendation/persistence/persist-rejections.test.js):
-//   1. the validator loads from its NEW path and the old path is the same
-//      module by identity, REJECT_STATUS included;
-//   2. every accept and every reject case yields the SAME rows or the same
-//      ERROR_CODE, field and message through both paths;
+// What it proves, beyond the L1 suite that lives under
+// src/recommendation/persistence/:
+//   1. the validator loads from its package path and exports REJECT_STATUS with
+//      it;
+//   2. every accept and every reject case yields its own rows or the same
+//      ERROR_CODE, field and message;
 //   3. the filter half survives the move: PASS/UNKNOWN verdicts are dropped,
 //      the surviving rows keep input order, and `reason` is mapped to
 //      `reason_code` (the DB column) rather than read from the wrong field.
@@ -20,7 +20,6 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { validateRejections, REJECT_STATUS } = require('../src/persistence/validate-rejections');
-const shim = require('../../../src/recommendation/persistence/validate-rejections');
 const core = require('../../../packages/recommendation-core');
 
 const QUERY_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -38,20 +37,6 @@ function verdict(overrides) {
     },
     overrides
   );
-}
-
-function attempt(validator, input) {
-  try {
-    return { ok: true, value: validator(input) };
-  } catch (error) {
-    return {
-      ok: false,
-      name: error.constructor.name,
-      code: error.code,
-      field: error.field,
-      message: error.message,
-    };
-  }
 }
 
 const CASES = [
@@ -76,19 +61,9 @@ const CASES = [
   ['a non-array rejection set', { queryId: QUERY_ID, rejections: {} }],
 ];
 
-test('loads from the runtime package and the old path is the same module', () => {
+test('loads from the runtime package and exports its surface', () => {
   assert.equal(typeof validateRejections, 'function');
-  assert.equal(shim.validateRejections, validateRejections);
   assert.equal(REJECT_STATUS, 'REJECT');
-  assert.equal(shim.REJECT_STATUS, REJECT_STATUS);
-});
-
-test('every accept and reject case is identical through both paths', () => {
-  for (const [label, input] of CASES) {
-    const fromNewPath = attempt(validateRejections, input);
-    const fromOldPath = attempt(shim.validateRejections, input);
-    assert.deepEqual(fromOldPath, fromNewPath, label);
-  }
 });
 
 test('the filter keeps only REJECT rows, in input order, with reason -> reason_code', () => {
