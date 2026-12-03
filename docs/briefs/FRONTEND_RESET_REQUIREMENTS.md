@@ -109,9 +109,32 @@ re-implemented for the new frontend; the budget values are not to be relaxed.
   — `apps/web/scripts/check-tokens.mjs:35-59` (tokens live in `app/globals.css`).
 - **RTL logical properties:** no physical side/alignment utilities — `apps/web/scripts/check-tokens.mjs`
   rules 3-4 (lines 48-58) plus `apps/web/e2e/rtl.spec.ts`.
-- **Full error-state map with requestId + retry:** every API failure renders a named state and offers a
-  retry — `apps/web/lib/wizard/submit.ts:136-170`, `apps/web/app/[locale]/configurer/submit-panel.tsx:100-137`,
-  `apps/web/app/[locale]/config/[id]/page.tsx:152-188`, and `apps/web/e2e/states.spec.ts`.
+- **Error-state map (required):** the new frontend must keep one alert primitive and a consistent
+  voice, and render a named state for every failure on every API-consuming surface. A universal
+  request-reference-plus-retry rule is a **new requirement**: V1 does **not** meet it today, because it
+  surfaces a request id only on wizard-submit server errors and the results loader's unavailable
+  outcome exposes status and `Retry-After` but no request id. The new frontend must either meet the
+  stronger rule wherever the API supplies a request id, or record an explicit per-state exception;
+  retry is required for transient failures, while a rate-limited response stays a wait state
+  (countdown), not an immediate retry.
+
+The table records what V1 actually does today, per surface and state:
+
+| Surface / operation | Failure | V1 behaviour today | Source |
+|---|---|---|---|
+| Wizard submit, `POST /v1/recommendations` | 422 validation | inline per-field messages; a general sentence only for a field with no control | `submit-panel.tsx:100-137`, `submit.ts:154` |
+| | 413 too large | error alert | `submit.ts:152` |
+| | 429 rate limited | warning with a `Retry-After` countdown; a wait state, not an immediate retry | `submit.ts:161`, `submit-panel.tsx:109`, `e2e/states.spec.ts` |
+| | 503 or network (`status 0`) | "unavailable" alert with retry | `submit.ts:163-166` |
+| | other 5xx | "server" alert showing the request id when present, with retry | `submit.ts:167-168`, `submit-panel.tsx:118-125` |
+| Wizard options, `GET /v1/meta/options` | any | error alert plus a "Réessayer" retry button | `configurer/wizard.tsx:434-442`, `e2e/states.spec.ts` |
+| Results, `GET /v1/recommendations/{id}` | 404 or 400 | styled not-found | `config/[id]/page.tsx:152-188` |
+| | 429 | alert with a `Retry-After` countdown | `config/[id]/page.tsx:162-165` |
+| | other | "unavailable" alert with a retry link; the request id is not surfaced | `lib/result/load.ts:42-62`, `config/[id]/page.tsx:152-188` |
+| Catalog index, `GET /v1/catalog/products` | any | "unavailable" copy; no explicit retry control | `composants/page.tsx:27-28,96` |
+| Compare, `GET /v1/catalog/products/{slug}` per sibling | any | "unavailable" warning; readable siblings still render; no retry | `lib/catalog/load.ts:556-575`, `comparer/page.tsx:165` |
+| Catalog detail, `GET /v1/catalog/products/{slug}` | non-404 | the failure propagates so ISR keeps the last good copy; no error screen | `lib/catalog/load.ts:544-548` |
+| Preset landing | unreadable ribbon | falls back to committed fixtures and renders; no error state | `lib/presets/load.ts:78,104,145-152` |
 
 ## 5. Gates the new frontend must re-introduce
 
