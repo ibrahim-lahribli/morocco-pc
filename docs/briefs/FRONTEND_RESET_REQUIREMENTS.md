@@ -12,7 +12,7 @@ PR #87). The analysis was re-checked unchanged at the branch base `d3e1207` (PR 
 source and test files only); no file under `apps/web`, `contract/` or the cited gates moved between the
 two. The route enumeration below is the `apps/web/app` tree at that SHA.
 
-## 1. V1 route families (15)
+## 1. V1 route families (16)
 
 **What "route-defining file" means here.** The count is **21** files: 17 `page.tsx`, plus
 `not-found.tsx`, plus `api/analytics/config/route.ts`, plus `robots.ts`, plus `sitemap.ts`. The full
@@ -20,7 +20,7 @@ two. The route enumeration below is the `apps/web/app` tree at that SHA.
 defines no route of its own) and the two `opengraph-image.tsx` metadata factories, which attach to their
 parent route (the results route and the preset-landing route) rather than defining a route.
 
-The 21 files group into **15 families**:
+The 21 files group into **16 families**:
 
 1. **Home** — `app/[locale]/page.tsx`.
 2. **Configurator / wizard** — `app/[locale]/configurer/page.tsx`.
@@ -34,15 +34,15 @@ The 21 files group into **15 families**:
 10. **Guides detail** — `app/[locale]/guides/[slug]/page.tsx`.
 11. **Legal pages** (×3) — `confidentialite`, `contact`, `mentions-legales`.
 12. **Proof sheets** (×3, noindex) — `kit`, `tokens`, `format`.
-13. **404 / not-found boundary** (×2) — `not-found.tsx` and the `[...rest]` catch-all.
-14. **App-owned analytics API** — `app/api/analytics/config/route.ts`.
-15. **SEO metadata** (×2) — `robots.ts` and `sitemap.ts`.
+13. **404 boundary** — `app/[locale]/not-found.tsx`.
+14. **Catch-all** — `app/[locale]/[...rest]/page.tsx`.
+15. **App-owned analytics API** — `app/api/analytics/config/route.ts`.
+16. **SEO metadata** (×2) — `robots.ts` and `sitemap.ts`.
 
-**The 16-vs-15 note, named explicitly.** The investigation summary counted **16** route families; this
-baseline reports **15** because it groups the **404 boundary (`not-found.tsx`)** and the **`[...rest]`
-catch-all** into **one family (13)**, while the summary counted them as two. This is the only grouping
-difference: catalog index/detail/compare and guides index/detail are already split into separate families
-here. Both files of family 13 appear in Appendix A, so neither route is lost.
+**Route-count note.** This baseline reports **16** route families, matching the investigation summary's
+count: the **404 boundary (`not-found.tsx`)** and the **`[...rest]` catch-all** are counted as **two
+separate families (13 and 14)**, not one. Catalog index/detail/compare and guides index/detail are
+likewise split. Every file appears in Appendix A, so no route is lost.
 
 ## 2. API surface consumed (10 paths)
 
@@ -165,11 +165,11 @@ lost and the 15-family count is reproducible.
 | 14 | `app/[locale]/kit/page.tsx` | 12 Proof sheets |
 | 15 | `app/[locale]/tokens/page.tsx` | 12 Proof sheets |
 | 16 | `app/[locale]/format/page.tsx` | 12 Proof sheets |
-| 17 | `app/[locale]/not-found.tsx` | 13 404 / not-found |
-| 18 | `app/[locale]/[...rest]/page.tsx` | 13 404 / not-found |
-| 19 | `app/api/analytics/config/route.ts` | 14 App-owned analytics API |
-| 20 | `app/robots.ts` | 15 SEO metadata |
-| 21 | `app/sitemap.ts` | 15 SEO metadata |
+| 17 | `app/[locale]/not-found.tsx` | 13 404 boundary |
+| 18 | `app/[locale]/[...rest]/page.tsx` | 14 Catch-all |
+| 19 | `app/api/analytics/config/route.ts` | 15 App-owned analytics API |
+| 20 | `app/robots.ts` | 16 SEO metadata |
+| 21 | `app/sitemap.ts` | 16 SEO metadata |
 
 **Excluded from the 21-count (3), listed so the 24-file tree is fully accounted for:**
 
