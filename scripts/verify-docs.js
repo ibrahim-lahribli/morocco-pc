@@ -213,32 +213,103 @@ const decisions = (function checkDecisions() {
   }
 })();
 
-// 6. Engine stage entry points match the documented layout.
+// 6. Engine layout after the shim retirement (step 6d, R-35): the legacy tree
+// holds no implementation and no stage barrel. `src/recommendation/` was the
+// engine until steps 4B-6 moved every module into the two packages; once the 57
+// old-path identity shims were deleted, what it may still contain is exactly
+// `ingestion/` (the eight modules RFC §11.2 assigns to no package) plus the
+// stage test files that stayed beside their old paths. Anything else is a
+// regression, so the check fails closed on every shape it does not recognize:
+// a missing directory, an implementation file, a stage barrel, a surviving
+// identity re-export, the retired core-entry adapter, or a scan that found
+// nothing to inspect.
+//
+// The former invariant was the opposite: 12 stage directories, each required to
+// carry an `index.js` barrel (persistence/ instead carried persist-ranked.js),
+// with the candidates/filtering/scoring barrels exempt because step 6c had
+// deleted them. That layout is gone, and a check that still demanded it would
+// pass only by keeping a shim alive.
 (function checkEngineLayout() {
   const base = path.join(ROOT, 'src', 'recommendation');
-  const expected = ['assembly', 'candidates', 'compatibility', 'explanation', 'filtering',
-    'offers', 'orchestrator', 'persistence', 'query', 'ranking', 'retention', 'scoring'];
-  // Step 6c deletes these composite index.js barrels; the stage directory must
-  // still exist, but the barrel is no longer required (exempt, not forbidden).
-  const RETIRED_STAGE_BARRELS = new Set(['candidates', 'filtering', 'scoring']);
-  const missing = [];
-  const badEntry = [];
-  for (const stage of expected) {
+  const STAGES = ['assembly', 'candidates', 'filtering', 'offers', 'orchestrator',
+    'persistence', 'query', 'ranking', 'scoring'];
+  const IMPLEMENTATION_DIR = 'ingestion';
+  const INGESTION_MODULES = 8;
+
+  if (!fs.existsSync(base) || !fs.statSync(base).isDirectory()) {
+    fail('engine-layout', 'src/recommendation/ is missing');
+    return;
+  }
+
+  const problems = [];
+  const entries = fs.readdirSync(base, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  const expected = [...STAGES, IMPLEMENTATION_DIR].sort();
+  for (const name of expected) {
+    if (!entries.includes(name)) problems.push('missing directory: ' + name);
+  }
+  for (const name of entries) {
+    if (!expected.includes(name)) problems.push('unexpected directory: ' + name);
+  }
+
+  // The retired core-entry depth adapter (its counterpart inside the runtime
+  // package is a different file and is NOT this path).
+  if (fs.existsSync(path.join(base, 'core-entry.js'))) {
+    problems.push('core-entry.js still present (retired by step 6d)');
+  }
+
+  const identityReexport = (file) => {
+    const text = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').trim();
+    return /^module\.exports\s*=\s*require\(['"][^'"]*packages\/recommendation-[^'"]*['"]\);?$/.test(text);
+  };
+
+  let scanned = 0;
+  for (const stage of STAGES) {
+    if (!entries.includes(stage)) continue;
     const dir = path.join(base, stage);
-    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
-      missing.push(stage);
-      continue;
-    }
-    if (stage === 'persistence') {
-      if (!fs.existsSync(path.join(dir, 'persist-ranked.js'))) badEntry.push(stage + ' (no persist-ranked.js)');
-    } else if (!RETIRED_STAGE_BARRELS.has(stage) && !fs.existsSync(path.join(dir, 'index.js'))) {
-      badEntry.push(stage + ' (no index.js barrel)');
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        problems.push('unexpected subdirectory: ' + stage + '/' + entry.name);
+        continue;
+      }
+      if (!entry.name.endsWith('.js')) {
+        problems.push('non-test file left in a stage directory: ' + stage + '/' + entry.name);
+        continue;
+      }
+      scanned += 1;
+      if (entry.name === 'index.js') problems.push('stage barrel survives: ' + stage + '/index.js');
+      else if (!entry.name.endsWith('.test.js')) {
+        problems.push('implementation file left in the legacy tree: ' + stage + '/' + entry.name);
+      } else if (identityReexport(full)) {
+        problems.push('identity re-export survives: ' + stage + '/' + entry.name);
+      }
     }
   }
-  if (missing.length > 0) fail('engine-layout', 'missing stages: ' + missing.join(', '));
-  else if (badEntry.length > 0) fail('engine-layout', 'bad entry points: ' + badEntry.join(', '));
-  else pass('engine-layout', expected.length + ' stages; barrels OK (persistence/ exception; ' +
-    'candidates/filtering/scoring exempt: retired by step 6)');
+
+  // Recursive: RFC §11.2's eight modules include ingestion/adapters/manual.js.
+  const countImplementationFiles = (dir) => {
+    if (!fs.existsSync(dir)) return 0;
+    let count = 0;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) count += countImplementationFiles(full);
+      else if (entry.name.endsWith('.js') && !entry.name.endsWith('.test.js')) count += 1;
+    }
+    return count;
+  };
+  const ingestionModules = countImplementationFiles(path.join(base, IMPLEMENTATION_DIR));
+  if (ingestionModules !== INGESTION_MODULES) {
+    problems.push('ingestion/ holds ' + ingestionModules + ' implementation file(s), expected ' + INGESTION_MODULES);
+  }
+
+  if (scanned === 0) problems.push('no stage files scanned (a vacuous pass is not a pass)');
+  if (problems.length > 0) fail('engine-layout', problems.join('; '));
+  else pass('engine-layout', STAGES.length + ' stage directories hold only *.test.js (' + scanned +
+    ' files); 0 stage barrels; 0 identity re-exports; ingestion/ holds ' + ingestionModules +
+    ' implementation files');
 })();
 
 // 7. Documented npm scripts exist.
