@@ -97,7 +97,7 @@ the impure edges, owned by `packages/recommendation-runtime/docs/LOADERS_AND_TRA
 | HTTP API | [`docs/api/CONTRACT.md`](docs/api/CONTRACT.md), then `apps/api/src/` module headers | [`docs/database/recipes/provision-the-api-role.md`](docs/database/recipes/provision-the-api-role.md) |
 | Offer ingestion | [`docs/ingestion/PIPELINE_DESIGN.md`](docs/ingestion/PIPELINE_DESIGN.md) | [`docs/ingestion/recipes/import-offers.md`](docs/ingestion/recipes/import-offers.md) |
 | Database (schema, migrations, seeds, role) | `database/migrations/*.sql` (the schema), `docs/SCHEMA_REFERENCE.md` (generated mirror) | [`docs/database/recipes/`](docs/database/recipes/) |
-| Frontend (Next.js) | [`apps/web/README.md`](apps/web/README.md) | — |
+| New frontend (not in the tree) | [`docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`](docs/briefs/FRONTEND_RESET_REQUIREMENTS.md) — V1 was removed 2026-12-04 and is archived at tag `archive/web-v1-final` | — |
 | Deployment and first launch | [`docs/RECIPES/`](docs/RECIPES/) | [`deploy-eu-colocation.md`](docs/RECIPES/deploy-eu-colocation.md), [`first-eu-launch.md`](docs/RECIPES/first-eu-launch.md), [`release-in-two-stages.md`](docs/RECIPES/release-in-two-stages.md) |
 
 **Evidence and history**
