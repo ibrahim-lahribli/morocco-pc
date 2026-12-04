@@ -44,9 +44,12 @@ count: the **404 boundary (`not-found.tsx`)** and the **`[...rest]` catch-all** 
 separate families (13 and 14)**, not one. Catalog index/detail/compare and guides index/detail are
 likewise split. Every file appears in Appendix A, so no route is lost.
 
-## 2. API surface consumed (10 paths)
+## 2. V1 contract path allowlist (10 paths)
 
-The frontend consumes exactly ten operations of `contract/openapi-1.10.0.json`:
+V1's consumer-side allowlist names exactly ten operations of `contract/openapi-1.10.0.json` — the
+count the consumer gate pins. Not all are called by the user-facing UI: `getHealth()` is exported by
+the client but no application caller uses it, so health is exercised only by test and server-readiness
+infrastructure:
 
 - `GET /v1/health`
 - `GET /v1/meta/options`
@@ -118,8 +121,8 @@ re-implemented for the new frontend; the budget values are not to be relaxed.
   retry is required for transient failures, while a rate-limited response stays a wait state
   (countdown), not an immediate retry.
 
-The table records what V1 actually does today, for every operation of §2's ten-path inventory,
-per surface and state. Where an operation has no user-visible failure state, the row says so.
+The table records what V1 actually does today, for every operation named in §2's allowlist, per
+surface and state. Where an operation has no user-visible failure state, the row says so.
 Request ids are surfaced only in the wizard-submit server-error alert, when the API supplies one
 (`submit.ts:167-168`, `submit-panel.tsx:118-126`); no other surface renders one — the results-page
 unavailable outcome exposes status and `Retry-After` but not the request id.
