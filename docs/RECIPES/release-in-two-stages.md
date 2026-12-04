@@ -21,7 +21,7 @@ code release is reversible with a redeploy and touches no rows; the model releas
 `GET /v1/presets` serves **the presets of the CURRENT `catalog_version`** and answers `200` with
 `presets: []` when none exist at that version (`apps/api/src/routes/presets.js`). `catalog_version`
 is a content digest over `CATALOG_COVERED_TABLES`, which includes **`scoring_model`** and
-**`store_offer`** (`src/recommendation/query/catalog-version.js`). Measured on the TEST branch
+**`store_offer`** (`packages/recommendation-runtime/src/query/catalog-version.js`). Measured on the TEST branch
 2026-11-08, read-only, inside one rolled-back transaction:
 
 | State | `catalog_version` |

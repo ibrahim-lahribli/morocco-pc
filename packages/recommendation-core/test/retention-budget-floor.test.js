@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Decision 27 (src/recommendation/retention/budget-floor.js): focused unit
+// Decision 27 (packages/recommendation-core/src/retention/budget-floor.js): focused unit
 // tests for the zero-build diagnostic.
 //
 // Scope: the cheapest-retained-price-per-role map, the GPU-excluded total, the

@@ -1,6 +1,6 @@
 # AGENTS.md — engine (pure recommendation logic)
 
-Scope: `src/recommendation/**` (except the loaders owned by
+Scope: `packages/recommendation-core/src/**` and the legacy stage tests under `src/recommendation/<stage>/` (the loaders and orchestrator are owned by
 `packages/recommendation-runtime/docs/LOADERS_AND_TRANSACTIONS.md`), the engine recipes in
 `recipes/`, and the unit suite. The authoritative design is `ARCHITECTURE.md` beside this file; the
 decision log outranks it where they disagree.
@@ -23,8 +23,8 @@ decision log outranks it where they disagree.
   New composition goes there, not inside a stage.
 - **Module shape.** Most stages expose a boundary-only `index.js` barrel. `persistence/` has no barrel
   and is imported directly. A barrel that re-exports a runtime module is a classification defect —
-  three are genuinely mixed today (`candidates`, `filtering`, `scoring`); `offers` and `query` are
-  runtime-only.
+  the three mixed composites were deleted by step 6c (PR #87); `packages/recommendation-runtime/src/`
+  holds the runtime-only `offers` and `query` barrels.
 
 ## Commands
 

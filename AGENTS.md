@@ -30,7 +30,7 @@ and the hermetic run are both wired into `ci.yml`. **The harness is a boundary g
 `candidates` modules, the Engine 1 `compatibility` tree, the pure half of `filtering`, the pure Engine 3
 `assembly` stage, the Engine 5a `ranking` stage, the Engine 2D `retention` stage, the pure Engine 4
 scoring half, Engine 6 `explanation` and `offers/as-of` now live in `packages/recommendation-core/src/`
-behind identity re-export shims at their old paths, and `test/export-surface.json` records the nine
+(the old-path identity shims those moves left behind were **deleted by step 6d**, R-35), and `test/export-surface.json` records the nine
 namespaces they publish (added in batch order: PR 2, PR 3, PR 4, PR 5, PR 6 then PR 7), with the RFC
 §11.4 `exports` map declared in `packages/recommendation-core/package.json`.
 
@@ -38,18 +38,18 @@ namespaces they publish (added in batch order: PR 2, PR 3, PR 4, PR 5, PR 6 then
 merged 2026-11-27, re-merged as PR #75 on 2026-11-28 as `a74539a`, the audited code baseline; every commit merged after it is documentation-only): the W0 boundary harness (`test/boundary.test.js`
 with its scanner, `test/surface.test.js`, `test/transaction-ownership.test.js`, the export snapshot at
 `test/export-surface.json`), W1's eight loaders, W2's five persistence modules (the three writers and
-the two validators) and W3's eight orchestrator modules all live under `packages/recommendation-runtime/src/`,
-with an identity re-export shim at every old path in `src/recommendation/**`. Its entry point publishes the
+the two validators) and W3's eight orchestrator modules all live under `packages/recommendation-runtime/src/`;
+the identity re-export shims that move left at every old path in `src/recommendation/**` are gone — **step 6d
+deleted all 57** (R-35), leaving only the stage test files and `ingestion/` in the legacy tree. Its entry point publishes the
 RFC §11.5 namespaces `{ loaders, orchestrator, persistence }` — pinned by `test/index.test.js`,
 `test/loaders-surface.test.js`, `test/orchestrator-index.test.js` and `test/persistence-surface.test.js` —
 and `package.json` declares the §11.5 `exports` map (`.`, `./loaders`, `./orchestrator`, `./persistence`;
 no `./package.json`, no deep `src` path), enforced by `scripts/lib/runtime-package-exports.test.js` through
-Node's real resolver from a throwaway consumer. Three composite seam files
-(`src/{candidates,filtering,scoring}/index.js`) are the legacy mixed barrels relocated so the byte-identical
-orchestrator's `require('../candidates')` resolves at both depths; they are unpublished and are the **owner-approved
-temporary exception** (Option A, 2026-11-26; RFC §21.4, recorded in `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5), which step 6 must delete.
-**Remaining work**: `apps/api/src/engine.js` imported `src/recommendation/**` directly until step 6b and now imports the engine and the guard by package specifier (PR #83), the
-three composites are deleted in step 6, and the Step 5 acceptance items — the Step 5
+Node's real resolver from a throwaway consumer. The three legacy composite seam files
+(`src/{candidates,filtering,scoring}/index.js`) were the **owner-approved temporary exception** (Option A,
+2026-11-26; RFC §21.4, `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5); step 6c discharged it
+(PR #87) and they are gone.
+**Remaining work**: `apps/api/src/engine.js` imported `src/recommendation/**` directly until step 6b and now imports the engine and the guard by package specifier (PR #83), and the Step 5 acceptance items — the Step 5
 acceptance review of the §11.5 surface (A2 approved that interface as written on 2026-11-11; `master` now
 implements it, so no further owner ratification of the interface is pending), runtime characterization and
 provenance (`verify:extraction` 70/70 and `check:characterization` pr2-pr7 OK on the merged head), and the

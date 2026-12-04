@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Decision 19.1 / 19.2 (src/recommendation/orchestrator/commit.js): the commit
+// Decision 19.1 / 19.2 (packages/recommendation-runtime/src/orchestrator/commit.js): the commit
 // wrapper owns the write transaction's semantics.
 //
 // The writer is stubbed through the documented namespace seam
