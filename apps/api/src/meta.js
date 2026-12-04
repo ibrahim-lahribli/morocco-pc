@@ -117,10 +117,9 @@ function useCaseValues(useCases) {
  * `inputs_applied` is the DEPLOYMENT half of Decision 52's contract: which of
  * `use_case` / `resolution` / `priority` the ACTIVE model gives a reader at all.
  * It is a plain string list (not the per-pass `input_effects` shape) because
- * that is what a form needs - an input the list does not name is not asked, and
- * `apps/web/lib/wizard/applied.ts` already implements that gate, including the
- * distinction between "the contract is silent" (null) and "the contract named
- * nothing" (an empty list).
+ * that is what a form needs - an input the list does not name is not asked -
+ * including the distinction between "the contract is silent" (null) and "the
+ * contract named nothing" (an empty list).
  *
  * It is a PARAMETER, not derived here: the reader depends on the scoring
  * model's configuration, which this module never sees, and `inputs.js` is the

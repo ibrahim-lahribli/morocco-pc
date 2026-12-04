@@ -68,8 +68,8 @@ services:
       - key: SCORING_MODEL_PIN
         value: "launch-v2@2.5.0"
 
-      # Empty is the safe default (CORS DISABLED, never open). Fill it with the real web origin(s)
-      # once apps/web has a deployed host.
+      # Empty is the safe default (CORS DISABLED, never open). Fill it with the real frontend
+      # origin(s) once a frontend is deployed.
       - key: ALLOWED_ORIGINS
         sync: false
 

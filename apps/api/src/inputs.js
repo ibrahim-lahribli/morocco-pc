@@ -21,9 +21,8 @@
  *
  *   1. `inputsApplied()` - a deployment fact. Which inputs does the active
  *      scoring model's configuration give a reader at all? Served on
- *      GET /v1/meta/options as `inputs_applied`, and it is what the wizard uses
- *      to stop ASKING a question nothing downstream reads
- *      (`apps/web/lib/wizard/applied.ts` already implements that gate).
+ *      GET /v1/meta/options as `inputs_applied`, and it is what a consumer uses
+ *      to stop ASKING a question nothing downstream reads.
  *   2. `inputEffects()` - a per-pass fact, served on the recommendation response
  *      as `input_effects`. It is derived from the PERSISTED rows of that pass
  *      (the query's own `use_case` / `resolution` / `priority`, the model
@@ -52,8 +51,7 @@
  *              APPLIED or NO_EFFECT.
  *
  * `NO_EFFECT` and `UNKNOWN` are therefore different facts and must not collapse
- * into each other - the same three-valued discipline as `applied.ts` and
- * `lib/result/reasons.ts` on the web side.
+ * into each other.
  *
  * The reasons are a closed list for the writers in this repository, but the
  * WIRE contract types `reason` as a plain string: the effect vocabulary is the
