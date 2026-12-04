@@ -8,7 +8,11 @@
 // a TEST DECLARATION that used to exempt the file scoring the re-export; and the
 // two tokenizer cases — `require (` with a space, `module.exports.core =` — plus
 // the false positive that made tokenizing necessary: a source-text fixture
-// inside a string literal, which is not a publication.
+// inside a string literal, which is not a publication. The third round added
+// the three shapes that needed real lexical context: a re-export inside a
+// template interpolation (which executes), a slash that is division because a
+// `}` closed an object literal rather than a block, and the bracketed
+// `module.exports['name'] =` form.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -261,6 +265,52 @@ test('a re-export published under a module.exports subpath still fails', () => {
     assert.deepStrictEqual(layout(base).problems, [
       'identity re-export survives: ranking/index.test.js',
     ]);
+  });
+});
+
+test('a re-export inside a template interpolation still fails', () => {
+  withTree((base) => {
+    fs.writeFileSync(
+      path.join(base, 'persistence', 'index.test.js'),
+      "const result = `${module.exports = require('../../../packages/recommendation-core')}`;\n",
+    );
+    assert.deepStrictEqual(layout(base).problems, [
+      'identity re-export survives: persistence/index.test.js',
+    ]);
+  });
+});
+
+test('division after an object literal does not swallow a re-export', () => {
+  withTree((base) => {
+    fs.writeFileSync(
+      path.join(base, 'filtering', 'index.test.js'),
+      "const ratio = {} / 2; module.exports = require('../../../packages/recommendation-core');\n",
+    );
+    assert.deepStrictEqual(layout(base).problems, [
+      'identity re-export survives: filtering/index.test.js',
+    ]);
+  });
+});
+
+test('a bracketed module.exports assignment still fails', () => {
+  withTree((base) => {
+    fs.writeFileSync(
+      path.join(base, 'candidates', 'index.test.js'),
+      "module.exports['core'] = require('../../../packages/recommendation-core');\n",
+    );
+    assert.deepStrictEqual(layout(base).problems, [
+      'identity re-export survives: candidates/index.test.js',
+    ]);
+  });
+});
+
+test('template TEXT mentioning a re-export is not a publication', () => {
+  withTree((base) => {
+    fs.writeFileSync(
+      path.join(base, 'orchestrator', 'fixture.test.js'),
+      "const fixture = `module.exports = require('../packages/recommendation-core');`;\n",
+    );
+    assert.deepStrictEqual(layout(base).problems, []);
   });
 });
 

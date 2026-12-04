@@ -46,47 +46,149 @@ const INGESTION_MODULES = 8;
 const RETIRED_ROOT_FILES = ['core-entry.js'];
 
 // Two facts have to be read out of a file as JAVASCRIPT, not as characters:
-// what it publishes, and whether it reaches a package module. Both shapes have
-// a trap when matched as text. `module.exports = require ('...packages/...')`
-// slips past a `require(` pattern that allows no space, `module.exports.core =
-// require(...)` publishes under a subpath, and a fixture string such as
-// `"; module.exports = require('../packages/recommendation-core');"` makes an
+// what it publishes, and whether it reaches a package module. Matched as text,
+// each has a trap in both directions. `module.exports = require ('.../packages/...')`
+// slips past a `require(` pattern that allows no space and
+// `module.exports['core'] =` past a dot-only grammar, while a fixture string such
+// as `"; module.exports = require('../packages/recommendation-core');"` makes an
 // anchored text pattern fire on a file that publishes nothing. So the file is
-// TOKENIZED first: comments vanish, and string, template and regex literals
-// become opaque single tokens. The two facts are then read off the token stream,
-// where whitespace no longer exists and literal contents are not code.
+// TOKENIZED first: comments vanish, string and regex literals become opaque, the
+// EXPRESSION inside a `${...}` interpolation is scanned as code (it executes),
+// and literal template text is not. The two facts are then read off the token
+// stream, where whitespace no longer exists and text cannot impersonate code.
 
 const IDENT_START = /[A-Za-z_$]/;
 const IDENT_PART = /[A-Za-z0-9_$]/;
 // Package specifiers, by relative path (as the deleted shims wrote them) or by
 // package specifier (as a resurrected shim might).
 const PACKAGE_SPECIFIER = /(?:packages\/recommendation-|@morocco-pc\/recommendation-)/;
-// After these a `/` opens a regular expression rather than meaning division.
-const REGEX_AFTER_PUNCT = new Set(['(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';',
+// In expression position a `/` opens a regular expression; after a value it is
+// division.
+const REGEX_AFTER_PUNCT = new Set(['(', ',', '=', ':', '[', '!', '&', '|', '?', '{', ';',
   '+', '-', '*', '%', '<', '>', '~', '^']);
 const REGEX_AFTER_WORD = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete',
   'void', 'case', 'do', 'else', 'yield', 'await']);
+// A `{` in expression position opens an OBJECT LITERAL, not a block, and that
+// decides what the matching `}` means: a following `/` is division after an
+// object (`const ratio = {} / 2;`) and may be a regex after a block. No single
+// previous token settles it for `}` itself, so the brace stack carries it.
+const OBJECT_AFTER_PUNCT = new Set(['=', '(', ',', ':', '[', '?', '+', '-', '*', '/', '%',
+  '!', '&', '|', '^', '<', '>', '~']);
+const OBJECT_AFTER_WORD = new Set(['return', 'typeof', 'case', 'in', 'of', 'new', 'delete',
+  'void', 'instanceof', 'yield', 'await']);
 
-function regexAllowed(previous) {
+/** Whether the `{` just met opens an object literal or a block. */
+function braceKind(state) {
+  const previous = state.previous;
+  if (!previous) return 'block';
+  if (previous.type === 'punct') {
+    // `=> {` opens a block; the arrow is two tokens.
+    if (previous.value === '>') {
+      const before = state.tokens[state.tokens.length - 2];
+      if (before && before.type === 'punct' && before.value === '=') return 'block';
+    }
+    return OBJECT_AFTER_PUNCT.has(previous.value) ? 'object' : 'block';
+  }
+  if (previous.type === 'ident') {
+    return OBJECT_AFTER_WORD.has(previous.value) ? 'object' : 'block';
+  }
+  return 'block';
+}
+
+function regexAllowed(state) {
+  const previous = state.previous;
   if (!previous) return true;
-  if (previous.type === 'punct') return REGEX_AFTER_PUNCT.has(previous.value);
+  if (previous.type === 'punct') {
+    if (previous.value === '}') return state.closed === 'block';
+    if (previous.value === ')' || previous.value === ']') return false;
+    return REGEX_AFTER_PUNCT.has(previous.value);
+  }
   if (previous.type === 'ident') return REGEX_AFTER_WORD.has(previous.value);
   return false;
+}
+
+/** Index just past the quoted string starting at `start`. */
+function skipQuoted(source, start) {
+  const quote = source[start];
+  let i = start + 1;
+  while (i < source.length && source[i] !== quote && source[i] !== '\n') {
+    i += source[i] === '\\' ? 2 : 1;
+  }
+  return i + 1;
+}
+
+/** Index of the `}` closing a `${` whose expression starts at `start`. */
+function findInterpolationEnd(source, start) {
+  let depth = 1;
+  let i = start;
+  while (i < source.length) {
+    const ch = source[i];
+    if (ch === '\\') {
+      i += 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      i = skipQuoted(source, i);
+      continue;
+    }
+    if (ch === '`') {
+      i = skipTemplate(source, i);
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '/') {
+      while (i < source.length && source[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2);
+      i = end === -1 ? source.length : end + 2;
+      continue;
+    }
+    if (ch === '{') depth += 1;
+    else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+    i += 1;
+  }
+  return source.length;
+}
+
+/** Index just past the template literal starting at `start`. */
+function skipTemplate(source, start) {
+  let i = start + 1;
+  while (i < source.length && source[i] !== '`') {
+    if (source[i] === '\\') {
+      i += 2;
+      continue;
+    }
+    if (source[i] === '$' && source[i + 1] === '{') {
+      i = findInterpolationEnd(source, i + 2) + 1;
+      continue;
+    }
+    i += 1;
+  }
+  return i + 1;
 }
 
 /**
  * Minimal JavaScript tokenizer: enough to tell code from literals and comments.
  * Tokens are `{ type, value }`, type being `ident` | `string` | `template` |
- * `regex` | `number` | `punct`. A literal is one opaque token: its contents are
- * never read as statements, so a source-text fixture cannot impersonate code.
+ * `regex` | `number` | `punct`. String and regex literals are opaque, so text
+ * cannot impersonate code; a template's literal text is opaque too, but the
+ * expression inside each `${...}` is scanned as code, because it executes.
  */
 function tokenize(source) {
-  const tokens = [];
-  let previous = null;
+  const state = { tokens: [], previous: null, closed: 'block', braces: [] };
+  scan(state, source);
+  return state.tokens;
+}
+
+function scan(state, source) {
   let i = 0;
   const push = (token) => {
-    tokens.push(token);
-    previous = token;
+    state.tokens.push(token);
+    state.previous = token;
   };
   while (i < source.length) {
     const ch = source[i];
@@ -104,31 +206,36 @@ function tokenize(source) {
       continue;
     }
     if (ch === '"' || ch === "'") {
-      let value = '';
-      let j = i + 1;
-      while (j < source.length && source[j] !== ch && source[j] !== '\n') {
-        if (source[j] === '\\') {
-          value += source[j + 1] === undefined ? '' : source[j + 1];
-          j += 2;
-          continue;
-        }
-        value += source[j];
-        j += 1;
-      }
-      push({ type: 'string', value });
-      i = j + 1;
+      const end = skipQuoted(source, i);
+      push({ type: 'string', value: source.slice(i + 1, end - 1) });
+      i = end;
       continue;
     }
     if (ch === '`') {
       let j = i + 1;
+      let chunk = '';
       while (j < source.length && source[j] !== '`') {
-        j += source[j] === '\\' ? 2 : 1;
+        if (source[j] === '\\') {
+          chunk += source[j + 1] === undefined ? '' : source[j + 1];
+          j += 2;
+          continue;
+        }
+        if (source[j] === '$' && source[j + 1] === '{') {
+          if (chunk) push({ type: 'template', value: chunk });
+          chunk = '';
+          const end = findInterpolationEnd(source, j + 2);
+          scan(state, source.slice(j + 2, end));
+          j = end + 1;
+          continue;
+        }
+        chunk += source[j];
+        j += 1;
       }
-      push({ type: 'template', value: source.slice(i + 1, j) });
+      if (chunk) push({ type: 'template', value: chunk });
       i = j + 1;
       continue;
     }
-    if (ch === '/' && regexAllowed(previous)) {
+    if (ch === '/' && regexAllowed(state)) {
       let j = i + 1;
       let inClass = false;
       while (j < source.length && source[j] !== '\n') {
@@ -160,10 +267,21 @@ function tokenize(source) {
       i = j;
       continue;
     }
+    if (ch === '{') {
+      state.braces.push(braceKind(state));
+      push({ type: 'punct', value: '{' });
+      i += 1;
+      continue;
+    }
+    if (ch === '}') {
+      state.closed = state.braces.pop() || 'block';
+      push({ type: 'punct', value: '}' });
+      i += 1;
+      continue;
+    }
     push({ type: 'punct', value: ch });
     i += 1;
   }
-  return tokens;
 }
 
 const isPunct = (token, value) => Boolean(token) && token.type === 'punct' && token.value === value;
@@ -171,8 +289,9 @@ const isIdent = (token, value) => Boolean(token) && token.type === 'ident' && to
 const isName = (token) => Boolean(token) && token.type === 'ident';
 
 /**
- * `module.exports =`, `module.exports.<name> =`, `exports.<name> =`,
- * `exports['<name>'] =` — the shapes that publish a value from this file.
+ * `module.exports =`, `module.exports.<name> =`, `module.exports['<name>'] =`,
+ * `exports.<name> =`, `exports['<name>'] =` — the shapes that publish a value
+ * from this file.
  */
 function publishesAt(tokens, index) {
   if (isIdent(tokens[index], 'module') && isPunct(tokens[index + 1], '.') &&
@@ -180,6 +299,11 @@ function publishesAt(tokens, index) {
     if (isPunct(tokens[index + 3], '=')) return true;
     if (isPunct(tokens[index + 3], '.') && isName(tokens[index + 4]) &&
         isPunct(tokens[index + 5], '=')) {
+      return true;
+    }
+    if (isPunct(tokens[index + 3], '[') && tokens[index + 4] &&
+        tokens[index + 4].type === 'string' && isPunct(tokens[index + 5], ']') &&
+        isPunct(tokens[index + 6], '=')) {
       return true;
     }
   }
