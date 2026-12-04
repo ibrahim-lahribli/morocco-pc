@@ -2,10 +2,13 @@
 
 // The engine-layout invariant behind `verify-docs` check 6 (step 6d, R-35).
 // Positive: the shape the post-retirement tree actually has. Negative: every
-// shape the check must refuse, including the two bypasses the first version
-// let through — an unexpected ROOT-LEVEL entry, which the directory filter
-// ignored, and a COMMENT-PREFIXED identity re-export, which the anchored
-// match missed because only block comments were stripped.
+// shape the check must refuse, including the bypasses the earlier versions let
+// through — an unexpected ROOT-LEVEL entry, which the directory filter ignored;
+// a COMMENT-PREFIXED identity re-export, which an anchored text match missed;
+// a TEST DECLARATION that used to exempt the file scoring the re-export; and the
+// two tokenizer cases — `require (` with a space, `module.exports.core =` — plus
+// the false positive that made tokenizing necessary: a source-text fixture
+// inside a string literal, which is not a publication.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -234,6 +237,43 @@ test('an inline comment containing test(...) does not hide a re-export', () => {
     assert.deepStrictEqual(layout(base).problems, [
       'identity re-export survives: offers/index.test.js',
     ]);
+  });
+});
+
+test('a require with a space before the parenthesis still fails', () => {
+  withTree((base) => {
+    fs.writeFileSync(
+      path.join(base, 'scoring', 'score.test.js'),
+      "module.exports = require ('../../../packages/recommendation-core/src/scoring');\n",
+    );
+    assert.deepStrictEqual(layout(base).problems, [
+      'identity re-export survives: scoring/score.test.js',
+    ]);
+  });
+});
+
+test('a re-export published under a module.exports subpath still fails', () => {
+  withTree((base) => {
+    fs.writeFileSync(
+      path.join(base, 'ranking', 'index.test.js'),
+      "module.exports.core = require('../../../packages/recommendation-core/src/ranking');\n",
+    );
+    assert.deepStrictEqual(layout(base).problems, [
+      'identity re-export survives: ranking/index.test.js',
+    ]);
+  });
+});
+
+test('a source-text fixture inside a string is not a publication', () => {
+  withTree((base) => {
+    fs.writeFileSync(
+      path.join(base, 'assembly', 'fixture.test.js'),
+      "const fixture = \"; module.exports = require('../packages/recommendation-core');\";\n" +
+        "test('fixture is inert', () => {\n" +
+        "  assert.strictEqual(typeof fixture, 'string');\n" +
+        "});\n",
+    );
+    assert.deepStrictEqual(layout(base).problems, []);
   });
 });
 
