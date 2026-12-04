@@ -119,8 +119,10 @@ re-implemented for the new frontend; the budget values are not to be relaxed.
   (countdown), not an immediate retry.
 
 The table records what V1 actually does today, for every operation of §2's ten-path inventory,
-per surface and state. Where an operation has no user-visible failure state, the row says so. No
-state displays a request id: `ApiError` carries one, but no surface renders it.
+per surface and state. Where an operation has no user-visible failure state, the row says so.
+Request ids are surfaced only in the wizard-submit server-error alert, when the API supplies one
+(`submit.ts:167-168`, `submit-panel.tsx:118-126`); no other surface renders one — the results-page
+unavailable outcome exposes status and `Retry-After` but not the request id.
 
 | Surface / operation | Failure | V1 behaviour today | Source |
 |---|---|---|---|
