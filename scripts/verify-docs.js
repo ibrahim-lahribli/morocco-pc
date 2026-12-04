@@ -16,6 +16,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const { STAGES, inspectEngineLayout } = require('./lib/engine-layout');
+
 const ROOT = path.join(__dirname, '..');
 const ARGS = process.argv.slice(2);
 const LIVE = ARGS.includes('--live');
@@ -213,32 +215,34 @@ const decisions = (function checkDecisions() {
   }
 })();
 
-// 6. Engine stage entry points match the documented layout.
+// 6. Engine layout after the shim retirement (step 6d, R-35): the legacy tree
+// holds no implementation and no stage barrel. `src/recommendation/` was the
+// engine until steps 4B-6 moved every module into the two packages; once the 57
+// old-path identity shims were deleted, what it may still contain is exactly
+// `ingestion/` (the eight modules RFC §11.2 assigns to no package) plus the
+// stage test files that stayed beside their old paths. Anything else is a
+// regression, so the check fails closed on every shape it does not recognize:
+// a missing or unexpected directory, ANY entry directly under the root (so a
+// stray shim or implementation file cannot hide behind the directory filter),
+// an implementation file, a stage barrel, a surviving identity re-export even
+// when comment-prefixed, the retired core-entry adapter, or a scan that found
+// nothing to inspect. The invariant itself lives in scripts/lib/engine-layout.js
+// so both directions are unit-tested (scripts/lib/engine-layout.test.js).
+//
+// The former invariant was the opposite: 12 stage directories, each required to
+// carry an `index.js` barrel (persistence/ instead carried persist-ranked.js),
+// with the candidates/filtering/scoring barrels exempt because step 6c had
+// deleted them. That layout is gone, and a check that still demanded it would
+// pass only by keeping a shim alive.
 (function checkEngineLayout() {
-  const base = path.join(ROOT, 'src', 'recommendation');
-  const expected = ['assembly', 'candidates', 'compatibility', 'explanation', 'filtering',
-    'offers', 'orchestrator', 'persistence', 'query', 'ranking', 'retention', 'scoring'];
-  // Step 6c deletes these composite index.js barrels; the stage directory must
-  // still exist, but the barrel is no longer required (exempt, not forbidden).
-  const RETIRED_STAGE_BARRELS = new Set(['candidates', 'filtering', 'scoring']);
-  const missing = [];
-  const badEntry = [];
-  for (const stage of expected) {
-    const dir = path.join(base, stage);
-    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
-      missing.push(stage);
-      continue;
-    }
-    if (stage === 'persistence') {
-      if (!fs.existsSync(path.join(dir, 'persist-ranked.js'))) badEntry.push(stage + ' (no persist-ranked.js)');
-    } else if (!RETIRED_STAGE_BARRELS.has(stage) && !fs.existsSync(path.join(dir, 'index.js'))) {
-      badEntry.push(stage + ' (no index.js barrel)');
-    }
+  const result = inspectEngineLayout(path.join(ROOT, 'src', 'recommendation'));
+  if (result.problems.length > 0) {
+    fail('engine-layout', result.problems.join('; '));
+    return;
   }
-  if (missing.length > 0) fail('engine-layout', 'missing stages: ' + missing.join(', '));
-  else if (badEntry.length > 0) fail('engine-layout', 'bad entry points: ' + badEntry.join(', '));
-  else pass('engine-layout', expected.length + ' stages; barrels OK (persistence/ exception; ' +
-    'candidates/filtering/scoring exempt: retired by step 6)');
+  pass('engine-layout', STAGES.length + ' stage directories hold only *.test.js (' + result.scanned +
+    ' files); 0 root entries; 0 stage barrels; 0 identity re-exports; ingestion/ holds ' +
+    result.ingestionModules + ' implementation files');
 })();
 
 // 7. Documented npm scripts exist.

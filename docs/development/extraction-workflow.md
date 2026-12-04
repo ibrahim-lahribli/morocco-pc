@@ -9,9 +9,9 @@ correction as `07dfd22`, PR #41 merged the step 4B PR 4 ranking batch
 merged the step 4B PR 5 retention batch (`step-4b-pr5`, baseline `0f439e0`) as `1a9d8cf` on 2026-11-19. `master` therefore contains all five batches this workflow has been used for —
 `step-4b-pr2`, `step-4b-pr3` (7 assembly modules), `step-4b-pr4` (4 ranking modules) and `step-4b-pr5` (5 retention modules) — so the namespaces `candidates`,
 `compatibility`, `filtering`, `assembly`, `ranking` and `retention` are published from `packages/recommendation-core/src/`
-behind identity re-export shims at their old paths. A sixth batch, `step-4b-pr6` (the 5 pure scoring modules,
+and the identity re-export shims those moves left at their old paths were **deleted by step 6d** (R-35, PR #90), so those stage directories now hold only their test files. A sixth batch, `step-4b-pr6` (the 5 pure scoring modules,
 baseline `1a9d8cf`), is implemented on branch `feat/core-scoring-extraction` and adds a
-seventh namespace, `scoring`; it merged as PR #45 (`0f86f53`), and step 4 closed with PR #49 (`2569647`), which added `explanation` and `offers`, so `master` publishes **nine** namespaces and carries all six core batches. The runtime half merged as step 5 — PR #72 on 2026-11-27, re-merged as PR #75 on 2026-11-28 as `a74539a` — so `packages/recommendation-runtime/src/` holds all 23 runtime modules behind identity shims. The ranking batch was measured on its branch at the implementation commit `64edd94` and was not re-measured after the merge, which moved no byte of it. The retention batch was measured at `0bd7e6f`: `test:unit` **942**, `test:core` **473 tests (471 pass / 2 skipped)**, `verify:extraction` **37 / 37**, ownership `--inventory=pr5` **93 tests / 190 assertions** at that commit (PR 6 later moved its one retained test, so the inventory now reports **40 tests / 123 assertions**). The scoring batch was measured at its branch head: `test:unit` **794**, `test:core` **622 tests (620 pass / 2 skipped)**, `test:scripts` **823**, `verify:extraction` **42 / 42**, ownership `--inventory=pr6` **184 → 184 tests and 402 → 402 assertions** (6 moved, 3 stayed). The assembly batch was measured at its implementation
+seventh namespace, `scoring`; it merged as PR #45 (`0f86f53`), and step 4 closed with PR #49 (`2569647`), which added `explanation` and `offers`, so `master` publishes **nine** namespaces and carries all six core batches. The runtime half merged as step 5 — PR #72 on 2026-11-27, re-merged as PR #75 on 2026-11-28 as `a74539a` — so `packages/recommendation-runtime/src/` holds all 23 runtime modules, and the identity shims its old paths carried were **deleted by step 6d** (R-35, PR #90). The ranking batch was measured on its branch at the implementation commit `64edd94` and was not re-measured after the merge, which moved no byte of it. The retention batch was measured at `0bd7e6f`: `test:unit` **942**, `test:core` **473 tests (471 pass / 2 skipped)**, `verify:extraction` **37 / 37**, ownership `--inventory=pr5` **93 tests / 190 assertions** at that commit (PR 6 later moved its one retained test, so the inventory now reports **40 tests / 123 assertions**). The scoring batch was measured at its branch head: `test:unit` **794**, `test:core` **622 tests (620 pass / 2 skipped)**, `test:scripts` **823**, `verify:extraction` **42 / 42**, ownership `--inventory=pr6` **184 → 184 tests and 402 → 402 assertions** (6 moved, 3 stayed). The assembly batch was measured at its implementation
 snapshot `89b0bb2` (not the branch head: two later commits, `11ca631` and `2c19a87`, changed documentation
 only — `CONTEXT.md` and this file — and neither changed implementation nor the measured counts); those
 figures are carried onto `master` by the merge, which moved no byte of the batch, and were **not**
@@ -187,10 +187,10 @@ behavioural evidence at all, which should be a deliberate decision, stated in th
 git mv src/recommendation/<stage>/<file>.js packages/recommendation-core/src/<stage>/<file>.js
 ```
 
-Leave an identity re-export shim at every old path so existing consumers keep working unchanged:
+**Until step 6d** an identity re-export shim was left at every old path. **Step 6d deleted all 57 shims** (R-35) and `verify-docs` check 6 now fails on any non-test file or identity re-export left under `src/recommendation/<stage>/`; the template below is the retired record:
 
 ```js
-// src/recommendation/<stage>/<file>.js - identity shim (step 4B PR N).
+// src/recommendation/<stage>/<file>.js - identity shim (step 4B PR N, retired by step 6d).
 module.exports = require('../../../packages/recommendation-core/src/<stage>/<file>');
 ```
 
@@ -310,7 +310,7 @@ Merge only when all of the following hold on the exact head commit being merged:
 * `unit-and-docs` is green (the check run named after the job id in `.github/workflows/ci.yml`);
 * the branch is up to date with `master` (so a green run cannot predate a conflicting merge) — enforced
   by the `master` ruleset since 2026-11-17 (section 6);
-* the diff contains only the move, the shims, the entry point and export snapshot, the manifest batch,
+* the diff contains only the move (no shims: step 6d retired them), the entry point and export snapshot, the manifest batch,
   the capture script and fixture, and the inventory/CI wiring the batch needs.
 
 `web` (`web.yml`) is path-filtered to `apps/web/**`, `contract/**` and the workflow file, so it does not

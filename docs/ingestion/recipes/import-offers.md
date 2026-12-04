@@ -200,7 +200,7 @@ offer behind a price is `VERIFIED`.
 ## The freshness cliff (OG-30)
 
 Stage 1 hard-filters `store_offer.last_checked_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'`
-(`src/recommendation/offers/select.js`, Decision 7). Seeds 001/002 wrote `last_checked_at = NOW()`
+(`packages/recommendation-runtime/src/offers/select.js`, Decision 7). Seeds 001/002 wrote `last_checked_at = NOW()`
 once; nothing refreshes it. Unrenewed, queries fail with `EMPTY_CANDIDATE_POOL` once all rows are
 stale. Seed 006 re-stamps the timestamp without touching prices (OG-37 stays open by design).
 

@@ -3,10 +3,10 @@
 // packages/recommendation-runtime/test/persist-pass-facts.test.js — Engine 5b's
 // pass-facts writer now lives in this package, batch `step-5-w2-persistence`.
 //
-// What it proves, beyond the L1 suite that stayed at the old path
-// (src/recommendation/persistence/persist-pass-facts.test.js):
-//   1. the writer loads from its NEW path and the old path is the same module
-//      by identity;
+// What it proves, beyond the L1 suite that lives under
+// src/recommendation/persistence/:
+//   1. the writer loads from its package path and carries its two UPDATE
+//      statements byte for byte;
 //   2. the statement sequence is the floor UPDATE first, then one result UPDATE
 //      per rank, addressed by rank = index + 1 in the caller's order;
 //   3. every parameter reaches the driver unchanged, including a null engine
@@ -20,8 +20,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { persistPassFacts } = require('../src/persistence/persist-pass-facts');
-const shim = require('../../../src/recommendation/persistence/persist-pass-facts');
+const {
+  persistPassFacts,
+  UPDATE_RECOMMENDATION_QUERY_FLOOR_SQL,
+  UPDATE_RECOMMENDATION_RESULT_FACTS_SQL,
+} = require('../src/persistence/persist-pass-facts');
 const core = require('../../../packages/recommendation-core');
 
 const QUERY_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -45,11 +48,10 @@ function makeClient() {
 const SELECTED = [{}, {}];
 const BUDGET_FLOOR = { currency: 'MAD', per_role: { GPU: 4000 } };
 
-test('loads from the runtime package and the old path is the same module', () => {
+test('loads from the runtime package with its two UPDATE statements intact', () => {
   assert.equal(typeof persistPassFacts, 'function');
-  assert.equal(shim.persistPassFacts, persistPassFacts);
-  assert.equal(shim.UPDATE_RECOMMENDATION_QUERY_FLOOR_SQL, FLOOR_SQL);
-  assert.equal(shim.UPDATE_RECOMMENDATION_RESULT_FACTS_SQL, RESULT_SQL);
+  assert.equal(UPDATE_RECOMMENDATION_QUERY_FLOOR_SQL, FLOOR_SQL);
+  assert.equal(UPDATE_RECOMMENDATION_RESULT_FACTS_SQL, RESULT_SQL);
 });
 
 test('the floor comes first, then one result UPDATE per rank in rank order', async () => {

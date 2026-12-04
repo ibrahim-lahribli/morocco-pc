@@ -5,13 +5,13 @@
 // `step-5-w1-query-scoring`.
 //
 // What it proves, and why each point is here rather than in the L1 suite that
-// stayed at the old path (src/recommendation/scoring/load-assessments.test.js):
-//   1. the module is loadable from its NEW path and still exports its surface;
-//   2. the old path is the SAME module by identity, not a second copy;
-//   3. the query stays candidate-scoped and parameterized (ANY($1::uuid[])),
+// lives under src/recommendation/scoring/load-assessments.test.js:
+//   1. the module is loadable from its package path and still exports its
+//      surface;
+//   2. the query stays candidate-scoped and parameterized (ANY($1::uuid[])),
 //      ordered deterministically, with the decision timestamp read from the
 //      database rather than the JS clock;
-//   4. one call over an unassessed product returns the frozen empty map with
+//   3. one call over an unassessed product returns the frozen empty map with
 //      loaded_at null — an unassessed product is not an error.
 //
 // DB-free: the query is issued against a fake client that records its calls.
@@ -26,7 +26,6 @@ const {
   loadComponentAssessments,
   SELECT_COMPONENT_ASSESSMENTS_SQL,
 } = require('../src/scoring/load-assessments');
-const shim = require('../../../src/recommendation/scoring/load-assessments');
 
 const PRODUCT_ID = '33333333-3333-4333-8333-333333333333';
 
@@ -46,11 +45,6 @@ test('loads from the runtime package and exports the Engine 4 surface', () => {
   assert.equal(typeof loadComponentAssessments, 'function');
   assert.equal(typeof SELECT_COMPONENT_ASSESSMENTS_SQL, 'string');
   assert.ok(SELECT_COMPONENT_ASSESSMENTS_SQL.includes('FROM component_assessment'));
-});
-
-test('the old path is the same module by identity, not a second implementation', () => {
-  assert.equal(shim.loadComponentAssessments, loadComponentAssessments);
-  assert.equal(shim.SELECT_COMPONENT_ASSESSMENTS_SQL, SELECT_COMPONENT_ASSESSMENTS_SQL);
 });
 
 test('the query stays candidate-scoped, parameterized and deterministically ordered', () => {

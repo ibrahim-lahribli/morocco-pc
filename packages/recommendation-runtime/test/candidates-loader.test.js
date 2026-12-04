@@ -5,26 +5,24 @@
 // `step-5-w1-candidates-filtering`.
 //
 // What it proves, and why each point is here rather than in the L1 suite that
-// stayed at the old path (src/recommendation/candidates/loader.test.js):
-//   1. the module is loadable from its NEW path and still exports
-//      `loadCandidates`, so the move did not depend on the old shim existing;
-//   2. the old path is the SAME module by identity (same function object), not
-//      a second copy that could drift;
-//   3. every statement's SQL text is byte-identical to the pre-move text. The
+// lives under src/recommendation/candidates/loader.test.js:
+//   1. the module is loadable from its package path and still exports
+//      `loadCandidates`;
+//   2. every statement's SQL text is byte-identical to the pre-move text. The
 //      text is frozen here rather than compared against an exported constant,
 //      because the loader deliberately exports no SQL: the statement IS the
 //      contract, and a test that read it from the module could not detect a
 //      change to it;
-//   4. every statement is bound with the EMPTY parameter array — the id scoping
+//   3. every statement is bound with the EMPTY parameter array — the id scoping
 //      lives in the SQL (`lifecycle_status`), so a future "improvement" that
 //      interpolated an id would show up as a non-empty params array;
-//   5. the STATEMENT SEQUENCE is the canonical role order: one statement per
+//   4. the STATEMENT SEQUENCE is the canonical role order: one statement per
 //      required role in `ROLE_ORDER` (so SSD_BOOT and SSD_SECONDARY both issue
 //      the ssd_spec statement, in their role positions), the GPU statement in
 //      its own role position, and the canonical-category ambiguity guard LAST
 //      and only when a product-keyed candidate exists. No test in the tree
 //      pinned that order before this batch;
-//   6. the returned carrier is frozen and keeps its two-key shape.
+//   5. the returned carrier is frozen and keeps its two-key shape.
 //
 // DB-free: the statements are issued against a fake client that records
 // (sql, params) and returns fixed rows. No database, no environment, no clock.
@@ -35,7 +33,6 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { loadCandidates } = require('../src/candidates/loader');
-const shim = require('../../../src/recommendation/candidates/loader');
 
 const INPUT = Object.freeze({
   budget_amount: 8000,
@@ -129,10 +126,6 @@ function makeDb(rowsFor) {
 
 test('loads from the runtime package and exports the candidate surface', () => {
   assert.equal(typeof loadCandidates, 'function');
-});
-
-test('the old path is the same module by identity, not a second implementation', () => {
-  assert.equal(shim.loadCandidates, loadCandidates);
 });
 
 test('one all-roles load issues every statement in canonical role order', async () => {

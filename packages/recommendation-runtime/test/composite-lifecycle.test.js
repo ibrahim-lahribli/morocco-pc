@@ -277,26 +277,6 @@ describe('F1 lifecycle — the real tree is in exactly one valid state', () => {
     });
   });
 
-  it('ACTIVE: the old paths are identity shims to the composites (the patch seam)', (t) => {
-    // STATE-DEPENDENT BY DESIGN: this asserts the pre-6c seam, so it can only run
-    // while the composites exist. On a MIGRATED tree (step 6c, R-33) the seam is
-    // gone and the MIGRATED assertions below prove the absence instead. It is
-    // SKIPPED, never weakened: on Linux CI this is the runtime suite's one state
-    // skip from step 6c on, and it is expected (the Windows-only symlink probe at
-    // "1b" is a separate, pre-existing platform skip).
-    if (verdict.state !== 'ACTIVE') {
-      t.skip('the composites are gone, so there is no seam left to check');
-      return;
-    }
-    for (const stage of STAGES) {
-      assert.equal(
-        require(path.join(OLD_TREE, stage)),
-        require(path.join(RUNTIME_SRC, stage)),
-        'src/recommendation/' + stage + ' is not the runtime composite object'
-      );
-    }
-  });
-
   it('the gate itself stays discoverable', () => {
     assert.ok(
       observation.discoveryRequired.includes('composite-lifecycle.test.js'),

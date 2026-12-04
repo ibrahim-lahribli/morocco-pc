@@ -5,14 +5,12 @@
 // in this package, batch `step-5-w1-query-scoring`.
 //
 // What it proves, and why each point is here rather than in the L1 suite that
-// stayed at the old path (src/recommendation/query/load-query-input.test.js):
-//   1. the module is loadable from its NEW path and still exports its surface,
-//      so the move did not depend on the old shim existing;
-//   2. the old path is the SAME module by identity (same function object), not
-//      a second copy that could drift;
-//   3. the SQL is still parameterized on $1 with no interpolation and no clock
+// lives under src/recommendation/query/load-query-input.test.js:
+//   1. the module is loadable from its package path and still exports its
+//      surface;
+//   2. the SQL is still parameterized on $1 with no interpolation and no clock
 //      read — the snapshot transaction is the caller's (Decision 17.5);
-//   4. one call returns the frozen { query_id, scoring_model_id, input,
+//   3. one call returns the frozen { query_id, scoring_model_id, input,
 //      resolution, priority } carrier, budget converted per Decision 10.
 //
 // DB-free: the query is issued against a fake client that records its calls.
@@ -28,7 +26,6 @@ const {
   SELECT_QUERY_INPUT_SQL,
   REQUIRED_ROLES,
 } = require('../src/query/load-query-input');
-const shim = require('../../../src/recommendation/query/load-query-input');
 
 const QUERY_ID = '11111111-1111-4111-8111-111111111111';
 const MODEL_ID = '22222222-2222-4222-8222-222222222222';
@@ -60,12 +57,6 @@ test('loads from the runtime package and exports the query surface', () => {
   assert.equal(typeof SELECT_QUERY_INPUT_SQL, 'string');
   assert.ok(Array.isArray(REQUIRED_ROLES));
   assert.ok(SELECT_QUERY_INPUT_SQL.includes('FROM recommendation_query'));
-});
-
-test('the old path is the same module by identity, not a second implementation', () => {
-  assert.equal(shim.loadQueryInput, loadQueryInput);
-  assert.equal(shim.SELECT_QUERY_INPUT_SQL, SELECT_QUERY_INPUT_SQL);
-  assert.equal(shim.REQUIRED_ROLES, REQUIRED_ROLES);
 });
 
 test('the query stays parameterized on $1 with no interpolation', () => {

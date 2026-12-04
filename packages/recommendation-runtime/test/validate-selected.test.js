@@ -4,13 +4,12 @@
 // persisted-payload validator now lives in this package, batch
 // `step-5-w2-persistence`.
 //
-// What it proves, beyond the L1 suite that stayed at the old path
-// (src/recommendation/persistence/validate-selected.test.js):
-//   1. the validator loads from its NEW path and the old path is the same
-//      module by identity;
-//   2. every accept and every reject case yields the SAME result — the same
-//      undefined for a valid array, the same ERROR_CODE, field and message for
-//      an invalid one — through both paths, so the move changed no contract;
+// What it proves, beyond the L1 suite that lives under
+// src/recommendation/persistence/:
+//   1. the validator loads from its package path;
+//   2. every accept and every reject case yields its own result — undefined for
+//      a valid array, the same ERROR_CODE, field and message for an invalid
+//      one;
 //   3. the rejections are the core's CandidateSelectionError, not a copy, so a
 //      caller catching the core class keeps working.
 //
@@ -21,7 +20,6 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { validateSelected } = require('../src/persistence/validate-selected');
-const shim = require('../../../src/recommendation/persistence/validate-selected');
 const core = require('../../../packages/recommendation-core');
 
 const OFFER_ID = '33333333-3333-4333-8333-333333333333';
@@ -95,17 +93,8 @@ const CASES = [
   ['a build score out of range', [entry({ build_score: 101 })]],
 ];
 
-test('loads from the runtime package and the old path is the same module', () => {
+test('loads from the runtime package and exports validateSelected', () => {
   assert.equal(typeof validateSelected, 'function');
-  assert.equal(shim.validateSelected, validateSelected);
-});
-
-test('every accept and reject case is identical through both paths', () => {
-  for (const [label, input] of CASES) {
-    const fromNewPath = attempt(validateSelected, input);
-    const fromOldPath = attempt(shim.validateSelected, input);
-    assert.deepEqual(fromOldPath, fromNewPath, label);
-  }
 });
 
 test('the accept case really accepts and the reject cases really reject', () => {

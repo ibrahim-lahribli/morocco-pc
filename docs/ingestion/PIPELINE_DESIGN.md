@@ -31,11 +31,11 @@ inventing parallel staging tables.
 | Stores | `Seed NextGamer` and `Seed UltraPC`, both `https://example.ma/...`, currency `MAD`, active |
 | Products | 100, all `lifecycle_status = 'ACTIVE'` |
 | `lifecycle_status` enum | `ACTIVE, DISCONTINUED, DEVELOPMENT, PRE_RELEASE` (`002_enums.sql:12`) |
-| Candidate loader vs lifecycle | filters `p.lifecycle_status = 'ACTIVE'` in all three candidate SQL statements (`src/recommendation/candidates/loader.js:86,110,128`) |
+| Candidate loader vs lifecycle | filters `p.lifecycle_status = 'ACTIVE'` in all three candidate SQL statements (`packages/recommendation-runtime/src/candidates/loader.js:86,110,128`) |
 | Staging tables | `ingestion_record` = 0, `product_candidate` = 0, `retailer_listing_alias` = 0, `spec_provenance` = 0 |
 | `product_variant.sku` | `UNIQUE` (`003_core_tables.sql:70`) — usable as a matching key |
 | `product.manufacturer_part_number` | present, nullable |
-| Stage 1 freshness predicate | `o.last_checked_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'` (`src/recommendation/offers/select.js:70`, Decision 7) |
+| Stage 1 freshness predicate | `o.last_checked_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'` (`packages/recommendation-runtime/src/offers/select.js:70`, Decision 7) |
 | Latest migration / seed | `016_og02_og03_memory_and_status.sql` / `012_motherboard_memory_support.sql` |
 | `source_type` enum | `OFFICIAL, USER_SUBMITTED, DATASHEET, COMMUNITY, RETAILER` |
 | `confidence_level` enum | `CONFIRMED, HIGH, MEDIUM, LOW, UNVERIFIED` |
@@ -117,7 +117,7 @@ INSERT or UPDATE:
    **allowed** (they have different `listing_identifier`s and are outside the
    partial legacy index). The engine's Stage 1 selection already picks the
    highest-precedence eligible offer per candidate - VERIFIED before SEED, then cheapest
-   (Decision 65, `src/recommendation/offers/select.js`),
+   (Decision 65, `packages/recommendation-runtime/src/offers/select.js`),
    so duplicates do not corrupt a build. Listings whose match confidence is
    below MEDIUM go to the review queue instead of becoming offers at all.
 3. A new ingested offer for a product/variant that already has a **seed**
@@ -378,7 +378,7 @@ Nothing in this document has been applied to the shared database.
 
 Per the task brief, seed offers are NOT re-stamped or extended. This section only proposes.
 
-**What Stage 1 does when offers expire:** `src/recommendation/offers/select.js` filters
+**What Stage 1 does when offers expire:** `packages/recommendation-runtime/src/offers/select.js` filters
 `last_checked_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'` (Decision 7). Once every
 seed offer is older than 30 days the query returns no eligible rows and the stage
 throws `EMPTY_CANDIDATE_POOL` — a loud exception, not silent zero builds. `budget_floor`
