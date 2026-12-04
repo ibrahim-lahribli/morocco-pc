@@ -1,0 +1,166 @@
+'use strict';
+
+/**
+ * The legacy-tree layout invariant (verify-docs check 6) after the shim
+ * retirement: step 6d (R-35) deleted the last 57 old-path identity shims and
+ * the `core-entry.js` depth adapter, so `src/recommendation/` may now hold
+ * exactly `ingestion/` (the eight modules RFC §11.2 assigns to no package) plus
+ * the nine stage directories, each holding only the stage test files that
+ * stayed beside their old paths.
+ *
+ * The check FAILS CLOSED on every shape it does not recognize. In particular:
+ *
+ * - EVERY entry directly under `src/recommendation/` is judged, not only the
+ *   directories. A stray root-level file (a resurrected shim, an
+ *   implementation file, the retired `core-entry.js`) is a problem, and so is
+ *   a symlink, which is neither a directory nor a regular file.
+ * - Identity re-exports are judged on the code that remains after BOTH comment
+ *   forms are removed, so a comment-prefixed re-export cannot evade the
+ *   detector. A stage file counts as a shim when it publishes a package module
+ *   (`packages/recommendation-*` or `@morocco-pc/recommendation-*`) through
+ *   `module.exports`/`exports.<name>` and runs no test at all.
+ * - A scan that found nothing to inspect is a problem, never a pass.
+ *
+ * No dependencies beyond Node built-ins: verify-docs requires this module.
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+const STAGES = [
+  'assembly',
+  'candidates',
+  'filtering',
+  'offers',
+  'orchestrator',
+  'persistence',
+  'query',
+  'ranking',
+  'scoring',
+];
+const IMPLEMENTATION_DIR = 'ingestion';
+const INGESTION_MODULES = 8;
+const RETIRED_ROOT_FILES = ['core-entry.js'];
+
+// A require of either package, by relative path (as the deleted shims did) or
+// by package specifier (as a resurrected shim might).
+const PACKAGE_REQUIRE =
+  /require\(\s*['"][^'"]*(?:packages\/recommendation-|@morocco-pc\/recommendation-)[^'"]*['"]\s*\)/;
+// Any real test body. A stage file that runs one is a test, whatever it also
+// assigns; a file that runs none and re-publishes a package module is a shim.
+const TEST_CALL = /\b(?:test|it|describe|before|after|beforeEach|afterEach)\s*\(/;
+
+/** Remove block comments and whole-line `//` comments, then trim. */
+function stripComments(text) {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*\/\/.*$/, ''))
+    .join('\n')
+    .trim();
+}
+
+/** True when the file is an old-path re-export of a package module. */
+function isIdentityReexport(text) {
+  const code = stripComments(text);
+  if (TEST_CALL.test(code)) return false;
+  const publishes = /\bmodule\.exports\s*=/.test(code) ||
+    /\bexports\.[A-Za-z0-9_$]+\s*=/.test(code);
+  return publishes && PACKAGE_REQUIRE.test(code);
+}
+
+function countImplementationFiles(dir) {
+  if (!fs.existsSync(dir)) return 0;
+  let count = 0;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) count += countImplementationFiles(full);
+    else if (entry.name.endsWith('.js') && !entry.name.endsWith('.test.js')) count += 1;
+  }
+  return count;
+}
+
+/**
+ * Inspect one legacy tree (the production caller passes
+ * `<repo>/src/recommendation`). Returns the problems found, plus the figures
+ * the PASS line reports, so a test can assert both directions.
+ */
+function inspectEngineLayout(base) {
+  const problems = [];
+  let scanned = 0;
+  let rootFiles = 0;
+  let ingestionModules = 0;
+
+  if (!fs.existsSync(base) || !fs.statSync(base).isDirectory()) {
+    return { problems: ['src/recommendation/ is missing'], scanned, rootFiles, ingestionModules };
+  }
+
+  const entries = fs.readdirSync(base, { withFileTypes: true });
+  const dirs = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+  const otherEntries = entries.filter((entry) => !entry.isDirectory()).map((entry) => entry.name).sort();
+  rootFiles = otherEntries.length;
+
+  const expected = [...STAGES, IMPLEMENTATION_DIR].sort();
+  for (const name of expected) {
+    if (!dirs.includes(name)) problems.push('missing directory: ' + name);
+  }
+  for (const name of dirs) {
+    if (!expected.includes(name)) problems.push('unexpected directory: ' + name);
+  }
+  for (const name of otherEntries) {
+    if (RETIRED_ROOT_FILES.includes(name)) {
+      problems.push(name + ' still present at the legacy root (retired by step 6d)');
+    } else {
+      problems.push('unexpected entry at the legacy root: ' + name);
+    }
+  }
+
+  for (const stage of STAGES) {
+    if (!dirs.includes(stage)) continue;
+    const dir = path.join(base, stage);
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        problems.push('unexpected subdirectory: ' + stage + '/' + entry.name);
+        continue;
+      }
+      if (!entry.isFile()) {
+        problems.push('unexpected entry (not a regular file): ' + stage + '/' + entry.name);
+        continue;
+      }
+      if (!entry.name.endsWith('.js')) {
+        problems.push('non-test file left in a stage directory: ' + stage + '/' + entry.name);
+        continue;
+      }
+      scanned += 1;
+      if (entry.name === 'index.js') {
+        problems.push('stage barrel survives: ' + stage + '/index.js');
+      } else if (!entry.name.endsWith('.test.js')) {
+        problems.push('implementation file left in the legacy tree: ' + stage + '/' + entry.name);
+      } else if (isIdentityReexport(fs.readFileSync(full, 'utf8'))) {
+        problems.push('identity re-export survives: ' + stage + '/' + entry.name);
+      }
+    }
+  }
+
+  // Recursive: RFC §11.2's eight modules include ingestion/adapters/manual.js.
+  ingestionModules = countImplementationFiles(path.join(base, IMPLEMENTATION_DIR));
+  if (ingestionModules !== INGESTION_MODULES) {
+    problems.push('ingestion/ holds ' + ingestionModules + ' implementation file(s), expected ' +
+      INGESTION_MODULES);
+  }
+
+  if (scanned === 0) problems.push('no stage files scanned (a vacuous pass is not a pass)');
+
+  return { problems, scanned, rootFiles, ingestionModules };
+}
+
+module.exports = {
+  STAGES,
+  IMPLEMENTATION_DIR,
+  INGESTION_MODULES,
+  RETIRED_ROOT_FILES,
+  stripComments,
+  isIdentityReexport,
+  inspectEngineLayout,
+};

@@ -177,7 +177,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   the byte-identical orchestrator's `require('../candidates')` resolved at both depths; that relocation
   was the **owner-approved temporary exception** (Option A, 2026-11-26; RFC §21.4), stated with its
   alternatives in `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5. **They are DELETED by step 6c
-  (PR #87, head `faca77c`, pending owner merge):** the four orchestrator consumers were repointed first
+  (PR #87, head `faca77c`, merge commit `f077afa`, merged):** the four orchestrator consumers were repointed first
   through the recorded-edit chain, then the three files and their old-path shims were deleted; the
   composite-lifecycle gate runs **MIGRATED with 0 problems** and the DB acceptance is recorded 2026-12-02
   (runbook §10.8), so R-33 is **CLOSED 2026-12-02**. The resolution is recorded in

@@ -809,5 +809,5 @@ disposition accepted the inherited row for THIS run only.
 |---|---|
 | R-33 | **CLOSED 2026-12-02** — lifecycle gate MIGRATED with 0 problems on `faca77c`, this acceptance, and the recorded-edit chain (four consumer repoints, each followed by its own manifest record commit) |
 | R-34 | stays CLOSED — provenance re-verified 2026-12-02 after the manifest's four recorded edits (66 blob-identical + 4 recorded edits); the §11.5 subpath set and the characterization fixtures are unchanged |
-| R-35 | 6c's deletion evidenced here (PR #87 pending owner merge); remaining work is 6d: retire the 57 old-path identity shims |
+| R-35 | **CLOSED 2026-12-04** — 6c's deletion was evidenced here; 6d then retired the 57 old-path identity shims (PR #90, open for review), and `verify-docs` check 6 enforces the resulting layout |
 | R-41 | OPEN — the disposition was per-run only |

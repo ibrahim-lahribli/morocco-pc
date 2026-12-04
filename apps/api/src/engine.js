@@ -13,8 +13,8 @@
  * src/recommendation/, and engine.js is the only module allowed to name an
  * @morocco-pc/recommendation-* specifier.
  *
- * The old paths still exist as identity shims under src/recommendation/**,
- * which is why the engine can be reached both ways during step 6. The API no
+ * The old paths under src/recommendation/** were identity shims during step 6;
+ * step 6d deleted every one of them (R-35). The API no
  * longer uses them, so nothing on its load path depends on the repository root
  * - which is what lets apps/api/Dockerfile ship apps/api plus the three
  * packages and nothing else (RFC 13.4).
