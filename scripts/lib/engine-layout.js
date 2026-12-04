@@ -14,14 +14,14 @@
  *   directories. A stray root-level file (a resurrected shim, an
  *   implementation file, the retired `core-entry.js`) is a problem, and so is
  *   a symlink, which is neither a directory nor a regular file.
- * - Identity re-exports are judged on the code that remains after BOTH comment
- *   forms are removed, so a comment-prefixed re-export cannot evade the
- *   detector. A stage file counts as a shim when it publishes a package module
- *   (`packages/recommendation-*` or `@morocco-pc/recommendation-*`) through
- *   `module.exports`/`exports.<name>`. What the file publishes decides: running
- *   a test does not exempt it, and an inline comment does not hide it. A
- *   publication is judged as a STATEMENT at the start of a line, so a test that
- *   asserts about source text is not mistaken for a re-export.
+ * - Identity re-exports are judged on a TOKEN STREAM, not on characters: the
+ *   file is tokenized first, so comments vanish and string, template and regex
+ *   literals become opaque. A stage file counts as a shim when it publishes a
+ *   package module (`packages/recommendation-*` or `@morocco-pc/recommendation-*`)
+ *   through `module.exports`, `module.exports.<name>`, `exports.<name>` or
+ *   `exports['<name>']`. What the file publishes decides: running a test does
+ *   not exempt it, a comment cannot hide it, `require (` with a space is still a
+ *   require, and a source-text fixture inside a string is not a publication.
  * - A scan that found nothing to inspect is a problem, never a pass.
  *
  * No dependencies beyond Node built-ins: verify-docs requires this module.
@@ -45,40 +45,183 @@ const IMPLEMENTATION_DIR = 'ingestion';
 const INGESTION_MODULES = 8;
 const RETIRED_ROOT_FILES = ['core-entry.js'];
 
-// A require of either package, by relative path (as the deleted shims did) or
-// by package specifier (as a resurrected shim might).
-const PACKAGE_REQUIRE =
-  /require\(\s*['"][^'"]*(?:packages\/recommendation-|@morocco-pc\/recommendation-)[^'"]*['"]\s*\)/;
-// What a file PUBLISHES decides, not whether it also runs a test. A legitimate
-// stage test imports a package module with `const x = require(...)` and publishes
-// nothing, so it is safe by construction; exempting every file that contains a
-// `test(` call would let a real test declaration carry a `module.exports =
-// require('...packages/recommendation-...')` past the gate.
+// Two facts have to be read out of a file as JAVASCRIPT, not as characters:
+// what it publishes, and whether it reaches a package module. Both shapes have
+// a trap when matched as text. `module.exports = require ('...packages/...')`
+// slips past a `require(` pattern that allows no space, `module.exports.core =
+// require(...)` publishes under a subpath, and a fixture string such as
+// `"; module.exports = require('../packages/recommendation-core');"` makes an
+// anchored text pattern fire on a file that publishes nothing. So the file is
+// TOKENIZED first: comments vanish, and string, template and regex literals
+// become opaque single tokens. The two facts are then read off the token stream,
+// where whitespace no longer exists and literal contents are not code.
 
-/** Remove block comments and whole-line `//` comments, then trim. */
-function stripComments(text) {
-  return text
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*\/\/.*$/, ''))
-    .join('\n')
-    .trim();
+const IDENT_START = /[A-Za-z_$]/;
+const IDENT_PART = /[A-Za-z0-9_$]/;
+// Package specifiers, by relative path (as the deleted shims wrote them) or by
+// package specifier (as a resurrected shim might).
+const PACKAGE_SPECIFIER = /(?:packages\/recommendation-|@morocco-pc\/recommendation-)/;
+// After these a `/` opens a regular expression rather than meaning division.
+const REGEX_AFTER_PUNCT = new Set(['(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';',
+  '+', '-', '*', '%', '<', '>', '~', '^']);
+const REGEX_AFTER_WORD = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete',
+  'void', 'case', 'do', 'else', 'yield', 'await']);
+
+function regexAllowed(previous) {
+  if (!previous) return true;
+  if (previous.type === 'punct') return REGEX_AFTER_PUNCT.has(previous.value);
+  if (previous.type === 'ident') return REGEX_AFTER_WORD.has(previous.value);
+  return false;
 }
 
-// A publication is a STATEMENT, so it starts the line or follows a `;` on it.
-// That anchoring is what keeps a test that inspects source text from being read
-// as publishing: `assert.match(src, /module\.exports = \{ x \}/)` and
-// `src.includes('module.exports = { x };')` both mention it inside an argument,
-// where the preceding character is neither the line start nor `;`. A regex
-// literal's quote characters must not be mistaken for string literals.
-const PUBLISHES =
-  /(?:^|;)\s*(?:module\.exports\s*=|exports\s*(?:\.[A-Za-z0-9_$]+|\s*\[))/;
+/**
+ * Minimal JavaScript tokenizer: enough to tell code from literals and comments.
+ * Tokens are `{ type, value }`, type being `ident` | `string` | `template` |
+ * `regex` | `number` | `punct`. A literal is one opaque token: its contents are
+ * never read as statements, so a source-text fixture cannot impersonate code.
+ */
+function tokenize(source) {
+  const tokens = [];
+  let previous = null;
+  let i = 0;
+  const push = (token) => {
+    tokens.push(token);
+    previous = token;
+  };
+  while (i < source.length) {
+    const ch = source[i];
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '/') {
+      while (i < source.length && source[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2);
+      i = end === -1 ? source.length : end + 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      let value = '';
+      let j = i + 1;
+      while (j < source.length && source[j] !== ch && source[j] !== '\n') {
+        if (source[j] === '\\') {
+          value += source[j + 1] === undefined ? '' : source[j + 1];
+          j += 2;
+          continue;
+        }
+        value += source[j];
+        j += 1;
+      }
+      push({ type: 'string', value });
+      i = j + 1;
+      continue;
+    }
+    if (ch === '`') {
+      let j = i + 1;
+      while (j < source.length && source[j] !== '`') {
+        j += source[j] === '\\' ? 2 : 1;
+      }
+      push({ type: 'template', value: source.slice(i + 1, j) });
+      i = j + 1;
+      continue;
+    }
+    if (ch === '/' && regexAllowed(previous)) {
+      let j = i + 1;
+      let inClass = false;
+      while (j < source.length && source[j] !== '\n') {
+        const current = source[j];
+        if (current === '\\') {
+          j += 2;
+          continue;
+        }
+        if (current === '[') inClass = true;
+        else if (current === ']') inClass = false;
+        else if (current === '/' && !inClass) break;
+        j += 1;
+      }
+      push({ type: 'regex', value: source.slice(i, j + 1) });
+      i = j + 1;
+      continue;
+    }
+    if (IDENT_START.test(ch)) {
+      let j = i + 1;
+      while (j < source.length && IDENT_PART.test(source[j])) j += 1;
+      push({ type: 'ident', value: source.slice(i, j) });
+      i = j;
+      continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = i + 1;
+      while (j < source.length && /[0-9A-Za-z._]/.test(source[j])) j += 1;
+      push({ type: 'number', value: source.slice(i, j) });
+      i = j;
+      continue;
+    }
+    push({ type: 'punct', value: ch });
+    i += 1;
+  }
+  return tokens;
+}
 
-/** True when the file is an old-path re-export of a package module. */
+const isPunct = (token, value) => Boolean(token) && token.type === 'punct' && token.value === value;
+const isIdent = (token, value) => Boolean(token) && token.type === 'ident' && token.value === value;
+const isName = (token) => Boolean(token) && token.type === 'ident';
+
+/**
+ * `module.exports =`, `module.exports.<name> =`, `exports.<name> =`,
+ * `exports['<name>'] =` — the shapes that publish a value from this file.
+ */
+function publishesAt(tokens, index) {
+  if (isIdent(tokens[index], 'module') && isPunct(tokens[index + 1], '.') &&
+      isIdent(tokens[index + 2], 'exports')) {
+    if (isPunct(tokens[index + 3], '=')) return true;
+    if (isPunct(tokens[index + 3], '.') && isName(tokens[index + 4]) &&
+        isPunct(tokens[index + 5], '=')) {
+      return true;
+    }
+  }
+  if (isIdent(tokens[index], 'exports')) {
+    if (isPunct(tokens[index + 1], '.') && isName(tokens[index + 2]) &&
+        isPunct(tokens[index + 3], '=')) {
+      return true;
+    }
+    if (isPunct(tokens[index + 1], '[') && tokens[index + 2] &&
+        tokens[index + 2].type === 'string' && isPunct(tokens[index + 3], ']') &&
+        isPunct(tokens[index + 4], '=')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** `require('<specifier>')` — any spacing, any quote style, the package only. */
+function requiresPackageAt(tokens, index) {
+  const argument = tokens[index + 2];
+  const isLiteral = argument && (argument.type === 'string' ||
+    (argument.type === 'template' && !argument.value.includes('${')));
+  return isIdent(tokens[index], 'require') && isPunct(tokens[index + 1], '(') &&
+    Boolean(isLiteral) && PACKAGE_SPECIFIER.test(argument.value) &&
+    isPunct(tokens[index + 3], ')');
+}
+
+/**
+ * True when the file is an old-path re-export of a package module: it publishes
+ * a value AND it loads one of the two packages. What it publishes decides —
+ * running a test does not exempt it — and the decision is made on tokens, so a
+ * string, template, regex or comment cannot hide it either way.
+ */
 function isIdentityReexport(text) {
-  const code = stripComments(text);
-  const publishes = code.split('\n').some((line) => PUBLISHES.test(line.trim()));
-  return publishes && PACKAGE_REQUIRE.test(code);
+  const tokens = tokenize(text);
+  let publishes = false;
+  let requiresPackage = false;
+  for (let index = 0; index < tokens.length && !(publishes && requiresPackage); index += 1) {
+    if (!publishes && publishesAt(tokens, index)) publishes = true;
+    if (!requiresPackage && requiresPackageAt(tokens, index)) requiresPackage = true;
+  }
+  return publishes && requiresPackage;
 }
 
 function countImplementationFiles(dir) {
@@ -172,7 +315,6 @@ module.exports = {
   IMPLEMENTATION_DIR,
   INGESTION_MODULES,
   RETIRED_ROOT_FILES,
-  stripComments,
   isIdentityReexport,
   inspectEngineLayout,
 };
