@@ -16,7 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { STAGES, inspectEngineLayout } = require('./lib/engine-layout');
+const { STAGES, inspectEngineLayout, listEngineLayout } = require('./lib/engine-layout');
 
 const ROOT = path.join(__dirname, '..');
 const ARGS = process.argv.slice(2);
@@ -216,18 +216,16 @@ const decisions = (function checkDecisions() {
 })();
 
 // 6. Engine layout after the shim retirement (step 6d, R-35): the legacy tree
-// holds no implementation and no stage barrel. `src/recommendation/` was the
-// engine until steps 4B-6 moved every module into the two packages; once the 57
-// old-path identity shims were deleted, what it may still contain is exactly
-// `ingestion/` (the eight modules RFC §11.2 assigns to no package) plus the
-// stage test files that stayed beside their old paths. Anything else is a
-// regression, so the check fails closed on every shape it does not recognize:
-// a missing or unexpected directory, ANY entry directly under the root (so a
-// stray shim or implementation file cannot hide behind the directory filter),
-// an implementation file, a stage barrel, a surviving identity re-export even
-// when comment-prefixed, the retired core-entry adapter, or a scan that found
-// nothing to inspect. The invariant itself lives in scripts/lib/engine-layout.js
-// so both directions are unit-tested (scripts/lib/engine-layout.test.js).
+// holds no implementation and no stage barrel. `src/recommendation/` holds
+// exactly `ingestion/` (the eight modules RFC §11.2 assigns to no package) and
+// the nine stage directories, each holding only its `*.test.js` files.
+// Only test files may live in stage directories, so a barrel or re-export
+// cannot exist there; content analysis is intentionally not attempted.
+//
+// Every entry directly under the legacy root is judged, not only the
+// directories, and a stage subdirectory, symlink or non-test file is a problem;
+// the ingestion exemption is exact by name. The pure rule lives in
+// scripts/lib/engine-layout.js, unit-tested in scripts/lib/engine-layout.test.js.
 //
 // The former invariant was the opposite: 12 stage directories, each required to
 // carry an `index.js` barrel (persistence/ instead carried persist-ranked.js),
@@ -235,14 +233,14 @@ const decisions = (function checkDecisions() {
 // deleted them. That layout is gone, and a check that still demanded it would
 // pass only by keeping a shim alive.
 (function checkEngineLayout() {
-  const result = inspectEngineLayout(path.join(ROOT, 'src', 'recommendation'));
+  const result = inspectEngineLayout(listEngineLayout(path.join(ROOT, 'src', 'recommendation')));
   if (result.problems.length > 0) {
     fail('engine-layout', result.problems.join('; '));
     return;
   }
   pass('engine-layout', STAGES.length + ' stage directories hold only *.test.js (' + result.scanned +
-    ' files); 0 root entries; 0 stage barrels; 0 identity re-exports; ingestion/ holds ' +
-    result.ingestionModules + ' implementation files');
+    ' files); 0 root entries; ingestion/ holds ' + result.ingestionModules +
+    ' implementation files and its tests by name');
 })();
 
 // 7. Documented npm scripts exist.

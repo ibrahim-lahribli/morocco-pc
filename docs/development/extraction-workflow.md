@@ -187,7 +187,7 @@ behavioural evidence at all, which should be a deliberate decision, stated in th
 git mv src/recommendation/<stage>/<file>.js packages/recommendation-core/src/<stage>/<file>.js
 ```
 
-**Until step 6d** an identity re-export shim was left at every old path. **Step 6d deleted all 57 shims** (R-35) and `verify-docs` check 6 now fails on any non-test file or identity re-export left under `src/recommendation/<stage>/`; the template below is the retired record:
+**Until step 6d** an identity re-export shim was left at every old path. **Step 6d deleted all 57 shims** (R-35) and `verify-docs` check 6 now allows only `*.test.js` files under `src/recommendation/<stage>/`, so a barrel or re-export file cannot exist there; content is intentionally NOT analysed, so a re-export hidden inside a `*.test.js` file would not be detected. The template below is the retired record:
 
 ```js
 // src/recommendation/<stage>/<file>.js - identity shim (step 4B PR N, retired by step 6d).
