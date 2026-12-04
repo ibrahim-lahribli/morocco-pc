@@ -118,7 +118,9 @@ re-implemented for the new frontend; the budget values are not to be relaxed.
   retry is required for transient failures, while a rate-limited response stays a wait state
   (countdown), not an immediate retry.
 
-The table records what V1 actually does today, per surface and state:
+The table records what V1 actually does today, for every operation of §2's ten-path inventory,
+per surface and state. Where an operation has no user-visible failure state, the row says so. No
+state displays a request id: `ApiError` carries one, but no surface renders it.
 
 | Surface / operation | Failure | V1 behaviour today | Source |
 |---|---|---|---|
@@ -134,7 +136,23 @@ The table records what V1 actually does today, per surface and state:
 | Catalog index, `GET /v1/catalog/products` | any | "unavailable" copy; no explicit retry control | `composants/page.tsx:27-28,96` |
 | Compare, `GET /v1/catalog/products/{slug}` per sibling | any | "unavailable" warning; readable siblings still render; no retry | `lib/catalog/load.ts:556-575`, `comparer/page.tsx:165` |
 | Catalog detail, `GET /v1/catalog/products/{slug}` | non-404 | the failure propagates so ISR keeps the last good copy; no error screen | `lib/catalog/load.ts:544-548` |
-| Preset landing | unreadable ribbon | falls back to committed fixtures and renders; no error state | `lib/presets/load.ts:78,104,145-152` |
+| Preset landing, `GET /v1/presets` | unreadable ribbon | falls back to committed fixtures and renders; no error state | `lib/presets/load.ts:78,104,145-152` |
+| | ribbon names the preset, then `GET /v1/recommendations/{id}` fails | the failure propagates so ISR keeps the last good page; **no** fixture fallback (a named preset is real data, not demo data) | `lib/presets/load.ts:176-182` |
+| | the named recommendation has no builds | treated as `missing` → 404 | `lib/presets/load.ts:185,202` |
+| Product price history, `GET /v1/catalog/products/{slug}/price-history` | 404 | treated as an empty series; the section renders its "no reading" sentence | `lib/catalog/load.ts:405`, `components/price-history.tsx:176-179` |
+| | network, other non-2xx, or a 2xx that is not JSON | the failure propagates so ISR keeps the last good page; no error screen, no retry control | `lib/catalog/load.ts:396-424`, `composants/[slug]/page.tsx:152` |
+| Swap picker, candidate load `GET /v1/catalog/products?role=…` | any | inline "could not load" warning asking the reader to retry; no retry control (re-selecting the role re-reads) | `components/result/swap-panel.tsx:274-285,409-417` |
+| Swap preview, `GET /v1/recommendations/{id}/builds/{rank}/swap-preview` | 404 `BUILD_NOT_EVALUABLE` | distinct "cannot be evaluated" sentence; the reader may press preview again (manual retry) | `lib/result/swap.ts:319-326`, `swap-panel.tsx:294-304,452-454` |
+| | 429 | static "wait a moment" sentence, not a countdown; no automatic retry | same |
+| | 422 | "invalid request" sentence | same |
+| | other or network | generic failure sentence; manual retry | same |
+| Swap commit, `POST /v1/recommendations/{id}/builds/{rank}/swap` | 409 `SWAP_ALREADY_COMMITTED` | dedicated "already replaced" sentence; the page refreshes to the server's build | `lib/result/swap.ts:298-308`, `swap-panel.tsx:320-333,458-462` |
+| | 409 `SWAP_NOT_COMMITTABLE` or `SWAP_ROLE_ABSENT` | "refused" sentence (the catalogue or compatibility moved) | same |
+| | 404 | "cannot be evaluated" sentence | same |
+| | 429 | static "wait a moment" sentence | same |
+| | 422 | "invalid request" sentence | same |
+| | other or network | generic failure sentence; manual retry by pressing Apply again | same |
+| Health, `GET /v1/health` | any | none — `getHealth()` is exported by the client but no UI calls it, so there is no user-visible failure state | `lib/api/client.ts:267` |
 
 ## 5. Gates the new frontend must re-introduce
 
