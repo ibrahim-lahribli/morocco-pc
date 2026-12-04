@@ -16,6 +16,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const { STAGES, inspectEngineLayout } = require('./lib/engine-layout');
+
 const ROOT = path.join(__dirname, '..');
 const ARGS = process.argv.slice(2);
 const LIVE = ARGS.includes('--live');
@@ -220,9 +222,12 @@ const decisions = (function checkDecisions() {
 // `ingestion/` (the eight modules RFC §11.2 assigns to no package) plus the
 // stage test files that stayed beside their old paths. Anything else is a
 // regression, so the check fails closed on every shape it does not recognize:
-// a missing directory, an implementation file, a stage barrel, a surviving
-// identity re-export, the retired core-entry adapter, or a scan that found
-// nothing to inspect.
+// a missing or unexpected directory, ANY entry directly under the root (so a
+// stray shim or implementation file cannot hide behind the directory filter),
+// an implementation file, a stage barrel, a surviving identity re-export even
+// when comment-prefixed, the retired core-entry adapter, or a scan that found
+// nothing to inspect. The invariant itself lives in scripts/lib/engine-layout.js
+// so both directions are unit-tested (scripts/lib/engine-layout.test.js).
 //
 // The former invariant was the opposite: 12 stage directories, each required to
 // carry an `index.js` barrel (persistence/ instead carried persist-ranked.js),
@@ -230,86 +235,14 @@ const decisions = (function checkDecisions() {
 // deleted them. That layout is gone, and a check that still demanded it would
 // pass only by keeping a shim alive.
 (function checkEngineLayout() {
-  const base = path.join(ROOT, 'src', 'recommendation');
-  const STAGES = ['assembly', 'candidates', 'filtering', 'offers', 'orchestrator',
-    'persistence', 'query', 'ranking', 'scoring'];
-  const IMPLEMENTATION_DIR = 'ingestion';
-  const INGESTION_MODULES = 8;
-
-  if (!fs.existsSync(base) || !fs.statSync(base).isDirectory()) {
-    fail('engine-layout', 'src/recommendation/ is missing');
+  const result = inspectEngineLayout(path.join(ROOT, 'src', 'recommendation'));
+  if (result.problems.length > 0) {
+    fail('engine-layout', result.problems.join('; '));
     return;
   }
-
-  const problems = [];
-  const entries = fs.readdirSync(base, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
-  const expected = [...STAGES, IMPLEMENTATION_DIR].sort();
-  for (const name of expected) {
-    if (!entries.includes(name)) problems.push('missing directory: ' + name);
-  }
-  for (const name of entries) {
-    if (!expected.includes(name)) problems.push('unexpected directory: ' + name);
-  }
-
-  // The retired core-entry depth adapter (its counterpart inside the runtime
-  // package is a different file and is NOT this path).
-  if (fs.existsSync(path.join(base, 'core-entry.js'))) {
-    problems.push('core-entry.js still present (retired by step 6d)');
-  }
-
-  const identityReexport = (file) => {
-    const text = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').trim();
-    return /^module\.exports\s*=\s*require\(['"][^'"]*packages\/recommendation-[^'"]*['"]\);?$/.test(text);
-  };
-
-  let scanned = 0;
-  for (const stage of STAGES) {
-    if (!entries.includes(stage)) continue;
-    const dir = path.join(base, stage);
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        problems.push('unexpected subdirectory: ' + stage + '/' + entry.name);
-        continue;
-      }
-      if (!entry.name.endsWith('.js')) {
-        problems.push('non-test file left in a stage directory: ' + stage + '/' + entry.name);
-        continue;
-      }
-      scanned += 1;
-      if (entry.name === 'index.js') problems.push('stage barrel survives: ' + stage + '/index.js');
-      else if (!entry.name.endsWith('.test.js')) {
-        problems.push('implementation file left in the legacy tree: ' + stage + '/' + entry.name);
-      } else if (identityReexport(full)) {
-        problems.push('identity re-export survives: ' + stage + '/' + entry.name);
-      }
-    }
-  }
-
-  // Recursive: RFC §11.2's eight modules include ingestion/adapters/manual.js.
-  const countImplementationFiles = (dir) => {
-    if (!fs.existsSync(dir)) return 0;
-    let count = 0;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) count += countImplementationFiles(full);
-      else if (entry.name.endsWith('.js') && !entry.name.endsWith('.test.js')) count += 1;
-    }
-    return count;
-  };
-  const ingestionModules = countImplementationFiles(path.join(base, IMPLEMENTATION_DIR));
-  if (ingestionModules !== INGESTION_MODULES) {
-    problems.push('ingestion/ holds ' + ingestionModules + ' implementation file(s), expected ' + INGESTION_MODULES);
-  }
-
-  if (scanned === 0) problems.push('no stage files scanned (a vacuous pass is not a pass)');
-  if (problems.length > 0) fail('engine-layout', problems.join('; '));
-  else pass('engine-layout', STAGES.length + ' stage directories hold only *.test.js (' + scanned +
-    ' files); 0 stage barrels; 0 identity re-exports; ingestion/ holds ' + ingestionModules +
-    ' implementation files');
+  pass('engine-layout', STAGES.length + ' stage directories hold only *.test.js (' + result.scanned +
+    ' files); 0 root entries; 0 stage barrels; 0 identity re-exports; ingestion/ holds ' +
+    result.ingestionModules + ' implementation files');
 })();
 
 // 7. Documented npm scripts exist.

@@ -7,7 +7,7 @@ and `full-run.js`, which run on the client they are handed. The remaining two ar
 (the barrel) and `orchestrator/compute.js` (the pure assemble-and-score seam, which owns no
 transaction and is not one of the entry points below). Step 5
 W3 moved all **eight** to `packages/recommendation-runtime/src/orchestrator/` with their behaviour
-unchanged, each behind an identity shim at its old path. This document is
+unchanged; the identity shims those old paths carried were deleted by step 6d (R-35). This document is
 the contract the move preserves, not a redesign: every transaction boundary below is the one the
 code already has. `packages/recommendation-runtime/test/transaction-ownership.test.js` reads the
 source and fails when a file's transaction keywords disagree with this table.
@@ -80,26 +80,25 @@ two files, `test/transaction-behavior.test.js` and the recording fake in `test/r
 that it runs on, and added no suite under `src/recommendation/`. The behavioural suite drives the
 modules through their **legacy paths**, because that is where they still are; when W3 moves them only
 the requires change. That is what makes the move reviewable: the same assertions run before and after,
-so a behaviour change cannot hide inside a path change. Since W3 they still drive the modules through
-the identity shims at the legacy paths, while `test/transaction-ownership.test.js` reads the moved
+so a behaviour change cannot hide inside a path change. Since step 6d they drive the modules through
+the package paths (`../src/orchestrator/*`), while `test/transaction-ownership.test.js` reads the moved
 implementation's source directly.
 
 ## Step-5 ownership and prerequisites
 
 - **W1 is complete.** Ten modules have moved (the Engine 2 offer query and its barrel, the two query
   loaders and their barrel, the two scoring loaders, the candidate and filtering-context loaders, and
-  the filtering composition), each behind an identity shim at its old path; `src/index.js` now
+  the filtering composition), with the old-path identity shims deleted by step 6d (R-35); `src/index.js` now
   publishes the `loaders` namespace with the eight RFC §11.5 names.
 - **W2 has moved the persistence modules, and publishes none of them.** The batch
   `step-5-w2-persistence` moved the three writers (`persist-ranked`, `persist-rejections`,
   `persist-pass-facts`) and the two validators (`validate-selected`, `validate-rejections`) into
-  `packages/recommendation-runtime/src/persistence/`, each behind an identity shim at its old path.
+  `packages/recommendation-runtime/src/persistence/`, with the old-path identity shims deleted by step 6d (R-35).
   W2 published none of them: the RFC §11.5 persistence table is an orchestrator-facing surface, and
   it is sliced when W3's call sites exist to review it against. **W3 supplied them**, so
   `src/index.js` now publishes `persistence` (see the W3 bullet).
 - **W3 has moved the orchestrator, and publishes `orchestrator`.** The batch
-  `step-5-w3-orchestrator` moved all eight modules into this package's `src/orchestrator/`, each
-  behind an identity shim at its old path, and published the eight entry points above as the
+  `step-5-w3-orchestrator` moved all eight modules into this package's `src/orchestrator/`, and published the eight entry points above as the
   `orchestrator` namespace (`src/index.js` and `test/export-surface.json` in the same commit).
   `runRecommendationCommit` stays internal. W3 also **reconciled the root with RFC §11.5** by
   publishing `persistence` (`persistRanked`, `persistPassFacts`, `persistRejections`, plus the two
