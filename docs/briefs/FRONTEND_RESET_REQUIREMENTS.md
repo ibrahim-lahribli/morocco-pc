@@ -186,7 +186,7 @@ detail, not requirements:
 ## Appendix A — file → family map (all 21 route-defining files)
 
 Every route-defining file in the `apps/web/app` tree at `f077afa`, mapped to its family, so no route is
-lost and the 15-family count is reproducible.
+lost and the 16-family count is reproducible.
 
 | # | File (`apps/web/`) | Family |
 |---|---|---|
