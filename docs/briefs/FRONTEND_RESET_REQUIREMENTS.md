@@ -131,7 +131,7 @@ state displays a request id: `ApiError` carries one, but no surface renders it.
 | | other 5xx | "server" alert showing the request id when present, with retry | `submit.ts:167-168`, `submit-panel.tsx:118-125` |
 | Wizard options, `GET /v1/meta/options` | any | error alert plus a "Réessayer" retry button | `configurer/wizard.tsx:434-442`, `e2e/states.spec.ts` |
 | Results, `GET /v1/recommendations/{id}` | 404 or 400 | styled not-found | `config/[id]/page.tsx:152-188` |
-| | 429 | alert with a `Retry-After` countdown | `config/[id]/page.tsx:162-165` |
+| | 429 | alert with the supplied wait time as static text (no live timer; a missing `Retry-After` gets its own sentence) | `config/[id]/page.tsx:155-166` |
 | | other | "unavailable" alert with a retry link; the request id is not surfaced | `lib/result/load.ts:42-62`, `config/[id]/page.tsx:152-188` |
 | Catalog index, `GET /v1/catalog/products` | any | "unavailable" copy; no explicit retry control | `composants/page.tsx:27-28,96` |
 | Compare, `GET /v1/catalog/products/{slug}` per sibling | any | "unavailable" warning; readable siblings still render; no retry | `lib/catalog/load.ts:556-575`, `comparer/page.tsx:165` |
@@ -179,7 +179,7 @@ detail, not requirements:
   keyed to fixture ids and ports 3210-3211.
 - **`apps/web/AGENTS.md`** and its nextjs-agent-rules block.
 - **The `apps/web/design-v2/home-page-design/` prototype.**
-- **CRA-era assets:** `public/*.svg` (`file`, `globe`, `next`, `vercel`, `window`).
+- **Starter/template SVG assets:** `public/*.svg` (`file`, `globe`, `next`, `vercel`, `window`).
 - **Generated `lib/api/schema.d.ts`** (regenerated from whatever contract the new frontend pins).
 - **French-only untranslated proof sheets** (`kit`, `tokens`).
 
