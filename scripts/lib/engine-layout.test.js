@@ -170,6 +170,24 @@ test('a re-export published through named exports fails', () => {
   });
 });
 
+test('a test that ASSERTS about source text is not a re-export', () => {
+  withTree((base) => {
+    // The shape two real assembly tests have: a source string, a regex literal
+    // with quote characters in it, and the text of a publication in an
+    // assertion. None of it publishes anything.
+    fs.writeFileSync(
+      path.join(base, 'assembly', 'source-text.test.js'),
+      "const SRC = require('node:fs').readFileSync(__filename, 'utf8');\n" +
+        "test('source', () => {\n" +
+        "  const requires = [...SRC.matchAll(/require\\(['\"]+/)];\n" +
+        "  assert.ok(SRC.includes('module.exports = { assemble };'));\n" +
+        "  assert.ok(requires.length > 0);\n" +
+        "});\n",
+    );
+    assert.deepStrictEqual(layout(base).problems, []);
+  });
+});
+
 test('a real test file that requires a package module is not a shim', () => {
   withTree((base) => {
     fs.writeFileSync(
@@ -180,12 +198,51 @@ test('a real test file that requires a package module is not a shim', () => {
   });
 });
 
+test('a real test declaration does not exempt a package re-export', () => {
+  withTree((base) => {
+    fs.writeFileSync(
+      path.join(base, 'assembly', 'real.test.js'),
+      "const { test } = require('node:test');\n" +
+        "const { assemble } = require('../../../packages/recommendation-core/src/assembly');\n\n" +
+        "test('assembles', () => {});\n\n" +
+        "module.exports = require('../../../packages/recommendation-core/src/assembly');\n",
+    );
+    assert.deepStrictEqual(layout(base).problems, [
+      'identity re-export survives: assembly/real.test.js',
+    ]);
+  });
+});
+
+test('a re-export after another statement on the same line still fails', () => {
+  withTree((base) => {
+    fs.writeFileSync(
+      path.join(base, 'query', 'index.test.js'),
+      "const path = require('node:path'); module.exports = require('../../../packages/recommendation-runtime/src/query');\n",
+    );
+    assert.deepStrictEqual(layout(base).problems, [
+      'identity re-export survives: query/index.test.js',
+    ]);
+  });
+});
+
+test('an inline comment containing test(...) does not hide a re-export', () => {
+  withTree((base) => {
+    fs.writeFileSync(
+      path.join(base, 'offers', 'index.test.js'),
+      "module.exports = require('../../../packages/recommendation-core/src/offers'); // test('x') lives elsewhere\n",
+    );
+    assert.deepStrictEqual(layout(base).problems, [
+      'identity re-export survives: offers/index.test.js',
+    ]);
+  });
+});
+
 test('isIdentityReexport reads code, not comments', () => {
   const shim = "// old path\nmodule.exports = require('../packages/recommendation-core/src/assembly');";
   assert.strictEqual(isIdentityReexport(shim), true);
   assert.strictEqual(isIdentityReexport('// nothing here\n'), false);
   assert.strictEqual(
     isIdentityReexport("test('x', () => {});\nmodule.exports = require('../packages/recommendation-core');"),
-    false,
+    true,
   );
 });

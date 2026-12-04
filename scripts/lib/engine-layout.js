@@ -18,7 +18,10 @@
  *   forms are removed, so a comment-prefixed re-export cannot evade the
  *   detector. A stage file counts as a shim when it publishes a package module
  *   (`packages/recommendation-*` or `@morocco-pc/recommendation-*`) through
- *   `module.exports`/`exports.<name>` and runs no test at all.
+ *   `module.exports`/`exports.<name>`. What the file publishes decides: running
+ *   a test does not exempt it, and an inline comment does not hide it. A
+ *   publication is judged as a STATEMENT at the start of a line, so a test that
+ *   asserts about source text is not mistaken for a re-export.
  * - A scan that found nothing to inspect is a problem, never a pass.
  *
  * No dependencies beyond Node built-ins: verify-docs requires this module.
@@ -46,9 +49,11 @@ const RETIRED_ROOT_FILES = ['core-entry.js'];
 // by package specifier (as a resurrected shim might).
 const PACKAGE_REQUIRE =
   /require\(\s*['"][^'"]*(?:packages\/recommendation-|@morocco-pc\/recommendation-)[^'"]*['"]\s*\)/;
-// Any real test body. A stage file that runs one is a test, whatever it also
-// assigns; a file that runs none and re-publishes a package module is a shim.
-const TEST_CALL = /\b(?:test|it|describe|before|after|beforeEach|afterEach)\s*\(/;
+// What a file PUBLISHES decides, not whether it also runs a test. A legitimate
+// stage test imports a package module with `const x = require(...)` and publishes
+// nothing, so it is safe by construction; exempting every file that contains a
+// `test(` call would let a real test declaration carry a `module.exports =
+// require('...packages/recommendation-...')` past the gate.
 
 /** Remove block comments and whole-line `//` comments, then trim. */
 function stripComments(text) {
@@ -60,12 +65,19 @@ function stripComments(text) {
     .trim();
 }
 
+// A publication is a STATEMENT, so it starts the line or follows a `;` on it.
+// That anchoring is what keeps a test that inspects source text from being read
+// as publishing: `assert.match(src, /module\.exports = \{ x \}/)` and
+// `src.includes('module.exports = { x };')` both mention it inside an argument,
+// where the preceding character is neither the line start nor `;`. A regex
+// literal's quote characters must not be mistaken for string literals.
+const PUBLISHES =
+  /(?:^|;)\s*(?:module\.exports\s*=|exports\s*(?:\.[A-Za-z0-9_$]+|\s*\[))/;
+
 /** True when the file is an old-path re-export of a package module. */
 function isIdentityReexport(text) {
   const code = stripComments(text);
-  if (TEST_CALL.test(code)) return false;
-  const publishes = /\bmodule\.exports\s*=/.test(code) ||
-    /\bexports\.[A-Za-z0-9_$]+\s*=/.test(code);
+  const publishes = code.split('\n').some((line) => PUBLISHES.test(line.trim()));
   return publishes && PACKAGE_REQUIRE.test(code);
 }
 
