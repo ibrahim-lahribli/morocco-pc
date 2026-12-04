@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Decision 56 (src/recommendation/orchestrator/swap-commit.js): the WRITE half
+// Decision 56 (packages/recommendation-runtime/src/orchestrator/swap-commit.js): the WRITE half
 // of CD-8.
 //
 // This file proves the WIRING and the ARITHMETIC, not the pair table: that a

@@ -22,7 +22,7 @@ Extraction-programme decisions are recorded in [`DECISIONS.md`](DECISIONS.md).
 `database/migrations/001`–`023` are THE schema; `docs/SCHEMA_REFERENCE.md` is its generated mirror.
 Every database stands at ledger **23** (`node scripts/run-migrations.js --check` → no pending file).
 
-## 2. The engine (pure JS, `src/recommendation/`)
+## 2. The engine (pure JS; `packages/recommendation-core/src/`, with stage tests under `src/recommendation/`)
 
 No DB access, no clock, no randomness inside a stage; loaders and the orchestrator are the only
 impure edges. One pass, in order:
@@ -164,7 +164,8 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   (`persistence/`: `persist-ranked`, `persist-pass-facts`, `persist-rejections`, `validate-selected`,
   `validate-rejections`), and the eight W3 orchestrator modules (`orchestrator/`: `run`, `snapshot`,
   `full-run`, `commit`, `swap-preview`, `swap-commit`, `compute`, `index`). Every old path in
-  `src/recommendation/**` is an identity re-export shim, and `npm run verify:extraction` reports
+  `src/recommendation/**` was an identity re-export shim **until step 6d deleted all 57 of them** (R-35,
+  PR #88 repointed the last consumers first), and `npm run verify:extraction` reports
   **66 blob-identical moves plus 4 recorded edits** across 12 batches (W3's batch `step-5-w3-orchestrator`
   on baseline `598e442`: 4 blob-identical + 4 recorded edits — the step-6c consumer repoints, each proven
   from its edit+record commit pair). The entry point publishes the RFC §11.5 namespaces
@@ -193,7 +194,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   §5.3 order, exited 0 and left residue 0 (the Step 5 database-acceptance runbook §10 records four
   deviations). The §11.5 surface
   acceptance review and its characterization/provenance record are **recorded 2026-11-29** on tree `970af61`
-  (`docs/RECIPES/step-5-runtime-surface-acceptance.md`), closing R-34. Still open: retirement of the 57 old-path identity shims (R-35, step 6d); the composites are deleted (R-33 CLOSED 2026-12-02). `apps/api/src/engine.js` now imports the engine and the guard by package specifier (step 6b, PR #83).
+  (`docs/RECIPES/step-5-runtime-surface-acceptance.md`), closing R-34. **Step 6 is executed:** the composites are deleted (R-33 CLOSED 2026-12-02), `apps/api/src/engine.js` imports the engine and the guard by package specifier (step 6b, PR #83), and **6d deleted the 57 old-path identity shims plus `src/recommendation/core-entry.js` (R-35 CLOSED 2026-12-02)** — `test:runtime` 302 → 284, `verify-docs` check 6 rewritten to the post-shim invariant. Nothing is deployed: the image has only been built and booted in CI.
 - **CI boundary gates (2026-11-20).** One contract, `scripts/lib/core-approved-interface.js`, is enforced
   by both sides: `scripts/lib/core-package-surface.test.js` compares the declared `exports` map as a
   whole (a missing, additional or wrongly mapped subpath fails; `./package.json` is rejected by name even

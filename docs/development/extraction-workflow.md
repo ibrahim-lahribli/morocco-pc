@@ -187,10 +187,10 @@ behavioural evidence at all, which should be a deliberate decision, stated in th
 git mv src/recommendation/<stage>/<file>.js packages/recommendation-core/src/<stage>/<file>.js
 ```
 
-Leave an identity re-export shim at every old path so existing consumers keep working unchanged:
+**Until step 6d** an identity re-export shim was left at every old path. **Step 6d deleted all 57 shims** (R-35) and `verify-docs` check 6 now fails on any non-test file or identity re-export left under `src/recommendation/<stage>/`; the template below is the retired record:
 
 ```js
-// src/recommendation/<stage>/<file>.js - identity shim (step 4B PR N).
+// src/recommendation/<stage>/<file>.js - identity shim (step 4B PR N, retired by step 6d).
 module.exports = require('../../../packages/recommendation-core/src/<stage>/<file>');
 ```
 
@@ -310,7 +310,7 @@ Merge only when all of the following hold on the exact head commit being merged:
 * `unit-and-docs` is green (the check run named after the job id in `.github/workflows/ci.yml`);
 * the branch is up to date with `master` (so a green run cannot predate a conflicting merge) — enforced
   by the `master` ruleset since 2026-11-17 (section 6);
-* the diff contains only the move, the shims, the entry point and export snapshot, the manifest batch,
+* the diff contains only the move (no shims: step 6d retired them), the entry point and export snapshot, the manifest batch,
   the capture script and fixture, and the inventory/CI wiring the batch needs.
 
 The `web` workflow (`web.yml`) was removed on 2026-12-04 with the V1 frontend, so no job is

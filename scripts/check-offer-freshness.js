@@ -6,7 +6,7 @@
  * The gap: every store_offer row was written with last_checked_at = NOW() at
  * seed-apply time (seeds 001/002) and nothing ever refreshes it, while Stage 1
  * hard-filters last_checked_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'
- * (src/recommendation/offers/select.js, Decision 7, re-enforced in JS).
+ * (packages/recommendation-runtime/src/offers/select.js, Decision 7, re-enforced in JS).
  * Unrenewed, the oldest rows expire first and every query fails loud with
  * EMPTY_CANDIDATE_POOL once all rows are stale -- an exception, not silent zero
  * builds (budget_floor is computed after Stage 1 and never runs on this path).

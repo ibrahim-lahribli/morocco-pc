@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Decision 55 item 4 (src/recommendation/orchestrator/swap-preview.js):
+// Decision 55 item 4 (packages/recommendation-runtime/src/orchestrator/swap-preview.js):
 // focused tests for the read-only swap PREVIEW composition.
 //
 // This file proves the WIRING, not the pair logic: that the preview takes the

@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Decision 17.5 (src/recommendation/orchestrator/snapshot.js): the wrapper own
+// Decision 17.5 (packages/recommendation-runtime/src/orchestrator/snapshot.js): the wrapper own
 // transaction semantics.
 //
 // The pass itself is stubbed through the documented namespace seam
