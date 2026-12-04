@@ -22,8 +22,9 @@ the pure `candidates`, `compatibility`, `filtering`, `assembly`, `ranking`, `ret
 `explanation` and `offers/as-of` modules only. Their old paths in
 `src/recommendation/**` were identity re-export shims **until step 6d deleted all 57 of them** (R-35);
 `src/recommendation/<stage>/` now holds only the test files that stayed beside their old paths, and
-`verify-docs` check 6 fails if an implementation file, a stage barrel or an identity re-export appears there
-again. Nothing under `src/` may be a copy: the implementation exists once, in the package.
+`verify-docs` check 6 fails on any non-test file there: stage directories may contain only `*.test.js`
+files, so a barrel or re-export file cannot exist; content is intentionally NOT analysed, so a re-export
+hidden inside a `*.test.js` file would not be detected. Nothing under `src/` may be a copy: the implementation exists once, in the package.
 
 `recommendation-runtime` now holds the whole impure half under `src/`: the boundary harness
 (`test/boundary.test.js` + `test/boundary-scanner.js`, `test/surface.test.js`,
