@@ -136,8 +136,10 @@ unavailable outcome exposes status and `Retry-After` but not the request id.
 | | 429 | alert with the supplied wait time as static text (no live timer; a missing `Retry-After` gets its own sentence) | `config/[id]/page.tsx:155-166` |
 | | other | "unavailable" alert with a retry link; the request id is not surfaced | `lib/result/load.ts:42-62`, `config/[id]/page.tsx:152-188` |
 | Catalog index, `GET /v1/catalog/products` | any | "unavailable" copy; no explicit retry control | `composants/page.tsx:27-28,96` |
-| Compare, `GET /v1/catalog/products/{slug}` per sibling | any | "unavailable" warning; readable siblings still render; no retry | `lib/catalog/load.ts:556-575`, `comparer/page.tsx:165` |
-| Catalog detail, `GET /v1/catalog/products/{slug}` | non-404 | the failure propagates so ISR keeps the last good copy; no error screen | `lib/catalog/load.ts:544-548` |
+| Compare, `GET /v1/catalog/products/{slug}` per sibling | 404 | that sibling becomes `missing`; the page shows its separate missing warning; readable siblings still render | `lib/catalog/load.ts:564`, `comparer/page.tsx:105,164` |
+| | any other failure (thrown) | that sibling becomes `unavailable`; the page shows its unavailable warning; readable siblings still render; no retry | `lib/catalog/load.ts:571`, `comparer/page.tsx:106,165` |
+| Catalog detail, `GET /v1/catalog/products/{slug}` | 404 | converted to `missing`; the page calls `notFound()` and renders the locale's styled 404 | `lib/catalog/load.ts:74-84`, `composants/[slug]/page.tsx:128` |
+| | any other failure | the failure propagates so ISR keeps the last good copy; no error screen | `lib/catalog/load.ts:544-548` |
 | Preset landing, `GET /v1/presets` | unreadable ribbon | falls back to committed fixtures and renders; no error state | `lib/presets/load.ts:78,104,145-152` |
 | | ribbon names the preset, then `GET /v1/recommendations/{id}` fails | the failure propagates so ISR keeps the last good page; **no** fixture fallback (a named preset is real data, not demo data) | `lib/presets/load.ts:176-182` |
 | | the named recommendation has no builds | treated as `missing` → 404 | `lib/presets/load.ts:185,202` |
