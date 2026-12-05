@@ -44,7 +44,7 @@ Unchanged from `PLAN_PLATFORM_CONSTRAINTS.md`, and the same rules `AGENTS.md` §
 | P0 | 3 — author 019 + 020, branch-apply, replay | DONE | — |
 | P0 | 4 — API read/wire + presenter + v1.1/v1.2 | DONE | — |
 | P0 | 5 — shared-apply gate + doc refresh | DONE | 019+020 applied to shared from `br-damp-grass-axyri6yl` |
-| P1 | 1 — co-locate (EU Neon + deploy + re-measure) | **PARTIAL** | EU project `morocco-pc-eu` (`lingering-heart-20497074`, `aws-eu-central-1`) replayed and at parity. Step 9 (re-measure) remains: hosted as `morocco-pc-api-eu` (Render Frankfurt, free plan) and pinned to `launch-v2@2.4.0`; the V1 number still needs the 0.5 CPU plan (R-08) |
+| P1 | 1 - co-locate (EU Neon + deploy + re-measure) | **PARTIAL** | EU project `morocco-pc-eu` (`lingering-heart-20497074`, `aws-eu-central-1`) replayed and at parity. Step 9 (re-measure) remains: hosted as `morocco-pc-api-eu` (Render Frankfurt, free plan) and pinned to `launch-v2@2.4.0`; the API latency measurement still needs the 0.5 CPU plan (R-08) |
 | P1 | 2 — batch the commit | DONE | commit phase 19 → 11 statements; the ms table needs P1 S1 |
 | P1 | 3 — reduce loader statements | **NOT STARTED** | 5 steps; its baseline needs P1 S1 |
 | P1 | 4 — `catalog_version` + canonical key | DONE | Decision 47, implemented by S5 (migration 021) |
@@ -69,7 +69,7 @@ Each item's current state, evidence and severity live in `OPEN_POINTS.md`; this 
 |---|---|---|
 | Delete the suspended **demo service** and rotate the owner password it held (`neondb_owner`; the EU host already uses `morocco_pc_api` and measures PASS) | P3 S2's remaining half — R-05 cannot close before the service is gone and the owner password is rotated | R-05 |
 | Pin the release scoring model at deploy — **done 2026-11-02** (Decision 63, `render.yaml`, boot line measured on the EU host) | the served-model drift between the pinned EU host and the unpinned shared database | R-06 (closed; shared still selects by insertion order) |
-| Raise the EU service off `plan: free` so it stops sleeping, then measure the V1 latency table | P1 S1 Steps 7–9, P1 S3's latency table, P2 S2 Step 4, P3 S3, Sentry Step 3, web S26 | R-08 |
+| Raise the EU service off `plan: free` so it stops sleeping, then measure the API's pass latency | P1 S1 Steps 7–9, P1 S3's latency table, P2 S2 Step 4, P3 S3, Sentry Step 3 | R-08 |
 | A retailer with readable terms | every P4 real-data item: real offers, provenance PASS, freshness PASS | R-01 |
 | A monitoring account + DSN | P3 S4 Steps 3–6 | R-08 |
 

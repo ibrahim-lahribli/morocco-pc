@@ -261,7 +261,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
 - One full pass on the EU origin: **201 in 3209 ms**, 3 builds, `catalog_version
   e9997010de60e49634396970f6b23557`; swap-preview 200 (compatibility PASS, 999 → 1499, total 20 195,
   `within_budget: false`); everything deleted back to **0/0/0/0/0/0**. The 3209 ms is on `plan: free`
-  (0.1 CPU), which `render.yaml` says is not the plan to measure V1 on.
+  (0.1 CPU), which `render.yaml` says is not the plan to measure the API on.
 
 ## 6. The HTTP surface (`apps/api/`)
 

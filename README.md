@@ -3,7 +3,8 @@
 PC build recommendation platform for the Moroccan market. Given a budget, a use case, an optional
 resolution and a priority, it selects compatible components, assembles whole builds, scores and ranks
 them, explains the choice, and stores the pass. Node.js, CommonJS, no build step; PostgreSQL on Neon;
-raw parameterized SQL; the Fastify API and the Next.js app are thin layers over the engine.
+raw parameterized SQL; the Fastify API is a thin layer over the engine. A new Next.js frontend is planned
+but is not in the tree (V1 was removed 2026-12-04; see `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`).
 
 **Status:** the engine and the API are implemented and tested; the catalogue is seed data, so no price
 is verified and no offer carries retailer provenance. One Render origin exists: the private-beta host
