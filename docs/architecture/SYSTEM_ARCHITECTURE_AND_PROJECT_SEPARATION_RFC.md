@@ -1446,9 +1446,9 @@ Step 2 changed no recommendation behaviour, schema, contract, migration or deplo
 
 | Axis | Monorepo | Multi-repo | Hybrid | Evidence from this tree |
 |---|---|---|---|---|
-| Independent project ownership | good — per-project dirs (+ later `CODEOWNERS`) | best | good for frontends | one owner today; no `CODEOWNERS` file |
+| Independent project ownership | good — per-project dirs (+ later `CODEOWNERS`) | best | good for a frontend | one owner today; no `CODEOWNERS` file |
 | Package versioning | per-project manifests, one lockfile each | semver per repo + registry | mixed | no engine version; no API manifest; the two removed frontends were independent (historical); one new frontend will carry its own manifest |
-| Dependency management | duplication only where needed | fully independent | frontends independent already | root manifest serves engine + API + scripts |
+| Dependency management | duplication only where needed | fully independent | frontend independent already | root manifest serves engine + API + scripts |
 | CI execution | one workflow per project (`ci.yml`, `api-image.yml`; the frontend workflows left with V1/V2) | independent pipelines | same | already the pattern |
 | **Contract evolution** | one PR changes contract + API + the frontend's generated types | 3-repo dance per minor | 2-repo dance | v1.1→v1.10 were consumed by the removed V1 and V2 (historical) |
 | **Coordinated schema change** | one PR: migration + loader + writer + contract + tests | version-skew window is real | same as multi-repo | Decision 46 spans migration + writer + presenter + two contract minors |
