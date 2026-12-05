@@ -147,8 +147,10 @@ path. Two gates hold it in place, with separate jobs:
 The compatibility baseline is a **Git ref**, never a second committed file. An
 unapproved breaking change fails CI; an approved one needs both `--allow-breaking`
 and a reviewed `--approval-note="<who approved it and why>"`, which is printed with
-the verdict. V2 (`apps/web-v2`) is NOT connected here: its contract integration is
-step 7 of the separation roadmap.
+the verdict. There is no in-tree frontend consumer: the V1 one was removed 2026-12-04 (archived at
+tag `archive/web-v1-final`), so the consumer-side contract-drift gate and the `contract/**` CI trigger
+left with it and must be re-introduced by the new frontend
+(`docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` §5). V2 was archived off-repo and was never on `master`.
 
 ### Compatibility is directional
 
@@ -1370,8 +1372,8 @@ was not recorded. And a zero GPU share in a profile is `NO_GPU_TARGET`, not
 
 Pinned by `apps/api/test/unit/inputs.test.js` (the derivation and every reason),
 `apps/api/test/unit/contract.test.js` (POST/GET agreement and the UNKNOWN case),
-and `apps/web/e2e/inputs-applied.spec.ts` (the parser and the rendered block in
-both locales).
+and the V1 e2e spec `inputs-applied.spec.ts` (the parser and the rendered block in
+both locales; removed 2026-12-04, archived at tag `archive/web-v1-final`).
 
 ## Errors
 

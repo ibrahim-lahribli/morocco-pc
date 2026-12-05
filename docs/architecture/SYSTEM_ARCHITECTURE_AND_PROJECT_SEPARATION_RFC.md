@@ -50,9 +50,9 @@ Morocco-PC is a PC-build recommendation platform for the Moroccan market. It is 
 1. a **Node.js recommendation engine** (`src/recommendation/`, 80 non-test modules, 18 297 lines) that has **no third-party runtime dependency** and **no connection ownership**, but that **does execute SQL** through an injected `pg`-compatible handle in 17 of its 80 production modules;
 2. a **PostgreSQL schema** (`database/`, 23 migrations, 32 seed files) that is the single authority for every fact the engine can read;
 3. a **thin Fastify API** (`apps/api/`) that carries its own `package.json` and lockfile since step 6a and reaches the engine and the write-target guard by package specifier since step 6b;
-4. **two Next.js frontends that already have independent package manifests and lockfiles** — V1 (`apps/web`, on `master`) and V2 (`apps/web-v2`, on `feature/v2-design` only).
+4. **no frontend application in the tree** — V1 (`apps/web`) was removed 2026-12-04 and is archived at the annotated tag `archive/web-v1-final`; V2 (`apps/web-v2`) was archived off-repo and existed only on `feature/v2-design`. The new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` (Revision 22, §29).
 
-Two of the six candidate projects are therefore **already independently packaged**; the packaging work is concentrated in the engine, the API, ingestion and the database tooling. The boundaries between components are partly enforced by tests — `apps/api/test/unit/import-boundary.test.js` pins that only `apps/api/src/engine.js` may require the engine, and that `pg` is required only by `apps/api/src/db.js`. The boundaries between *projects* are not enforced, because there are no projects: there is one root `package.json` for the engine, the API and every script.
+The packaging work is therefore concentrated in the engine, the API, ingestion and the database tooling; the API is already independently packaged since step 6a. The boundaries between components are partly enforced by tests — `apps/api/test/unit/import-boundary.test.js` pins that only `apps/api/src/engine.js` may require the engine, and that `pg` is required only by `apps/api/src/db.js`. The boundaries between *projects* are not enforced, because there are no projects: there is one root `package.json` for the engine, the API and every script.
 
 ### 1.2 Principal findings
 
@@ -64,8 +64,8 @@ Two of the six candidate projects are therefore **already independently packaged
 | F4 | **`apps/api` cannot be installed, built or deployed on its own.** It has no `package.json`; its Dockerfile requires the repository root as build context and copies `src/` and the write-target guard beside it. | `apps/api/Dockerfile`; `render.yaml` `dockerContext: .` |
 | F5 | **`apps/api` depends on code outside every application and outside the engine**: the write-target guard. Until PR #27 that guard was a file in a directory with **no `package.json`**, so the previously proposed `"db-guard": "file:../../database/tooling"` dependency could not be installed at all. PR #27 gave it a manifest in `packages/database-guard/` (§9.4), but the API still consumes it by relative path, so the API has no installable dependency edge until step 6. | `apps/api/src/db.js:26`; `packages/database-guard/package.json` |
 | F6 | **Ingestion is already a separate application wearing an engine directory's clothes.** 8 non-test modules, its own barrel, its own CLI, and **zero inbound edges** from any stage (measured, §6.3). Its own header says it "is NOT an engine stage". | `src/recommendation/ingestion/index.js:1-13`; Tarjan edge scan |
-| F7 | **There is one contract document pattern, but two physical copies across branches.** `contract/openapi-1.10.0.json` is read by V1's generators and gates on `master` (updated 2026-11-12: the file moved out of `apps/api/test/unit/`; it was `apps/api/test/unit/openapi-v1.10.json` when this row was measured); V2 carries its own copy of the same file on `feature/v2-design`, and each frontend's `check:api-types` compares generated types against its own copy. Identical content today; no gate would detect divergence tomorrow. | `apps/web/package.json`, `apps/web-v2/package.json`, both workflows; §15.2 |
-| F8 | **V2 is a foundation, and one manual read-only staging smoke exists.** V2 has 3 route files and performs only GETs; it has no catalogue route, results route, swap, saved builds, and **no deployment configuration**. Its `docs/staging-smoke.md` records a **manual, ordinary-browser, read-only** smoke on 2026-11-07 (7 reads per locale, all HTTP 200, 0 POST) against the EU staging API. That is not a deployed V2 frontend and not an automated E2E test. | §14.4; `feature/v2-design:apps/web-v2/docs/staging-smoke.md` |
+| F7 | **There is one contract document pattern, but two physical copies across branches.** `contract/openapi-1.10.0.json` is read by V1's generators and gates on `master` (updated 2026-11-12: the file moved out of `apps/api/test/unit/`; it was `apps/api/test/unit/openapi-v1.10.json` when this row was measured); V2 carries its own copy of the same file on `feature/v2-design`, and each frontend's `check:api-types` compares generated types against its own copy. Identical content today; no gate would detect divergence tomorrow. **Historical as of 2026-12-04:** V1 was removed (archived at tag `archive/web-v1-final`) and V2 was archived off-repo, so no frontend copy remains; the new frontend must re-introduce its generator and drift gate (brief §5). | `apps/web/package.json`, `apps/web-v2/package.json`, both workflows; §15.2 |
+| F8 | **V2 is a foundation, and one manual read-only staging smoke exists.** V2 has 3 route files and performs only GETs; it has no catalogue route, results route, swap, saved builds, and **no deployment configuration**. Its `docs/staging-smoke.md` records a **manual, ordinary-browser, read-only** smoke on 2026-11-07 (7 reads per locale, all HTTP 200, 0 POST) against the EU staging API. That is not a deployed V2 frontend and not an automated E2E test. **Historical as of 2026-12-04:** V2 was archived off-repo and was never on `master`. | §14.4; `feature/v2-design:apps/web-v2/docs/staging-smoke.md` |
 | F9 | **The programme is single-tenant and unauthenticated by decision, not by omission.** No auth library, no session, no account; the API contract documents "No authentication or accounts" as a deliberate property (R-16 ACCEPTED). | `docs/api/CONTRACT.md`; `docs/OPEN_POINTS.md` R-16 |
 | F10 | **The shared operational machinery is the real coupling.** `scripts/lib/` holds the target digests, the restore-point argument validation, the model pin and the generated-doc check — every one consumed by more than one layer; the DB write guard it used to hold now lives in `packages/database-guard/` (§9.4). | `apps/api/src/db.js:26`, `scripts/*.js`, `packages/database-guard/src/index.js`, `npm run test:scripts` |
 
@@ -148,8 +148,8 @@ query/loadQueryInput  →  offers/selectOfferPrices  →  candidates/loadCandida
 |---|---|---|---|
 | Engine library | `packages/recommendation-core/src/index.js` (nine namespaces) and `packages/recommendation-runtime/src/index.js` (`{ loaders, orchestrator, persistence }`), reached from the old `src/recommendation/*/index.js` barrels through identity re-export shims | 47 moved pure modules in core and 23 runtime modules in runtime; the 80-module / 18 297-line figure describes the pre-extraction tree and is preserved as the `a413f25` measurement (§6.1, §25.3) | CURRENT, unit-tested (steps 4B and 5 complete, Revision 20) |
 | HTTP API | `apps/api/src/server.js` | 11 registered routes, contract **v1.10.0** | CURRENT, DB-free + DB-backed suites |
-| Frontend V1 | `apps/web` (Next.js 16.4.2, Tailwind v4, next-intl fr/ar) | own manifest + lockfile, 19 route files, Playwright suites | CURRENT on `master`, deployed nowhere |
-| Frontend V2 | `apps/web-v2` on `feature/v2-design` (Next.js 16.4.5) | own manifest + lockfile, 3 route files | CURRENT on that branch only |
+| Frontend V1 | — | — | **REMOVED 2026-12-04**; archived at annotated tag `archive/web-v1-final` |
+| Frontend V2 | — | — | **archived off-repo**; never on `master` (was `feature/v2-design` only) |
 | Ingestion | `scripts/ingest-offers.js` → `src/recommendation/ingestion/` | 8 non-test modules, 1 113 lines | CURRENT, dry-run default, network-free |
 | Database lifetime | `scripts/run-migrations.js`, `scripts/run-seeds.js`, `scripts/verify-migrations-replay.js` | 23 migrations, 32 seeds, ledger + audit log | CURRENT |
 
@@ -167,13 +167,15 @@ Suite sizes are deliberately not restated here as fact: this revision did **not*
 | Web V1 hosting | `apps/web/wrangler.jsonc`, `apps/web/open-next.config.ts` | configured, **never deployed** |
 | Web V2 hosting | none | **no deployment configuration exists** on `feature/v2-design` |
 
+**Dated note (2026-12-04).** The rows above are preserved as written at their date. V1 was never deployed — the owner's dashboard verification on 2026-12-04 found no Cloudflare worker, no Git integration or builds, no KV namespace, no routes and no domains — and `apps/web` was removed by the frontend reset (§29), so both web-hosting rows are historical. No Fly app named `morocco-pc-api` exists (owner verification 2026-12-04); `fly.toml` is retained pending the B6 hosting decision. Render `morocco-pc-api-eu` auto-deploy is Off (owner-verified 2026-12-04; matches `render.yaml`).
+
 ---
 
 ## 3. Current project and dependency inventory
 
 ### 3.1 Inventory
 
-**CURRENT.** "Manifest" means a `package.json` in that directory with its own dependency list. Verified with `git ls-files | grep -i package.json` on `master` (root + `apps/web`, plus the three `packages/*/package.json` added by PR #27 and `apps/api/package.json` since step 6a) and `git ls-tree origin/feature/v2-design apps/web-v2/` (adds `apps/web-v2/package.json` + `package-lock.json`).
+**CURRENT.** "Manifest" means a `package.json` in that directory with its own dependency list. Verified with `git ls-files | grep -i package.json` on `master` (root, the three `packages/*/package.json` added by PR #27 and `apps/api/package.json` since step 6a; `apps/web` was removed 2026-12-04 and V2 was archived off-repo).
 
 | Path | Manifest | Independently installable today? | Runtime dependencies | Tests | CI | Deploy artifact |
 |---|---|---|---|---|---|---|
@@ -182,14 +184,14 @@ Suite sizes are deliberately not restated here as fact: this revision did **not*
 | `database/` | **none** | n/a — data, not code | none | via `test:scripts` + `verify:replay` | `ci.yml` recurring job | none |
 | `scripts/` | **none** | no | pg, dotenv | `test:scripts` | `test:scripts` | none — the API image copies `packages/database-guard/`, not `scripts/` |
 | `apps/api/` | **own `package.json` + own lockfile** (step 6a) | **yes** — `cd apps/api && npm ci && npm test` (`api-standalone`) | fastify, @fastify/*, @sentry/node, @sinclair/typebox, pg, dotenv (pino-pretty dev), plus `file:` dependencies on the three packages | unit + DB-backed files | `ci.yml` | two-stage `Dockerfile` (RFC §13.4), `render.yaml` |
-| `apps/web/` (V1) | **own `package.json` + own lockfile** | **yes** | next 16.4.2, react, next-intl, MDX; openapi-typescript, Playwright, LHCI (dev) | Playwright suites | `.github/workflows/web.yml` | `wrangler.jsonc` (undeployed) |
-| `apps/web-v2/` (V2, branch only) | **own `package.json` + own lockfile** | **yes** | next 16.4.5, react, next-intl, @tanstack/react-query, openapi-fetch, zod, zustand, react-hook-form, radix; vitest, Playwright, prettier (dev) | Vitest + Playwright suites | `.github/workflows/web-v2.yml` | **none** |
+| `apps/web/` (V1) | — | — | — | — | — | **removed 2026-12-04**; archived at tag `archive/web-v1-final` |
+| `apps/web-v2/` (V2, branch only) | — | — | — | — | — | **archived off-repo**; never on `master` |
 | `docs/` | none | n/a | none | doc gates in `test:scripts` + `verify:docs` | `ci.yml` | none |
 | `test/golden/` | none | n/a | none | driven by `eval:scenarios` | recurring job | none |
 
 ### 3.2 What this inventory proves
 
-1. **Ownership is uneven, not absent.** Both frontends are genuinely independent packages: own manifest, own lockfile, own workflow, own Node floor, own `AGENTS.md`. V1 and V2 are **not** part of the packaging problem and no proposal in this RFC changes their manifests.
+1. **Ownership is uneven, not absent.** The API is independently packaged (step 6a). The two frontends were genuinely independent packages until 2026-12-04: V1 was removed (archived at tag `archive/web-v1-final`) and V2 was archived off-repo, so no frontend manifest remains in the tree.
 2. **The API is the weakest link.** It is the only deployable component without a manifest. Its own Dockerfile says so out loud (`apps/api/Dockerfile:8-14`), with the stated reason that the engine's `require('pg')`/`require('dotenv')` must resolve upward. That premise is **already false on inspection** — no non-test engine file requires either package — but the API still resolves `pg` upward, because `apps/api/src/db.js` needs it and there is no local install to put it in. **Closed 2026-11-30:** step 6a gave `apps/api` its own manifest and lockfile and step 6b its two-stage image; the paragraph is kept as the proposal-era rationale.
 3. **The un-packaged half is exactly the half Option B restructures.** Engine + API + ingestion + database tooling are one install today; core + runtime + guard packages are what gives them addresses.
 4. **Nothing in the tree owns the contract.** The document lives under `apps/api/test/unit/` — a *test* directory — while two applications outside `apps/api` treat it as their build input.
@@ -248,10 +250,8 @@ Should the four data layers become four projects, four databases, or stay one sc
                │
    ┌───────────┴────────────┐
    │                        │
-apps/web (V1)         apps/web-v2 (V2, branch only)
-own manifest          own manifest
-19 routes             3 routes, GET-only
-   │  lib/api/client.ts    │  lib/api/client.ts (openapi-fetch)
+   │  no frontend in the tree: V1 removed 2026-12-04,
+   │  archived at tag archive/web-v1-final; V2 archived off-repo
    └───────────┬───────────┘
                │  HTTPS, /v1/**
                ▼
@@ -292,13 +292,11 @@ own manifest          own manifest
 ```
                          browser
                             │  HTTPS /v1/**
-              ┌─────────────┴─────────────┐
-              ▼                           ▼
-        apps/web (V1, frozen)      apps/web-v2 (V2, future)
-              │                           │
-              │  generated types ◄── contract/openapi-<version>.json (API-owned)
-              └─────────────┬─────────────┘
                             ▼
+        new frontend (not in the tree: V1 removed 2026-12-04,
+        archived at tag archive/web-v1-final; V2 archived off-repo)
+              │  generated types ◄── contract/openapi-<version>.json (API-owned)
+              ▼
                      apps/api  (Fastify, contract owner)
                      │        │
                      │        └──────────────► packages/database-guard
@@ -333,7 +331,7 @@ own manifest          own manifest
 | core → API / ingestion / database tooling / `pg` | **no** | nothing infrastructure-shaped |
 | ingestion → runtime or core | **no** | no domain dependency is demonstrated (§6.3: zero edges) |
 | ingestion → schema + database-guard | yes | reads Layer 1/3, writes Layer 3 |
-| frontends → API (HTTP) + contract file | yes | never database, never runtime |
+| the frontend (when present) → API (HTTP) + contract file | yes | never database, never runtime |
 | runtime → schema + client protocol | yes, documented | it executes SQL against the schema; §9.5 states this dependency rather than hiding it |
 
 ### 5.3 Build and deployment topology (PROPOSED)
@@ -341,7 +339,7 @@ own manifest          own manifest
 ```
                  repository root (one Docker build context)
                  ┌───────────────────────────────────────────────┐
-                 │ .dockerignore: apps/web*, docs, test, .git…   │
+                 │ .dockerignore: docs, test, .git… (apps/web entry removed 2026-12-04)
                  └───────┬───────────────────────┬───────────────┘
                          │                       │
         apps/api (own manifest,          packages/recommendation-{core,runtime}
@@ -351,8 +349,8 @@ own manifest          own manifest
                                     ▼
                  docker build -f apps/api/Dockerfile .      → Render host
                                     │
-                 apps/web    ─ own lockfile ─► OpenNext/Workers   [NEVER DEPLOYED]
-                 apps/web-v2 ─ own lockfile ─► descriptor still to be chosen (B6)   [ABSENT from master]
+                 frontend: none in the tree (V1 removed 2026-12-04, tag archive/web-v1-final;
+                 V2 archived off-repo; fly.toml retained pending B6)
 ```
 ---
 
@@ -488,8 +486,8 @@ morocco-pc/                        ← system, not a project: navigation + regis
 ├── apps/
 │   ├── api/                       ← P4  HTTP contract owner, Fastify, repository, pool
 │   ├── offer-ingestion/           ← P3  operator import, adapters, identity, offer gates
-│   ├── web/                       ← P5  V1 (frozen, transitional; manifest already exists)
-│   └── web-v2/                    ← P6  V2 (manifest already exists; branch only today)
+│   └── (frontend)/                ← P5/P6  none in the tree: V1 removed 2026-12-04
+│                                            (tag archive/web-v1-final), V2 archived off-repo
 ├── contract/
 │   └── openapi-<version>.json     ← P4-owned publication point (§15)
 ├── database/                      ← P2  schema authority: migrations, seeds, ledger, replay
@@ -519,8 +517,8 @@ Option B's cost is real and stated in §11.2: **33 files move to core, 24 to run
 | P2 — Database / data platform | `database/` is a **schema + tooling area with no package manifest** (by design, §10.4), plus the shared support package `packages/database-guard/`, owned by the database/security responsibility (§9.4) |
 | P3 — Offer ingestion | `apps/offer-ingestion/` (application) |
 | P4 — Backend API | `apps/api/` (application) |
-| P5 — Frontend V1 | `apps/web/` (application, manifest exists) |
-| P6 — Frontend V2 | `apps/web-v2/` (application, manifest exists on its branch) |
+| P5 — Frontend V1 | **none in the tree** — removed 2026-12-04, archived at tag `archive/web-v1-final` |
+| P6 — Frontend V2 | **archived off-repo** — never on `master` (was `feature/v2-design` only) |
 
 Ownership boundaries are **not** renumbered or merged to preserve the number six. Core and runtime are independent packages inside one area; `database-guard` is a package that is not a project; the database area is a project that is not a package.
 
@@ -578,10 +576,16 @@ Ownership boundaries are **not** renumbered or merged to preserve the number six
 | Location | `apps/api/` |
 | Owns | the HTTP contract, the Fastify app, route validation, application services, the repository (API-owned SQL), the **connection pool**, rate limiting, CORS, the deployment artifact, the OpenAPI document |
 | Consumes | `recommendation-runtime` (orchestration), `recommendation-core` (pure vocabulary), `database-guard`, `pg` |
-| Must not | import runtime internals, ingestion, either frontend, or any `scripts/` path |
+| Must not | import runtime internals, ingestion, any frontend, or any `scripts/` path |
 | Deploy | one Docker image, one platform service (B6) |
 
-#### P5 / P6 — Frontend V1 and V2
+#### P5 / P6 — Frontend V1 and V2 (historical, 2026-12-04)
+
+**Removed or archived.** V1 (`apps/web`) was removed and is archived at the annotated tag
+`archive/web-v1-final`; V2 (`apps/web-v2`) was archived off-repo and existed only on
+`feature/v2-design`. The new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`
+(RFC §29) and must re-introduce the consumer-side contract-drift gate and the `contract/**` CI
+trigger (brief §5). The V1/V2 aspect table below is retained as history:
 
 | Aspect | V1 (`apps/web`) | V2 (`apps/web-v2`) |
 |---|---|---|
@@ -612,33 +616,38 @@ This is the **only** ownership matrix in the document. Every other section refer
 
 **PROPOSED.** ● accountable · ○ contributes · – must not touch.
 
-| Responsibility | core | runtime | database | ingestion | api | web V1 | web V2 |
-|---|---|---|---|---|---|---|---|
-| Compatibility rule table (Decision 26/45) | ● | ○ (passes rows) | ○ (schema) | – | – | – | – |
-| Candidate contracts, ordering, tie-breaks | ● | ○ (builds inputs) | – | – | – | – | – |
-| Hard filtering, assembly, scoring arithmetic | ● | ○ | – | – | – | – | – |
-| Retention, ranking, archetype selection | ● | ○ | – | – | – | – | – |
-| Explanation text and reason codes | ● | ○ (feeds facts) | – | – | – | – | – |
-| SQL loaders and row→input translation | – | ● | ○ (schema) | – | – | – | – |
-| Read snapshot + write transaction | – | ● | ○ | – | ○ (supplies the client) | – | – |
-| Persistence of a pass / swap | – | ● | ○ | – | ○ (triggers) | – | – |
-| Schema, migrations, constraints | – | ○ | ● | – | ○ | – | – |
-| Seeds and catalogue/assessment data | – | – | ● | ○ (offers only) | – | – | – |
-| Ledger, restore points, audit lines, replay, target parity | – | – | ● | ○ (write target) | – | – | – |
-| Generated schema/state mirrors | – | – | ● | – | – | – | – |
-| Schema-level data gates (§8.3) | ○ (rule semantics) | – | ● | – | – | – | – |
-| Offer provenance / freshness / coverage gates | – | – | ○ (schema) | ● | ○ (serves the class) | ○ (labels) | ○ (labels) |
-| Retailer listing parsing, identity matching, import acceptance | – | – | ○ (`product.slug`) | ● | ○ (serves slug) | – | – |
-| HTTP contract, versioning, compatibility gate | – | – | – | – | ● | ○ | ○ |
-| Request validation, status codes, rate limiting, CORS | – | – | – | – | ● | – | – |
-| Connection pool lifecycle | – | – | – | – | ● | – | – |
-| Catalogue read model (API SQL) | – | – | ○ | – | ● | ○ | ○ |
-| Recommendation pass execution and archetype selection | ○ (calculation and selection functions) | ● (DB-backed execution via `runRecommendationFullRun`) | ○ (schema) | – | ○ (invokes runtime) | – | – |
-| Preset generation job, CLI and operational publishing | ○ (selection functions only) | ○ (provides the execution interface) | ○ (schema, integrity) | – | ● (`generate-presets`, `apps/api/bin/`) | ○ (renders) | ○ (renders) |
-| Design system / tokens / locale content | – | – | – | – | – | ● | ● (own) |
-| Frontend SEO / crawl surface | – | – | – | – | ○ (catalog routes) | ● | ○ (planned) |
-| API deployment | – | – | – | – | ● | – | – |
-| Frontend deployment | – | – | – | – | – | ○ (configured) | ○ (B6) |
+| Responsibility | core | runtime | database | ingestion | api |
+|---|---|---|---|---|---|
+| Compatibility rule table (Decision 26/45) | ● | ○ (passes rows) | ○ (schema) | – | – |
+| Candidate contracts, ordering, tie-breaks | ● | ○ (builds inputs) | – | – | – |
+| Hard filtering, assembly, scoring arithmetic | ● | ○ | – | – | – |
+| Retention, ranking, archetype selection | ● | ○ | – | – | – |
+| Explanation text and reason codes | ● | ○ (feeds facts) | – | – | – |
+| SQL loaders and row→input translation | – | ● | ○ (schema) | – | – |
+| Read snapshot + write transaction | – | ● | ○ | – | ○ (supplies the client) |
+| Persistence of a pass / swap | – | ● | ○ | – | ○ (triggers) |
+| Schema, migrations, constraints | – | ○ | ● | – | ○ |
+| Seeds and catalogue/assessment data | – | – | ● | ○ (offers only) | – |
+| Ledger, restore points, audit lines, replay, target parity | – | – | ● | ○ (write target) | – |
+| Generated schema/state mirrors | – | – | ● | – | – |
+| Schema-level data gates (§8.3) | ○ (rule semantics) | – | ● | – | – |
+| Offer provenance / freshness / coverage gates | – | – | ○ (schema) | ● | ○ (serves the class) |
+| Retailer listing parsing, identity matching, import acceptance | – | – | ○ (`product.slug`) | ● | ○ (serves slug) |
+| HTTP contract, versioning, compatibility gate | – | – | – | – | ● |
+| Request validation, status codes, rate limiting, CORS | – | – | – | – | ● |
+| Connection pool lifecycle | – | – | – | – | ● |
+| Catalogue read model (API SQL) | – | – | ○ | – | ● |
+| Recommendation pass execution and archetype selection | ○ (calculation and selection functions) | ● (DB-backed execution via `runRecommendationFullRun`) | ○ (schema) | – | ○ (invokes runtime) |
+| Preset generation job, CLI and operational publishing | ○ (selection functions only) | ○ (provides the execution interface) | ○ (schema, integrity) | – | ● (`generate-presets`, `apps/api/bin/`) |
+| API deployment | – | – | – | – | ● |
+
+**Dated note (2026-12-04).** The `web V1` and `web V2` columns and the three frontend-only
+responsibility rows (design system / tokens / locale content, frontend SEO / crawl surface, frontend
+deployment) are **retired** with the frontend reset (Revision 22, §29): V1 (`apps/web`) was removed
+and is archived at the tag `archive/web-v1-final`, and V2 (`apps/web-v2`) was archived off-repo and
+never existed on `master`. The new frontend will re-establish its own rows and gates from
+`docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` when it is planned; nothing here assigns those
+responsibilities to a project that does not exist.
 
 ### 8.2 Golden tests: one accountable owner
 
@@ -679,16 +688,17 @@ The first revision assigned the golden harness "jointly to P1 + P2", which is a 
 
 **PROPOSED.** Rows may depend on columns only where marked.
 
-| ↓ depends on → | core | runtime | guard | database (schema) | ingestion | api | contract | web-v1 | web-v2 |
-|---|---|---|---|---|---|---|---|---|---|
-| **core** | — | – | – | – | – | – | – | – | – |
-| **runtime** | ● code | — | ○ target safety (tests) | ○ schema + SQL semantics | – | – | – | – | – |
-| **guard** | – | – | — | – | – | – | – | – | – |
-| **database tooling** | – | – | ● | ○ owns it | – | – | – | – | – |
-| **ingestion** | – (hard) | – (hard) | ● | ○ schema | — | – | – | – | – |
-| **api** | ● frozen vocabulary only (§9.2) | ● orchestration | ● start-up guard | ○ schema | – | — | ● owns | – | – |
-| **web-v1** | – | – | – | – | – | ○ HTTP | ○ types | — | – |
-| **web-v2** | – | – | – | – | – | ○ HTTP | ○ types | – | — |
+| ↓ depends on → | core | runtime | guard | database (schema) | ingestion | api | contract |
+|---|---|---|---|---|---|---|---|
+| **core** | — | – | – | – | – | – | – |
+| **runtime** | ● code | — | ○ target safety (tests) | ○ schema + SQL semantics | – | – | – |
+| **guard** | – | – | — | – | – | – | – |
+| **database tooling** | – | – | ● | ○ owns it | – | – | – |
+| **ingestion** | – (hard) | – (hard) | ● | ○ schema | — | – | – |
+| **api** | ● frozen vocabulary only (§9.2) | ● orchestration | ● start-up guard | ○ schema | – | — | ● owns |
+
+The removed web-v1/web-v2 columns are gone as of 2026-12-04; a new frontend will re-add its HTTP and
+contract-type edges (brief §5).
 
 ### 9.2 Public interfaces (one per edge)
 
@@ -699,8 +709,8 @@ The first revision assigned the golden harness "jointly to P1 + P2", which is a 
 | runtime ← api | `./orchestrator` and `./persistence` entry points, with the single-dedicated-connection contract | `import-boundary.test.js` extended to runtime internals; the connection contract is stated in the module headers |
 | guard ← api / ingestion / database tooling | its **seven** exports: `CONNECTION_TIMEOUT_MILLIS`, `normalizeHost`, `resolveTestDbUrl(env)`, `getWriteTestDbUrl(env)`, `describeTarget`, `toDirectUrl`, `normalizeTarget` | its own package manifest (`packages/database-guard/package.json`) and its own unit test (`packages/database-guard/test/db-url.test.js`, moved from `scripts/lib/db-url.test.js`). `apps/api/test/unit/db-guard.test.js` does **not** move: its filename is misleading, and it tests API pool configuration (`resolvePoolConfig`, `STATEMENT_TIMEOUT_MS`, `APPLICATION_NAME`), not the guard |
 | schema ← runtime / api / ingestion | tables, columns, enums, constraints | numbered migrations are the only DDL source; `verify:replay` diffs by definition |
-| api → frontends | `contract/openapi-<version>.json` | both frontends' `check:api-types`; `openapi-snapshot.test.js` byte-compares the served document |
-| api ↔ frontends at runtime | `/v1/**` JSON over HTTPS | contract version + committed snapshot |
+| api → frontend (when one exists) | `contract/openapi-<version>.json` | the frontend's `check:api-types` (V1's left with the 2026-12-04 removal; the new frontend re-introduces it, brief §5); `openapi-snapshot.test.js` byte-compares the served document |
+| api ↔ frontend at runtime | `/v1/**` JSON over HTTPS | contract version + committed snapshot |
 | ingestion → database | listing rows + plan/apply inside one transaction | `runIngestion(db, input)`; caller owns the transaction |
 | operator → ingestion | a CSV/JSON file | `adapters/manual.js parse(text, { format })` |
 
@@ -1116,14 +1126,14 @@ apps/offer-ingestion/
 .git
 .github
 node_modules
-apps/web
-apps/web-v2
 test
 docs
 database/migrations
 database/seeds
 *.patch
 ```
+
+The `apps/web` and `apps/web-v2` entries were removed 2026-12-04 with the frontend reset (§29).
 
 `packages/*/test` and `apps/api/test` are also excluded; the migration/seed directories are excluded because the image does not apply them.
 
@@ -1164,7 +1174,7 @@ CMD ["node", "apps/api/src/server.js"]
 | Which files are copied | four manifests + lockfile in `deps`; four `src/` trees + four manifests in the final stage; nothing else |
 | Local dependencies | `npm ci` resolves `file:../../packages/*` because those directories exist at `/app/packages/*`; npm links them into `apps/api/node_modules` |
 | Lockfiles | `apps/api/package-lock.json` is regenerated in the same PR that adds the manifest and must record the three `file:` dependencies; the root lockfile is no longer part of the image |
-| Avoiding repo content | `.dockerignore` excludes frontends, docs, tests, migrations/seeds, `.git`, `.github`, patches; the final stage copies only the paths listed |
+| Avoiding repo content | `.dockerignore` excludes docs, tests, migrations/seeds, `.git`, `.github`, patches; the final stage copies only the paths listed |
 | Why the old justification disappears | the image no longer needs the root `node_modules` for the engine's `require('pg')`, because runtime has no `pg` dependency and `pg` is installed into `apps/api/node_modules` |
 | Pitfall to verify during implementation | npm may create **relative** symlinks for `file:` deps; the final stage must place `packages/` at the same relative path (`/app/packages/…`), which it does. Verify with `node -e "require.resolve('recommendation-runtime')"` inside the image. |
 
@@ -1178,7 +1188,13 @@ is still not a completed check.
 
 ---
 
-## 14. Web V1 and V2 architecture
+## 14. Web V1 and V2 architecture (ARCHIVED 2026-12-04)
+
+**ARCHIVED 2026-12-04.** V1 (`apps/web`) was removed and is archived at the annotated tag
+`archive/web-v1-final`; V2 (`apps/web-v2`) was archived off-repo and existed only on
+`feature/v2-design`. The sections below are retained as the historical capability inventory. The live
+requirements baseline is `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` (RFC §29 D2); its §5 lists the
+gates the new frontend must re-introduce.
 
 ### 14.1 Feature inventory (CURRENT)
 
@@ -1261,7 +1277,7 @@ The first revision said "V2 has never called a deployed API". That is wrong, and
 
 ### 14.7 What "retire V1" must not lose (CURRENT → for B3)
 
-Saved builds (local-only), compare view, price history, preset landing pages, legal pages, guide content in both locales, analytics events, structured data (JSON-LD verified-price rules), the crawl surface (sitemap/robots/hreflang/OG cards), and the axe/Lighthouse budgets. Each is a concrete capability with tests in V1 today.
+Saved builds (local-only), compare view, price history, preset landing pages, legal pages, guide content in both locales, analytics events, structured data (JSON-LD verified-price rules), the crawl surface (sitemap/robots/hreflang/OG cards), and the axe/Lighthouse budgets. Each is a concrete capability with tests in V1 at the analysed SHA (`f077afa`); the inventory is the new frontend's starting baseline (brief §5).
 
 ---
 
@@ -1275,14 +1291,14 @@ Saved builds (local-only), compare view, price history, preset landing pages, le
 | Committed snapshot | `contract/openapi-1.10.0.json` |
 | Pinning | `openapi-snapshot.test.js` byte-compares the served document and asserts `info.version = 1.10.0`, plus per-minor schema facts |
 | Coverage | `openapi-coverage.test.js` asserts every registered route is documented |
-| Consumers | V1 `gen:api-types`/`check:api-types`; V2 `gen:api-types`/`check:api-types`; both CI workflows filter on the snapshot's path |
+| Consumers | none in the tree: V1's `gen:api-types`/`check:api-types` and its `web.yml` path filter left with the 2026-12-04 removal; the new frontend must re-introduce them (brief §5) |
 | Compatibility discipline | every minor so far has been additive |
 | Breaking-change detection | `npm run check:contract` (one versioned contract, no second copy) and `node scripts/check-openapi-compatibility.js --base=origin/master` (direction-aware compatibility diff, wired into `ci.yml` since 2026-11-12) |
 
 ### 15.2 The problem, including the cross-branch duplication
 
 1. ~~The authoritative document is stored in a **test directory of the API application**, and its location is hard-coded in four places outside that application (two `package.json` scripts, two workflow path filters) plus a stale pair of V1 references that still name `openapi-v1.6.json` (§23.4).~~ **CLOSED 2026-11-12:** the document is `contract/openapi-1.10.0.json`, both frontend generators and the gates read that one path, the stale V1 references are corrected, and `check:contract` fails when a second `openapi-*.json` exists in the tree.
-2. **Each branch carries its own copy.** `apps/web-v2/package.json` and `check:api-types` read the copy present on `feature/v2-design`; V1 reads the copy on `master`. **The two files are identical today**, and that is precisely the risk: identity today does not create a mechanism that keeps them identical. Neither frontend's gate would detect divergence, because each compares generated types against *its own* copy. Duplicated platform copies decay silently; the only durable fix is one address that both consume (§15.4).
+2. **Each branch carries its own copy.** `apps/web-v2/package.json` and `check:api-types` read the copy present on `feature/v2-design`; V1 read the copy on `master`. **The two files were identical**, and that is precisely the risk: identity today does not create a mechanism that keeps them identical. Neither frontend's gate would detect divergence, because each compared generated types against *its own* copy. Duplicated platform copies decay silently; the only durable fix is one address both consume (§15.4). **Historical as of 2026-12-04:** V1 was removed and V2 was archived off-repo, so no frontend copy remains; the new frontend must re-introduce its generator and drift gate (brief §5).
 3. A prior attempt to give it a top-level home (`contract/openapi.json`, PR #22, `90dc99b`) was removed from `master` on 2026-11-10 by a force-push back to `a413f25`; the commits survive at `backup/master-before-contract-revert`. This RFC treats that as evidence the question was raised, not as a decision.
 
 ### 15.3 Options
@@ -1290,20 +1306,20 @@ Saved builds (local-only), compare view, price history, preset landing pages, le
 | Option | What it means | Advantages | Disadvantages |
 |---|---|---|---|
 | **O1 — keep it in place** | leave the snapshot under `apps/api/test/unit/` | zero change | two applications depend on a test path; nothing prevents per-branch copies |
-| **O2 — versioned contract directory** | `contract/openapi-1.10.0.json`, owned by the API; both frontends read that one path from `master` | explicit ownership; version in the filename; one address | needs discipline while V2 is on its own branch (it must generate from the merged path after landing) |
+| **O2 — versioned contract directory** | `contract/openapi-1.10.0.json`, owned by the API; the frontend reads that one path from `master` (neither V1 nor V2 is in the tree since 2026-12-04) | explicit ownership; version in the filename; one address | needs discipline while a frontend is on its own branch (it must generate from the merged path after landing) |
 | **O3 — published artifact** | CI publishes the document per API release | a frontend can pin a released contract | needs a release process that does not exist |
-| **O4 — internal contract package** | `packages/api-contract` with JSON + generated types | one import | both frontends already generate types; adds a build step for a JSON file |
+| **O4 — internal contract package** | `packages/api-contract` with JSON + generated types | one import | both removed frontends already generated types; adds a build step for a JSON file |
 | **O5 — runtime-only contract** | generate from `/v1/docs/json` | no committed file | breaks offline builds; rejected |
 
 ### 15.4 Recommendation (PROPOSED)
 
-1. **O2 now**: one authoritative document at `contract/openapi-<major>.<minor>.<patch>.json`, owned by the API project, byte-compared by `openapi-snapshot.test.js` (same assertion, new path). **No second copy anywhere** — both frontends' generators point at it, and `check:api-types` stays each frontend's gate.
-2. **A cross-copy drift gate while V2 is branch-based**: a check that fails when a second `openapi-*.json` exists in the tree. This is the mechanism the current arrangement lacks.
+1. **O2 now**: one authoritative document at `contract/openapi-<major>.<minor>.<patch>.json`, owned by the API project, byte-compared by `openapi-snapshot.test.js` (same assertion, new path). **No second copy anywhere** — the frontend's generator points at it (there is no frontend in the tree since 2026-12-04), and `check:api-types` stays the frontend's gate.
+2. **A cross-copy drift gate while a frontend is branch-based**: a check that fails when a second `openapi-*.json` exists in the tree. This is the mechanism the pre-reset arrangement lacked; the new frontend must add its consumer-side drift gate (brief §5).
 3. **O3 later**: attach the file to the API release so a frontend can pin without a checkout.
 4. **A compatibility gate with a Git-ref baseline** (owner decision 4, 2026-11-11): `node scripts/check-openapi-compatibility.js --base=origin/master` retrieves the baseline contract **from the explicitly supplied Git ref**, compares it with the candidate, classifies every change ADDITIVE / BREAKING and fails on an unauthorized breaking change. There is **no second, hand-maintained baseline file**, and committed-versus-served is **not** a substitute: the snapshot test keeps that separate responsibility. An approved breaking change needs a documented review and approval note; the gate does not infer one.
 5. **Reject O4**: generated types belong to each frontend.
 
-6. **Step 3b scope = API + V1 + the shared contract location.** **V2 integration is deferred to Step 7** (owner decision 3, 2026-11-11): `apps/web-v2` stays on `feature/v2-design`, no V2 history is modified or merged in step 3b, and V2's type generation, contract wiring and compatibility verification happen in its dedicated roadmap step. This is a deliberate deferral, not abandonment.
+6. **Step 3b scope = API + V1 + the shared contract location.** **V2 integration is deferred to Step 7** (owner decision 3, 2026-11-11): `apps/web-v2` stays on `feature/v2-design`, no V2 history is modified or merged in step 3b, and V2's type generation, contract wiring and compatibility verification happen in its dedicated roadmap step. This is a deliberate deferral, not abandonment. **Superseded 2026-12-04:** the V2 direction was abandoned (Revision 22 §29), V1 and its generator left with the removal, and V2 was archived off-repo; the new frontend owes its own generator and drift gate (brief §5).
 
 **Hard rule:** never a hand-maintained second copy of a request or response shape.
 
@@ -1339,7 +1355,7 @@ This is the pre-cleanup inventory Revisions 1-3 measured. PR #24 executed the §
 | `docs/RECOMMENDATION_ENGINE_DECISIONS.md` | decision log (append-only) | engine |
 | `docs/DECISION_INDEX.md`, `SCHEMA_REFERENCE.md`, `DATA_STATE.md` | GENERATED | generators |
 | `docs/GLOSSARY.md`, `TEST_MAP.md`, `docs/RECIPES/`, `docs/archive/` | lookup + recipes + history | mixed |
-| `apps/web/README.md`, `apps/web-v2/README.md` + their `docs/` | frontend onboarding | V1 / V2 |
+| — | no frontend documentation in the tree: V1 removed 2026-12-04, archived at tag `archive/web-v1-final`; V2 archived off-repo; new-frontend requirements in `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` | — |
 
 ### 16.2 Diagnosed problems (CURRENT at `a413f25`)
 
@@ -1430,19 +1446,23 @@ Step 2 changed no recommendation behaviour, schema, contract, migration or deplo
 
 | Axis | Monorepo | Multi-repo | Hybrid | Evidence from this tree |
 |---|---|---|---|---|
-| Independent project ownership | good — per-project dirs (+ later `CODEOWNERS`) | best | good for frontends | one owner today; no `CODEOWNERS` file |
-| Package versioning | per-project manifests, one lockfile each | semver per repo + registry | mixed | no engine version; no API manifest; frontends already independent |
-| Dependency management | duplication only where needed | fully independent | frontends independent already | root manifest serves engine + API + scripts |
-| CI execution | one workflow per project (`ci.yml`, `web.yml`, `web-v2.yml`) | independent pipelines | same | already the pattern |
-| **Contract evolution** | one PR changes contract + API + both frontends' types | 3-repo dance per minor | 2-repo dance | v1.1→v1.10 consumed by V1 and V2 |
+| Independent project ownership | good — per-project dirs (+ later `CODEOWNERS`) | best | good for a frontend | one owner today; no `CODEOWNERS` file |
+| Package versioning | per-project manifests, one lockfile each | semver per repo + registry | mixed | no engine version; no API manifest; the two removed frontends were independent (historical); one new frontend will carry its own manifest |
+| Dependency management | duplication only where needed | fully independent | frontend independent already | root manifest serves engine + API + scripts |
+| CI execution | one workflow per project (`ci.yml`, `api-image.yml`; the frontend workflows left with V1/V2) | independent pipelines | same | already the pattern |
+| **Contract evolution** | one PR changes contract + API + the frontend's generated types | 3-repo dance per minor | 2-repo dance | v1.1→v1.10 were consumed by the removed V1 and V2 (historical) |
 | **Coordinated schema change** | one PR: migration + loader + writer + contract + tests | version-skew window is real | same as multi-repo | Decision 46 spans migration + writer + presenter + two contract minors |
 | Cross-project PRs | normal | rare and expensive | rare for the core | 23 migrations, 63 decisions, 30 open points |
 | Security / permissions | coarse | per-repo | coarse for platform | only API + DB tooling hold secrets |
 | Release management | git history + tags | registry + tags | mixed | `ENGINE_VERSION` is a git SHA |
 
+**Dated note (2026-12-04).** The "frontends" entries in this comparison record the V1/V2 state measured before the frontend reset (Revision 22 §29): V1 was removed and V2 was archived off-repo on 2026-12-04, so the live tree has no frontend and one new frontend is planned. The comparison on the axes is otherwise unchanged; the "both frontends" rows describe the retired pair, not a current one.
+
 ### 17.3 Analysis
 
-The coupling here is **not** code churn; it is **evidence churn**. Every material change crosses two or more candidate projects: a migration with its loader and writer, a scoring-model version with its goldens and its pin, a contract minor with two frontends' generated types, a seed with its data gate. A multi-repository split would require a coordinated release for each, with only a version number as the shared artifact.
+The coupling here is **not** code churn; it is **evidence churn**. Every material change crosses two or more candidate projects: a migration with its loader and writer, a scoring-model version with its goldens and its pin, a contract minor with the frontend's generated types, a seed with its data gate. A multi-repository split would require a coordinated release for each, with only a version number as the shared artifact.
+
+**Dated note (2026-12-04).** The two-frontend framing of this analysis is the pre-reset evidence: V1 was removed and V2 was archived off-repo (Revision 22 §29), so the forward-looking coupling is contract + API + the single planned frontend. The evidence-churn argument itself is unchanged.
 
 Option B sharpens this: core and runtime will change **together** far more often than apart (a loader change usually mirrors a contract change), which is an argument for keeping them in one review, in one repository, each with its own manifest.
 
@@ -1450,9 +1470,9 @@ Option B sharpens this: core and runtime will change **together** far more often
 
 **PROPOSED — Option 1 (modular monorepo).** Concretely:
 
-1. **One repository**, six ownership areas and seven installable units (core, runtime, database-guard, ingestion, API, V1, V2 — the database area stays package-less), each with its own manifest, docs, tests and CI job.
+1. **One repository**, six ownership areas and five installable units today (core, runtime, database-guard, ingestion, API — the database area stays package-less); the frontend is not in the tree (V1 removed 2026-12-04, V2 archived off-repo) and will add its own manifest, docs, tests and CI job when it lands.
 2. **Extraction to separate repositories is DEFERRED** behind all three triggers: the contract published as a versioned artifact (O3); a tagged schema release; at least two people owning different projects.
-3. **The frontends are the first candidates** if a split happens.
+3. **The planned new frontend is the first candidate** if a split happens.
 4. **The database never leaves**: it is the schema authority for every other project.
 
 ### 17.5 npm workspaces: evaluated and NOT adopted now
@@ -1463,7 +1483,7 @@ Option B sharpens this: core and runtime will change **together** far more often
 |---|---|
 | Would workspaces fix the API's missing manifest? | **No.** They hoist convenience; they do not give a project an independent dependency set. |
 | Would they help core/runtime? | **No.** Core has **zero third-party** runtime dependencies; runtime's only dependency is `recommendation-core`, a local `file:` package. Neither needs a workspace, and a workspace would not change how a `file:` dependency resolves. |
-| Would they help the frontends? | **No, and it would hurt.** V1 pins next 16.4.2 and V2 16.4.5; one hoisted `node_modules` would have to resolve one version, and their Node floors differ. |
+| Would they help the frontends? | **No, and it would hurt.** At the evaluation date V1 pinned next 16.4.2 and V2 16.4.5; one hoisted `node_modules` would have to resolve one version, and their Node floors differed. Both are out of the tree since 2026-12-04; a future frontend still gets its own install. |
 | Cost to adopt later | Low once every project has a manifest: add `workspaces` + a root lockfile. |
 
 **DEFERRED with a trigger:** adopt when two or more projects need the *same* third-party dependency at the *same* version **and** the duplication cost is measured.
@@ -1497,17 +1517,17 @@ Option B sharpens this: core and runtime will change **together** far more often
 | **Offer freshness** | 30-day window (Decision 7); freshness gate INCONCLUSIVE on a seed catalog; waiver default OFF, forced ON by the beta API | keep the gate; waiver is a product decision (B1) | CURRENT |
 | **Data provenance** | `VERIFIED` requires ingestion record + listing id + matching host + seller + non-future `fetched_at` | ingestion project owns closing R-01; counts are environment-qualified (§11A) | CURRENT |
 | **Backup / restore** | Neon restore points recorded per apply; `database/migration-applies.jsonl` is the audit trail | unchanged; document the restore drill per environment | CURRENT |
-| **Deployment separation** | API = Docker/Render; V1 = Workers (configured, undeployed); V2 = nothing | one descriptor per deployable; retire `fly.toml` or `render.yaml` (B6) | DECISION REQUIRED |
+| **Deployment separation** | API = Docker/Render; frontend = none in the tree (V1 removed 2026-12-04, tag `archive/web-v1-final`; V2 archived off-repo) | one descriptor per deployable; retire `fly.toml` or `render.yaml` (B6); no Fly app exists (owner verification 2026-12-04) | DECISION REQUIRED |
 | **Environment separation** | shared / TEST branch / EU; EU pinned to a scoring model; TEST is the only write target | unchanged; a staging environment is a separate programme item | CURRENT |
-| **CI/CD ownership** | `ci.yml` (push/PR + nightly), `web.yml`, `web-v2.yml`; no deploy step anywhere | one job group per project; a deploy step only at §19 step 10 | CURRENT/PROPOSED |
+| **CI/CD ownership** | `ci.yml` (push/PR + nightly) and `api-image.yml`; no deploy step anywhere | one job group per project; a deploy step only at §19 step 10 | CURRENT/PROPOSED |
 | **Dependency updates** | no Dependabot/renovate config; versions pinned by lockfiles | per-project automated update PRs once manifests exist | PROPOSED |
 | **Supply chain** | `npm ci` everywhere; no `npm audit` gate; Docker base unpinned by digest | audit gate per project + digest-pinned base | PROPOSED |
-| **Testing ownership** | engine / scripts / API / V1 / V2 suites | each project owns its suite; golden infra owned by runtime (§8.2) | CURRENT/PROPOSED |
+| **Testing ownership** | engine / scripts / API / core / runtime / database-guard suites (V1 and V2 left the tree 2026-12-04) | each project owns its suite; golden infra owned by runtime (§8.2); the new frontend brings its own suite | CURRENT/PROPOSED |
 | **Release versioning** | `engine_version` = git short SHA; contract `1.10.0`; scoring model `name@version` | per-project version fields, contract version as the integration key | CURRENT/PROPOSED |
 
 ### 18.2 Authentication roadmap (explicitly not designed here)
 
-**CURRENT:** no authentication, no account, no user table, no session store. Saved builds in V1 are browser-local. Every Layer 4 row is anonymous.
+**CURRENT:** no authentication, no account, no user table, no session store. Saved builds were browser-local in V1, which was removed 2026-12-04; every Layer 4 row is anonymous and the new frontend has not chosen a storage model.
 
 **PROPOSED sequencing** (each step needs an owner decision; none is designed here): decide whether accounts are in scope (B5); if so, the API owns identity, the database owns the user table and ownership columns, the frontend owns only the session flow; saved builds become the first per-user resource; per-IP rate limits stay for anonymous traffic.
 
@@ -1532,7 +1552,7 @@ Option B sharpens this: core and runtime will change **together** far more often
 | a per-project install check in CI | proves `apps/api` is independent once it has a manifest |
 | a contract compatibility gate + cross-copy drift check | §15.4 |
 | a named owner per project | §8, §21 A5 |
-| a documented deploy descriptor per deployable | V1's is undeployed; V2 has none |
+| a documented deploy descriptor per deployable | the API has one (`render.yaml`); the removed V1 frontend was never deployed and V2 has none, so the new frontend owes its own |
 
 ---
 
@@ -1547,26 +1567,27 @@ Every step is independently reviewable as its own PR. "Parallel" marks work with
 | **1. Architecture approval** | A1-A6 in §21 **approved 2026-11-11** (§21.1); one accountable owner role defined per responsibility (§8); human names are assigned by the owner, not in this RFC (§21.1, A5) | — | — | none | no |
 | **2. Documentation cleanup** | §16.5 disposition; root becomes navigation — **executed 2026-11-11 by PR #24** (`ffd336c`), recorded in §16.7 | 1 | — | none (read-only `--offline` gates only) | no |
 | **3a. Package boundary preparation** | create `packages/{recommendation-core,recommendation-runtime,database-guard}` manifests and empty `src/` skeletons; move the guard into `packages/database-guard/` and update its consumers; path-only Docker/hosting corrections permitted (owner decision 1); no recommendation module moves; boundary tests written — **executed in part 2026-11-11 by PR #27** (`7691b4f`): the three manifests, the core `src/.gitkeep`, the guard package with its own suite and CI step, the consumer path updates and the four path-only Docker/hosting corrections are done; no recommendation module moved; the core boundary test arrived later, in step 4B PR 1 (row 4) | 1, 2 | **3b** | none | no |
-| **3b. Contract & shared-interface preparation** | §15.4 O2: `contract/openapi-<version>.json`; the API snapshot test and V1's generator point at it; contract-copy drift gate; Git-ref compatibility gate. **V2 is not touched here** - its integration is step 7 — **executed:** `contract/openapi-1.10.0.json` is the only versioned contract (`npm run check:contract`); the served document is byte-pinned by `apps/api/test/unit/openapi-snapshot.test.js` and route-complete per `apps/api/test/unit/openapi-coverage.test.js`; `scripts/check-openapi-compatibility.js --base=origin/master` is the Git-ref gate; `apps/web`'s `gen:api-types` reads that path; V2 untouched (`apps/web-v2` is not on `master`) | 1, 2 | **3a** | none | no |
+| **3b. Contract & shared-interface preparation** | §15.4 O2: `contract/openapi-<version>.json`; the API snapshot test and V1's generator point at it; contract-copy drift gate; Git-ref compatibility gate. **V2 is not touched here** - its integration is step 7 — **executed:** `contract/openapi-1.10.0.json` is the only versioned contract (`npm run check:contract`); the served document is byte-pinned by `apps/api/test/unit/openapi-snapshot.test.js` and route-complete per `apps/api/test/unit/openapi-coverage.test.js`; `scripts/check-openapi-compatibility.js --base=origin/master` is the Git-ref gate; `apps/web`'s `gen:api-types` reads that path; V2 untouched (`apps/web-v2` is not on `master`) — **dated note (2026-12-04):** the V1 generator and `apps/web` itself left with the frontend removal; the API snapshot test still pins the file and the new frontend must re-introduce its generator (brief §5) | 1, 2 | **3a** | none | no |
 | **4. Core extraction** | the 47 pure file-level moves + split barrels + narrowed imports + hermetic suite (§11.2, §11.6). **Harness first (step 4B PR 1, PR #29, merged 2026-11-15 as `56cbb692`):** the boundary — loadable entry point, purity gate, export snapshot, hermetic run, `test:core` in CI — is implemented **before** any module moves. **Six batches have since moved behind it:** PR #32 (`aa7b398`, 2026-11-16) moved the pure `candidates`, `compatibility` and `filtering` modules, PR #36 (merged 2026-11-18 as `57bca1c`) moved `assembly`, step 4B PR 4 (PR #41, merged 2026-11-19 as `43fd8c8`, baseline `07dfd22`) moved `ranking`, step 4B PR 5 (PR #44, merged 2026-11-19 as `1a9d8cf`, baseline `0f439e0`) moved `retention`, step 4B PR 6 (PR #45, merged as `0f86f53`, baseline `1a9d8cf`) moved the 5 pure scoring modules, and step 4B PR 7 (branch `feat/core-explanation-extraction`, baseline `2683713`) moves Engine 6 `explanation` and `offers/as-of` — `npm run verify:extraction` reports `blob-identical: 47 / 47`. Seven namespaces are on `master` (`45133d5`, after PR #45 and PR #47); the PR 7 branch publishes nine, the `exports` map of §11.4 included, with identity shims at every moved file's old path. The loaders, the three mixed barrels and the runtime package have not moved, so this step is **COMPLETE**: PR #49 (batch `step-4b-pr7`) merged 2026-11-20 as `2569647` and publishes the eighth and ninth namespaces, which finishes the pure-logic extraction | 3a, 3b | — | none (`test:unit` is DB-free) | no |
 | **5. Runtime extraction** | the **23** runtime modules (**23 of 23 moved**, merged via PR #72 and PR #75; §11.2, §19.4, §28); orchestrator/transaction docs; DB-free fake-client suites. **Status (2026-11-29, tree `ad7c077`):** the §19.3 DB half ran on an isolated seeded branch — the three suites in runbook §5.3 order exited 0 (full-run 40/0, commit 51/0, API 20/0) with residue 0 in the seven asserted tables; four deviations, including an owner-approved agent execution of the operator-only procedure and reuse of the §4.1 branch, are recorded in `docs/RECIPES/step-5-database-acceptance.md` §10. Per §9 the DB half is **EXECUTED: PASS with recorded deviations D1-D4; owner acceptance recorded 2026-11-29**, and the §11.5 surface + characterization/provenance review is **recorded 2026-11-29** on tree `970af61` (`docs/RECIPES/step-5-runtime-surface-acceptance.md`), closing R-34; step 6 and R-33 remain open | 4 | **the offer-ingestion workstream** (§19.4.2) | **TEST only** for DB-backed suites (§19.2 T2) | no |
-| **6. API migration** | `apps/api` manifest, `file:` deps, imports to the two packages + guard, pool unchanged, Dockerfile root-context build | 5, 3a, 3b | **7** | **TEST only** for `test:api:db` | no |
-| **7. V2 lands on `master`** | application-only port; **this is where V2 is connected to the shared contract**: discard the branch's platform copy, point V2's generator at `contract/openapi-<version>.json`, regenerate its API types, verify API compatibility, and prove V1 and V2 consume the same contract while preserving existing V2 functionality. Deferred from 3b by owner decision 3 (2026-11-11) | 3b | **6** | none | no |
-| **8. V2 parity** | the retained capability set (B3) implemented and tested | 7, B3 | — | none (fixture mock / read-only calls) | no |
-| **9. Final operational validation & release prep** | full gate sweep, `verify:replay`, role rehearsal, image build, `check-deployed-role` warm-up plan, release notes | 6, 8 | — | **TEST only**, plus read-only gates on shared/EU | no |
-| **10. Deployment** | API image + V2 descriptor; migrations/seeds to the target with restore point + audit line; `ALLOWED_ORIGINS` set | 9, **B6** | — | **production/EU writes permitted here only** | **yes — first deployment** |
-| **11. V1 retirement** | delete `apps/web` + its workflow once every retained capability is live on V2 and the rollback window has passed | 10, B2, B3 | — | none | unpublish V1 only |
-| **12. Optional multi-repository extraction** | only if §17.4's triggers fire | 11, or the triggers | — | n/a | n/a |
+| **6. API migration** | `apps/api` manifest, `file:` deps, imports to the two packages + guard, pool unchanged, Dockerfile root-context build | 5, 3a, 3b | — (step 7 withdrawn 2026-12-04) | **TEST only** for `test:api:db` | no |
+| **7. V2 lands on `master`** | application-only port; **this is where V2 is connected to the shared contract**: discard the branch's platform copy, point V2's generator at `contract/openapi-<version>.json`, regenerate its API types, verify API compatibility, and prove V1 and V2 consume the same contract while preserving existing V2 functionality. Deferred from 3b by owner decision 3 (2026-11-11). **WITHDRAWN 2026-12-04** — the V2 direction was abandoned (Revision 22 §29). | 3b | **6** | none | no |
+| **8. V2 parity** | the retained capability set (B3) implemented and tested — **WITHDRAWN 2026-12-04** (Revision 22 §29) | 7, B3 | — | none (fixture mock / read-only calls) | no |
+| **9. Final operational validation & release prep** | full gate sweep, `verify:replay`, role rehearsal, image build, `check-deployed-role` warm-up plan, release notes — **TO BE RE-PLANNED AFTER THE NEW FRONTEND EXISTS (2026-12-04, Revision 22 §29); the former dependency on withdrawn step 8 falls away** | 6 | — | **TEST only**, plus read-only gates on shared/EU | no |
+| **10. Deployment** | API image + the new frontend's descriptor; migrations/seeds to the target with restore point + audit line; `ALLOWED_ORIGINS` set — **TO BE RE-PLANNED AFTER THE NEW FRONTEND EXISTS (2026-12-04, Revision 22 §29)** | 9, **B6** | — | **production/EU writes permitted here only** | **yes — first deployment** |
+| **11. V1 retirement** | delete `apps/web` + its workflow once every retained capability is live on V2 and the rollback window has passed — **EXECUTED 2026-12-04**: `apps/web` and `web.yml` were removed; V1 is archived at tag `archive/web-v1-final` | 10, B2, B3 | — | none | unpublish V1 only |
+| **12. Optional multi-repository extraction** | only if §17.4's triggers fire — **TO BE RE-PLANNED AFTER THE NEW FRONTEND EXISTS (2026-12-04, Revision 22 §29)** | 11, or the triggers | — | n/a | n/a |
 
 ```
 1 ──► 2 ──► 3a ──► 4 ──► 5 ──► 6 ──┐
         └──► 3b ──┬──────────────► 6 (contract path)
-                  └──► 7 ──► 8 ──► 9 ──► 10 ──► 11 ──► 12(optional)
-                                    ▲
-                          6 ────────┘
+                  └──► 7 ──► 8   (withdrawn 2026-12-04)
+
+6 ──► 9 ──► 10 ──► 12(optional)   9, 10 and 12: to be re-planned after the new frontend exists
+11 (V1 retirement) EXECUTED 2026-12-04, ahead of the re-planned 10
 ```
 
-Only `3a ∥ 3b` and `6 ∥ 7` are parallel. The first revision's "steps 6, 7 and 9 can run in parallel" was wrong on its own prerequisites: step 9 validates the output of 6 and 8.
+Only `3a ∥ 3b` is parallel as written (the `6 ∥ 7` pairing fell away with withdrawn step 7). The first revision's "steps 6, 7 and 9 can run in parallel" was wrong on its own prerequisites: step 9 was to validate the output of 6 and 8; 8 is withdrawn and step 9 is to be re-planned.
 
 ### 19.2 Safety policy (replaces "no step writes to the database / no step deploys")
 
@@ -1577,7 +1598,7 @@ The first revision said no step writes and no step deploys, while later steps re
 | **T0 — no database contact** | steps 1-4 (and any docs work) | read-only gates that never connect: `verify:docs --offline`, `gen-decision-index --check`, `git diff --check`, `test:unit` | none | any connection, any credential read |
 | **T1 — DB-backed tests on TEST / disposable scratch** | steps 5, 6, 9 | suites that read and write **only** the isolated TEST branch or a scratch database created for the purpose | (a) `TEST_DATABASE_URL` set and provably not the shared host (`resolveTestDbUrl`); (b) a 1-row `SELECT` pre-flight before relying on the branch; (c) the target's `db:<12 hex>` digest printed; (d) fixtures cleaned in `finally` and residue asserted 0; (e) a branch reset when a rehearsal dirties it | any write to shared, EU or production; any credential printed or persisted |
 | **T2 — read-only gates on shared/EU** | steps 5-9 diagnostics | `--check`/read-only gates: `check-offer-*`, `check-catalog-identity`, `check-og01-coverage`, `check-target-parity`, `verify:replay` (creates only a scratch DB) | guard + digest printed; no DDL/DML on the reference target | any write |
-| **T3 — deployment / production writes** | **step 10 only** | deploying the API and V2; applying reviewed migrations/seeds to the target | owner approval; `--restore-point=<id>` for a real apply; audit line per file; `ALLOWED_ORIGINS` set explicitly; rollback = unpublish + restore point | anything not reviewed in the step-10 PR |
+| **T3 — deployment / production writes** | **step 10 only** | deploying the API and the new frontend (step 10 is to be re-planned); applying reviewed migrations/seeds to the target | owner approval; `--restore-point=<id>` for a real apply; audit line per file; `ALLOWED_ORIGINS` set explicitly; rollback = unpublish + restore point | anything not reviewed in the step-10 PR |
 
 **Rules that are not negotiable:**
 
@@ -1592,7 +1613,7 @@ The first revision said no step writes and no step deploys, while later steps re
 | Step | Acceptance |
 |---|---|
 | 3a | **the four manifests exist**: root `package.json`, `packages/recommendation-core/package.json`, `packages/recommendation-runtime/package.json`, `packages/database-guard/package.json` (`apps/api` deliberately still has none until step 6); `packages/database-guard` passes the guard's own tests; no recommendation module has moved; `test:unit` and `test:api` are unchanged, `test:scripts` drops exactly the moved guard test, and all are green. **Status after PR #27 (`3e2f13e`, 2026-11-11):** the four manifests exist, `npm run test:database-guard` is wired into `ci.yml`, `test:scripts` no longer includes the moved guard test, and no recommendation module has moved |
-| 3b | one `contract/openapi-<major>.<minor>.<patch>.json` exists and no other `openapi-*.json` remains outside it; the snapshot test, V1's generator and the CI path filters point at it; the Git-ref compatibility gate passes on an additive change and fails on a breaking one; V2 untouched. **Status (audited code baseline `a74539a`):** every criterion met — the CI path filter is `web.yml`'s `contract/**`; the breaking-change half is proven at two levels: `scripts/lib/openapi-compat.test.js` verifies that the classifier identifies breaking changes, and `scripts/lib/openapi-compat-cli.test.js` verifies that an unauthorized breaking change makes the CLI gate exit with status 1. No observed red CI run is claimed. |
+| 3b | one `contract/openapi-<major>.<minor>.<patch>.json` exists and no other `openapi-*.json` remains outside it; the snapshot test, V1's generator and the CI path filters point at it; the Git-ref compatibility gate passes on an additive change and fails on a breaking one; V2 untouched. **Status (audited code baseline `a74539a`):** every criterion met — the CI path filter is `web.yml`'s `contract/**`; the breaking-change half is proven at two levels: `scripts/lib/openapi-compat.test.js` verifies that the classifier identifies breaking changes, and `scripts/lib/openapi-compat-cli.test.js` verifies that an unauthorized breaking change makes the CLI gate exit with status 1. No observed red CI run is claimed. **Dated note (2026-12-04):** V1's generator and `web.yml` left with the frontend removal; the new frontend must re-introduce its generator and `contract/**` trigger (brief §5). |
 | 4 | core's suite passes with `node_modules` absent; boundary scan clean; `test:unit` count unchanged except for moved paths; `git diff` shows no logic change in a moved file |
 | 5 | runtime's DB-free suite green; a DB-backed suite on TEST passes with residue 0; every orchestrator entry point documents its transaction ownership. **Status (2026-11-29, tree `ad7c077`):** the DB-backed criterion is **EXECUTED: PASS with recorded deviations D1-D4; owner acceptance recorded 2026-11-29**, on the runbook's own substitute for TEST (§2.1) — three suites green, residue 0 (runbook §10). The DB-free runtime suite and the transaction-ownership documentation are recorded at `a74539a` and were not re-measured for this record. The §11.5 surface acceptance review is **recorded 2026-11-29** on tree `970af61` (`docs/RECIPES/step-5-runtime-surface-acceptance.md`), closing R-34 |
 | 6 | `cd apps/api && npm ci && npm test` with no root `node_modules`; `docker build -f apps/api/Dockerfile .` starts and answers `/v1/health`; `import-boundary.test.js` green against the new packages |
@@ -1620,7 +1641,7 @@ Measured properties, read from the file rather than inferred: it executes **no S
 
 #### 19.4.2 The offer-ingestion gap — `apps/offer-ingestion/` does not exist
 
-`apps/` holds `api`, `web` and `web-v2` only. Offer ingestion is implemented inside the engine library under `src/recommendation/ingestion/`, which §11.2 assigns to **neither** package, and it is driven today by the `scripts/` CLIs. The eight non-test modules are:
+`apps/` holds `api` only (V1 was removed 2026-12-04, archived at tag `archive/web-v1-final`; V2 was archived off-repo). Offer ingestion is implemented inside the engine library under `src/recommendation/ingestion/`, which §11.2 assigns to **neither** package, and it is driven today by the `scripts/` CLIs. The eight non-test modules are:
 
 | Module | What it owns |
 |---|---|
@@ -1638,7 +1659,7 @@ Their suites (`plan.test.js`, `matching.test.js`, `listings.test.js`, `adapters/
 Acceptance criteria for `apps/offer-ingestion/`, when it is staffed:
 
 1. the eight modules above live under `apps/offer-ingestion/` (or its `src/`), `src/recommendation/ingestion/` is gone, and every old path is either deleted or an identity shim;
-2. the project has its own manifest and lockfile decision, matching whichever choice `apps/api` and `apps/web` each made, and its suite runs with no root `node_modules`;
+2. the project has its own manifest and lockfile decision, matching the choice `apps/api` made (the removed V1 frontend also carried its own manifest and lockfile), and its suite runs with no root `node_modules`;
 3. every database write still routes through `packages/database-guard/src/index.js`, still requires `--restore-point` for a real apply, and still leaves its `database/migration-applies.jsonl` audit line;
 4. the ingestion CLIs and `scripts/verify-schema.js`, `verify-constraints.js` and `verify-fks.js` resolve through the new location, with `npm run verify:docs --offline` and `npm run test:scripts` green;
 5. the ingestion suites pass in CI from the new location and `npm run test:unit` drops exactly the moved tests — no assertion changes with the move;
@@ -1702,13 +1723,13 @@ not ok 10 - a generated ribbon is idempotent per key and is served by GET /v1/pr
 |---|---|---|---|---|---|
 | K1 | **Boundaries agreed but not enforced**, so they rot | High | Medium | one DB-free boundary test per project in the creating PR | change the test only if the boundary decision changes |
 | K2 | **A move breaks a nightly-only path** | Medium | High | run `test:scripts`, `verify:replay --test-db` and one harness in the move PR | revert the move commit |
-| K3 | **The V2 landing imports the branch's platform copy** | Medium | High | `git diff --stat` of the port must touch only `apps/web-v2/**` + its workflow | revert the merge commit |
+| K3 | **The V2 landing imports the branch's platform copy** — **WITHDRAWN 2026-12-04** (the V2 landing is abandoned, Revision 22 §29; kept as history) | Medium | High | `git diff --stat` of the port must touch only `apps/web-v2/**` + its workflow | revert the merge commit |
 | K4 | **A doc rewrite changes a measured figure** | High | Medium | §16.6 + `verify:docs` + treat a changed number as a claim | revert that hunk |
 | K5 | **The API package split changes runtime behaviour** (second `pg`, different guard resolution) | Medium | High | image health check + `test:api:db` from inside `apps/api`; `require.resolve` check in the image | revert manifest + Dockerfile together |
 | K6 | **The contract move leaves one consumer on a stale copy** | Medium | Medium | cross-copy drift gate (§15.4 item 2) + both `check:api-types` | revert the path change |
 | K7 | **Write-safety erosion** — a step touches a real database "to verify" | Low | Critical | §19.2 tiers; T3 only at step 10; guards in every step | restore point + audited revert, owner-only |
 | K8 | **Owner decisions postponed**, steps silently pick a boundary | Medium | High | §21 marks what each decision blocks; a blocked step does not start | n/a |
-| K9 | **Two frontends diverge further** during parity | High | Medium | freeze V1 to fixes; keep the parity matrix live | n/a |
+| K9 | **Two frontends diverge further** during parity — **WITHDRAWN 2026-12-04** (the V2 direction and its parity step are abandoned, Revision 22 §29; kept as history) | High | Medium | freeze V1 to fixes; keep the parity matrix live | n/a |
 | K10 | **The programme becomes a rewrite** | Medium | High | every step's out-of-scope line; behaviour frozen by existing tests | revert the step |
 | K11 | **A core/runtime barrel regression** — a pure consumer starts pulling a runtime export through a barrel | Medium | Medium | §11.3 barrel rule + narrowed imports + core boundary scan | restore the export list; the test fails loudly |
 | K12 | **`file:` dependency breaks the image** (symlink layout, lockfile drift) | Medium | High | the §13.4 acceptance check inside the image before merge | revert to the root-context single-install image |
@@ -1763,8 +1784,8 @@ Each row records a **recommended resolution**. **A1-A6 were approved by the repo
 | ID | Question | Owner (role) | Blocks (which phase / deployment) | Not an architecture blocker because |
 |---|---|---|---|---|
 | **B1** | Do the beta's prices stay unverified, and does the seed-offer waiver stay on? | product owner | **deployment** and the waiver-off date; not approval | The architectural half is recommended as settled (A2): the default lives in `apps/api/src/engine.js` (`API_ENGINE_OPTIONS`), an API-owned policy that runtime accepts as a caller option. Whether it *should* be on is a data-honesty/product choice with no boundary consequence. Evidence for the choice: §11A.2. |
-| **B2** | Is V2 the single future frontend? | product owner | steps 7-11 (parity, retirement) | V1 and V2 already have independent manifests; the boundary does not change either way. Evidence: §14.2. **Revision 22: superseded 2026-12-02 by the frontend reset (§29) — the V2 direction is abandoned; steps 7, 8 and 11 are withdrawn as written and steps 9, 10 and 12 are to be re-planned.** |
-| **B3** | Which V1 capabilities must be retained? | product owner | step 8's definition of done, step 11 | It defines scope, not boundaries. Evidence: §14.7. |
+| **B2** | Is V2 the single future frontend? | product owner | steps 7-11 (parity, retirement) | V1 and V2 already had independent manifests; the boundary does not change either way. Evidence: §14.2. **Revision 22: superseded 2026-12-02 by the frontend reset (§29) — the V2 direction is abandoned; steps 7, 8 and 11 are withdrawn as written and steps 9, 10 and 12 are to be re-planned.** |
+| **B3** | Which V1 capabilities must be retained? | product owner | step 8's definition of done, step 11 — **Revision 22 (2026-12-02): the retained set is now the new frontend's starting requirements baseline (D2, `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`); step 8 is withdrawn and step 11 executed, so the row blocks the new frontend's scope** | It defines scope, not boundaries. Evidence: §14.7. |
 | **B4** | Does ingestion become a scheduled service or stay an operator job? | operations owner | nothing architectural; later ingestion work | It changes how ingestion runs, not what it may import. Evidence: §12. |
 | **B5** | Are accounts in scope, and for what? | product owner | any gated/private surface; if yes, a later architecture change (ownership columns) | Today nothing is authenticated; the current split is unaffected. Evidence: §18.2. |
 | **B6** | Which provider hosts the API and the frontend? | operations owner | **step 10 only** | Deployment choice, not code boundaries. Evidence: §2.4 (`fly.toml` vs `render.yaml` both claim the API). **2026-12-02: Render is a working assumption; the hosting decision is deferred until the new frontend exists (D5, §29).** |
@@ -2334,6 +2355,14 @@ only its V1-latency framing reassessed; R-39 is **unchanged**.
 
 **What follows.** The annotated tag after this PR merges; the owner's dashboard verification (OG-53); and
 the later `apps/web` removal PR.
+
+**Dated notes (2026-12-04).** V1 was never deployed, confirmed by the owner's dashboard verification on
+2026-12-04 (no Cloudflare worker, Git integration, KV, routes or domains); OG-53 is therefore CLOSED and
+superseded by this reset. No Fly app `morocco-pc-api` exists (owner verification 2026-12-04); `fly.toml`
+is retained pending the B6 hosting decision. Render `morocco-pc-api-eu` auto-deploy is Off
+(owner-verified 2026-12-04; matches `render.yaml`). The removal PR was executed in this change; the
+annotated tag `archive/web-v1-final` (object `e0d85bbf86357fefdfda24a9bd51345ff59a61c2`, peeled
+`c8f079ae626395bbb425f7d5e0e1b45edacf6fce`) preserves V1.
 
 **What this revision does NOT change.** A1 and A5 are untouched; the §§1-28 live inventories, diagrams
 and parity sections (§14.2, §14.7, §19.1) still describe `apps/web`, which exists until the removal PR;

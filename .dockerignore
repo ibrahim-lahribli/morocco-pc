@@ -17,7 +17,6 @@
 .env*
 docs
 database
-apps/web
 scripts
 contract
 test

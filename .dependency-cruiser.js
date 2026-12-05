@@ -1,7 +1,7 @@
 'use strict';
 
-// Boundary rules for the layered tree: apps/web, apps/api, the engine, the
-// extracted packages and scripts/.
+// Boundary rules for the layered tree: apps/api, the engine, the extracted
+// packages and scripts/.
 //
 // Only the DIRECTION of a dependency is policed here. Whether an importer
 // reaches core through the package entry, a declared exports subpath or a deep
@@ -18,16 +18,6 @@ module.exports = {
       severity: 'error',
       from: {},
       to: { circular: true },
-    },
-    {
-      // apps/web is its own package (own manifest, own node_modules), so a
-      // dependency that leaves it cannot be resolved by the cruiser here. The
-      // rule therefore matches the path AS WRITTEN as well as a resolved path,
-      // so `../../apps/api/src/db` is caught even while unresolved.
-      name: 'web-no-api-modules',
-      severity: 'error',
-      from: { path: '^apps/web/' },
-      to: { path: '(^|/|\\.\\./)apps/api/' },
     },
       {
       // The API reaches the engine through exactly one door: engine.js.
@@ -92,7 +82,7 @@ module.exports = {
       name: 'scripts-no-app-internals',
       severity: 'warn',
       from: { path: '^scripts/' },
-      to: { path: '^apps/(api/src|web/(lib|components|app))/' },
+      to: { path: '^apps/api/src/' },
     },
   ],
   options: {

@@ -12,9 +12,12 @@ builds, scores them, ranks them, picks a diverse top set, explains them and pers
 
 The engine is a Node.js library plus a PostgreSQL schema. Its stages are separable into pure logic
 and SQL-executing loaders/persistence (the architecture RFC §6.2 records that 15 non-ingestion
-modules execute SQL). Two thin layers sit on it and own no
-engine logic: `apps/api/` (Fastify, the HTTP contract, the connection pool) and `apps/web/`
-(Next.js App Router, its own package and lockfile). There is no authentication anywhere in the tree.
+modules execute SQL). One thin layer sits on it and owns no
+engine logic: `apps/api/` (Fastify, the HTTP contract, the connection pool). The V1 Next.js frontend
+was removed on 2026-12-04; it is archived at the annotated tag `archive/web-v1-final`, and the new
+frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`. Its consumer-side contract-drift
+gate and the `contract/**` CI trigger left with it and must be re-introduced by the new frontend
+(brief §5). There is no authentication anywhere in the tree.
 `apps/offer-ingestion` does not exist yet; offer ingestion today runs through `scripts/` and
 `src/recommendation/ingestion/`.
 
@@ -121,7 +124,7 @@ picking a side.
 | `database/seeds/` | idempotent DML-only seed data |
 | `src/recommendation/` | the engine, one directory per pipeline stage |
 | `apps/api/` | the HTTP API (Fastify, TypeBox contracts, SQL repository, Dockerfile) |
-| `apps/web/` | the Next.js frontend, own manifest and lockfile |
+| `apps/` | `api/` only; the V1 frontend was removed 2026-12-04 (archived at tag `archive/web-v1-final`), and the new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` |
 | `scripts/` | CLIs: migrations, seeds, schema checks, gates, measurements |
 
 ## 5. Hard rules (global)
@@ -164,7 +167,6 @@ Read the owning file before changing that layer:
 | API | [`apps/api/AGENTS.md`](apps/api/AGENTS.md) | `docs/api/CONTRACT.md` |
 | Database (schema, seeds, role) | [`database/AGENTS.md`](database/AGENTS.md) | `database/migrations/` |
 | Offer ingestion | [`docs/ingestion/AGENTS.md`](docs/ingestion/AGENTS.md) | `docs/ingestion/PIPELINE_DESIGN.md` |
-| Frontend | [`apps/web/AGENTS.md`](apps/web/AGENTS.md) | `apps/web/README.md` |
 
 ## 7. Verification
 
@@ -188,8 +190,9 @@ Read the owning file before changing that layer:
 | `node scripts/run-migrations.js --check` | pending migrations |
 | `npm run check:whitespace` | whitespace errors against a base ref (`git diff --check`); a blank-at-EOF finding is exempt ONLY for a manifest-proven byte-identical extraction destination |
 
-There is no build, lint or typecheck at the repository root — do not invent one. `apps/web` is its own
-package and the exception (see its `AGENTS.md`).
+There is no build, lint or typecheck at the repository root — do not invent one. The removed V1
+frontend was the only package with its own build; a new frontend will bring its own (see
+`docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`).
 
 ## 8. Documentation commands
 

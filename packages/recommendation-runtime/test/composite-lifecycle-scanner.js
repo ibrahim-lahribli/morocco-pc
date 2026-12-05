@@ -65,10 +65,9 @@
 //     can swallow or invent a line, so a require found in an unusual construct
 //     is evidence and its absence is not proof.
 //   * The walk reads .js/.cjs/.mjs only; .ts/.tsx/.mts/.cts are NEVER scanned.
-//     No such file exists outside `apps/web/` today (`apps/web` holds zero
-//     references to this package or to a composite path, its tsconfig maps only
-//     `@/*` to its own root, and next.config declares no alias into this
-//     package), but a future TS engine file WOULD be invisible to this gate.
+//     No such file exists in the tree today (the V1 web app was removed
+//     2026-12-04 and is archived at tag `archive/web-v1-final`), but a future
+//     TS engine file WOULD be invisible to this gate.
 //   * n3: a module that requires a consumer while re-exporting NOTHING inherits
 //     nothing, and is not counted (probe n3).
 //   * k3: non-JS files are not scanned, so a composite path held as DATA in a

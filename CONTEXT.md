@@ -65,6 +65,7 @@ The shared database is never reset, dropped or truncated. Write-capable scripts 
 `engine_version: "d2de4fb"`) is the private-beta host: it serves the pinned release model and both
 gates measured it — `check-origin-readiness` PREFLIGHT OK, `check-deployed-role` PASS. It also sleeps
 after 15 idle minutes (its log hostname carries `hibernate`), which is what R-08 still tracks.
+Owner-verified 2026-12-04: `autoDeployTrigger` is Off (matches `render.yaml`).
 
 ## 4. Scoring models and what is served
 
@@ -260,7 +261,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
 - One full pass on the EU origin: **201 in 3209 ms**, 3 builds, `catalog_version
   e9997010de60e49634396970f6b23557`; swap-preview 200 (compatibility PASS, 999 → 1499, total 20 195,
   `within_budget: false`); everything deleted back to **0/0/0/0/0/0**. The 3209 ms is on `plan: free`
-  (0.1 CPU), which `render.yaml` says is not the plan to measure V1 on.
+  (0.1 CPU), which `render.yaml` says is not the plan to measure the API on.
 
 ## 6. The HTTP surface (`apps/api/`)
 
@@ -271,8 +272,9 @@ POST/GET pair, the swap preview and the append-only swap commit. POST and GET sh
 they cannot disagree about a persisted field. Rate limits are per-IP and `TRUST_PROXY` names the
 trusted proxy (default off). Writes are deduped by a catalog-aware key. See `docs/api/CONTRACT.md`.
 
-The `apps/web` Next.js app is a separate package consuming the pinned OpenAPI snapshot; it owns no
-engine logic and is out of scope for this file.
+The V1 `apps/web` Next.js app was removed on 2026-12-04 and is archived at the annotated tag
+`archive/web-v1-final`; the new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`
+and is not in the tree yet.
 
 ## 7. Commands
 

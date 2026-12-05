@@ -213,6 +213,10 @@ difference.
 
 ## 8. Step 7 — deploy the API (Fly)
 
+**Current state (2026-12-04, owner verification):** no Fly app named `morocco-pc-api` exists. `fly.toml`
+is retained in the tree pending the B6 hosting decision (RFC §29); this recipe applies only if Fly is
+chosen.
+
 ### 8.1 The app definition
 
 `fly.toml` is COMMITTED at the repository root (2026-10-19) and reproduces the block below byte for
