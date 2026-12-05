@@ -8,9 +8,9 @@ name: api-image
 # source-only test cannot see a missing COPY or a dangling link, so this workflow builds
 # the real image, proves each package resolves by name from /app/apps/api, and starts it.
 #
-# Path-filtered like web.yml: an unrelated change pays nothing, and this job does not
-# duplicate the engine gates in ci.yml. The workflow file is its own trigger so an edit
-# to the gate runs the gate.
+# Path-filtered: an unrelated change pays nothing, and this job does not duplicate the
+# engine gates in ci.yml. The workflow file is its own trigger so an edit to the gate runs
+# the gate.
 
 on:
   push:

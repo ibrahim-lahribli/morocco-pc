@@ -153,6 +153,12 @@ records D4 collectively.
 - **R-39 unchanged.**
 - **OG-53 stays OPEN in `docs/OPEN_GAPS.md` pending the owner's dashboard verification; that file is
   deliberately untouched by this reset.**
+- **2026-12-04 — executed and OG-53 closed.** V1 was never deployed, confirmed by the owner's dashboard
+  verification on 2026-12-04 (no Cloudflare worker, Git integration, KV, routes or domains); OG-53 is
+  CLOSED, superseded by the reset (RFC §29). `apps/web` and `web.yml` were removed; the lost
+  consumer-side drift gate and `contract/**` trigger are owed by the new frontend (brief §5). No Fly app
+  `morocco-pc-api` exists (owner verification 2026-12-04); `fly.toml` is retained pending B6; Render
+  `morocco-pc-api-eu` auto-deploy is Off (owner-verified).
 
 ## How to add a point
 

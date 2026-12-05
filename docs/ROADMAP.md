@@ -29,7 +29,7 @@ Unchanged from `PLAN_PLATFORM_CONSTRAINTS.md`, and the same rules `AGENTS.md` §
 |---|---|
 | Schema | 23 migrations, ledger **23** on shared, TEST and EU; `run-migrations.js --check` reports no pending file |
 | API | Fastify, contract **v1.10.0**, 11 registered routes (10 documented paths), contract `contract/openapi-1.10.0.json` |
-| Deployed origins | **one**: `https://morocco-pc-api-eu.onrender.com` (Render Free, Frankfurt, created from `render.yaml`), the private-beta host on the EU database, answering `engine_version: "d2de4fb"`; it scales to zero after 15 idle minutes. The second Render service — the demo origin on the shared database — was **suspended 2026-11-06** (deletion pending, R-05) and is no longer a target. |
+| Deployed origins | **one**: `https://morocco-pc-api-eu.onrender.com` (Render Free, Frankfurt, created from `render.yaml`), the private-beta host on the EU database, answering `engine_version: "d2de4fb"`; it scales to zero after 15 idle minutes. Owner-verified 2026-12-04: `autoDeployTrigger: off` (matches `render.yaml`). The second Render service — the demo origin on the shared database — was **suspended 2026-11-06** (deletion pending, R-05) and is no longer a target. |
 | DB roles | `morocco_pc_api` is provisioned on shared and EU (self-check 21/21) and the EU host **uses it**: `check-deployed-role.js --target=env:TARGET_DATABASE_URL` answers PASS (every tagged `morocco-pc-api` session authenticated as `morocco_pc_api`). The retired demo origin authenticated as `neondb_owner` (FAIL, session started 2026-11-06T18:12Z) until it was suspended that day |
 | Served scoring model | shared serves the newest ACTIVE row, `launch-v2@2.4.0` (six ACTIVE `launch-v2` versions, `seed-minimal-v1` INACTIVE). The EU host is **pinned at deploy**: `render.yaml` sets `SCORING_MODEL_PIN: launch-v2@2.4.0` (Decision 63), and 52 persisted passes record that model |
 | CI | `unit-and-docs` on push/PR (includes the read-only catalogue-identity and deferred-rules gates when the secret exists); `recurring-gates` nightly + dispatch |
@@ -44,7 +44,7 @@ Unchanged from `PLAN_PLATFORM_CONSTRAINTS.md`, and the same rules `AGENTS.md` §
 | P0 | 3 — author 019 + 020, branch-apply, replay | DONE | — |
 | P0 | 4 — API read/wire + presenter + v1.1/v1.2 | DONE | — |
 | P0 | 5 — shared-apply gate + doc refresh | DONE | 019+020 applied to shared from `br-damp-grass-axyri6yl` |
-| P1 | 1 — co-locate (EU Neon + deploy + re-measure) | **PARTIAL** | EU project `morocco-pc-eu` (`lingering-heart-20497074`, `aws-eu-central-1`) replayed and at parity. Step 9 (re-measure) remains: hosted as `morocco-pc-api-eu` (Render Frankfurt, free plan) and pinned to `launch-v2@2.4.0`; the V1 number still needs the 0.5 CPU plan (R-08) |
+| P1 | 1 - co-locate (EU Neon + deploy + re-measure) | **PARTIAL** | EU project `morocco-pc-eu` (`lingering-heart-20497074`, `aws-eu-central-1`) replayed and at parity. Step 9 (re-measure) remains: hosted as `morocco-pc-api-eu` (Render Frankfurt, free plan) and pinned to `launch-v2@2.4.0`; the API latency measurement still needs the 0.5 CPU plan (R-08) |
 | P1 | 2 — batch the commit | DONE | commit phase 19 → 11 statements; the ms table needs P1 S1 |
 | P1 | 3 — reduce loader statements | **NOT STARTED** | 5 steps; its baseline needs P1 S1 |
 | P1 | 4 — `catalog_version` + canonical key | DONE | Decision 47, implemented by S5 (migration 021) |
@@ -69,23 +69,23 @@ Each item's current state, evidence and severity live in `OPEN_POINTS.md`; this 
 |---|---|---|
 | Delete the suspended **demo service** and rotate the owner password it held (`neondb_owner`; the EU host already uses `morocco_pc_api` and measures PASS) | P3 S2's remaining half — R-05 cannot close before the service is gone and the owner password is rotated | R-05 |
 | Pin the release scoring model at deploy — **done 2026-11-02** (Decision 63, `render.yaml`, boot line measured on the EU host) | the served-model drift between the pinned EU host and the unpinned shared database | R-06 (closed; shared still selects by insertion order) |
-| Raise the EU service off `plan: free` so it stops sleeping, then measure the V1 latency table | P1 S1 Steps 7–9, P1 S3's latency table, P2 S2 Step 4, P3 S3, Sentry Step 3, web S26 | R-08 |
+| Raise the EU service off `plan: free` so it stops sleeping, then measure the API's pass latency | P1 S1 Steps 7–9, P1 S3's latency table, P2 S2 Step 4, P3 S3, Sentry Step 3 | R-08 |
 | A retailer with readable terms | every P4 real-data item: real offers, provenance PASS, freshness PASS | R-01 |
 | A monitoring account + DSN | P3 S4 Steps 3–6 | R-08 |
 
-## 5. The web track (`apps/web`)
+## 5. The web track — reset (2026-12-04)
 
-S1–S27 of `docs/archive/plans/agent3-web-sprints.md`: 26 done, S26 blocked on a deployment. Its own
-package, lockfile and workflow (`web.yml`), consuming this API through types generated from
-`contract/openapi-1.10.0.json` with `check:api-types` as the drift gate. Measured 2026-10-26:
-378 Playwright specs, 376 passed / 2 skipped on a fresh build.
+The V1 Next.js app (`apps/web`) was removed on 2026-12-04 and is archived at the annotated tag
+`archive/web-v1-final`; its sprint archive (`docs/archive/plans/agent3-web-sprints.md`) is history. The
+V2 direction was abandoned (RFC §29), and V2 was archived off-repo — it was never on `master`.
 
-The host is DECIDED — Cloudflare Workers via the OpenNext adapter (`apps/web/wrangler.jsonc`,
-`open-next.config.ts`, committed 2026-10-23; OG-53) — and **nothing is deployed**: no web environment
-exists, no workflow step deploys, and the app has never called a deployed API. What it still needs from
-this side is one deployed origin, the catalogue's public-but-unlisted posture (the list response has no
-`disclaimer` field, so a price grid must render its own), and a write target that is not the TEST branch
-(the Neon `frontend-dev` branch `br-proud-frog-ax80h3nv`).
+The new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` (RFC §29 D2). The V1 track's
+two CI obligations left with it and must be re-introduced by the new frontend (brief §5): the
+consumer-side contract-drift gate (`check:api-types`, generated from `contract/openapi-1.10.0.json`) and
+the `contract/**` frontend trigger that lived in `web.yml`. Nothing is deployed: V1 was never deployed
+(owner dashboard verification 2026-12-04 — no Cloudflare worker, Git integration, KV, routes or domains);
+no Fly app exists (owner verification 2026-12-04) and `fly.toml` is retained pending B6; Render
+`morocco-pc-api-eu` auto-deploy is Off (owner-verified 2026-12-04, matches `render.yaml`).
 
 ## 6. Cross-agent requests (was `docs/briefs/requests.md`)
 

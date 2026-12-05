@@ -31,6 +31,9 @@ steps, not prerequisites for OG-54.
 **A row may be closed as a DECISION** ("not now", with the reason recorded). It may never be closed
 as DONE without the evidence its step names.
 
+**Current state (2026-12-04, owner verification):** no Fly app named `morocco-pc-api` exists; `fly.toml`
+is retained pending the B6 hosting decision (RFC §29). This checklist applies only if Fly is chosen.
+
 ## 0. Record the starting state (read-only, about two minutes)
 
 ```bash

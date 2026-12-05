@@ -313,8 +313,9 @@ Merge only when all of the following hold on the exact head commit being merged:
 * the diff contains only the move, the shims, the entry point and export snapshot, the manifest batch,
   the capture script and fixture, and the inventory/CI wiring the batch needs.
 
-`web` (`web.yml`) is path-filtered to `apps/web/**`, `contract/**` and the workflow file, so it does not
-run on a recommendation-only PR and is not a merge gate for one.
+The `web` workflow (`web.yml`) was removed on 2026-12-04 with the V1 frontend, so no job is
+path-filtered to `contract/**` any more; the consumer-side contract-drift gate and that trigger must be
+re-introduced by the new frontend (`docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` §5).
 
 ### 3.13 Maintain a moved file: an authorized edit
 
