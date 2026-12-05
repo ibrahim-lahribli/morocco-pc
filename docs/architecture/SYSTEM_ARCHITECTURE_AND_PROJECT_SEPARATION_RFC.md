@@ -1447,18 +1447,22 @@ Step 2 changed no recommendation behaviour, schema, contract, migration or deplo
 | Axis | Monorepo | Multi-repo | Hybrid | Evidence from this tree |
 |---|---|---|---|---|
 | Independent project ownership | good — per-project dirs (+ later `CODEOWNERS`) | best | good for frontends | one owner today; no `CODEOWNERS` file |
-| Package versioning | per-project manifests, one lockfile each | semver per repo + registry | mixed | no engine version; no API manifest; frontends already independent |
+| Package versioning | per-project manifests, one lockfile each | semver per repo + registry | mixed | no engine version; no API manifest; the two removed frontends were independent (historical); one new frontend will carry its own manifest |
 | Dependency management | duplication only where needed | fully independent | frontends independent already | root manifest serves engine + API + scripts |
 | CI execution | one workflow per project (`ci.yml`, `api-image.yml`; the frontend workflows left with V1/V2) | independent pipelines | same | already the pattern |
-| **Contract evolution** | one PR changes contract + API + both frontends' types | 3-repo dance per minor | 2-repo dance | v1.1→v1.10 consumed by V1 and V2 |
+| **Contract evolution** | one PR changes contract + API + the frontend's generated types | 3-repo dance per minor | 2-repo dance | v1.1→v1.10 were consumed by the removed V1 and V2 (historical) |
 | **Coordinated schema change** | one PR: migration + loader + writer + contract + tests | version-skew window is real | same as multi-repo | Decision 46 spans migration + writer + presenter + two contract minors |
 | Cross-project PRs | normal | rare and expensive | rare for the core | 23 migrations, 63 decisions, 30 open points |
 | Security / permissions | coarse | per-repo | coarse for platform | only API + DB tooling hold secrets |
 | Release management | git history + tags | registry + tags | mixed | `ENGINE_VERSION` is a git SHA |
 
+**Dated note (2026-12-04).** The "frontends" entries in this comparison record the V1/V2 state measured before the frontend reset (Revision 22 §29): V1 was removed and V2 was archived off-repo on 2026-12-04, so the live tree has no frontend and one new frontend is planned. The comparison on the axes is otherwise unchanged; the "both frontends" rows describe the retired pair, not a current one.
+
 ### 17.3 Analysis
 
-The coupling here is **not** code churn; it is **evidence churn**. Every material change crosses two or more candidate projects: a migration with its loader and writer, a scoring-model version with its goldens and its pin, a contract minor with two frontends' generated types, a seed with its data gate. A multi-repository split would require a coordinated release for each, with only a version number as the shared artifact.
+The coupling here is **not** code churn; it is **evidence churn**. Every material change crosses two or more candidate projects: a migration with its loader and writer, a scoring-model version with its goldens and its pin, a contract minor with the frontend's generated types, a seed with its data gate. A multi-repository split would require a coordinated release for each, with only a version number as the shared artifact.
+
+**Dated note (2026-12-04).** The two-frontend framing of this analysis is the pre-reset evidence: V1 was removed and V2 was archived off-repo (Revision 22 §29), so the forward-looking coupling is contract + API + the single planned frontend. The evidence-churn argument itself is unchanged.
 
 Option B sharpens this: core and runtime will change **together** far more often than apart (a loader change usually mirrors a contract change), which is an argument for keeping them in one review, in one repository, each with its own manifest.
 
@@ -1468,7 +1472,7 @@ Option B sharpens this: core and runtime will change **together** far more often
 
 1. **One repository**, six ownership areas and five installable units today (core, runtime, database-guard, ingestion, API — the database area stays package-less); the frontend is not in the tree (V1 removed 2026-12-04, V2 archived off-repo) and will add its own manifest, docs, tests and CI job when it lands.
 2. **Extraction to separate repositories is DEFERRED** behind all three triggers: the contract published as a versioned artifact (O3); a tagged schema release; at least two people owning different projects.
-3. **The frontends are the first candidates** if a split happens.
+3. **The planned new frontend is the first candidate** if a split happens.
 4. **The database never leaves**: it is the schema authority for every other project.
 
 ### 17.5 npm workspaces: evaluated and NOT adopted now
