@@ -14,7 +14,7 @@ source of truth. When a term here and a decision entry disagree, the decision wi
 | `0 = verified deficit` | An explicit count of 0 (e.g. PSU has zero 12VHPWR connectors) is a verifiable FAIL, the opposite of NULL. |
 | verdict | The final `PASS/FAIL/UNKNOWN/CONDITIONAL` of one pairwise evaluation. |
 | pair / relationship | One of the 11 implemented pairwise relationships. The original eight: `cpu_motherboard`, `cooler_socket`, `motherboard_memory`, `platform_memory`, `case_form_factor`, `case_radiator`, `gpu_case`, `gpu_psu`. E8 (Decision 45) appended three: `cooler_tdp`, `mb_memory_slots`, `mb_memory_capacity` — appended, so every pre-E8 relationship keeps its precedence for reason and decisive-partner selection. |
-| pair evaluator | The pure function in `src/recommendation/compatibility/` that resolves one relationship to a verdict. |
+| pair evaluator | The pure function in `packages/recommendation-core/src/compatibility/` that resolves one relationship to a verdict. |
 | pairwise branch gating | Engine 3 prunes a DFS branch as soon as any pair involving the just-picked role FAILs (Decision 16). Only FAIL prunes; UNKNOWN continues. |
 | topology | Which roles pair with which, and in which orientation. Declared twice today — `filtering/filter.js` `PAIR_EVALUATORS` and `assembly/assemble.js` `PAIRWISE_CHECKS` (status review W3/K6). |
 

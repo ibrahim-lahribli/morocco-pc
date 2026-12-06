@@ -4,11 +4,11 @@ The **topology is declared twice** today — this is the recipe's main hazard (W
 
 1. Read `docs/engine/ARCHITECTURE.md` §3/§5/§6 (HARD/SOFT policy) and check
    whether a decision entry already covers the relationship.
-2. Write the evaluator as a pure module in `src/recommendation/compatibility/`:
+2. Write the evaluator as a pure module in `packages/recommendation-core/src/compatibility/`:
    - return `PASS | FAIL | UNKNOWN | CONDITIONAL` (Decision 1 asymmetric-UNKNOWN policy);
    - NULL input = UNKNOWN, never "unlimited"; explicit 0 = verified deficit (D4/D5 of seed 003);
    - include evidence in the result (see `gpu.js` Rule 11 for the shape).
-3. Export it from the `compatibility/index.js` barrel.
+3. Export it from the `packages/recommendation-core/src/compatibility/index.js` barrel.
 4. Register it in **BOTH** topology declarations:
    - `filtering/filter.js` `PAIR_EVALUATORS` + per-role lists;
    - `assembly/assemble.js` `PAIRWISE_CHECKS` (this one also needs the orientation flag

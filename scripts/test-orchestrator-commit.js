@@ -2,7 +2,7 @@
 
 // scripts/test-orchestrator-commit.js - Decision 19.1 / 19.2 real-database test.
 //
-// Purpose: prove the commit wrapper (src/recommendation/orchestrator/commit.js)
+// Purpose: prove the commit wrapper (packages/recommendation-runtime/src/orchestrator/commit.js)
 // against a real PostgreSQL database - the parts a fake client cannot prove: a
 // committed pass is really visible on ANOTHER session, a writer error really
 // persists nothing, and the re-run guard really refuses a second attempt.

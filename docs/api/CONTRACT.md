@@ -409,8 +409,8 @@ service runs on today.
 
 The API must not connect as the project owner. The engine's commit path issues
 INSERTs into the seven Layer 4 tables and exactly ONE DELETE — verified from
-`src/recommendation/orchestrator/commit.js` and
-`src/recommendation/persistence/persist-rejections.js`: Decision 31's
+`packages/recommendation-runtime/src/orchestrator/commit.js` and
+`packages/recommendation-runtime/src/persistence/persist-rejections.js`: Decision 31's
 replace-idempotence clears this query's `build_rejection` rows before
 re-inserting. The production role is therefore:
 

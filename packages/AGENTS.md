@@ -19,9 +19,12 @@ scanner `test/purity-scanner.js` gates every file under `src/`, `test/index.test
 `test/export-surface.json` and asserts the approved `exports` map, `test/surface.test.js` pins each namespace key by key, and `test/hermetic-run.js`
 (with `test/hermetic-run.test.js`) proves the suite runs with no `node_modules` reachable. Under `src/` are
 the pure `candidates`, `compatibility`, `filtering`, `assembly`, `ranking`, `retention`, `scoring`,
-`explanation` and `offers/as-of` modules only; their old paths in
-`src/recommendation/**` are identity re-export shims. **A shim is not a copy**: the implementation exists
-once, in the package, and a shim is six lines that re-export it.
+`explanation` and `offers/as-of` modules only. Their old paths in
+`src/recommendation/**` were identity re-export shims **until step 6d deleted all 57 of them** (R-35);
+`src/recommendation/<stage>/` now holds only the test files that stayed beside their old paths, and
+`verify-docs` check 6 fails on any non-test file there: stage directories may contain only `*.test.js`
+files, so a barrel or re-export file cannot exist; content is intentionally NOT analysed, so a re-export
+hidden inside a `*.test.js` file would not be detected. Nothing under `src/` may be a copy: the implementation exists once, in the package.
 
 `recommendation-runtime` now holds the whole impure half under `src/`: the boundary harness
 (`test/boundary.test.js` + `test/boundary-scanner.js`, `test/surface.test.js`,
@@ -33,15 +36,16 @@ modules (`orchestrator/`), and the package adapter `core-entry.js`. Its entry po
 namespace is its own module so the root and the declared subpaths are the same objects, and
 `package.json` declares the §11.5 `exports` map. `scripts/lib/runtime-package-exports.test.js` proves
 the map through Node's resolver from outside the repository, including that `./package.json`, deep
-`src` paths and the composite seams are unreachable. Every old path in `src/recommendation/**` is an
-identity shim.
+`src` paths and the composite seams are unreachable. Every old path in `src/recommendation/**` was an
+identity shim until step 6d deleted them.
 
 One owner-approved deviation: `src/{candidates,filtering,scoring}/index.js` are the legacy mixed
 barrels relocated into this package (unpublished, not in `exports`), because the byte-identical
 orchestrator's `require('../candidates')` and the tests' patch seam both need one object at both depths.
 `docs/MIXED_BARRELS.md` §5 states the RFC requirement and the alternatives; the repository owner
-approved **Option A** on 2026-11-26 (RFC §21.4) as an unpublished, temporary, step-6-scoped exception under six conditions, so step 6 must **delete** the three composites. `src/recommendation/{candidates,filtering,scoring}/index.js` therefore publish the same
-composite object through identity shims; the physical split is step 6 work.
+approved **Option A** on 2026-11-26 (RFC §21.4) as an unpublished, temporary, step-6-scoped exception under six conditions, so step 6 must **delete** the three composites. Step 6c discharged that (PR #87): the three composite files and
+their old-path shims are deleted, and the lifecycle gate reads MIGRATED with 0 problems. The physical split
+into core modules is complete.
 
 ## database-guard: non-negotiables
 

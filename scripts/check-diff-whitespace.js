@@ -9,7 +9,7 @@
  *   A byte-identical extraction creates a NEW path whose bytes were already
  *   committed at the baseline, so a file that legitimately ends with a blank
  *   line shows up as `new blank line at EOF.` even though this PR introduced
- *   no whitespace at all. `src/recommendation/assembly/assemble.js` and
+ *   no whitespace at all. `packages/recommendation-core/src/assembly/assemble.js` and
  *   `prices.js` are exactly that case at `de659ad`.
  *
  *   The obvious "fix" - stripping the blank line in the destination - is wrong,

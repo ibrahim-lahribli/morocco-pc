@@ -5,17 +5,16 @@
 // `step-5-w1-final-loaders`.
 //
 // What it proves, and why each point is here rather than in the L1 suite that
-// stayed at the old path (src/recommendation/filtering/pipeline.test.js):
-//   1. the module is loadable from its NEW path and exports exactly
+// lives under src/recommendation/filtering/pipeline.test.js:
+//   1. the module is loadable from its package path and exports exactly
 //      `filterCandidatesForRecommendation`;
-//   2. the old path is the SAME module by identity;
-//   3. it calls the filtering-context loader ONCE and nothing else: the recorded
+//   2. it calls the filtering-context loader ONCE and nothing else: the recorded
 //      statement sequence is byte-for-byte the sequence the loader alone issues
 //      for the same candidate pool (so the composition invents no query, skips
 //      none and reorders none);
-//   4. every statement is issued on the EXACT client object the caller passed
+//   3. every statement is issued on the EXACT client object the caller passed
 //      in — the composition never wraps, clones or replaces it;
-//   5. the pure filter runs AFTER the last statement and issues no query of its
+//   4. the pure filter runs AFTER the last statement and issues no query of its
 //      own: the result is `filterCandidates(context)` on the loaded context,
 //      frozen, with PASS / UNKNOWN / REJECT preserved.
 //
@@ -37,7 +36,6 @@ const assert = require('node:assert/strict');
 const pipeline = require('../src/filtering/pipeline');
 const { loadFilteringContext } = require('../src/filtering/context-loader');
 const core = require('../../recommendation-core');
-const shim = require('../../../src/recommendation/filtering/pipeline');
 
 const CPU_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const MB_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
@@ -73,11 +71,9 @@ function recordingClient() {
   return { client, statements };
 }
 
-test('filtering pipeline: new path is loadable and the old path is the same module', () => {
+test('filtering pipeline: exposes exactly the one composition entry point', () => {
   assert.deepEqual(Object.keys(pipeline), ['filterCandidatesForRecommendation']);
   assert.equal(typeof pipeline.filterCandidatesForRecommendation, 'function');
-  assert.equal(shim, pipeline);
-  assert.equal(shim.filterCandidatesForRecommendation, pipeline.filterCandidatesForRecommendation);
 });
 
 test('filtering pipeline: every statement is issued on the exact client passed in', async () => {
