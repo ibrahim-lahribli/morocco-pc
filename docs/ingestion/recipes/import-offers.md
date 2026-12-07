@@ -22,7 +22,7 @@ parse(text, { format }) -> { rows, errors }
 rows -> validateListings -> matchListing -> decidePromotion -> applyPlan
 ```
 
-The only shipped adapter is `manual` (`src/recommendation/ingestion/adapters/manual.js`).
+The only shipped adapter is `manual` (`apps/offer-ingestion/src/adapters/manual.js`).
 
 ## File format
 

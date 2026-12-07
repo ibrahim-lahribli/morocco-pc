@@ -18,8 +18,9 @@ was removed on 2026-12-04; it is archived at the annotated tag `archive/web-v1-f
 frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`. Its consumer-side contract-drift
 gate and the `contract/**` CI trigger left with it and must be re-introduced by the new frontend
 (brief §5). There is no authentication anywhere in the tree.
-`apps/offer-ingestion` does not exist yet; offer ingestion today runs through `scripts/` and
-`src/recommendation/ingestion/`.
+Offer ingestion's eight modules and their five suites live in `apps/offer-ingestion/src/` (RFC §12.3
+PR A, manifest batch `offer-ingestion-a`); its CLI and the three offer gates still run from
+`scripts/` until PR B.
 
 The repository's layout follows the architecture RFC
 ([`docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md`](docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md)):
@@ -43,7 +44,8 @@ with its scanner, `test/surface.test.js`, `test/transaction-ownership.test.js`, 
 `test/export-surface.json`), W1's eight loaders, W2's five persistence modules (the three writers and
 the two validators) and W3's eight orchestrator modules all live under `packages/recommendation-runtime/src/`;
 the identity re-export shims that move left at every old path in `src/recommendation/**` are gone — **step 6d
-deleted all 57** (R-35), leaving only the stage test files and `ingestion/` in the legacy tree. Its entry point publishes the
+deleted all 57** (R-35), leaving only the stage test files in the legacy tree; the `ingestion/`
+modules it still held moved to `apps/offer-ingestion/src/` in RFC §12.3 PR A. Its entry point publishes the
 RFC §11.5 namespaces `{ loaders, orchestrator, persistence }` — pinned by `test/index.test.js`,
 `test/loaders-surface.test.js`, `test/orchestrator-index.test.js` and `test/persistence-surface.test.js` —
 and `package.json` declares the §11.5 `exports` map (`.`, `./loaders`, `./orchestrator`, `./persistence`;
@@ -124,7 +126,7 @@ picking a side.
 | `database/seeds/` | idempotent DML-only seed data |
 | `src/recommendation/` | the engine, one directory per pipeline stage |
 | `apps/api/` | the HTTP API (Fastify, TypeBox contracts, SQL repository, Dockerfile) |
-| `apps/` | `api/` only; the V1 frontend was removed 2026-12-04 (archived at tag `archive/web-v1-final`), and the new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` |
+| `apps/` | `api/` and `offer-ingestion/`; the V1 frontend was removed 2026-12-04 (archived at tag `archive/web-v1-final`), and the new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` |
 | `scripts/` | CLIs: migrations, seeds, schema checks, gates, measurements |
 
 ## 5. Hard rules (global)
@@ -173,6 +175,7 @@ Read the owning file before changing that layer:
 | Command | Purpose |
 |---|---|
 | `npm run test:unit` | engine unit tests (`src/**/*.test.js`, no DB) |
+| `npm run test:ingestion` | offer-ingestion unit tests (`apps/offer-ingestion/src/**/*.test.js`, no DB) |
 | `npm run test:scripts` | every `scripts/lib/*.test.js` suite (run after touching `scripts/`) |
 | `npm run test:database-guard` | the extracted guard's own suite (`packages/database-guard/test/*.test.js`) |
 | `npm run test:core` | the pure core's boundary harness (`packages/recommendation-core/test/*.test.js`): loader, export snapshot, purity scan, hermetic reachability fixtures |

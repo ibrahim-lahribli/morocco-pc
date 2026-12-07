@@ -1,8 +1,10 @@
 # AGENTS.md — offer ingestion
 
-Scope: offer ingestion as it exists today — `src/recommendation/ingestion/**` and the offer scripts in
-`scripts/`. The design is `PIPELINE_DESIGN.md` beside this file (F8 / OG-06). There is no
-`apps/offer-ingestion/` package yet; do not create one as part of a documentation task.
+Scope: offer ingestion as it exists today — `apps/offer-ingestion/src/**` (RFC §12.3 PR A moved the
+eight modules and their five suites there byte-identically) and the offer scripts in `scripts/`. The
+design is `PIPELINE_DESIGN.md` beside this file (F8 / OG-06). The CLI (`scripts/ingest-offers.js`) and
+the three offer gates stay in `scripts/` until PR B moves them into `apps/offer-ingestion/{bin,gates}`;
+do not move them as part of a documentation task.
 
 ## Non-negotiables
 

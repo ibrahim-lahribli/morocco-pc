@@ -9,6 +9,15 @@
 **Revision 14 (2026-11-19):** implementation-status reconciliation — step 4B PR 5 **merged** (PR #44, merged 2026-11-19 as `1a9d8cfbe2b7f3a3f7a1a17e80919575d52c326e`), so `retention` is the sixth namespace on `master`; and step 4B PR 6 (batch `step-4b-pr6`, baseline `1a9d8cf`, 5 pure scoring modules byte-identical, **42 / 42** moves across the five batches, fixture `packages/recommendation-core/test/fixtures/pr6-characterization.json`) is a BRANCH (open as PR #45, not merged): `feat/core-scoring-extraction` publishes a seventh namespace, `scoring`, and moves `retention/retain.test.js` into the core, which is why `verify:ownership -- --inventory=pr5` now reports **40 tests / 123 assertions** for its four remaining rows. Measured at the PR 6 branch head `4fc50f7`: `test:unit` **794 pass / 0 fail** (was 942 — 148 scoring and retain tests moved into the core), `test:core` **622 tests (620 pass / 2 skipped)** (was 473: +148 moved, +1 new `scoring` namespace assertion), `test:scripts` **823 pass**, `test:api` **193 pass**, `verify:ownership -- --inventory=pr6` **184 → 184 tests and 402 → 402 assertions** (6 moved, 3 stayed), `verify:extraction` **PASS 42 / 42**, hermetic run **PASS**. `master` remains `1a9d8cf`; the revision records one merge and one branch, adds one §23.1 row, and rewrote no earlier count.
 **Revision 15 (2026-11-20):** implementation-status correction — step 4B PR 6 **merged** (PR #45 as `0f86f53`), so `master` = `45133d5` publishes seven namespaces; step 4B PR 7 (batch `step-4b-pr7`, baseline `2683713`, 5 byte-identical files — the four Engine 6 modules and `offers/as-of` — `blob-identical: 47 / 47` across the six batches) is a **BRANCH** (`feat/core-explanation-extraction`): it publishes `explanation` and `offers` as the eighth and ninth namespaces, declares the §11.4 `exports` map, and narrows `explanation/build-facts.js:46` and `explanation/reasons.js:107` before the capture, while `ranking/rank.js:3` and `ranking/select-diverse.js:3` keep `../assembly` because their tests pin the specifier (D3). The status line, §11.2 (rows and the counts — the core total is the measured **47** file-level moves, not the stale 33), §11.3 item 1, §11.4, §11.6, §19.1 row 4 and §25.2 record it. Measured at the branch head: `test:unit` **726 pass**, `test:core` **697 tests (695 pass / 2 skipped)**, `test:scripts` **867 pass** (858 + 9 package-boundary resolution tests), `test:api` **193 pass**, `test:database-guard` **15 pass**, `verify:ownership -- --inventory=pr7` **105 → 105 tests / 180 → 180 assertions** (4 moved, 1 stayed), `verify:extraction` **PASS 47 / 47**, hermetic **PASS**. The runtime loaders, the three mixed barrels and `apps/api/src/engine.js`'s imports are unchanged, so §19 step 4 stays **in progress until PR 7 merges**.
 **Revision 16 (2026-11-24):** implementation-status and inventory reconciliation — step 4 is **COMPLETE**: PR #49 (batch `step-4b-pr7`, branch `feat/core-explanation-extraction`) **merged on 2026-11-20 as `2569647509986f975ea2b6b442d6b0de3b94d67c`**, so `explanation` and `offers` are the eighth and ninth namespaces on `master` and `blob-identical: 47 / 47` stands. Step 5 is **IN PROGRESS**, not started-and-idle: nine PRs are merged — #50 `6fd31220fe2cbb421a56e28ada302f209f219691` (2026-11-20, the W0 boundary harness), #57 `5b5eeb3b62dd551c2610ec03488e974c12ca13a9` (2026-11-22, the Engine 2 offer query and its barrel), #60 `3565a4d01060d15f24871909270c55eacaff2201` (2026-11-22, the query and scoring loaders), #61 `9f0a7660c5f01da0805b3122ef55caa02f00d41d` (2026-11-23, the golden loader identity suite), #63 `1a4551f9d5699fd47d241eb9f21acc63edf02e68` (2026-11-23, the candidate and filtering-context loaders), #64 `5399cae0d91761a9fa222091c54f7d888b562a96` (2026-11-24, the filtering composition and the two loaders barrels), #65 `6e13eaba0892d1c0cdc5c360e77cefff1a3e7f96` (2026-11-24, the `loaders` namespace), #66 `146e281f6531eda5bafaf2323177b01f219e8c74` (2026-11-24, the five persistence modules) and #67 `d21ec2156b3a733cf1023a4799c3f1770466d06f` (2026-11-24, the orchestrator transaction characterisation). §11.2 and §19.1 now carry the re-measured inventory — **23 total, 15 moved, 8 remaining** — with the arithmetic and the file lists; §11.2 also records `orchestrator/compute.js`, which the table had omitted, as **OWNER DECIDED — Option 1, runtime-internal**; §19.4 adds the offer-ingestion gap, that decision, the `./loaders` deferral and the `test:api:db` nightly failure; and §26 carries the EU operational facts in a dated appendix kept separate from this status. Every figure was re-measured read-only on `master` = `d21ec21`, and no earlier count was rewritten. No recommendation behaviour, contract, schema or approved decision changed.
+**Revision 24 (2026-12-07):** implementation-status correction only — RFC §12.3 PR A moved the
+eight offer-ingestion modules and their five suites out of `src/recommendation/ingestion/` into
+`apps/offer-ingestion/src/`, byte-identically (`blob-identical` **79 / 83** across 13 batches,
+the 4 non-identical moves being the recorded step-6c edits; batch `offer-ingestion-a`, baseline
+`e070472`). §12.1’s Location row, §12.3’s Status line, §2.3 and the §5.1 diagram record it. The
+modules’ home changed; their bytes did not, and no behaviour, schema, contract or approved
+decision changed. `bin/` and `gates/` are still absent — the CLI and the three offer gates stay
+in `scripts/` until PR B. The §5.2 node table’s “ABSENT” row was measured at `a74539a` and is
+superseded here, not rewritten.
 **Measurement baseline (Revisions 1-3):** `master` = `a413f25` ("Merge pull request #18 from ibrahim-lahribli/freebuff/launch-v2-2.5.0-decay-off") — **historical**; it is not the current head.
 **Secondary input:** `feature/v2-design` = `3bc0605` (read, never merged or rebased for this RFC)
 **RFC branch:** `architecture/system-separation-rfc` at `9297034` (merged as PR #23 on 2026-11-11; the branch was deleted after merge). Revision 4 and Revision 5 corrections are on `docs/rfc-accuracy-corrections`; Revision 6 and Revision 7 corrections are on `docs/recommendation-core-harness` (PR #30, merged `4ba4122`); Revision 8 corrections are on `docs/test-counts` (PR #31, open for review); Revision 9 corrections are on `feat/core-extract-assembly` (PR #36, merged 2026-11-18 as `57bca1c`); Revision 10 corrections are on `docs/reconcile-post-pr37` (PR #38, open for review).
@@ -150,7 +159,7 @@ query/loadQueryInput  →  offers/selectOfferPrices  →  candidates/loadCandida
 | HTTP API | `apps/api/src/server.js` | 11 registered routes, contract **v1.10.0** | CURRENT, DB-free + DB-backed suites |
 | Frontend V1 | — | — | **REMOVED 2026-12-04**; archived at annotated tag `archive/web-v1-final` |
 | Frontend V2 | — | — | **archived off-repo**; never on `master` (was `feature/v2-design` only) |
-| Ingestion | `scripts/ingest-offers.js` → `src/recommendation/ingestion/` | 8 non-test modules, 1 113 lines | CURRENT, dry-run default, network-free |
+| Ingestion | `scripts/ingest-offers.js` → `apps/offer-ingestion/src/` | 8 non-test modules, 1 113 lines | CURRENT, dry-run default, network-free; the modules moved byte-identically into the app in RFC §12.3 PR A (batch `offer-ingestion-a`) |
 | Database lifetime | `scripts/run-migrations.js`, `scripts/run-seeds.js`, `scripts/verify-migrations-replay.js` | 23 migrations, 32 seeds, ledger + audit log | CURRENT |
 
 Suite sizes are deliberately not restated here as fact: this revision did **not** run them (§23.2). Treat any suite count in an older document as that document's dated record.
@@ -275,7 +284,7 @@ Should the four data layers become four projects, four databases, or stay one sc
                                  ▼
                           PostgreSQL (one database, 4 logical layers)
                                  ▲
-                     scripts/ingest-offers.js → src/recommendation/ingestion/
+                     scripts/ingest-offers.js → apps/offer-ingestion/src/
                      scripts/run-migrations.js, run-seeds.js, generate-presets.js
 ```
 
@@ -1010,7 +1019,7 @@ A count in this document names **environment + date + source + kind** (live meas
 
 | Property | Fact | Evidence |
 |---|---|---|
-| Location | `src/recommendation/ingestion/` (8 non-test modules, 1 113 lines, 5 test files) | directory listing, §6.1 |
+| Location | `apps/offer-ingestion/src/` (8 non-test modules, 1 113 lines, 5 test files). They were `src/recommendation/ingestion/` at the §6.1 measurement; RFC §12.3 PR A moved them byte-identically, batch `offer-ingestion-a` | directory listing; `extraction-manifest.json` batch `offer-ingestion-a` |
 | Classification | **not an engine stage** — its own header says so | `ingestion/index.js:1-13` |
 | Dependency direction | inbound: **zero** (measured, §6.3); outbound: none to other stages | Tarjan scan |
 | Third-party deps | none (`crypto` + Node builtins only) | `require` scan |
@@ -1049,6 +1058,14 @@ apps/offer-ingestion/
 ├── gates/                     ← provenance, freshness, coverage (today scripts/check-offer-*.js)
 └── test/                      ← the existing unit + CLI suites
 ```
+
+**Status (2026-12-07): PARTIAL.** `src/` exists — the eight modules and their five suites moved
+there byte-identically from `src/recommendation/ingestion/` (RFC §12.3 PR A, manifest batch
+`offer-ingestion-a`; `npm run test:ingestion` runs them in CI) — and `package.json` declares no
+dependencies. `bin/ingest-offers.js` and `gates/` do not exist yet: the CLI
+(`scripts/ingest-offers.js`) and the three offer gates stay in `scripts/` until PR B, which is
+why the CLI is the one named boundary-lint door into the app.
+
 
 **Hard rule:** `apps/offer-ingestion/**` may not require `recommendation-core`, `recommendation-runtime`, or any path under them. Enforced by its own boundary test, in the shape of `apps/api/test/unit/import-boundary.test.js`.
 
