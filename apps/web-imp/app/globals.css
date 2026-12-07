@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — FINAL.
+ *
+ * The eight `--color-*` design values below are copied verbatim from the
+ * approved design and are frozen: `test/tokens.test.mjs` pins every value and
+ * `scripts/check-tokens.mjs` forbids a literal anywhere else in the app.
+ *
+ * `--color-ink*`, `--color-border` and `--color-clay` are derived roles, not
+ * new design decisions: ink is the design's primary dark used as text, muted
+ * is the design's secondary text grey-green, and clay is the motif circle.
+ * Their measured contrast is asserted in the token test.
+ */
+@theme {
+  /* design palette — frozen */
+  --color-navy: #112d35;
+  --color-teal: #245461;
+  --color-teal-deep: #1a414b;
+  --color-aqua: #61c7c0;
+  --color-page: #e9f0ec;
+  --color-card: #f2f8f4;
+  --color-surface-2: #dde7e1;
+  --color-coral: #ff7f69;
+
+  /* derived roles */
+  --color-clay: #b4655a;
+  --color-ink: #112d35;
+  --color-ink-muted: #5c6f6b;
+  --color-ink-inverse: #f2f8f4;
+  --color-ink-inverse-muted: #a8c0bf;
+  --color-border: #d3deda;
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+
+  --radius-card: 20px;
+  --radius-tile: 16px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Focus is visible on both the dark hero and the light page: the navy ring
+     for light surfaces, the aqua ring inside `.on-dark` regions. */
+  :focus-visible {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 2px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--color-aqua);
+  }
+}
+
+@layer components {
+  .container-imp {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 1128px;
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 1024px) {
+    .container-imp {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  /* Reserves the fixed action bar's height plus the iOS safe-area inset, so the
+     bar can never sit on top of the last control. */
+  .has-action-bar {
+    padding-block-end: calc(5rem + env(safe-area-inset-bottom));
+  }
+
+  /* The budget slider's thumb. The track, fill and tick marks are drawn by the
+     component; the input itself stays transparent so only the thumb paints. */
+  .budget-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+  }
+
+  .budget-slider::-webkit-slider-runnable-track {
+    background: transparent;
+    height: 100%;
+  }
+
+  .budget-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 0;
+    border-radius: 9999px;
+    background: var(--color-navy);
+    border: 3px solid var(--color-card);
+    box-shadow: 0 0 0 1.5px var(--color-aqua);
+  }
+
+  .budget-slider::-moz-range-track {
+    background: transparent;
+    height: 100%;
+  }
+
+  .budget-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: var(--color-navy);
+    border: 3px solid var(--color-card);
+    box-shadow: 0 0 0 1.5px var(--color-aqua);
+  }
+}
