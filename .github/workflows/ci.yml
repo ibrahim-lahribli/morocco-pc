@@ -37,6 +37,13 @@ jobs:
       - name: Install apps/api (step 6b package specifiers)
         run: cd apps/api && npm ci
       - run: npm run test:unit
+      # RFC 12.3 PR A moved offer ingestion's eight modules AND their five
+      # suites out of src/** into apps/offer-ingestion/src/. test:unit's glob no
+      # longer reaches them, so this step is the whole of their coverage: without
+      # it the extraction would take 47 tests out of CI silently, the same way
+      # step 3a's guard suite would have vanished from test:scripts.
+      - name: Offer ingestion suite (extracted app)
+        run: npm run test:ingestion
       - run: npm run test:scripts
       # Layer boundaries (dependency-cruiser): the API reaches the engine only
       # through engine.js, the engine never reads the schema, the pure core has
