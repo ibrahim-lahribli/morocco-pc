@@ -1519,7 +1519,7 @@ Option B sharpens this: core and runtime will change **together** far more often
 | **Offer freshness** | 30-day window (Decision 7); freshness gate INCONCLUSIVE on a seed catalog; waiver default OFF, forced ON by the beta API | keep the gate; waiver is a product decision (B1) | CURRENT |
 | **Data provenance** | `VERIFIED` requires ingestion record + listing id + matching host + seller + non-future `fetched_at` | ingestion project owns closing R-01; counts are environment-qualified (§11A) | CURRENT |
 | **Backup / restore** | Neon restore points recorded per apply; `database/migration-applies.jsonl` is the audit trail | unchanged; document the restore drill per environment | CURRENT |
-| **Deployment separation** | API = Docker/Render; frontend = none in the tree (V1 removed 2026-12-04, tag `archive/web-v1-final`; V2 archived off-repo) | one descriptor per deployable; `fly.toml` retired 2026-12-07 (D1) and `render.yaml` is the API host; no Fly app ever existed (owner verification 2026-12-04) | DECIDED 2026-12-07 (D1: Render) |
+| **Deployment separation** | API = Docker/Render; frontend = none in the tree (V1 removed 2026-12-04, tag `archive/web-v1-final`; V2 archived off-repo) | one descriptor per deployable; `fly.toml` retired 2026-12-07 (D1) and `render.yaml` is the API host; no Fly app ever existed (owner verification 2026-12-04). The frontend host has no descriptor yet and stays open (B6/B7) | PARTIALLY DECIDED 2026-12-07 — API: Render; frontend: OPEN |
 | **Environment separation** | shared / TEST branch / EU; EU pinned to a scoring model; TEST is the only write target | unchanged; a staging environment is a separate programme item | CURRENT |
 | **CI/CD ownership** | `ci.yml` (push/PR + nightly) and `api-image.yml`; no deploy step anywhere | one job group per project; a deploy step only at §19 step 10 | CURRENT/PROPOSED |
 | **Dependency updates** | no Dependabot/renovate config; versions pinned by lockfiles | per-project automated update PRs once manifests exist | PROPOSED |
@@ -2367,9 +2367,11 @@ annotated tag `archive/web-v1-final` (object `e0d85bbf86357fefdfda24a9bd51345ff5
 `c8f079ae626395bbb425f7d5e0e1b45edacf6fce`) preserves V1.
 
 **Dated note (2026-12-07).** D1 records the API host as **Render** and retires `fly.toml`: Fly was
-never used and no Fly app ever existed. The live service, its deployed pin, the EU `scoring_model`
-rows and the EU ledger are **not verifiable from the repo — owner to verify** with `GET /v1/health`,
-the boot line, the `scoring_model` SELECT and `run-migrations.js --check` against EU.
+never used and no Fly app ever existed. **D1 settles only the API half of B6:** the frontend host,
+and B7's gateway/proxy choice, stay **OPEN** until the new frontend exists (§21.2). The live service,
+its deployed pin, the EU `scoring_model` rows and the EU ledger are **not verifiable from the repo —
+owner to verify** with `GET /v1/health`, the boot line, the `scoring_model` SELECT and
+`run-migrations.js --check` against EU.
 
 **What this revision does NOT change.** A1 and A5 are untouched; the §§1-28 live inventories, diagrams
 and parity sections (§14.2, §14.7, §19.1) still describe `apps/web`, which exists until the removal PR;
