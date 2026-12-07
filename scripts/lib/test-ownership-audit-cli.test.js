@@ -82,7 +82,7 @@ test('the default baseline is the manifest PR 2 batch baseline', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, new RegExp('^baseline: ' + PR2_BASELINE + '$', 'm'));
   assert.match(result.stdout, /^baseline source: manifest batch step-4b-pr2 \(default\)$/m);
-  assert.ok(result.stdout.includes('files: 19 (moved 11, stayed 5, split 0, added 3)'), result.stdout);
+  assert.ok(result.stdout.includes('files: 24 (moved 16, stayed 5, split 0, added 3)'), result.stdout);
   assert.match(result.stdout, /audit: PASS/);
 });
 
@@ -107,7 +107,7 @@ test('moved and stayed rows keep their counts, and split rows keep their asserti
   const moved = rows.filter((row) => row.kind === 'moved');
   const stayed = rows.filter((row) => row.kind === 'stayed');
   const split = rows.filter((row) => row.kind === 'split');
-  assert.equal(moved.length, 11);
+  assert.equal(moved.length, 16);
   assert.equal(stayed.length, 5);
   assert.equal(split.length, 0, 'step 6c retired the split runtime half; the core owner keeps it');
 
@@ -410,7 +410,7 @@ test('the real PR 2 run accounts for the retired runtime half', () => {
   const result = run([]);
   assert.equal(result.status, 0, result.stderr);
   assert.ok(
-    result.stdout.includes('files: 19 (moved 11, stayed 5, split 0, added 3); retired 1'),
+    result.stdout.includes('files: 24 (moved 16, stayed 5, split 0, added 3); retired 1'),
     result.stdout
   );
   assert.match(result.stdout, /every absent one has a row/);

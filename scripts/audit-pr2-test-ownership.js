@@ -267,6 +267,21 @@ const INVENTORY = [
   { kind: 'stayed', baseline: 'src/recommendation/filtering/pipeline.test.js', current: 'src/recommendation/filtering/pipeline.test.js' },
   { kind: 'stayed', baseline: 'src/recommendation/filtering/igpu-map.test.js', current: 'src/recommendation/filtering/igpu-map.test.js' },
 
+  // --- moved (RFC 12.3 PR A): the five offer-ingestion suites follow their code
+  // out of the legacy tree into apps/offer-ingestion/src/, byte-identically, so
+  // every test and assertion survives the move and the counts below are equal.
+  // They are UNTAGGED on purpose. accountingFailures() requires an owner for
+  // every baseline test file that is now absent, and each of the six inventories
+  // is measured at a base that STILL CONTAINS these five files (afccc671 ...
+  // 2683713), so a batch-tagged row would leave them unaccounted for in the
+  // other five runs. The files are unchanged from afccc671 to HEAD, which is
+  // what makes one untagged row set valid against every one of those bases.
+  { kind: 'moved', baseline: 'src/recommendation/ingestion/listings.test.js', current: 'apps/offer-ingestion/src/listings.test.js' },
+  { kind: 'moved', baseline: 'src/recommendation/ingestion/matching.test.js', current: 'apps/offer-ingestion/src/matching.test.js' },
+  { kind: 'moved', baseline: 'src/recommendation/ingestion/promotion.test.js', current: 'apps/offer-ingestion/src/promotion.test.js' },
+  { kind: 'moved', baseline: 'src/recommendation/ingestion/plan.test.js', current: 'apps/offer-ingestion/src/plan.test.js' },
+  { kind: 'moved', baseline: 'src/recommendation/ingestion/adapters/manual.test.js', current: 'apps/offer-ingestion/src/adapters/manual.test.js' },
+
   // --- stayed (step 4B PR 3): the Engine 3 tests stay in the runtime tree ---
   // The implementation moved to packages/recommendation-core/src/assembly/,
   // but these seven files cannot follow it byte-identically: assemble.test.js
