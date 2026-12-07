@@ -65,11 +65,24 @@ module.exports = {
       to: { path: '^(apps|scripts|src|packages/database-guard)/' },
     },
     {
-      // An ingestion module may share ingestion/ internals, never another stage.
+      // An ingestion module may share its own app internals, never another
+      // stage and never the extracted packages. RFC 12.3 PR A moved the eight
+      // modules out of src/recommendation/ingestion/, so the rule follows them:
+      // a path that no longer exists cannot enforce anything.
       name: 'ingestion-no-engine-stages',
       severity: 'error',
-      from: { path: '^src/recommendation/ingestion/' },
-      to: { path: '^src/recommendation/(?!ingestion/)' },
+      from: { path: '^apps/offer-ingestion/src/' },
+      to: { path: '^(?:src/recommendation/|packages/recommendation-(?:core|runtime)/)' },
+    },
+    {
+      // The CLI still lives in scripts/ (PR B moves it to bin/), so it reaches
+      // the app by relative path. That is ONE named door, not a general
+      // allowance: every other script is forbidden from the app's internals,
+      // and the door closes when the CLI moves.
+      name: 'scripts-no-offer-ingestion-internals',
+      severity: 'error',
+      from: { path: '^scripts/', pathNot: '^scripts/ingest-offers\\.js$' },
+      to: { path: '^apps/offer-ingestion/src/' },
     },
     {
       name: 'runtime-no-pg',
