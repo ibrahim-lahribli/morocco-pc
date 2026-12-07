@@ -1,20 +1,16 @@
 'use strict';
 
-// The engine-layout invariant behind `verify-docs` check 6 (step 6d, R-35).
-// The check is structural: only test files may live in a stage directory, so a
-// barrel or re-export cannot exist there. Each rule below is asserted on a
-// directory listing, which is why `inspectEngineLayout` is pure; there is no
-// source text to tokenize and no content analysis to get wrong.
+// The engine-layout invariant behind `verify-docs` check 6 (step 6d, R-35,
+// re-scoped by the RFC §12.3 offer-ingestion extraction). The check is
+// structural: only test files may live in a stage directory, so a barrel or
+// re-export cannot exist there. Each rule below is asserted on a directory
+// listing, which is why `inspectEngineLayout` is pure; there is no source text
+// to tokenize and no content analysis to get wrong.
 
 const test = require('node:test');
 const assert = require('node:assert');
 
-const {
-  STAGES,
-  INGESTION_IMPLEMENTATION,
-  INGESTION_TESTS,
-  inspectEngineLayout,
-} = require('./engine-layout');
+const { STAGES, inspectEngineLayout } = require('./engine-layout');
 
 /** A listing in the shape the invariant allows. */
 function cleanListing() {
@@ -22,14 +18,6 @@ function cleanListing() {
   for (const stage of STAGES) {
     listing.push({ path: stage, type: 'dir' });
     listing.push({ path: stage + '/sample.test.js', type: 'file' });
-  }
-  listing.push({ path: 'ingestion', type: 'dir' });
-  listing.push({ path: 'ingestion/adapters', type: 'dir' });
-  for (const name of INGESTION_IMPLEMENTATION) {
-    listing.push({ path: 'ingestion/' + name, type: 'file' });
-  }
-  for (const name of INGESTION_TESTS) {
-    listing.push({ path: 'ingestion/' + name, type: 'file' });
   }
   return listing;
 }
@@ -42,7 +30,6 @@ test('a valid tree passes and reports its measured figures', () => {
   const result = inspectEngineLayout(cleanListing());
   assert.deepStrictEqual(result.problems, []);
   assert.strictEqual(result.scanned, STAGES.length);
-  assert.strictEqual(result.ingestionModules, 8);
 });
 
 test('a non-test file in a stage directory fails and names it', () => {
@@ -75,20 +62,22 @@ test('an unexpected root directory fails and names it', () => {
   assert.deepStrictEqual(result.problems, ['unexpected entry at the legacy root: explanation']);
 });
 
-test('the ingestion exemption is exact: an extra file fails', () => {
-  const result = problemsWith([{ path: 'ingestion/extra.js', type: 'file' }]);
-  assert.deepStrictEqual(result.problems, [
-    'unexpected file in ingestion/: ingestion/extra.js',
+// The extraction's own regression: the modules left for
+// apps/offer-ingestion/src/, so a directory (or a file) under the old name is
+// implementation code creeping back into the legacy tree, not a layout the gate
+// may accept. It is reported by the same root rule, by name.
+test('the retired ingestion tree cannot come back under the legacy root', () => {
+  const listing = cleanListing().concat([
+    { path: 'ingestion', type: 'dir' },
+    { path: 'ingestion/adapters', type: 'dir' },
+    { path: 'ingestion/index.js', type: 'file' },
   ]);
-});
-
-test('the ingestion exemption is exact: a missing expected file fails', () => {
-  const listing = cleanListing().filter((entry) => entry.path !== 'ingestion/apply.js');
   const result = inspectEngineLayout(listing);
-  assert.deepStrictEqual(result.problems, [
-    'missing expected ingestion file: ingestion/apply.js',
+  assert.deepStrictEqual(result.problems.filter((p) => p.includes('ingestion')), [
+    'unexpected entry at the legacy root: ingestion',
   ]);
-  assert.strictEqual(result.ingestionModules, 7);
+  assert.deepStrictEqual(result.problems, ['unexpected entry at the legacy root: ingestion']);
+  assert.strictEqual(result.scanned, STAGES.length);
 });
 
 test('a missing stage directory is handled as before', () => {
@@ -96,6 +85,13 @@ test('a missing stage directory is handled as before', () => {
     (entry) => entry.path !== 'query' && entry.path !== 'query/sample.test.js'
   );
   assert.deepStrictEqual(inspectEngineLayout(listing).problems, ['missing directory: query']);
+});
+
+test('a nested entry whose parent is absent is still a violation', () => {
+  const result = problemsWith([{ path: 'ranking/deeper/nested.test.js', type: 'file' }]);
+  assert.deepStrictEqual(result.problems, [
+    'unexpected nested entry in a stage directory: ranking/deeper/nested.test.js',
+  ]);
 });
 
 test('a missing tree is reported as before, and an empty tree never passes vacuously', () => {
