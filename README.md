@@ -7,11 +7,13 @@ raw parameterized SQL; the Fastify API is a thin layer over the engine. A new Ne
 but is not in the tree (V1 was removed 2026-12-04; see `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`).
 
 **Status:** the engine and the API are implemented and tested; the catalogue is seed data, so no price
-is verified and no offer carries retailer provenance. One Render origin exists: the private-beta host
-(`https://morocco-pc-api-eu.onrender.com`, EU database as `morocco_pc_api`, pinned to
-`launch-v2@2.4.0`). The Render demo service that fronted the shared dev database was suspended on
-2026-11-06 and its deletion is pending (R-05, `docs/OPEN_POINTS.md`). It is not a production
-deployment.
+is verified and no offer carries retailer provenance. The repo intent is one Render origin: the
+private-beta host `https://morocco-pc-api-eu.onrender.com` (EU database as `morocco_pc_api`), with
+`render.yaml` pinning `SCORING_MODEL_PIN: launch-v2@2.5.0` and seed 029 supplying the row. What that
+host currently runs, the deployed pin, the EU `scoring_model` rows and the EU ledger are **not
+verifiable from the repo; owner to verify** (the checks are in `CONTEXT.md` §3). The Render demo
+service that fronted the shared dev database was suspended on 2026-11-06 and its deletion is pending
+(R-05, `docs/OPEN_POINTS.md`). It is not a production deployment.
 
 This file is the way in. It is not a contract and not a status page: current state is `CONTEXT.md`,
 open work is `docs/OPEN_POINTS.md`, and every implementation question has one owner document linked

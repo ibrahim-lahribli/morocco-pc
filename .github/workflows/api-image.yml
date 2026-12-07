@@ -1,6 +1,6 @@
 name: api-image
 
-# The API image is what Render/Fly actually run: apps/api/Dockerfile with the repository
+# The API image is what Render actually runs: apps/api/Dockerfile with the repository
 # root as context. Nothing in ci.yml builds it. Since step 6b the image is installed from
 # apps/api's OWN manifest: the API imports the three @morocco-pc packages by name, npm
 # links them into apps/api/node_modules from file:../../packages/<name>, and the image
@@ -26,7 +26,6 @@ on:
       - "package.json"
       - "package-lock.json"
       - "render.yaml"
-      - "fly.toml"
       - ".github/workflows/api-image.yml"
   pull_request:
     paths:
@@ -41,7 +40,6 @@ on:
       - "package.json"
       - "package-lock.json"
       - "render.yaml"
-      - "fly.toml"
       - ".github/workflows/api-image.yml"
   workflow_dispatch:
 

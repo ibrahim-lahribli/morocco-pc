@@ -20,7 +20,9 @@ Extraction-programme decisions are recorded in [`DECISIONS.md`](DECISIONS.md).
 | 4 — Recommendation | `recommendation_profile`, `recommendation_query`, `recommendation_result`, `build_candidate`, `build_component`, `build_rejection`, `recommendation_swap` | 12 queries / 16 results / 16 candidates on shared — API passes from the live demo, which writes to shared (not user data; expected until the demo moves, R-14) |
 
 `database/migrations/001`–`023` are THE schema; `docs/SCHEMA_REFERENCE.md` is its generated mirror.
-Every database stands at ledger **23** (`node scripts/run-migrations.js --check` → no pending file).
+The repo intent is ledger **23**; the ledger of any live database (shared, TEST or EU) is not
+verifiable from the repo — the owner checks each with `node scripts/run-migrations.js --check` and
+reads `schema_migrations`.
 
 ## 2. The engine (pure JS; `packages/recommendation-core/src/`, with stage tests under `src/recommendation/`)
 
@@ -49,37 +51,61 @@ UNKNOWN is never treated as PASS or FAIL. Determinism is enforced: ties break on
 
 ## 3. Environments
 
-| Name | What it is | Serves | Use it for |
+The table separates **repo intent** (what `render.yaml` and the seeds declare) from **live state**
+(what a deployed service or database actually holds). Live state is not verifiable from the repo;
+the owner verifies it with the command named in the last column.
+
+| Name | What it is | Repo intent | Live state — not verifiable from the repo; owner to verify |
 |---|---|---|---|
-| `DATABASE_URL` (shared) | the only dev database | `launch-v2@2.4.0` (newest ACTIVE row) | read-only inspection as the owner role |
-| `TEST_DATABASE_URL` | a Neon branch, full snapshot | `launch-v2` 1.0.0–2.4.0 ACTIVE | every write-capable test and harness |
-| `TARGET_DATABASE_URL` (EU) | `morocco-pc-eu`, `aws-eu-central-1` — 113 products, 84 families, 24 variants, 114 offers, 319 assessments, 7 `scoring_model` rows (6 ACTIVE) | `launch-v2@2.4.0`, pinned by `SCORING_MODEL_PIN` in `render.yaml` (Decision 63, PROVISIONAL) and measured ACTIVE on the branch | the release target; served by the live beta host `morocco-pc-api-eu` (free plan, sleeps when idle) |
+| `DATABASE_URL` (shared) | the only dev database | `apps/api/src/repository.js` selects the newest ACTIVE `scoring_model` row when no pin is set; seeds 013–022 and 029 intend eight rows, seven ACTIVE `launch-v2` versions 1.0.0–2.5.0 plus `seed-minimal-v1@1.0.0` INACTIVE | the served model and row counts: `SELECT name, version, is_active FROM scoring_model ORDER BY name, version;` |
+| `TEST_DATABASE_URL` | a Neon branch, full snapshot | the same seed-set as shared; every write-capable test and harness targets this branch | the branch's ledger and `scoring_model` rows: `DATABASE_URL=<branch> node scripts/run-migrations.js --check` and the same SELECT |
+| `TARGET_DATABASE_URL` (EU) | `morocco-pc-eu`, `aws-eu-central-1` — the release target | `render.yaml` pins `SCORING_MODEL_PIN: launch-v2@2.5.0`; seed 029 (`per_day_decay: 0`) is the intended 2.5.0 row; `morocco-pc-api-eu` is the Render service | the served code/pin, the EU `scoring_model` rows and the EU ledger: `curl -sS https://morocco-pc-api-eu.onrender.com/v1/health`, the service's boot log line (`scoring_model: <name@version>`), the SELECT above against EU, and `node scripts/run-migrations.js --check` against EU |
 
 The shared database is never reset, dropped or truncated. Write-capable scripts route through
 `packages/database-guard/src/index.js`; the API refuses to start against anything but the TEST branch unless
 `API_ALLOW_SHARED=1`. Real-database writes need a recorded restore point and leave an audit line in
 `database/migration-applies.jsonl`.
 
-**Deployed origins:** one. `https://morocco-pc-api-eu.onrender.com` (Render Free, Frankfurt, created from
-`render.yaml` on 2026-11-02, fronting the EU database as `morocco_pc_api`, answering
-`engine_version: "d2de4fb"`) is the private-beta host: it serves the pinned release model and both
-gates measured it — `check-origin-readiness` PREFLIGHT OK, `check-deployed-role` PASS. It also sleeps
-after 15 idle minutes (its log hostname carries `hibernate`), which is what R-08 still tracks.
-Owner-verified 2026-12-04: `autoDeployTrigger` is Off (matches `render.yaml`).
+**Deployed origin: `morocco-pc-api-eu` on Render.** `render.yaml` declares one Render web service
+(Frankfurt, `runtime: docker`, `healthCheckPath: /v1/health`, `autoDeployTrigger: off`); the only
+recorded live host is `https://morocco-pc-api-eu.onrender.com`. The repo cannot prove what that
+service currently runs: the last recorded live state was `engine_version: "d2de4fb"`, the deployed
+`SCORING_MODEL_PIN`, the EU `scoring_model` rows and the EU ledger, and **none of those is
+verifiable from the repo — owner to verify** with `GET /v1/health`, the service's boot log line
+(`scoring_model: <name@version>`), `SELECT name, version, is_active FROM scoring_model ORDER BY
+name, version;` against EU, and `node scripts/run-migrations.js --check` against EU. The owner
+verified on 2026-12-04 that `autoDeployTrigger` is Off (matches `render.yaml`). The service sleeps
+after 15 idle minutes on `plan: free` (R-08). Fly was never used: `fly.toml` was deleted on
+2026-12-07 (D1) and no Fly app ever existed (owner verification 2026-12-04).
 
 ## 4. Scoring models and what is served
 
-`scoring_model` holds 7 rows: `seed-minimal-v1@1.0.0` (INACTIVE) and six ACTIVE `launch-v2` versions
-1.0.0 … 2.4.0 (2.0.0 resolution floors, 2.1.0 archetype objectives, 2.2.0 pair quota 2, 2.3.0 uniform
-CPU depth 10, 2.4.0 CPU-only depth 10). `apps/api/src/repository.js` selects the newest ACTIVE row, so
-**shared serves `launch-v2@2.4.0`** and sets no pin — that is insertion order,
-so a seed apply could move it. The EU service is the exception, and it is MEASURED rather than declared:
-`render.yaml` sets `SCORING_MODEL_PIN: launch-v2@2.4.0` (Decision 63), the deployed process boots with
-`scoring_model: "launch-v2@2.4.0"` instead of the newest-ACTIVE fallback, and **52** committed passes record
-`recommendation_query.scoring_model_id` = 2.4.0 (measured 2026-11-06). R-06 is closed on that evidence.
-`launch-v2@2.4.0` is the version the gate measures green (82 PASS / 3 EXPECTED-RED / 1 UNKNOWN); it is
-adopted for the private beta as an explicit PROVISIONAL OVERRIDE of Decision 57 item 3, NOT as a
-satisfaction of it — A1/A3/A4 are still `hypothesis` and OG-43 is open.
+**Repo intent.** Seeds 013–022 and 029 produce eight `scoring_model` rows: `seed-minimal-v1@1.0.0`
+(INACTIVE) and seven ACTIVE `launch-v2` versions 1.0.0 … 2.5.0 (2.0.0 resolution floors, 2.1.0
+archetype objectives, 2.2.0 pair quota 2, 2.3.0 uniform CPU depth 10, 2.4.0 CPU-only depth 10,
+2.5.0 = 2.4.0 with `staleness.per_day_decay: 0`). `render.yaml` sets `SCORING_MODEL_PIN:
+launch-v2@2.5.0`; `apps/api/src/repository.js` otherwise selects the newest ACTIVE row, so an
+unpinned database is insertion-order-dependent and a seed apply can move it.
+
+**Live state — not verifiable from the repo; owner to verify.** The row count, the ACTIVE set and
+the served model on shared, TEST and EU are database facts, not repo facts. Each is checked with
+`SELECT name, version, is_active FROM scoring_model ORDER BY name, version;` and, for EU, the
+running service's boot line (`scoring_model: <name@version>`) and `GET /v1/health`. The last recorded
+live state (2026-11-06) was 7 rows / 6 ACTIVE on EU with 52 passes recording `launch-v2@2.4.0`;
+Decision 63's 2.4.0 pin record is dated evidence, not a statement about today. The repo's pin and
+seed 029 now name `2.5.0`.
+
+**Dated evidence and adoption status.** `launch-v2@2.4.0` is the version whose committed gate record
+reads 82 PASS / 3 EXPECTED-RED / 1 UNKNOWN; that record remains valid for 2.4.0. `launch-v2@2.5.0`
+is authored by seed 029 as "Decision 66 (draft)" and is **not adopted**: Decision 66 is not in the
+decision log, seed 029 keeps it provisional, and the change is an explicit PROVISIONAL OVERRIDE of
+Decision 57 item 3, NOT a satisfaction of it — A1/A3/A4 are still `hypothesis` and OG-43 is open.
+
+**Release hazard (two lines).** Deploying current `master` to EU without seed 029 makes the model
+routes answer `503 SCORING_MODEL_UNAVAILABLE` (the `launch-v2@2.5.0` pin matches no ACTIVE row)
+while `/v1/health` still answers `200`; the release order is `docs/RECIPES/release-in-two-stages.md`
+(seed 029, the import, the pin/deploy and the preset regeneration), and acceptance must include a
+model-route smoke test, not health alone.
 
 ## 5. Measured numbers (2026-11-02; the offer-freshness date, the EU pass count and the R-14 parity
 DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `test:unit`, `test:scripts` and `test:core` re-measured again 2026-11-19 on `master` = `43fd8c8`, after PR #41 merged)
@@ -242,8 +268,10 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   113 after the 2026-11-02 upgrade (EU was 100 of 100 before it). Restore points:
   `shared-backup-pre-028-20261102-1300`, `eu-backup-pre-028-20261102-1312`, and for the whole EU
   upgrade `eu-backup-pre-upgrade-20261102-1427` (`br-divine-king-b97uxsr5`).
-- EU after seeds 023–028: **113 products, 84 families, 24 variants, 114 offers, 319 assessments, 22
-  cooler socket rows, 7 `scoring_model` rows (6 ACTIVE), identity gaps 0**, ledger at 23. Parity with
+- EU after seeds 023–028 (dated measurement): **113 products, 84 families, 24 variants, 114 offers, 319 assessments, 22
+  cooler socket rows, 7 `scoring_model` rows (6 ACTIVE), identity gaps 0**, ledger at 23. **Seed 029
+  adds `launch-v2@2.5.0`, so the repo intent is 8 rows (7 ACTIVE); the live EU count and ledger are
+  not verifiable from the repo — owner to verify with the checks in §3.** Parity with
   shared is MATCH on ledger-files, `tables` 44, `schema-shape` 470 (digest `4110c1517a14a0ef` on both
   sides), model pins, product, variant, offer, assessment, model, benchmark and store counts;
   the only differences are the six Layer-4 row DIFFs R-14 tracks, shared vs EU: query 12 vs 52,
@@ -252,7 +280,8 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
 - `check-offer-provenance.js` **INCONCLUSIVE** everywhere: 114 seed offers, 0 verified, 2 stores on
   the reserved `example.ma` domain. `check-offer-freshness.js` reports the first SEED expiry at
   **2026-12-01** (24.3 days from 2026-11-06).
-- Real passes through `orchestrator.runRecommendation`, `launch-v2@2.4.0`: GAMING 21 500 @1440p →
+- Real passes through `orchestrator.runRecommendation`, `launch-v2@2.4.0` (dated 2026-11-06; the repo
+  pin is now 2.5.0 and live state is not verifiable — see §3): GAMING 21 500 @1440p →
   25 builds over 13 distinct (CPU, GPU) pairs, rank-1 score 60.83 at 19 976; OFFICE at 12 000, 20 000
   and 30 000 all return the identical 9 076 build (score 59.60) — `build_score` carries no budget term.
 - `node scripts/check-deployed-role.js` — the EU host answers **PASS** (every

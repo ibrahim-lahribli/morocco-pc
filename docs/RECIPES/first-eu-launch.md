@@ -31,8 +31,13 @@ steps, not prerequisites for OG-54.
 **A row may be closed as a DECISION** ("not now", with the reason recorded). It may never be closed
 as DONE without the evidence its step names.
 
-**Current state (2026-12-04, owner verification):** no Fly app named `morocco-pc-api` exists; `fly.toml`
-is retained pending the B6 hosting decision (RFC §29). This checklist applies only if Fly is chosen.
+**Superseded path (2026-12-07).** Fly was never used and no Fly app named `morocco-pc-api` ever existed
+(owner verification 2026-12-04); `fly.toml` was deleted on 2026-12-07 (D1). **The API host is Render**,
+declared by `render.yaml` — the operative deploy path is `deploy-eu-colocation.md` §12, and the release
+order is `release-in-two-stages.md`. The Fly commands below are the original plan, retained as history;
+do not follow them. Whatever the host, acceptance must include a model-route smoke test, because a
+`launch-v2@2.5.0` pin without seed 029 answers `503 SCORING_MODEL_UNAVAILABLE` on the model routes while
+`/v1/health` still answers `200`.
 
 ## 0. Record the starting state (read-only, about two minutes)
 
