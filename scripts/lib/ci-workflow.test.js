@@ -544,8 +544,17 @@ test('the offer-ingestion suite runs in unit-and-docs, never in the nightly job'
   );
   assert.equal(manifest.scripts.test, 'node --test "src/**/*.test.js"',
     'apps/offer-ingestion must keep its own test script');
-  assert.equal(manifest.dependencies, undefined,
-    'the extracted modules require only Node builtins and their siblings');
+  // PR A ships no dependency: the modules require only Node builtins and their
+  // siblings. RFC 12.3's target shape adds `database-guard` when the CLI and the
+  // three gates arrive (PR B), so that ONE dependency is permitted - and only it,
+  // so a wider graph still fails here instead of this pin having to be deleted
+  // and rebuilt at the next step.
+  const declaredDependencies = Object.keys(manifest.dependencies || {});
+  assert.deepEqual(
+    declaredDependencies.filter((name) => name !== 'database-guard'),
+    [],
+    'apps/offer-ingestion may declare database-guard and nothing else (RFC 12.3)'
+  );
 
   const all = jobs(readWorkflow());
   assert.deepEqual(Object.keys(all).sort(),

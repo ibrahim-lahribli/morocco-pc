@@ -151,6 +151,12 @@ jobs:
       # merge first: the pr7 inventory arrives with it.
       - name: Extraction test ownership (explanation baseline)
         run: npm run verify:ownership -- --inventory=pr7 --base=268371300a2c70cc32a819f072b63f0b29d3b83d
+      # The offer-ingestion batch has its own inventory and its own immutable
+      # baseline (RFC 12.3 PR A). Its five rows are tagged `offer-ingestion-a`,
+      # so PR 2 keeps measuring its own 19 files; this batch is measured against
+      # the commit it moved from, never another batch baseline.
+      - name: Extraction test ownership (offer-ingestion baseline)
+        run: npm run verify:ownership -- --inventory=ingest --base=e070472b1241f9c46d451db343815eb882eb62af
       # DB-free API contract/route tests (fastify.inject + stubs; no database).
       - run: npm run test:api
       # Contract ownership: exactly ONE versioned contract in contract/, and no

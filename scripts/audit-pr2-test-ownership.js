@@ -23,6 +23,12 @@
  * must not start validating a file PR 5 does not own). `--base` selects the
  * revision the before-counts come from; it never changes the inventory.
  *
+ * RFC §12.3 PR A added a SEVENTH named inventory, `ingest`, for the
+ * offer-ingestion batch (`offer-ingestion-a`, baseline `e070472`). Its five rows
+ * carry that batch tag rather than sitting untagged: selectInventoryRows gives a
+ * bare row to PR 2, so five untagged rows would join PR 2’s measured set and read
+ * another batch’s baseline - the merge extraction-workflow §4 forbids.
+ *
  * How it measures:
  *   * tests and assertions are counted from the TOKEN STREAM (the core package's
  *     own lexer, packages/recommendation-core/test/purity-scanner.js), not from
@@ -267,20 +273,19 @@ const INVENTORY = [
   { kind: 'stayed', baseline: 'src/recommendation/filtering/pipeline.test.js', current: 'src/recommendation/filtering/pipeline.test.js' },
   { kind: 'stayed', baseline: 'src/recommendation/filtering/igpu-map.test.js', current: 'src/recommendation/filtering/igpu-map.test.js' },
 
-  // --- moved (RFC 12.3 PR A): the five offer-ingestion suites follow their code
-  // out of the legacy tree into apps/offer-ingestion/src/, byte-identically, so
-  // every test and assertion survives the move and the counts below are equal.
-  // They are UNTAGGED on purpose. accountingFailures() requires an owner for
-  // every baseline test file that is now absent, and each of the six inventories
-  // is measured at a base that STILL CONTAINS these five files (afccc671 ...
-  // 2683713), so a batch-tagged row would leave them unaccounted for in the
-  // other five runs. The files are unchanged from afccc671 to HEAD, which is
-  // what makes one untagged row set valid against every one of those bases.
-  { kind: 'moved', baseline: 'src/recommendation/ingestion/listings.test.js', current: 'apps/offer-ingestion/src/listings.test.js' },
-  { kind: 'moved', baseline: 'src/recommendation/ingestion/matching.test.js', current: 'apps/offer-ingestion/src/matching.test.js' },
-  { kind: 'moved', baseline: 'src/recommendation/ingestion/promotion.test.js', current: 'apps/offer-ingestion/src/promotion.test.js' },
-  { kind: 'moved', baseline: 'src/recommendation/ingestion/plan.test.js', current: 'apps/offer-ingestion/src/plan.test.js' },
-  { kind: 'moved', baseline: 'src/recommendation/ingestion/adapters/manual.test.js', current: 'apps/offer-ingestion/src/adapters/manual.test.js' },
+  // --- moved (RFC §12.3 PR A): the five offer-ingestion suites follow their code
+  // out of the legacy tree into apps/offer-ingestion/src/, byte-identically.
+  // TAGGED, deliberately: an untagged row is selected by PR 2 alone, so leaving
+  // these five bare would grow PR 2’s measured set to 24 files and read this
+  // batch’s before-counts from PR 2 baseline. Extraction-workflow §4
+  // forbids exactly that. With the tag, --inventory=ingest --base=e070472
+  // measures them against the commit they moved from, and the PR 2 run keeps
+  // its own 19 files.
+  { batch: 'offer-ingestion-a', kind: 'moved', baseline: 'src/recommendation/ingestion/listings.test.js', current: 'apps/offer-ingestion/src/listings.test.js' },
+  { batch: 'offer-ingestion-a', kind: 'moved', baseline: 'src/recommendation/ingestion/matching.test.js', current: 'apps/offer-ingestion/src/matching.test.js' },
+  { batch: 'offer-ingestion-a', kind: 'moved', baseline: 'src/recommendation/ingestion/promotion.test.js', current: 'apps/offer-ingestion/src/promotion.test.js' },
+  { batch: 'offer-ingestion-a', kind: 'moved', baseline: 'src/recommendation/ingestion/plan.test.js', current: 'apps/offer-ingestion/src/plan.test.js' },
+  { batch: 'offer-ingestion-a', kind: 'moved', baseline: 'src/recommendation/ingestion/adapters/manual.test.js', current: 'apps/offer-ingestion/src/adapters/manual.test.js' },
 
   // --- stayed (step 4B PR 3): the Engine 3 tests stay in the runtime tree ---
   // The implementation moved to packages/recommendation-core/src/assembly/,
@@ -399,6 +404,10 @@ const BATCH_INVENTORIES = {
   pr5: 'step-4b-pr5',
   pr6: 'step-4b-pr6',
   pr7: 'step-4b-pr7',
+  // A manifest batch id, not a step-4b name: RFC §12.3 PR A moved the modules
+  // out of the engine, not into a package, and the tag names the batch whose
+  // baseline this inventory is measured against.
+  ingest: 'offer-ingestion-a',
 };
 
 /** Non-empty after trimming. A whitespace-only value is not text. */
@@ -433,6 +442,7 @@ const INVENTORIES = {
   pr5: selectInventoryRows(INVENTORY, 'pr5'),
   pr6: selectInventoryRows(INVENTORY, 'pr6'),
   pr7: selectInventoryRows(INVENTORY, 'pr7'),
+  ingest: selectInventoryRows(INVENTORY, 'ingest'),
 };
 
 /**
@@ -973,7 +983,7 @@ function main(argv, inventoryRows = INVENTORY) {
   const options = parseArgs(argv);
   if (options.errors.length > 0) {
     process.stderr.write('audit-pr2-test-ownership: ' + options.errors.join('\n  ') + '\n');
-    process.stderr.write('usage: node scripts/audit-pr2-test-ownership.js [--base=<git-ref>] [--inventory=pr2|pr3|pr4|pr5|pr6|pr7] [--current-tree=<dir>]\n');
+    process.stderr.write('usage: node scripts/audit-pr2-test-ownership.js [--base=<git-ref>] [--inventory=pr2|pr3|pr4|pr5|pr6|pr7|ingest] [--current-tree=<dir>]\n');
     return 2;
   }
   if (!isGitRepository(REPO_ROOT)) {
