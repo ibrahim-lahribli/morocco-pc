@@ -83,6 +83,11 @@ test('the default baseline is the manifest PR 2 batch baseline', () => {
   assert.match(result.stdout, new RegExp('^baseline: ' + PR2_BASELINE + '$', 'm'));
   assert.match(result.stdout, /^baseline source: manifest batch step-4b-pr2 \(default\)$/m);
   assert.ok(result.stdout.includes('files: 19 (moved 11, stayed 5, split 0, added 3)'), result.stdout);
+  // The offer-ingestion batch is a SEVENTH, tagged inventory: its five rows must
+  // not join PR 2's measured set (docs/development/extraction-workflow.md §4), so PR 2 keeps the 19 files it measured before that batch existed.
+  const audit = require(SCRIPT);
+  assert.equal(audit.INVENTORIES.pr2.length, 20, 'PR 2 measures 19 files plus its own retirement');
+  assert.equal(audit.INVENTORIES.ingest.length, 5, 'the ingestion batch has its own five-row inventory');
   assert.match(result.stdout, /audit: PASS/);
 });
 

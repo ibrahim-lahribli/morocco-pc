@@ -521,3 +521,57 @@ test('unit-and-docs and ephemeral-eval carry no always() step', () => {
       name + ' must install apps/api before any step that loads apps/api/src');
   }
 });
+
+// RFC 12.3 PR A moved offer ingestion's eight modules AND their five suites out
+// of src/** into apps/offer-ingestion/src/. `test:unit`'s glob no longer reaches
+// them, so the root script and this one step are the whole of their coverage:
+// dropping either takes 47 tests out of CI with no failing test to say so. That
+// is the step 3a lesson (the guard suite left scripts/lib/ and `test:scripts`
+// stopped covering it) applied before it can repeat.
+test('the offer-ingestion suite runs in unit-and-docs, never in the nightly job', () => {
+  const pkg = JSON.parse(fs.readFileSync(PACKAGE_JSON, 'utf8'));
+  assert.equal(
+    pkg.scripts['test:ingestion'],
+    'node --test "apps/offer-ingestion/src/**/*.test.js"',
+    'test:ingestion must run exactly the extracted app suite'
+  );
+
+  // The package's own script is the same suite, so `cd apps/offer-ingestion &&
+  // npm test` cannot drift from what CI runs, and the app keeps working without
+  // the root manifest.
+  const manifest = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, '../../apps/offer-ingestion/package.json'), 'utf8')
+  );
+  assert.equal(manifest.scripts.test, 'node --test "src/**/*.test.js"',
+    'apps/offer-ingestion must keep its own test script');
+  // PR A ships no dependency: the modules require only Node builtins and their
+  // siblings. RFC 12.3's target shape adds `database-guard` when the CLI and the
+  // three gates arrive (PR B), so that ONE dependency is permitted - and only it,
+  // so a wider graph still fails here instead of this pin having to be deleted
+  // and rebuilt at the next step.
+  const declaredDependencies = Object.keys(manifest.dependencies || {});
+  assert.deepEqual(
+    declaredDependencies.filter((name) => name !== 'database-guard'),
+    [],
+    'apps/offer-ingestion may declare database-guard and nothing else (RFC 12.3)'
+  );
+
+  const all = jobs(readWorkflow());
+  assert.deepEqual(Object.keys(all).sort(),
+    ['api-standalone', 'ephemeral-eval', 'recurring-gates', 'unit-and-docs'],
+    'the four-job architecture must not change');
+  assert.ok(all['unit-and-docs'].includes('npm run test:ingestion'),
+    'unit-and-docs must run the extracted ingestion suite');
+  assert.equal(all['recurring-gates'].includes('test:ingestion'), false,
+    'the nightly job must not duplicate the ingestion suite');
+
+  // The suite's files are the five suites the extraction moved, and the run is
+  // not vacuous: a glob that matched nothing would exit 0.
+  const appRoot = path.resolve(__dirname, '../../apps/offer-ingestion/src');
+  const suites = ['listings.test.js', 'matching.test.js', 'plan.test.js',
+    'promotion.test.js', path.join('adapters', 'manual.test.js')];
+  for (const suite of suites) {
+    assert.ok(fs.existsSync(path.join(appRoot, suite)),
+      'the extracted suite must exist: ' + suite);
+  }
+});
