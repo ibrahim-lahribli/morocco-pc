@@ -380,8 +380,8 @@ each of these cases, positive and negative.
   `capture_paths`) and its own inventory rows; `--base=` changes only the revision, never the inventory.
   PR 3 is the worked example of the second problem: its baseline is AFTER the PR 2 move, so the PR 2
   baseline paths no longer exist there. The audit therefore takes `--inventory=pr2|pr3|pr4|pr5|pr6|pr7|ingest` — one named
-  inventory per batch, each measured against that batch's own baseline — and the two runs are separate CI
-  steps. Do not merge two batches' rows into one measured set; a single row set cannot be measured against
+  inventory per batch, each measured against that batch's own baseline — and each of the seven inventories
+  is its own CI step. Do not merge two batches' rows into one measured set; a single row set cannot be measured against
   two different baselines.
 * **`npm run check:characterization` is wired to the PR 2 fixture only.** Each later batch needs its own
   script entry and its own CI step (`npm run check:characterization:pr3` is the PR 3 one, `:pr4` the PR 4
