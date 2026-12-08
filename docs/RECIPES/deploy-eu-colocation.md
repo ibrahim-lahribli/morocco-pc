@@ -12,8 +12,8 @@ Time: about 90 minutes of wall clock, most of it waiting for migrations, seeds a
 measurement runs.
 
 **Dated note (2026-12-07).** Fly was never used and no Fly app ever existed (owner verification
-2026-12-04); `fly.toml` was deleted on 2026-12-07 (D1). **The API host is Render**, declared by
-`render.yaml`. The Fly procedure in §8 and the Fly-specific trust-proxy evidence in §8.4 are retained
+2026-12-04); after that verification, `fly.toml` was deleted on 2026-12-07. API hosting is **Render
+recommended, owner decision pending** (B6), declared by `render.yaml`. The Fly procedure in §8 and the Fly-specific trust-proxy evidence in §8.4 are retained
 as the original design, not as the path to run; §12 is the operative deploy. What the live service
 runs, its deployed scoring-model pin, the EU `scoring_model` rows and the EU ledger are **not
 verifiable from the repo — owner to verify** with `GET /v1/health`, the service boot line
@@ -29,7 +29,7 @@ version;` against EU, and `node scripts/run-migrations.js --check` against EU. R
 |---|---|---|
 | Database region | Neon `aws-eu-central-1` (Frankfurt) | Fly's `fra` and Render's `frankfurt` are the same metro. Neon's only other EU region is `aws-eu-west-2` (London). |
 | Replay source | the **TEST branch**, not the shared database | Both carry the API's contract (ledger 23 on each since 2026-10-29), so either replays an API that can serve. The branch stays the source because the shared dev database accumulates local test rows. |
-| Host | **Render `frankfurt`** (D1, 2026-12-07); Fly was never used. The Fly column below is the original comparison | See the comparison below. Both build `apps/api/Dockerfile` with the repository root as context. |
+| Host | **Render `frankfurt` (recommended; owner decision pending)**; Fly was never used. The Fly column below is the original comparison | See the comparison below. Both build `apps/api/Dockerfile` with the repository root as context. |
 | Contract version at deploy | 1.10.0 | The served OpenAPI document names it; `/v1/docs/json` is the check. Eight paths as of 2026-10-23 — the price history is the eighth. |
 
 Hosting facts verified 2026-10-17 on vendor pages (re-check at checkout; Fly prices vary by
@@ -46,7 +46,7 @@ region and Render's page bundles pricing into a comparison article):
 
 Sources: [Fly regions](https://docs.fly.io/reference/regions) · [Fly Dockerfile deploy](https://docs.fly.io/languages-and-frameworks/dockerfile) · [Fly pricing](https://docs.fly.io/about/pricing) · [Render regions](https://render.com/docs/regions) · [Render Docker](https://render.com/docs/docker) · [Render health checks](https://render.com/docs/health-checks) · [Render free tier](https://render.com/docs/free) · [Neon regions](https://neon.com/docs/introduction/regions).
 
-**The choice is Render (D1, 2026-12-07).** The Fly column records the original comparison only:
+**The recommendation is Render (owner decision pending).** The Fly column records the original comparison only:
 the always-on requirement kills Render's free tier, which is why the beta currently runs on the free
 plan and sleeps after 15 idle minutes (R-08 tracks the paid-plan upgrade and the measurement). The
 Render path is §12.
@@ -225,13 +225,14 @@ difference.
 ## 8. Step 7 — deploy the API (Fly, historical)
 
 **Not the path to run (2026-12-07).** Fly was never used: no Fly app named `morocco-pc-api` ever
-existed (owner verification 2026-12-04) and `fly.toml` was deleted (D1). **The API host is Render;
-deploy from §12.** The Fly procedure below is retained as the original design.
+existed (owner verification 2026-12-04), and after that verification `fly.toml` was deleted. **API
+hosting: Render recommended, owner decision pending; deploy from §12.** The Fly procedure below is
+retained as the original design.
 
 ### 8.1 The app definition
 
 `fly.toml` WAS committed at the repository root (2026-10-19) and reproduced the block below byte for
-byte; it was deleted on 2026-12-07 (D1), so the block is now the only copy. (It was authored here and
+byte; it was deleted on 2026-12-07 after the owner verified no Fly app exists, so the block is now the only copy. (It was authored here and
 landed with PR #3, `8800422`.)
 
 ```toml
@@ -802,7 +803,7 @@ replay, not for the project's life; export anything you need to keep before dele
 
 ---
 
-## 12. Render — the API host (D1, 2026-12-07)
+## 12. Render — the recommended API host (owner decision pending)
 
 1. **New → Web Service**, connect the repository.
 2. Runtime **Docker**; Dockerfile path `apps/api/Dockerfile`; **root directory empty** (the

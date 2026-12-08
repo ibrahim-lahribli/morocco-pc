@@ -75,8 +75,9 @@ verifiable from the repo — owner to verify** with `GET /v1/health`, the servic
 (`scoring_model: <name@version>`), `SELECT name, version, is_active FROM scoring_model ORDER BY
 name, version;` against EU, and `node scripts/run-migrations.js --check` against EU. The owner
 verified on 2026-12-04 that `autoDeployTrigger` is Off (matches `render.yaml`). The service sleeps
-after 15 idle minutes on `plan: free` (R-08). Fly was never used: `fly.toml` was deleted on
-2026-12-07 (D1) and no Fly app ever existed (owner verification 2026-12-04).
+after 15 idle minutes on `plan: free` (R-08). API hosting is **Render recommended, owner decision
+pending** (B6); Fly was never used, and after the owner verification on 2026-12-04 that no Fly app
+existed, `fly.toml` was deleted on 2026-12-07.
 
 ## 4. Scoring models and what is served
 
