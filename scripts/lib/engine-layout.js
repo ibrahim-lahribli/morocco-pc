@@ -1,27 +1,36 @@
 'use strict';
 
 /**
- * The engine-layout invariant behind `verify-docs` check 6 (step 6d, R-35).
+ * The engine-layout invariant behind `verify-docs` check 6 (step 6d, R-35;
+ * re-scoped by the RFC §12.3 offer-ingestion extraction).
  * Only test files may live in stage directories, so a barrel or re-export
  * cannot exist there; content analysis is intentionally not attempted.
  *
  * `src/recommendation/` was the engine until steps 4B-6 moved every module into
- * the two packages and step 6d deleted the 57 old-path identity shims. What
- * remains is exactly `ingestion/` (the eight modules RFC §11.2 assigns to no
- * package) plus nine stage directories holding only their `*.test.js` files.
+ * the two packages and step 6d deleted the 57 old-path identity shims. After
+ * that it held nine stage directories of `*.test.js` files plus `ingestion/`,
+ * the eight modules RFC §11.2 assigns to no package. The offer-ingestion
+ * extraction (RFC §12.3 PR A, manifest batch `offer-ingestion-a`) moved those
+ * eight modules and their five suites into `apps/offer-ingestion/src/` with
+ * their relative layout intact, so the legacy root now holds the nine stage
+ * directories and nothing else.
+ *
  * The check is therefore structural, over names and entry types:
  *
- * - the root holds exactly the nine stage directories and `ingestion/`;
- * - each stage directory holds only regular files ending in `.test.js`;
- * - `ingestion/` holds exactly its eight implementation files and their tests,
- *   by relative name.
+ * - the root holds exactly the nine stage directories;
+ * - each stage directory holds only regular files ending in `.test.js`.
  *
  * It FAILS CLOSED on every other shape (an unexpected or missing entry, a
  * subdirectory, a symlink, a non-test file), and every problem names the
- * offending path. `inspectEngineLayout` is pure over a listing of
- * `{ path, type }` entries (`type` is `file`, `dir`, `symlink` or `other`), so
- * both directions are unit-tested without touching the filesystem; the thin
- * `listEngineLayout` adapter produces that listing for the caller.
+ * offending path. A retired `ingestion/` directory is caught by the root rule
+ * and reported as `unexpected entry at the legacy root: ingestion`: the
+ * extraction is not a licence for implementation code to creep back under the
+ * old tree, and the message says so by name rather than by implication.
+ *
+ * `inspectEngineLayout` is pure over a listing of `{ path, type }` entries
+ * (`type` is `file`, `dir`, `symlink` or `other`), so both directions are
+ * unit-tested without touching the filesystem; the thin `listEngineLayout`
+ * adapter produces that listing for the caller.
  */
 
 const fs = require('fs');
@@ -39,46 +48,6 @@ const STAGES = [
   'scoring',
 ];
 
-const INGESTION_DIR = 'ingestion';
-
-// The eight modules RFC §11.2 assigns to no package, and the tests that stayed
-// beside them. Both lists are exact: a new file is a change to the RFC, not a
-// layout the gate may accept silently.
-const INGESTION_IMPLEMENTATION = [
-  'adapters/manual.js',
-  'apply.js',
-  'index.js',
-  'listings.js',
-  'matching.js',
-  'plan.js',
-  'promotion.js',
-  'run.js',
-];
-
-const INGESTION_TESTS = [
-  'adapters/manual.test.js',
-  'listings.test.js',
-  'matching.test.js',
-  'plan.test.js',
-  'promotion.test.js',
-];
-
-const INGESTION_FILES = new Set(
-  INGESTION_IMPLEMENTATION.concat(INGESTION_TESTS).map((name) => INGESTION_DIR + '/' + name)
-);
-
-/** Every directory that has to exist because an expected ingestion file is inside it. */
-function expectedIngestionDirs() {
-  const dirs = new Set([INGESTION_DIR]);
-  for (const relative of INGESTION_IMPLEMENTATION.concat(INGESTION_TESTS)) {
-    const parts = (INGESTION_DIR + '/' + relative).split('/');
-    for (let index = 1; index < parts.length; index += 1) {
-      dirs.add(parts.slice(0, index).join('/'));
-    }
-  }
-  return dirs;
-}
-
 /**
  * Inspect a tree listing (the production caller passes the listing produced by
  * `listEngineLayout`). Returns the problems found plus the figures the PASS
@@ -89,7 +58,7 @@ function inspectEngineLayout(listing) {
   let scanned = 0;
 
   if (!Array.isArray(listing)) {
-    return { problems: ['src/recommendation/ is missing'], scanned, ingestionModules: 0 };
+    return { problems: ['src/recommendation/ is missing'], scanned };
   }
 
   const types = new Map();
@@ -97,16 +66,15 @@ function inspectEngineLayout(listing) {
     types.set(entry.path, entry.type);
   }
 
-  const expectedRoot = STAGES.concat(INGESTION_DIR);
   const rootEntries = [...types.keys()].filter((entryPath) => !entryPath.includes('/'));
 
-  for (const name of expectedRoot) {
+  for (const name of STAGES) {
     const type = types.get(name);
     if (type === undefined) problems.push('missing directory: ' + name);
     else if (type !== 'dir') problems.push('not a directory: ' + name);
   }
   for (const name of rootEntries) {
-    if (!expectedRoot.includes(name)) problems.push('unexpected entry at the legacy root: ' + name);
+    if (!STAGES.includes(name)) problems.push('unexpected entry at the legacy root: ' + name);
   }
 
   for (const stage of STAGES) {
@@ -146,41 +114,9 @@ function inspectEngineLayout(listing) {
     }
   }
 
-  const ingestionDirs = expectedIngestionDirs();
-  const seen = new Set();
-  const ingestionPrefix = INGESTION_DIR + '/';
-  for (const [entryPath, type] of types) {
-    if (!entryPath.startsWith(ingestionPrefix)) continue;
-    if (type === 'symlink') {
-      problems.push('unexpected symlink: ' + entryPath);
-      continue;
-    }
-    if (type === 'dir') {
-      if (!ingestionDirs.has(entryPath)) problems.push('unexpected directory: ' + entryPath);
-      continue;
-    }
-    if (type !== 'file') {
-      problems.push('unexpected entry in ingestion/: ' + entryPath);
-      continue;
-    }
-    if (!INGESTION_FILES.has(entryPath)) {
-      problems.push('unexpected file in ingestion/: ' + entryPath);
-      continue;
-    }
-    seen.add(entryPath);
-  }
-  for (const entryPath of INGESTION_FILES) {
-    if (!seen.has(entryPath)) problems.push('missing expected ingestion file: ' + entryPath);
-  }
-
-  let ingestionModules = 0;
-  for (const relative of INGESTION_IMPLEMENTATION) {
-    if (seen.has(ingestionPrefix + relative)) ingestionModules += 1;
-  }
-
   if (scanned === 0) problems.push('no stage test files scanned (a vacuous pass is not a pass)');
 
-  return { problems, scanned, ingestionModules };
+  return { problems, scanned };
 }
 
 /**
@@ -209,9 +145,6 @@ function listEngineLayout(base) {
 
 module.exports = {
   STAGES,
-  INGESTION_DIR,
-  INGESTION_IMPLEMENTATION,
-  INGESTION_TESTS,
   inspectEngineLayout,
   listEngineLayout,
 };

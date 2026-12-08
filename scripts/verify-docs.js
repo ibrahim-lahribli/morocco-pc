@@ -215,17 +215,20 @@ const decisions = (function checkDecisions() {
   }
 })();
 
-// 6. Engine layout after the shim retirement (step 6d, R-35): the legacy tree
-// holds no implementation and no stage barrel. `src/recommendation/` holds
-// exactly `ingestion/` (the eight modules RFC §11.2 assigns to no package) and
-// the nine stage directories, each holding only its `*.test.js` files.
+// 6. Engine layout after the shim retirement (step 6d, R-35) and the
+// offer-ingestion extraction (RFC §12.3 PR A): the legacy tree holds no
+// implementation and no stage barrel. `src/recommendation/` holds exactly the
+// nine stage directories, each holding only its `*.test.js` files. The last
+// implementation it carried - `ingestion/`, the eight modules RFC §11.2 assigns
+// to no package - moved to `apps/offer-ingestion/src/`, so a `ingestion/`
+// directory under the legacy root is now an UNEXPECTED entry, not an exemption.
 // Only test files may live in stage directories, so a barrel or re-export
 // cannot exist there; content analysis is intentionally not attempted.
 //
 // Every entry directly under the legacy root is judged, not only the
-// directories, and a stage subdirectory, symlink or non-test file is a problem;
-// the ingestion exemption is exact by name. The pure rule lives in
-// scripts/lib/engine-layout.js, unit-tested in scripts/lib/engine-layout.test.js.
+// directories, and a stage subdirectory, symlink or non-test file is a problem.
+// The pure rule lives in scripts/lib/engine-layout.js, unit-tested in
+// scripts/lib/engine-layout.test.js.
 //
 // The former invariant was the opposite: 12 stage directories, each required to
 // carry an `index.js` barrel (persistence/ instead carried persist-ranked.js),
@@ -239,8 +242,8 @@ const decisions = (function checkDecisions() {
     return;
   }
   pass('engine-layout', STAGES.length + ' stage directories hold only *.test.js (' + result.scanned +
-    ' files); 0 root entries; ingestion/ holds ' + result.ingestionModules +
-    ' implementation files and its tests by name');
+    ' files); no other entry under the legacy root, so no implementation file, barrel or ' +
+    'ingestion module can live there');
 })();
 
 // 7. Documented npm scripts exist.

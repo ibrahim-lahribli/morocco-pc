@@ -78,8 +78,10 @@ test('the committed manifest is valid and pins PR 2 as its first batch', () => {
   assert.deepEqual(loaded.errors, []);
   // One batch per extraction PR: PR 2 first, later batches appended after it.
   // Step 5 W3 appended the twelfth batch (step-5-w3-orchestrator), the eight
-  // orchestrator modules that close the runtime package's step 5 moves.
-  assert.equal(loaded.batches.length, 12);
+  // orchestrator modules that close the runtime package's step 5 moves, and
+  // RFC 12.3 PR A appended the thirteenth (offer-ingestion-a), the first move
+  // out of the legacy tree into an application rather than a package.
+  assert.equal(loaded.batches.length, 13);
 
   const pr2 = loaded.batches[0];
   assert.equal(pr2.id, 'step-4b-pr2');

@@ -1,0 +1,13 @@
+{
+  "name": "morocco-pc-offer-ingestion",
+  "version": "0.1.0",
+  "private": true,
+  "description": "morocco-pc offer ingestion: operator-supplied listings become Layer 3 rows. The eight modules and their five suites moved here byte-identically from src/recommendation/ingestion/ (RFC 12.3 PR A, manifest batch offer-ingestion-a). It imports no recommendation-core and no recommendation-runtime module, and it requires no third-party package: Node builtins and its own siblings only. The CLI (scripts/ingest-offers.js) and the three offer gates follow in PR B.",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"src/**/*.test.js\""
+  }
+}

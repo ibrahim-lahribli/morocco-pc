@@ -42,7 +42,7 @@ const {
   resolveIngestTarget,
   targetLine,
 } = require('./lib/ingest-args');
-const { parseManualText, runIngestion } = require('../src/recommendation/ingestion');
+const { parseManualText, runIngestion } = require('../apps/offer-ingestion/src');
 
 const USAGE = [
   'usage: node scripts/ingest-offers.js --adapter=manual --file=<path> [options]',
