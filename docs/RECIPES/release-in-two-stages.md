@@ -14,6 +14,15 @@ bad answer and an empty shelf have different causes, and a single step cannot te
 code release is reversible with a redeploy and touches no rows; the model release moves
 `catalog_version`, empties the preset shelf and cannot be undone by a redeploy.
 
+**Dated note (2026-12-07).** `master` now carries the Release 2 half: `render.yaml` already pins
+`launch-v2@2.5.0` and seed 029 is in `database/seeds/`. The Release 1 instruction in §2 ("keeps
+`SCORING_MODEL_PIN: "launch-v2@2.4.0"` unchanged") therefore no longer describes `master`.
+Deploying `master` as-is without seed 029 makes the model routes answer
+`503 SCORING_MODEL_UNAVAILABLE` (the pin matches no ACTIVE row) while `/v1/health` still answers
+`200`. The order below is unchanged (restore point → seed → import → pin + deploy → regenerate
+presets); the owner decides whether to run it as one sequence or to revert the pin line for a
+code-only Release 1.
+
 ## The one ordering rule, and why it is not the obvious one
 
 > **The empty-shelf window starts at the SEED, not at the import and not at the pin.**

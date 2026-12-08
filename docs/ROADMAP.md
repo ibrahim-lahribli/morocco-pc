@@ -27,11 +27,11 @@ Unchanged from `PLAN_PLATFORM_CONSTRAINTS.md`, and the same rules `AGENTS.md` §
 
 | Thing | State |
 |---|---|
-| Schema | 23 migrations, ledger **23** on shared, TEST and EU; `run-migrations.js --check` reports no pending file |
+| Schema | 23 migrations; the repo intent is ledger **23** on shared, TEST and EU, but each live ledger is **not verifiable from the repo — owner to verify** with `run-migrations.js --check` against that database |
 | API | Fastify, contract **v1.10.0**, 11 registered routes (10 documented paths), contract `contract/openapi-1.10.0.json` |
-| Deployed origins | **one**: `https://morocco-pc-api-eu.onrender.com` (Render Free, Frankfurt, created from `render.yaml`), the private-beta host on the EU database, answering `engine_version: "d2de4fb"`; it scales to zero after 15 idle minutes. Owner-verified 2026-12-04: `autoDeployTrigger: off` (matches `render.yaml`). The second Render service — the demo origin on the shared database — was **suspended 2026-11-06** (deletion pending, R-05) and is no longer a target. |
-| DB roles | `morocco_pc_api` is provisioned on shared and EU (self-check 21/21) and the EU host **uses it**: `check-deployed-role.js --target=env:TARGET_DATABASE_URL` answers PASS (every tagged `morocco-pc-api` session authenticated as `morocco_pc_api`). The retired demo origin authenticated as `neondb_owner` (FAIL, session started 2026-11-06T18:12Z) until it was suspended that day |
-| Served scoring model | shared serves the newest ACTIVE row, `launch-v2@2.4.0` (six ACTIVE `launch-v2` versions, `seed-minimal-v1` INACTIVE). The EU host is **pinned at deploy**: `render.yaml` sets `SCORING_MODEL_PIN: launch-v2@2.4.0` (Decision 63), and 52 persisted passes record that model |
+| Deployed origins | **Repo intent: one** — `https://morocco-pc-api-eu.onrender.com` (Render Free, Frankfurt, declared by `render.yaml`), the private-beta host on the EU database. The last recorded live state answered `engine_version: "d2de4fb"`; what it runs today is **not verifiable from the repo — owner to verify** with `GET /v1/health` and the boot log line. Owner-verified 2026-12-04: `autoDeployTrigger: off` (matches `render.yaml`). API hosting: **Render recommended, owner decision pending**; Fly was never used, and after the 2026-12-04 owner verification that no Fly app exists, `fly.toml` was deleted 2026-12-07. The second Render service — the demo origin on the shared database — was **suspended 2026-11-06** (deletion pending, R-05) and is no longer a target. |
+| DB roles | `morocco_pc_api` is provisioned on shared and EU (self-check 21/21); the last recorded check said the EU host **uses it** (`check-deployed-role.js --target=env:TARGET_DATABASE_URL` PASS). That is dated evidence, not a live result: re-run the check before relying on it. The retired demo origin authenticated as `neondb_owner` (FAIL, session started 2026-11-06T18:12Z) until it was suspended that day |
+| Served scoring model | **Repo intent:** `render.yaml` pins `SCORING_MODEL_PIN: launch-v2@2.5.0` and seed 029 supplies that row; an unpinned database serves the newest ACTIVE row. **Live state is not verifiable from the repo — owner to verify** with `SELECT name, version, is_active FROM scoring_model ORDER BY name, version;` and the service boot line. The last recorded live state (2026-11-06) was `launch-v2@2.4.0` with 52 persisted passes; that is dated evidence, not today's pin |
 | CI | `unit-and-docs` on push/PR (includes the read-only catalogue-identity and deferred-rules gates when the secret exists); `recurring-gates` nightly + dispatch |
 | Tests | **Current (`master` = `a74539a`, CI run `46181413782`, 2026-11-28):** engine **778**, scripts **970**, core **697** (hermetic run PASS), runtime **307**, API **193**, database-guard **15**; `test:api:db` **20** on the ephemeral job. **Historical:** engine 982, scripts 823, core 432 and API 193 were re-measured 2026-11-19 on `master` = `43fd8c8` (Node 24.21.0), and `test:api:db` 17 on TEST — kept as dated measurements, not current figures |
 
@@ -44,7 +44,7 @@ Unchanged from `PLAN_PLATFORM_CONSTRAINTS.md`, and the same rules `AGENTS.md` §
 | P0 | 3 — author 019 + 020, branch-apply, replay | DONE | — |
 | P0 | 4 — API read/wire + presenter + v1.1/v1.2 | DONE | — |
 | P0 | 5 — shared-apply gate + doc refresh | DONE | 019+020 applied to shared from `br-damp-grass-axyri6yl` |
-| P1 | 1 - co-locate (EU Neon + deploy + re-measure) | **PARTIAL** | EU project `morocco-pc-eu` (`lingering-heart-20497074`, `aws-eu-central-1`) replayed and at parity. Step 9 (re-measure) remains: hosted as `morocco-pc-api-eu` (Render Frankfurt, free plan) and pinned to `launch-v2@2.4.0`; the API latency measurement still needs the 0.5 CPU plan (R-08) |
+| P1 | 1 - co-locate (EU Neon + deploy + re-measure) | **PARTIAL** | EU project `morocco-pc-eu` (`lingering-heart-20497074`, `aws-eu-central-1`) replayed and at parity. Step 9 (re-measure) remains: hosted as `morocco-pc-api-eu` (Render Frankfurt, free plan), with `render.yaml` intending the `launch-v2@2.5.0` pin; the API latency measurement still needs the 0.5 CPU plan (R-08). The served pin and model row are **not verifiable from the repo — owner to verify** |
 | P1 | 2 — batch the commit | DONE | commit phase 19 → 11 statements; the ms table needs P1 S1 |
 | P1 | 3 — reduce loader statements | **NOT STARTED** | 5 steps; its baseline needs P1 S1 |
 | P1 | 4 — `catalog_version` + canonical key | DONE | Decision 47, implemented by S5 (migration 021) |
@@ -68,7 +68,7 @@ Each item's current state, evidence and severity live in `OPEN_POINTS.md`; this 
 | Action | Unblocks | R-id |
 |---|---|---|
 | Delete the suspended **demo service** and rotate the owner password it held (`neondb_owner`; the EU host already uses `morocco_pc_api` and measures PASS) | P3 S2's remaining half — R-05 cannot close before the service is gone and the owner password is rotated | R-05 |
-| Pin the release scoring model at deploy — **done 2026-11-02** (Decision 63, `render.yaml`, boot line measured on the EU host) | the served-model drift between the pinned EU host and the unpinned shared database | R-06 (closed; shared still selects by insertion order) |
+| Pin the release scoring model at deploy — **the pin line has moved to `launch-v2@2.5.0` in `render.yaml`** (Decision 63 was written for 2.4.0; its re-open trigger fired). Whether the deployed service still serves 2.4.0 or now serves 2.5.0 is **not verifiable from the repo — owner to verify** with the boot line and the EU `scoring_model` SELECT | the served-model drift between the pinned EU host and the unpinned shared database | R-06 (re-opened 2026-12-07; shared still selects by insertion order) |
 | Raise the EU service off `plan: free` so it stops sleeping, then measure the API's pass latency | P1 S1 Steps 7–9, P1 S3's latency table, P2 S2 Step 4, P3 S3, Sentry Step 3 | R-08 |
 | A retailer with readable terms | every P4 real-data item: real offers, provenance PASS, freshness PASS | R-01 |
 | A monitoring account + DSN | P3 S4 Steps 3–6 | R-08 |
@@ -84,8 +84,10 @@ two CI obligations left with it and must be re-introduced by the new frontend (b
 consumer-side contract-drift gate (`check:api-types`, generated from `contract/openapi-1.10.0.json`) and
 the `contract/**` frontend trigger that lived in `web.yml`. Nothing is deployed: V1 was never deployed
 (owner dashboard verification 2026-12-04 — no Cloudflare worker, Git integration, KV, routes or domains);
-no Fly app exists (owner verification 2026-12-04) and `fly.toml` is retained pending B6; Render
-`morocco-pc-api-eu` auto-deploy is Off (owner-verified 2026-12-04, matches `render.yaml`).
+API hosting is **Render recommended, owner decision pending** (`morocco-pc-api-eu`, declared by
+`render.yaml`); Fly was never used — no Fly app ever existed (owner verification 2026-12-04) and
+`fly.toml` was deleted on 2026-12-07 after that verification.
+Render `morocco-pc-api-eu` auto-deploy is Off (owner-verified 2026-12-04, matches `render.yaml`).
 
 ## 6. Cross-agent requests (was `docs/briefs/requests.md`)
 
@@ -95,7 +97,7 @@ no Fly app exists (owner verification 2026-12-04) and `fly.toml` is retained pen
 | 2026-10-14 | Remove four `TestCompat*` fixtures from shared; widen `filtering/context-loader.js` for E8 | RESOLVED 2026-10-18 (C-41): the leak was 27 rows across 7 tables, not four products; the script is now guarded AND self-cleaning |
 | 2026-10-08 | Persist the explicit run `as_of` on `recommendation_query` | **OPEN** — engine half shipped (Decision 38); the column is still unbuilt. Tracked as R-23 |
 | 2026-10-08 | Wire `listUseCases` into the API vocabulary | CLOSED 2026-10-15 (P2 Sprint 1; the derivation lives in `engine.js`, not `meta.js`, because `import-boundary.test.js` pins that) |
-| 2026-10-08 | Reserve seed numbers 014+ for Platform (013 taken by Engine) | HISTORICAL — the seed series is now at 028 |
+| 2026-10-08 | Reserve seed numbers 014+ for Platform (013 taken by Engine) | HISTORICAL — the seed series is now at 029 |
 
 ## 7. Completed operator runs (was `docs/briefs/step2-launch-v2-runbook.md`)
 

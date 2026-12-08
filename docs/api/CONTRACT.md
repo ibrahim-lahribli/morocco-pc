@@ -1462,9 +1462,12 @@ profile id is captured before the query is deleted).
   run 39120485573 answered `9 passed / 0 failed` on a GitHub runner, and dispatch run 39207745723
   on `master` completed with every `recurring-gates` step PASS. What remains OPEN is the opposite
   direction: no CI run exercises a DEPLOYED origin — but the EU host has been exercised BY HAND on 2026-11-02
-  (`https://morocco-pc-api-eu.onrender.com`, `engine_version: "d2de4fb"`, pinned to `launch-v2@2.4.0`,
-  one committed pass). The demo origin that used to be exercised alongside it was suspended on
-  2026-11-06 (R-05). CI still proves neither: it holds no host credential.
+  (`https://morocco-pc-api-eu.onrender.com`, `engine_version: "d2de4fb"`, then pinned to `launch-v2@2.4.0`,
+  one committed pass). That is dated evidence: `render.yaml` now intends `launch-v2@2.5.0` (seed 029), and
+  what the service runs today, its deployed pin, the EU `scoring_model` rows and the EU ledger are **not
+  verifiable from the repo — owner to verify** (`CONTEXT.md` §3). The demo origin that used to be
+  exercised alongside it was suspended on 2026-11-06 (R-05). CI still proves neither: it holds no host
+  credential.
 - **CI pins Node 22 with no matrix.** The API suites were verified locally on
   Node 22 and on the default Node 24; only 22 runs in CI.
 - **No pagination on `builds`.** The engine persists at most

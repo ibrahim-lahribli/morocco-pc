@@ -165,11 +165,13 @@ Suite sizes are deliberately not restated here as fact: this revision did **not*
 |---|---|---|
 | API container | `apps/api/Dockerfile` (build context = repository root) | builds `src/` + `apps/api/` + `packages/database-guard/{package.json,src}` |
 | API hosting | `render.yaml` (`morocco-pc-api-eu`, Frankfurt, `runtime: docker`, `healthCheckPath: /v1/health`, `autoDeployTrigger: off`) | one recorded origin: `https://morocco-pc-api-eu.onrender.com` |
-| API alternative | `fly.toml` (`morocco-pc-api`, `fra`, always-on) | present in the tree; **UNKNOWN** whether it is used — no measured evidence of a Fly origin in `CONTEXT.md` or `docs/OPEN_POINTS.md`. This is a decision in §21 (B6). |
+| API alternative | — | API hosting: **Render recommended, owner decision pending** (B6). `fly.toml` was never used; after the owner verification on 2026-12-04 that no Fly app existed, it was deleted on 2026-12-07. |
 | Web V1 hosting | `apps/web/wrangler.jsonc`, `apps/web/open-next.config.ts` | configured, **never deployed** |
 | Web V2 hosting | none | **no deployment configuration exists** on `feature/v2-design` |
 
 **Dated note (2026-12-04).** The rows above are preserved as written at their date. V1 was never deployed — the owner's dashboard verification on 2026-12-04 found no Cloudflare worker, no Git integration or builds, no KV namespace, no routes and no domains — and `apps/web` was removed by the frontend reset (§29), so both web-hosting rows are historical. No Fly app named `morocco-pc-api` exists (owner verification 2026-12-04); `fly.toml` is retained pending the B6 hosting decision. Render `morocco-pc-api-eu` auto-deploy is Off (owner-verified 2026-12-04; matches `render.yaml`).
+
+**Dated note (2026-12-07).** API hosting: **Render recommended, owner decision pending** (B6); no owner decision settles the host. The provider `render.yaml` already declares is Render. Fly was never used, and after the owner verification on 2026-12-04 that no Fly app existed, `fly.toml` was deleted rather than kept as an alternative. The live service, its deployed pin, the EU `scoring_model` rows and the EU ledger are **not verifiable from the repo — owner to verify** (`GET /v1/health`, the boot line, the `scoring_model` SELECT and `run-migrations.js --check` against EU).
 
 ---
 
@@ -181,7 +183,7 @@ Suite sizes are deliberately not restated here as fact: this revision did **not*
 
 | Path | Manifest | Independently installable today? | Runtime dependencies | Tests | CI | Deploy artifact |
 |---|---|---|---|---|---|---|
-| repository root | `package.json` (private, no `workspaces`) | yes (it is the only install) | fastify, @fastify/*, @sentry/node, @sinclair/typebox, pg, dotenv, pino-pretty (dev) | `test:unit`, `test:scripts`, `test:api` | `ci.yml` | `Dockerfile` (root context), `render.yaml`, `fly.toml` |
+| repository root | `package.json` (private, no `workspaces`) | yes (it is the only install) | fastify, @fastify/*, @sentry/node, @sinclair/typebox, pg, dotenv, pino-pretty (dev) | `test:unit`, `test:scripts`, `test:api` | `ci.yml` | `Dockerfile` (root context), `render.yaml` |
 | `src/recommendation/` | **none** | no — resolved through the root install | **none** (zero non-relative non-test requires) | 63 test files inside the stages | via root `test:unit` | stage test files + `ingestion/` only since step 6d (57 identity shims and `core-entry.js` deleted); not in the API image since step 6b (the image copies `packages/*/src`) |
 | `database/` | **none** | n/a — data, not code | none | via `test:scripts` + `verify:replay` | `ci.yml` recurring job | none |
 | `scripts/` | **none** | no | pg, dotenv | `test:scripts` | `test:scripts` | none — the API image copies `packages/database-guard/`, not `scripts/` |
@@ -352,7 +354,8 @@ Should the four data layers become four projects, four databases, or stay one sc
                  docker build -f apps/api/Dockerfile .      → Render host
                                     │
                  frontend: none in the tree (V1 removed 2026-12-04, tag archive/web-v1-final;
-                 V2 archived off-repo; fly.toml retained pending B6)
+                 V2 archived off-repo; API hosting: Render recommended, owner decision pending;
+                 fly.toml deleted 2026-12-07 after the 2026-12-04 verification no Fly app exists)
 ```
 ---
 
@@ -1094,7 +1097,7 @@ preserves the relative layout is what keeps every file byte-identical, so
 | Engine reach | `engine.js` only, package specifiers — `@morocco-pc/recommendation-runtime/{orchestrator,loaders}` and `@morocco-pc/recommendation-core/{assembly,candidates,retention,scoring}` since step 6b — one frozen option (`allow_unverified_seed_offers: true`) |
 | SQL | `repository.js` (API-owned SQL) + `db.js` (the only `pg` importer; pool tagged `application_name = 'morocco-pc-api'`) |
 | Guards | refuses to start unless the target is provably the TEST branch or `API_ALLOW_SHARED=1`; imports `@morocco-pc/database-guard` by package specifier (line 26) since step 6b — step 3a/PR #27 had reached `packages/database-guard/src` by relative path; before that it imported `scripts/lib/db-url.js` |
-| Deploy | two-stage `apps/api/Dockerfile` (RFC §13.4; context = repo root): the deps stage runs `cd apps/api && npm ci --omit=dev` from the four manifests, the final stage copies the four `src/` trees; `render.yaml`, `fly.toml` |
+| Deploy | two-stage `apps/api/Dockerfile` (RFC §13.4; context = repo root): the deps stage runs `cd apps/api && npm ci --omit=dev` from the four manifests, the final stage copies the four `src/` trees; `render.yaml` (the API host; `fly.toml` deleted 2026-12-07) |
 
 ### 13.2 Why it could not be independent before step 6 (HISTORICAL — every blocker is closed)
 
@@ -1377,7 +1380,7 @@ This is the pre-cleanup inventory Revisions 1-3 measured. PR #24 executed the §
 | **Project docs live outside the projects.** The engine contract, the API contract and ingestion's design are three root files. | paths |
 | **Stale cross-references exist.** ~~V1's `README.md` and `lib/api/client.ts` name `openapi-v1.6.json`, which does not exist.~~ **CLOSED 2026-11-12:** both name `contract/openapi-1.10.0.json`, the file both generators read. | §23.4 |
 | **Generated and authored docs interleave** with no marker in the index saying which must never be hand-edited. | `docs/` listing |
-| **No per-project operations doc.** Deployment knowledge is spread across a recipe, `render.yaml`, `fly.toml`, the Dockerfile and `CONTEXT.md`. | files |
+| **No per-project operations doc.** Deployment knowledge is spread across a recipe, `render.yaml`, the Dockerfile and `CONTEXT.md` (`fly.toml` was deleted 2026-12-07). | files |
 | **The archive is well-managed** — every superseded file carries `Superseded by:`. This is the pattern to keep. | `docs/archive/` |
 
 ### 16.3 Proposed documentation architecture
@@ -1529,7 +1532,7 @@ Option B sharpens this: core and runtime will change **together** far more often
 | **Offer freshness** | 30-day window (Decision 7); freshness gate INCONCLUSIVE on a seed catalog; waiver default OFF, forced ON by the beta API | keep the gate; waiver is a product decision (B1) | CURRENT |
 | **Data provenance** | `VERIFIED` requires ingestion record + listing id + matching host + seller + non-future `fetched_at` | ingestion project owns closing R-01; counts are environment-qualified (§11A) | CURRENT |
 | **Backup / restore** | Neon restore points recorded per apply; `database/migration-applies.jsonl` is the audit trail | unchanged; document the restore drill per environment | CURRENT |
-| **Deployment separation** | API = Docker/Render; frontend = none in the tree (V1 removed 2026-12-04, tag `archive/web-v1-final`; V2 archived off-repo) | one descriptor per deployable; retire `fly.toml` or `render.yaml` (B6); no Fly app exists (owner verification 2026-12-04) | DECISION REQUIRED |
+| **Deployment separation** | API = Docker/Render; frontend = none in the tree (V1 removed 2026-12-04, tag `archive/web-v1-final`; V2 archived off-repo) | one descriptor per deployable; `fly.toml` retired 2026-12-07 after the 2026-12-04 owner verification that no Fly app exists, and `render.yaml` is the API descriptor. API hosting: **Render recommended, owner decision pending**; the frontend host has no descriptor yet and stays open (B6/B7) | DECISION REQUIRED — API: Render recommended, owner decision pending; frontend: OPEN |
 | **Environment separation** | shared / TEST branch / EU; EU pinned to a scoring model; TEST is the only write target | unchanged; a staging environment is a separate programme item | CURRENT |
 | **CI/CD ownership** | `ci.yml` (push/PR + nightly) and `api-image.yml`; no deploy step anywhere | one job group per project; a deploy step only at §19 step 10 | CURRENT/PROPOSED |
 | **Dependency updates** | no Dependabot/renovate config; versions pinned by lockfiles | per-project automated update PRs once manifests exist | PROPOSED |
@@ -1803,8 +1806,8 @@ Each row records a **recommended resolution**. **A1-A6 were approved by the repo
 | **B3** | Which V1 capabilities must be retained? | product owner | step 8's definition of done, step 11 — **Revision 22 (2026-12-02): the retained set is now the new frontend's starting requirements baseline (D2, `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`); step 8 is withdrawn and step 11 executed, so the row blocks the new frontend's scope** | It defines scope, not boundaries. Evidence: §14.7. |
 | **B4** | Does ingestion become a scheduled service or stay an operator job? | operations owner | nothing architectural; later ingestion work | It changes how ingestion runs, not what it may import. Evidence: §12. |
 | **B5** | Are accounts in scope, and for what? | product owner | any gated/private surface; if yes, a later architecture change (ownership columns) | Today nothing is authenticated; the current split is unaffected. Evidence: §18.2. |
-| **B6** | Which provider hosts the API and the frontend? | operations owner | **step 10 only** | Deployment choice, not code boundaries. Evidence: §2.4 (`fly.toml` vs `render.yaml` both claim the API). **2026-12-02: Render is a working assumption; the hosting decision is deferred until the new frontend exists (D5, §29).** |
-| **B7** | Same-origin gateway/BFF, or per-frontend proxy? | operations owner | V2 deployment (step 10) — **Revision 22 (2026-12-02): the V2-specific blocker is superseded; the gateway/proxy decision is to be revisited for the new frontend's deployment plan.** | A runtime/deploy decision; CORS already stays closed. **2026-12-02: Render is a working assumption; the hosting decision is deferred until the new frontend exists (D5, §29).** |
+| **B6** | Which provider hosts the API and the frontend? | operations owner | **step 10 only** | Deployment choice, not code boundaries. Evidence: §2.4. **2026-12-02: Render is a working assumption; the hosting decision is deferred until the new frontend exists (D5, §29).** **2026-12-07: API hosting: Render recommended, owner decision pending; Fly was never used, and after the 2026-12-04 owner verification that no Fly app exists, `fly.toml` was deleted. The frontend half remains open until the new frontend exists.** |
+| **B7** | Same-origin gateway/BFF, or per-frontend proxy? | operations owner | V2 deployment (step 10) — **Revision 22 (2026-12-02): the V2-specific blocker is superseded; the gateway/proxy decision is to be revisited for the new frontend's deployment plan.** | A runtime/deploy decision; CORS already stays closed. **2026-12-02: Render is a working assumption; the hosting decision is deferred until the new frontend exists (D5, §29).** **2026-12-07: the API side is Render recommended, owner decision pending; the gateway/proxy choice stays open for the new frontend.** |
 | **B8** | Do the two frontends share a design system? | product owner | nothing now | Current state (unshared) is the recommended state. **Revision 22: retired 2026-12-02 by the frontend reset (§29) — with the V2 direction abandoned there are no longer two frontends to share a design system.** |
 
 ### 21.3 Owner-confirmed implementation decisions (2026-11-11)
@@ -1993,7 +1996,7 @@ A project is "separated" when: (1) it has a `README.md` stating responsibility a
 | C2 | `README.md` "62 decisions" (at `a413f25`) | PR #24 removed the count from `README.md`; the log parses to 63 top-level `## Decision` headings + 5 nested = 65 global decisions, with 69 `Status:` lines (`verify:docs`), and the generated index is the lookup | **resolved by measurement** — the README states no count; `AGENTS.md` states the pinned range "Decisions 1-65" |
 | C3 | `apps/web/README.md` and `lib/api/client.ts` name `openapi-v1.6.json` | no such file; `package.json` uses `v1.10` | recorded; V1 doc drift (§16.5). **CLOSED 2026-11-12:** both now name `contract/openapi-1.10.0.json` |
 | C4 | `CONTEXT.md` §2 / `AGENTS.md` §5: "Engine stages are pure" | true of stage functions; mixed barrels export SQL-executing modules; 15 non-ingestion modules execute SQL | **resolved by §6.2** — the claim is about functions, not packages |
-| C5 | `fly.toml` declares an always-on API service | `CONTEXT.md`/`ROADMAP.md` describe one Render origin | **UNKNOWN** which descriptor is authoritative (B6) |
+| C5 | `fly.toml` declares an always-on API service (historical — deleted 2026-12-07) | `CONTEXT.md`/`ROADMAP.md`/`render.yaml` describe one Render origin | **NARROWED 2026-12-07:** API hosting is Render recommended, owner decision pending; Fly was never used and `fly.toml` was deleted after the 2026-12-04 verification that no Fly app exists |
 | C6 | First revision: "18 production engine modules call `db.query`" | measured **17** (15 outside ingestion) | corrected in §6.2; the earlier number may have counted `ingestion/` differently |
 | C7 | First revision: "24 test files require `pg`" | measured **23** | corrected in §6.2 P1 |
 | C8 | First revision: "strongly connected graph" | 80/80 singleton SCCs | withdrawn (§6.3) |
@@ -2378,6 +2381,14 @@ is retained pending the B6 hosting decision. Render `morocco-pc-api-eu` auto-dep
 (owner-verified 2026-12-04; matches `render.yaml`). The removal PR was executed in this change; the
 annotated tag `archive/web-v1-final` (object `e0d85bbf86357fefdfda24a9bd51345ff59a61c2`, peeled
 `c8f079ae626395bbb425f7d5e0e1b45edacf6fce`) preserves V1.
+
+**Dated note (2026-12-07).** API hosting: **Render recommended, owner decision pending** (B6); no
+owner decision settles the host. Fly was never used, no Fly app ever existed (owner verification
+2026-12-04), and `fly.toml` was deleted after that verification. The frontend host, and B7's
+gateway/proxy choice, stay **OPEN** until the new frontend exists (§21.2). The live service,
+its deployed pin, the EU `scoring_model` rows and the EU ledger are **not verifiable from the repo —
+owner to verify** with `GET /v1/health`, the boot line, the `scoring_model` SELECT and
+`run-migrations.js --check` against EU.
 
 **What this revision does NOT change.** A1 and A5 are untouched; the §§1-28 live inventories, diagrams
 and parity sections (§14.2, §14.7, §19.1) still describe `apps/web`, which exists until the removal PR;

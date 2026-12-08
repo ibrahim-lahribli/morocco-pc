@@ -179,7 +179,9 @@ detail, not requirements:
 - **Next.js 16 / App Router specifics:** `proxy.ts`, the `next.config.ts` rewrite-plus-plugins setup,
   `mdx-components.tsx`, the `[...rest]` 404 trick, and the two Satori `opengraph-image.tsx` factories.
 - **Deployment targets:** `open-next.config.ts`, `wrangler.jsonc`, and the frontend descriptors in
-  `fly.toml` / `render.yaml` — the hosting decision is deferred (D5; RFC §29).
+  `render.yaml` — the hosting decision for the new frontend is deferred (D5; RFC §29). API hosting
+  is Render recommended, owner decision pending (B6); `fly.toml` was never used and was deleted
+  2026-12-07 after the owner verified no Fly app exists.
 - **V1 `package.json` scripts:** the fixed port 3210 (`dev`/`start`), the `gen:api-types` pin to
   1.10.0, `mock:api`, and `test:lighthouse`.
 - **Fixture mock and the Playwright suite:** the committed fixture mock and the ~40 Playwright specs

@@ -51,9 +51,11 @@ isolated TEST branch or `API_ALLOW_SHARED=1` is set explicitly.
 
 Three things to be explicit about:
 
-- Fly (the repository's documented production path in `deploy-eu-colocation.md`) has no free
-  tier. Its `shared-cpu-1x` machine and its `auto_stop_machines = false` /
-  `min_machines_running = 1` settings describe a **paid, always-on** host.
+- Fly (the original comparison host in `deploy-eu-colocation.md`, never used — after the 2026-12-04
+  owner verification that no Fly app exists, `fly.toml` was deleted on 2026-12-07) has no free tier.
+  Its `shared-cpu-1x` machine and its `auto_stop_machines = false` / `min_machines_running = 1`
+  settings describe a **paid, always-on** host. API hosting: **Render recommended, owner decision
+  pending**, declared by `render.yaml`.
 - Northflank's Sandbox is always-on, so unlike the old Koyeb free tier and unlike Render it meets the
   "always-on" requirement while staying managed — Oracle’s Always Free A1 VM is also effectively
   always-on, but you own the OS, TLS and reverse proxy (§2.1). Its compute plan `nf-compute-50` (0.5 vCPU / 1 GB) bills
@@ -325,8 +327,8 @@ least-privilege deploy, though: until the service's own secret is repointed,
 ## 6. Not covered
 
 - `TRUST_PROXY` for either proxy chain is not pinned. Confirm the forwarded-header behaviour on
-  the live origin before relying on per-IP limits; the pin procedure is Fly-specific
-  (`deploy-eu-colocation.md` §8.4).
+  the live origin before relying on per-IP limits; the original pin procedure is Fly-specific
+  (`deploy-eu-colocation.md` §8.4) and does not transfer to Render (Decision 64).
 - `check-deployed-role.js` and the role/smoke scripts read `pg_stat_activity` and are not part of
   this recipe.
 - The latency measurement chain (`measure-db-roundtrip.js`, `measure-api-pass-phases.js`) belongs
