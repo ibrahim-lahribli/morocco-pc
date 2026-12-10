@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * scripts/lib/offer-provenance.js - the PURE half of
- * `scripts/check-offer-provenance.js`.
+ * apps/offer-ingestion/gates/offer-provenance.js - the PURE half of
+ * `gates/check-offer-provenance.js`.
  *
  * WHY THIS EXISTS. The catalog holds 101 `store_offer` rows whose only link to a
  * retailer is a seed script: they were written with `last_checked_at = NOW()` at
@@ -35,7 +35,7 @@
  * verdict is INCONCLUSIVE (never PASS) while they are the whole catalog.
  *
  * PURITY. No `pg`, no clock read (`asOf` is passed in), no I/O, no mutation.
- * `scripts/check-offer-provenance.js` owns the SELECTs and the printing.
+ * `gates/check-offer-provenance.js` owns the SELECTs and the printing.
  */
 
 /** One class per row; the enum is the report's vocabulary. */

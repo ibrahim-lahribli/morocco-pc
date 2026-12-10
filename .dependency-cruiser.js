@@ -65,24 +65,35 @@ module.exports = {
       to: { path: '^(apps|scripts|src|packages/database-guard)/' },
     },
     {
-      // An ingestion module may share its own app internals, never another
-      // stage and never the extracted packages. RFC 12.3 PR A moved the eight
-      // modules out of src/recommendation/ingestion/, so the rule follows them:
-      // a path that no longer exists cannot enforce anything.
+      // The whole application - src/, bin/, gates/ and test/ - may share its
+      // own internals, never another stage and never the extracted packages.
+      // RFC 12.3 PR A moved the eight modules out of src/recommendation/ingestion/;
+      // PR B moved the CLI and the three gates in as well, so the rule follows
+      // them: a path that no longer exists cannot enforce anything.
       name: 'ingestion-no-engine-stages',
       severity: 'error',
-      from: { path: '^apps/offer-ingestion/src/' },
-      to: { path: '^(?:src/recommendation/|packages/recommendation-(?:core|runtime)/)' },
+      from: { path: '^apps/offer-ingestion/' },
+      to: { path: '^(?:src/recommendation/|packages/recommendation-(?:core|runtime)/|@morocco-pc/recommendation-(?:core|runtime)(?:/|$))' },
     },
     {
-      // The CLI still lives in scripts/ (PR B moves it to bin/), so it reaches
-      // the app by relative path. That is ONE named door, not a general
-      // allowance: every other script is forbidden from the app's internals,
-      // and the door closes when the CLI moves.
+      // PR B closed the one named door: the CLI is `apps/offer-ingestion/bin/`
+      // now, so NO script may reach this application. A script that needs the
+      // importer calls the CLI as a process, or moves into the app.
       name: 'scripts-no-offer-ingestion-internals',
       severity: 'error',
-      from: { path: '^scripts/', pathNot: '^scripts/ingest-offers\\.js$' },
-      to: { path: '^apps/offer-ingestion/src/' },
+      from: { path: '^scripts/' },
+      to: { path: '^apps/offer-ingestion/' },
+    },
+    {
+      // The application installs and runs on its own manifest and lockfile. Its
+      // RUNTIME therefore cannot require a repository script: that would make
+      // `cd apps/offer-ingestion && npm ci && npm test` depend on the root
+      // checkout. `test/` is exempt on purpose - target-digest.test.js reads the
+      // ledger's digest so the two derivations cannot drift.
+      name: 'ingestion-no-root-scripts',
+      severity: 'error',
+      from: { path: '^apps/offer-ingestion/(src|bin|gates)/' },
+      to: { path: '^scripts/' },
     },
     {
       name: 'runtime-no-pg',

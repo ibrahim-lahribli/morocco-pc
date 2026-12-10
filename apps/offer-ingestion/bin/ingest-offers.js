@@ -4,10 +4,10 @@
 /**
  * Ingest offers from an operator-supplied file (manual adapter).
  *
- *   node scripts/ingest-offers.js --adapter=manual --file=docs/sample.csv
- *   node scripts/ingest-offers.js --adapter=manual --file=f --commit --test-db
- *   node scripts/ingest-offers.js --adapter=manual --file=f --commit --confirm-shared
- *   node scripts/ingest-offers.js --adapter=manual --file=f --commit \
+ *   node apps/offer-ingestion/bin/ingest-offers.js --adapter=manual --file=docs/sample.csv
+ *   node apps/offer-ingestion/bin/ingest-offers.js --adapter=manual --file=f --commit --test-db
+ *   node apps/offer-ingestion/bin/ingest-offers.js --adapter=manual --file=f --commit --confirm-shared
+ *   node apps/offer-ingestion/bin/ingest-offers.js --adapter=manual --file=f --commit \
  *     --target-env=TARGET_DATABASE_URL --restore-point=br-cool-star-b9whdnt1
  *
  * Dry-run is the DEFAULT and performs reads only. `--commit` writes, and a
@@ -41,11 +41,11 @@ const {
   parseIngestArgs,
   resolveIngestTarget,
   targetLine,
-} = require('./lib/ingest-args');
-const { parseManualText, runIngestion } = require('../apps/offer-ingestion/src');
+} = require('../src/ingest-args');
+const { parseManualText, runIngestion } = require('../src');
 
 const USAGE = [
-  'usage: node scripts/ingest-offers.js --adapter=manual --file=<path> [options]',
+  'usage: node apps/offer-ingestion/bin/ingest-offers.js --adapter=manual --file=<path> [options]',
   '',
   '  --adapter=manual     adapter to use (only "manual" exists)',
   '  --file=<path>        CSV or JSON file prepared by the operator',

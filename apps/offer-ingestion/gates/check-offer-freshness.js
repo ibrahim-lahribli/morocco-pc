@@ -60,7 +60,7 @@
 require('dotenv').config();
 const { Client } = require('pg');
 
-const { classifyOffer, evaluateFreshness, CLASSIFICATIONS } = require('./lib/offer-freshness');
+const { classifyOffer, evaluateFreshness, CLASSIFICATIONS } = require('./offer-freshness');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -73,7 +73,7 @@ for (const arg of ARGS) {
   if (warnMatch) warnDays = parseInt(warnMatch[1], 10);
   else if (failMatch) failDays = parseInt(failMatch[1], 10);
   else {
-    console.error('usage: node scripts/check-offer-freshness.js [--warn-days N] [--fail-days N]');
+    console.error('usage: node apps/offer-ingestion/gates/check-offer-freshness.js [--warn-days N] [--fail-days N]');
     process.exit(2);
   }
 }

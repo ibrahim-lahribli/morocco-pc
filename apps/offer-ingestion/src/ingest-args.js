@@ -38,8 +38,20 @@
  * (exit 2, nothing dialled); anything else is a failed run (exit 1).
  */
 
-const { CONNECTION_TIMEOUT_MILLIS, resolveTestDbUrl } = require('../../packages/database-guard/src');
-const { applyLogTarget, isValidRestorePointId } = require('./migrations');
+const { CONNECTION_TIMEOUT_MILLIS, resolveTestDbUrl } = require('../../../packages/database-guard/src');
+const { targetDigest } = require('./target-digest');
+
+/**
+ * A Neon restore-point id: `[A-Za-z0-9_-]{8,}`. Shape only - the runner never
+ * claims the id EXISTS, only that a placeholder cannot pass. Owned here now that
+ * the CLI is part of this application; `scripts/lib/migrations.js` keeps its own
+ * copy for the ledger's refusal path, and the two are pinned by a test.
+ */
+const RESTORE_POINT_RE = /^[A-Za-z0-9_-]{8,}$/;
+
+function isValidRestorePointId(value) {
+  return typeof value === 'string' && RESTORE_POINT_RE.test(value);
+}
 
 const ADAPTERS = new Set(['manual']);
 const FORMATS = new Set(['csv', 'json']);
@@ -188,7 +200,7 @@ function resolveIngestTarget(args, env) {
     }
     let digest;
     try {
-      digest = applyLogTarget(shared);
+      digest = targetDigest(shared);
     } catch (_error) {
       throw new UsageError('DATABASE_URL is not a usable connection string');
     }
@@ -216,12 +228,12 @@ function resolveIngestTarget(args, env) {
   let digest;
   let sharedDigest;
   try {
-    digest = applyLogTarget(raw);
+    digest = targetDigest(raw);
   } catch (_error) {
     throw new UsageError('--target-env=' + args.targetEnv + ' is not a usable connection string');
   }
   try {
-    sharedDigest = applyLogTarget(shared);
+    sharedDigest = targetDigest(shared);
   } catch (_error) {
     throw new UsageError('DATABASE_URL is not a usable connection string');
   }
@@ -267,6 +279,8 @@ module.exports = {
   ADAPTERS,
   FORMATS,
   RESERVED_TARGET_ENVS,
+  RESTORE_POINT_RE,
+  isValidRestorePointId,
   TARGET_ENV_RE,
   UsageError,
   parseIngestArgs,

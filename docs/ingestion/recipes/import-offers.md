@@ -128,16 +128,16 @@ A refresh is the same path as an import; what differs is the discipline around i
    retailer's own host, `seller_name` with the seller the price belongs to, and
    `listing_identifier` with the retailer's stable key. The importer accepts a row without them; the
    provenance gate does not, which is deliberate - those three fields are what make a price checkable.
-2. **Dry-run (read-only):** `node scripts/ingest-offers.js --adapter=manual --file=<path> --test-db`.
+2. **Dry-run (read-only):** `node apps/offer-ingestion/bin/ingest-offers.js --adapter=manual --file=<path> --test-db`.
    Check the counts and the per-row detail; fix any `REJECTED` lines.
 3. **Commit to the TEST branch first:**
-   `node scripts/ingest-offers.js --adapter=manual --file=<path> --commit --test-db`.
+   `node apps/offer-ingestion/bin/ingest-offers.js --adapter=manual --file=<path> --commit --test-db`.
 4. **Re-run step 3 unchanged:** expect `unchanged: N`, `inserted 0`. That is the idempotency proof.
 5. **Confirm the engine still runs on the branch:** `node scripts/test-orchestrator-full-run.js` and
    `node scripts/measure-orchestrator.js`.
-6. **Verify provenance and freshness on the same target:** `node scripts/check-offer-provenance.js`
+6. **Verify provenance and freshness on the same target:** `node apps/offer-ingestion/gates/check-offer-provenance.js`
    (PASS means every non-seed offer has a retailer page, a seller, a listing id, a matching store host
-   and a timestamped observation) and `node scripts/check-offer-freshness.js`. Both accept
+   and a timestamped observation) and `node apps/offer-ingestion/gates/check-offer-freshness.js`. Both accept
    `--target=env:NAME`, e.g. `--target=env:EU_DATABASE_URL` for the EU database.
 7. **Clean up probe rows** (`price_history`, `spec_provenance`, `product_candidate`, `store_offer`,
    `ingestion_record`) and confirm residue is 0.
@@ -151,7 +151,7 @@ the variable every other tool in that shell reads, so one typo points the import
 command at the wrong database with nothing checking either.
 
 1. **Dry-run against the named variable** (read-only is still the default):
-   `node -r dotenv/config scripts/ingest-offers.js --adapter=manual --file=<path> \
+   `node -r dotenv/config apps/offer-ingestion/bin/ingest-offers.js --adapter=manual --file=<path> \
      --target-env=EU_DATABASE_URL`
    `.env.eu` is NOT loaded by a bare `node scripts/...`; preload it with `-r dotenv/config` and
    `DOTENV_CONFIG_PATH=.env.eu`, or export the variable for that one command only.
@@ -169,10 +169,12 @@ command at the wrong database with nothing checking either.
 4. **Regenerate the preset shelf on the SAME target,** or the API serves no presets for the new
    catalog version:
    `node scripts/generate-presets.js --target-env=EU_DATABASE_URL --restore-point=<id>`
-5. **Verify on the same target:** `check-offer-provenance.js --target=env:EU_DATABASE_URL`
-   (retailer evidence per offer) and `check-offer-coverage.js --target=env:EU_DATABASE_URL`
-   (per-role eligible VERIFIED offers and distinct stores), both read-only.
-   `check-offer-freshness.js` still reads `DATABASE_URL` only.
+5. **Verify on the same target:** `apps/offer-ingestion/gates/check-offer-provenance.js
+   --target=env:EU_DATABASE_URL` (retailer evidence per offer) and
+   `apps/offer-ingestion/gates/check-offer-coverage.js --target=env:EU_DATABASE_URL`
+   (per-role eligible VERIFIED offers and distinct stores), both read-only. All three gates take the
+   same target form, so `apps/offer-ingestion/gates/check-offer-freshness.js
+   --target=env:EU_DATABASE_URL --fail-days=14` measures freshness on the same target.
 
 ### The expected empty-shelf window
 
@@ -204,7 +206,7 @@ Stage 1 hard-filters `store_offer.last_checked_at >= CURRENT_TIMESTAMP - INTERVA
 once; nothing refreshes it. Unrenewed, queries fail with `EMPTY_CANDIDATE_POOL` once all rows are
 stale. Seed 006 re-stamps the timestamp without touching prices (OG-37 stays open by design).
 
-1. Check the cliff: `node scripts/check-offer-freshness.js` (read-only; exit 1 when offers are expired
+1. Check the cliff: `node apps/offer-ingestion/gates/check-offer-freshness.js` (read-only; exit 1 when offers are expired
    or the first expiry is near). CI uses `--fail-days=14` - the EQUALS form is mandatory.
 2. Dry-run: `node scripts/run-seeds.js --dry-run` (006 must appear; the naive `split(';')` count is
    approximate when comments hold semicolons).
@@ -214,7 +216,7 @@ stale. Seed 006 re-stamps the timestamp without touching prices (OG-37 stays ope
    older than 7 days, so it is a no-op for fresh rows). Never UPDATE price/currency/availability here -
    a price correction INSERTs a second offer. Never append `price_history` rows on a no-change refresh.
 5. `npm run gen:schema`, then `node scripts/verify-docs.js --live` and
-   `node scripts/check-offer-freshness.js` (expect PASS, blackout ~+30d).
+   `node apps/offer-ingestion/gates/check-offer-freshness.js` (expect PASS, blackout ~+30d).
 
 Since Decision 35 the gate reports two provenance classes (`SEED_UNVERIFIED` =
 `ingestion_record_id IS NULL`, `VERIFIED` = non-NULL) and fails on the VERIFIED class ONLY, so the
@@ -226,9 +228,9 @@ Re-stamping seed 006 is still the cure, and re-stamping is never allowed to touc
 ## Verify
 
 ```bash
-node scripts/ingest-offers.js --adapter=manual --file=<path> --test-db
-node scripts/check-offer-provenance.js
-node scripts/check-offer-freshness.js --fail-days=14
+node apps/offer-ingestion/bin/ingest-offers.js --adapter=manual --file=<path> --test-db
+node apps/offer-ingestion/gates/check-offer-provenance.js
+node apps/offer-ingestion/gates/check-offer-freshness.js --fail-days=14
 npm run test:unit
 npm run test:scripts
 node scripts/verify-docs.js --offline

@@ -1,8 +1,8 @@
 'use strict';
 
-// scripts/lib/offer-freshness.test.js - the DB-free contract of the OG-30 gate's
-// pure half (Platform P3 Sprint 5). Runs in `test:scripts`
-// (`node --test "scripts/lib/*.test.js"`).
+// apps/offer-ingestion/test/offer-freshness.test.js - the DB-free contract of the
+// OG-30 gate's pure half (Platform P3 Sprint 5; moved here with the gates, RFC
+// 12.3 PR B). Runs in the app's own suite and in `npm run test:ingestion`.
 //
 // What it pins, scenario by scenario (the plan's table):
 //   5.1  a STALE non-seed offer of ANY class FAILS - including one whose class is
@@ -31,7 +31,7 @@ const {
   isSeedOffer,
   classifyOffer,
   evaluateFreshness,
-} = require('./offer-freshness');
+} = require('../gates/offer-freshness');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const AS_OF = new Date('2026-10-17T00:00:00.000Z');
@@ -173,14 +173,14 @@ test('evaluateFreshness is PURE and total: it validates its inputs and never rea
 });
 
 test('5.6: the CLI space form exits 2 with the usage text and no stack trace', () => {
-  const child = spawnSync(process.execPath, ['scripts/check-offer-freshness.js', '--fail-days', '14'], {
-    cwd: path.join(__dirname, '..', '..'),
+  const child = spawnSync(process.execPath, ['apps/offer-ingestion/gates/check-offer-freshness.js', '--fail-days', '14'], {
+    cwd: path.join(__dirname, '..', '..', '..'),
     encoding: 'utf8',
     // Blanked: even if the argument loop were bypassed, main() would fail loud
     // rather than reach the shared database.
     env: Object.assign({}, process.env, { DATABASE_URL: '' }),
   });
   assert.equal(child.status, 2, 'the space form is a usage error by design, not a run failure');
-  assert.match(child.stderr + child.stdout, /usage: node scripts\/check-offer-freshness\.js/);
+  assert.match(child.stderr + child.stdout, /usage: node apps\/offer-ingestion\/gates\/check-offer-freshness\.js/);
   assert.doesNotMatch(child.stderr + child.stdout, /Node\.js v|at main/, 'a usage problem prints no stack');
 });

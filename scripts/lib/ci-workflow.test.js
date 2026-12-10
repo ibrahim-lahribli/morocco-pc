@@ -532,7 +532,7 @@ test('the offer-ingestion suite runs in unit-and-docs, never in the nightly job'
   const pkg = JSON.parse(fs.readFileSync(PACKAGE_JSON, 'utf8'));
   assert.equal(
     pkg.scripts['test:ingestion'],
-    'node --test "apps/offer-ingestion/src/**/*.test.js"',
+    'node --test "apps/offer-ingestion/src/**/*.test.js" "apps/offer-ingestion/test/**/*.test.js"',
     'test:ingestion must run exactly the extracted app suite'
   );
 
@@ -542,7 +542,7 @@ test('the offer-ingestion suite runs in unit-and-docs, never in the nightly job'
   const manifest = JSON.parse(
     fs.readFileSync(path.resolve(__dirname, '../../apps/offer-ingestion/package.json'), 'utf8')
   );
-  assert.equal(manifest.scripts.test, 'node --test "src/**/*.test.js"',
+  assert.equal(manifest.scripts.test, 'node --test "src/**/*.test.js" "test/**/*.test.js"',
     'apps/offer-ingestion must keep its own test script');
   // PR A ships no dependency: the modules require only Node builtins and their
   // siblings. RFC 12.3's target shape adds `database-guard` when the CLI and the

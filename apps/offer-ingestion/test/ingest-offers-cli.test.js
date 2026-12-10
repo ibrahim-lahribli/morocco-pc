@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * scripts/lib/ingest-offers-cli.test.js - the CLI half of
- * `scripts/ingest-offers.js`: argument handling, conflict refusals and exit
+ * apps/offer-ingestion/test/ingest-offers-cli.test.js - the CLI half of
+ * `bin/ingest-offers.js`: argument handling, conflict refusals and exit
  * codes.
  *
  * Every case here fails BEFORE a connection is opened, which is the point: the
@@ -16,7 +16,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const REPO_ROOT = path.join(__dirname, '..', '..');
+const REPO_ROOT = path.join(__dirname, '..', '..', '..');
 
 function isolatedEnv(overrides) {
   const env = { PATH: process.env.PATH, HOME: process.env.HOME, SystemRoot: process.env.SystemRoot };
@@ -24,7 +24,7 @@ function isolatedEnv(overrides) {
 }
 
 function run(args, env) {
-  return spawnSync(process.execPath, ['scripts/ingest-offers.js'].concat(args), {
+  return spawnSync(process.execPath, ['apps/offer-ingestion/bin/ingest-offers.js'].concat(args), {
     cwd: REPO_ROOT,
     encoding: 'utf8',
     env: isolatedEnv(env),

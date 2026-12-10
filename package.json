@@ -6,7 +6,11 @@
   "scripts": {
     "test:db": "node scripts/test-db.js",
     "test:unit": "node --test \"src/**/*.test.js\"",
-    "test:ingestion": "node --test \"apps/offer-ingestion/src/**/*.test.js\"",
+    "test:ingestion": "node --test \"apps/offer-ingestion/src/**/*.test.js\" \"apps/offer-ingestion/test/**/*.test.js\"",
+    "ingest:offers": "node apps/offer-ingestion/bin/ingest-offers.js",
+    "check:offer-freshness": "node apps/offer-ingestion/gates/check-offer-freshness.js",
+    "check:offer-provenance": "node apps/offer-ingestion/gates/check-offer-provenance.js",
+    "check:offer-coverage": "node apps/offer-ingestion/gates/check-offer-coverage.js",
     "test:scripts": "node --test \"scripts/lib/*.test.js\"",
     "test:database-guard": "node --test \"packages/database-guard/test/*.test.js\"",
     "lint:boundaries": "depcruise apps src scripts packages --config .dependency-cruiser.js --ignore-known .dependency-cruiser-known-violations.json",

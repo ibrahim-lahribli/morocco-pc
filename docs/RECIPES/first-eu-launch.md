@@ -66,7 +66,7 @@ DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config scripts/check-deployed-role.js 
   --target=env:EU_DATABASE_URL
 
 # No retailer evidence anywhere: expected RESULT: INCONCLUSIVE.
-DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config scripts/check-offer-provenance.js \
+DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config apps/offer-ingestion/gates/check-offer-provenance.js \
   --target=env:EU_DATABASE_URL
 ```
 
@@ -172,7 +172,7 @@ If the answer is **"align shared"**:
       pass references is KEPT by 017, and the parity gate would then name it).
 - [ ] `node scripts/check-target-parity.js --a=env:DATABASE_URL --b=env:EU_DATABASE_URL` →
       `scoring-model-pins` MATCH. Explain any other DIFF it names rather than waving it through.
-- [ ] `node scripts/check-offer-freshness.js --fail-days=14` on shared (the seed run re-stamps the
+- [ ] `npm run check:offer-freshness -- --fail-days=14` on shared (the seed run re-stamps the
       offer window) → record the new first-expiry date; it is a 30-day obligation, not a one-off.
 - [ ] Record the apply (restore point id, sha, the two-row result) and close item (2).
 
@@ -183,7 +183,7 @@ not comparable to a branch figure), and close item (2) as a decision. Do not clo
 
 - [ ] Obtain a real retailer export (the hard part, and the reason this item is last), then follow
       `docs/ingestion/recipes/import-offers.md` "Refresh the catalog".
-- [ ] `node scripts/check-offer-provenance.js` → `RESULT: PASS`. The path was exercised end to end
+- [ ] `npm run check:offer-provenance` → `RESULT: PASS`. The path was exercised end to end
       on 2026-10-23 on a temporary fixture: `SKU_EXACT` match, `PASS` with 1 verified offer, then
       the fixture deleted in FK order with residue asserted 0.
 - [ ] Note for the reader: a NEW offer's first observation lives on `store_offer.fetched_at`;
