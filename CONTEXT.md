@@ -378,15 +378,18 @@ The V1 `apps/web` Next.js app was removed on 2026-12-04 and is archived at the a
 and is not in the tree yet.
 
 Offer ingestion's eight modules and their five suites live in `apps/offer-ingestion/src/` (extracted by
-PR #93; the only importer is `scripts/ingest-offers.js:45`), and `npm run test:ingestion` is its DB-free
-suite. Its CLI and the three offer gates still run from `scripts/`.
+PR #93), and RFC 12.3 PR B moved the CLI to `apps/offer-ingestion/bin/ingest-offers.js` and the three
+gates to `apps/offer-ingestion/gates/`, with their seven `scripts/lib` suites in
+`apps/offer-ingestion/test/`. The app has its own manifest and lockfile and a dedicated CI job;
+`npm run test:ingestion` is its DB-free
+suite; the CLI and the three gates run from the app, and no file under `scripts/` requires it.
 
 ## 7. Commands
 
 | Command | Purpose |
 |---|---|
 | `npm run test:unit` / `test:scripts` / `test:api` | DB-free suites (engine / scripts / HTTP) |
-| `npm run test:ingestion` | offer-ingestion unit tests (DB-free) |
+| `npm run test:ingestion` | offer-ingestion suites, modules and gates (DB-free; the `ingestion` CI job installs the app from its own lockfile) |
 | `npm run test:api:db` | end-to-end HTTP against the TEST branch |
 | `npm run start:api` | start the API (TEST branch, or `API_ALLOW_SHARED=1`) |
 | `npm run eval:scenarios -- --model=<name@version>` | the 20-scenario golden matrix |

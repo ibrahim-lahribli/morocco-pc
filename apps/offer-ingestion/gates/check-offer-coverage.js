@@ -4,9 +4,9 @@
 /**
  * Per-role offer coverage report (READ-ONLY).
  *
- *   node scripts/check-offer-coverage.js
- *   node scripts/check-offer-coverage.js --target=env:TARGET_DATABASE_URL
- *   node scripts/check-offer-coverage.js --min-products=3 --min-stores=1 --strict
+ *   node apps/offer-ingestion/gates/check-offer-coverage.js
+ *   node apps/offer-ingestion/gates/check-offer-coverage.js --target=env:TARGET_DATABASE_URL
+ *   node apps/offer-ingestion/gates/check-offer-coverage.js --min-products=3 --min-stores=1 --strict
  *
  * WHAT "COVERAGE" MEANS HERE. Not "does the product have an offer" but "does the
  * role have an offer Stage 1 would actually accept on evidence". The predicate
@@ -51,18 +51,18 @@
 require('dotenv').config();
 const { Client } = require('pg');
 
-const { applyLogTarget } = require('./lib/migrations');
+const { targetDigest } = require('../src/target-digest');
 const {
   DEFAULTS,
   buildCoverage,
   exitCodeFor,
   formatReport,
-} = require('./lib/offer-coverage');
+} = require('./offer-coverage');
 
 const DEFAULT_TARGET_ENV = 'DATABASE_URL';
 
 const USAGE = [
-  'usage: node scripts/check-offer-coverage.js [--target=env:NAME] [--min-products=N]',
+  'usage: node apps/offer-ingestion/gates/check-offer-coverage.js [--target=env:NAME] [--min-products=N]',
   '       [--min-stores=N] [--currency=CCC] [--strict]',
   '',
   '  --target=env:NAME    environment variable holding the connection string',
@@ -242,7 +242,7 @@ async function main() {
   }
   let digest;
   try {
-    digest = applyLogTarget(connectionString);
+    digest = targetDigest(connectionString);
   } catch (_error) {
     console.error('ERROR: ' + options.targetEnv + ' is not a usable connection string');
     process.exit(1);

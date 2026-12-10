@@ -192,12 +192,12 @@ procedure and the file format are `docs/ingestion/recipes/import-offers.md`. Sam
 
 ```bash
 # 1. dry run: prints `target:` and `AUDIT TARGET:` before connecting, writes nothing
-DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config scripts/ingest-offers.js \
+DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config apps/offer-ingestion/bin/ingest-offers.js \
   --adapter=manual --file=<approved-import.csv> \
   --target-env=EU_DATABASE_URL
 
 # 2. commit, with the rollback named
-DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config scripts/ingest-offers.js \
+DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config apps/offer-ingestion/bin/ingest-offers.js \
   --adapter=manual --file=<approved-import.csv> --commit \
   --target-env=EU_DATABASE_URL --restore-point=<id>
 ```
@@ -244,7 +244,7 @@ preset id reads back through `GET /v1/recommendations/{id}` with builds.
 
 ```bash
 # These three take a variable NAME:
-DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config scripts/check-offer-provenance.js --target=env:EU_DATABASE_URL
+DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config apps/offer-ingestion/gates/check-offer-provenance.js --target=env:EU_DATABASE_URL
 DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config scripts/check-catalog-identity.js --target=env:EU_DATABASE_URL
 DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config scripts/check-assessment-age.js --target=env:EU_DATABASE_URL  # WARNING only, never a gate
 
@@ -258,7 +258,7 @@ DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config scripts/check-assessment-age.js
 # If .env.eu also defines DATABASE_URL, `unset DATABASE_URL` after sourcing, or the explicit prefix
 # below is the only thing keeping these three off the shared database.
 set -a; . ./.env.eu; set +a
-DATABASE_URL="$EU_DATABASE_URL" node scripts/check-offer-freshness.js --fail-days=14
+DATABASE_URL="$EU_DATABASE_URL" node apps/offer-ingestion/gates/check-offer-freshness.js --fail-days=14
 DATABASE_URL="$EU_DATABASE_URL" node scripts/check-deferred-rules.js
 DATABASE_URL="$EU_DATABASE_URL" node scripts/check-og01-coverage.js --model=launch-v2@2.5.0
 ```

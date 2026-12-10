@@ -34,6 +34,8 @@ const path = require('node:path');
 const WORKFLOW = path.resolve(__dirname, '../../.github/workflows/ci.yml');
 const IMAGE_WORKFLOW = path.resolve(__dirname, '../../.github/workflows/api-image.yml');
 const PACKAGE_JSON = path.resolve(__dirname, '../../package.json');
+const APP_PACKAGE_JSON = path.resolve(__dirname, '../../apps/offer-ingestion/package.json');
+const APP_LOCKFILE = path.resolve(__dirname, '../../apps/offer-ingestion/package-lock.json');
 const CORE_SNAPSHOT = path.resolve(
   __dirname,
   '../../packages/recommendation-core/test/export-surface.json'
@@ -82,7 +84,7 @@ function stepBlock(jobText) {
 test('the assessment-age step runs in the nightly job only, never on push or PR', () => {
   const all = jobs(readWorkflow());
   assert.deepEqual(Object.keys(all).sort(),
-    ['api-standalone', 'ephemeral-eval', 'recurring-gates', 'unit-and-docs']);
+    ['api-standalone', 'ephemeral-eval', 'ingestion', 'recurring-gates', 'unit-and-docs']);
 
   const nightly = stepBlock(all['recurring-gates']);
   assert.ok(nightly, 'recurring-gates carries the Assessment age step');
@@ -270,8 +272,8 @@ test('the runtime harness runs in unit-and-docs, with discovery before the runne
 
   const all = jobs(readWorkflow());
   assert.deepEqual(Object.keys(all).sort(),
-    ['api-standalone', 'ephemeral-eval', 'recurring-gates', 'unit-and-docs'],
-    'the four-job architecture must not change');
+    ['api-standalone', 'ephemeral-eval', 'ingestion', 'recurring-gates', 'unit-and-docs'],
+    'the five-job architecture must not change');
   assert.ok(all['unit-and-docs'].includes('npm run test:runtime'),
     'unit-and-docs must run the runtime harness');
   assert.equal(all['recurring-gates'].includes('test:runtime'), false,
@@ -359,8 +361,8 @@ test('the ephemeral-eval job runs the golden harness on a throwaway postgres', (
 test('the ephemeral-eval job runs the guarded DB suite after the golden harness', () => {
   const all = jobs(readWorkflow());
   assert.deepEqual(Object.keys(all).sort(),
-    ['api-standalone', 'ephemeral-eval', 'recurring-gates', 'unit-and-docs'],
-    'the four-job architecture must not change');
+    ['api-standalone', 'ephemeral-eval', 'ingestion', 'recurring-gates', 'unit-and-docs'],
+    'the five-job architecture must not change');
   const job = all['ephemeral-eval'];
   assert.ok(job, 'ci.yml carries the ephemeral-eval job');
 
@@ -419,8 +421,8 @@ function namedStep(jobText, name) {
 test('the ephemeral-eval job runs the loader parity suite after the harness', () => {
   const all = jobs(readWorkflow());
   assert.deepEqual(Object.keys(all).sort(),
-    ['api-standalone', 'ephemeral-eval', 'recurring-gates', 'unit-and-docs'],
-    'the four-job architecture must not change');
+    ['api-standalone', 'ephemeral-eval', 'ingestion', 'recurring-gates', 'unit-and-docs'],
+    'the five-job architecture must not change');
   const job = all['ephemeral-eval'];
   assert.ok(job, 'ci.yml carries the ephemeral-eval job');
 
@@ -522,18 +524,19 @@ test('unit-and-docs and ephemeral-eval carry no always() step', () => {
   }
 });
 
-// RFC 12.3 PR A moved offer ingestion's eight modules AND their five suites out
-// of src/** into apps/offer-ingestion/src/. `test:unit`'s glob no longer reaches
-// them, so the root script and this one step are the whole of their coverage:
-// dropping either takes 47 tests out of CI with no failing test to say so. That
-// is the step 3a lesson (the guard suite left scripts/lib/ and `test:scripts`
-// stopped covering it) applied before it can repeat.
-test('the offer-ingestion suite runs in unit-and-docs, never in the nightly job', () => {
+// RFC 12.3 PR B completed the separation: the CLI, the three gates and their
+// seven suites live in apps/offer-ingestion, which installs from its OWN
+// lockfile. The suites run in the dedicated `ingestion` job, not in
+// unit-and-docs: a step beside the root install proves the app works NEXT TO the
+// repository, which is exactly the claim PR B makes false. The five PR A suites
+// keep their src/ paths because `verify:extraction` proves them there at batch
+// `offer-ingestion-a`; moving them needs a provenance amendment, not an edit.
+test('the offer-ingestion application runs in its own job, from its own lockfile', () => {
   const pkg = JSON.parse(fs.readFileSync(PACKAGE_JSON, 'utf8'));
   assert.equal(
     pkg.scripts['test:ingestion'],
-    'node --test "apps/offer-ingestion/src/**/*.test.js"',
-    'test:ingestion must run exactly the extracted app suite'
+    'node --test "apps/offer-ingestion/src/**/*.test.js" "apps/offer-ingestion/test/**/*.test.js"',
+    'test:ingestion must run the module suites AND the moved CLI/gate suites'
   );
 
   // The package's own script is the same suite, so `cd apps/offer-ingestion &&
@@ -542,26 +545,39 @@ test('the offer-ingestion suite runs in unit-and-docs, never in the nightly job'
   const manifest = JSON.parse(
     fs.readFileSync(path.resolve(__dirname, '../../apps/offer-ingestion/package.json'), 'utf8')
   );
-  assert.equal(manifest.scripts.test, 'node --test "src/**/*.test.js"',
-    'apps/offer-ingestion must keep its own test script');
-  // PR A ships no dependency: the modules require only Node builtins and their
-  // siblings. RFC 12.3's target shape adds `database-guard` when the CLI and the
-  // three gates arrive (PR B), so that ONE dependency is permitted - and only it,
-  // so a wider graph still fails here instead of this pin having to be deleted
-  // and rebuilt at the next step.
-  const declaredDependencies = Object.keys(manifest.dependencies || {});
-  assert.deepEqual(
-    declaredDependencies.filter((name) => name !== 'database-guard'),
-    [],
-    'apps/offer-ingestion may declare database-guard and nothing else (RFC 12.3)'
-  );
+  assert.equal(manifest.scripts.test, 'node --test "src/**/*.test.js" "test/**/*.test.js"',
+    'apps/offer-ingestion must run both its module suites and its gate suites');
+  // RFC 12.3's target shape said `database-guard` only, because the diagram was
+  // written before the CLI and the gates moved. The moved code requires three
+  // packages and nothing else: the guard by its REAL scoped name (the one
+  // apps/api declares and packages/database-guard publishes), plus `pg` and
+  // `dotenv`, which the CLI and every gate load directly. The pin is exact in
+  // both directions - a fourth dependency fails here.
+  assert.deepEqual(Object.keys(manifest.dependencies || {}).sort(),
+    ['@morocco-pc/database-guard', 'dotenv', 'pg'],
+    'apps/offer-ingestion declares exactly the three packages its runtime requires');
+  // Independently installable is a claim about a LOCKFILE, not a version range.
+  assert.ok(fs.existsSync(APP_LOCKFILE),
+    'apps/offer-ingestion must ship its own lockfile for `npm ci`');
 
   const all = jobs(readWorkflow());
   assert.deepEqual(Object.keys(all).sort(),
-    ['api-standalone', 'ephemeral-eval', 'recurring-gates', 'unit-and-docs'],
-    'the four-job architecture must not change');
-  assert.ok(all['unit-and-docs'].includes('npm run test:ingestion'),
-    'unit-and-docs must run the extracted ingestion suite');
+    ['api-standalone', 'ephemeral-eval', 'ingestion', 'recurring-gates', 'unit-and-docs'],
+    'the five-job architecture must not change');
+
+  const job = all['ingestion'];
+  assert.ok(job, 'ci.yml carries the ingestion job');
+  assert.match(job, /run: cd apps\/offer-ingestion && npm ci/,
+    'the ingestion job installs the application from its own lockfile');
+  assert.match(job, /run: cd apps\/offer-ingestion && npm test/,
+    'the ingestion job runs the application own suites');
+  assert.match(job, /if: github\.event_name != 'schedule'/,
+    'the ingestion job runs on push/PR, not only on the schedule');
+  assert.equal(job.includes('secrets.'), false,
+    'the ingestion job is DB-free and reads no secret');
+
+  assert.equal(all['unit-and-docs'].includes('test:ingestion'), false,
+    'unit-and-docs must not run the app suite beside the root install');
   assert.equal(all['recurring-gates'].includes('test:ingestion'), false,
     'the nightly job must not duplicate the ingestion suite');
 
@@ -573,5 +589,28 @@ test('the offer-ingestion suite runs in unit-and-docs, never in the nightly job'
   for (const suite of suites) {
     assert.ok(fs.existsSync(path.join(appRoot, suite)),
       'the extracted suite must exist: ' + suite);
+  }
+
+  // PR B's own files: the CLI, the three gates and the seven suites that left
+  // scripts/lib. A glob that silently stopped matching is the failure this pins.
+  const appDir = path.resolve(__dirname, '../../apps/offer-ingestion');
+  for (const relative of [
+    path.join('bin', 'ingest-offers.js'),
+    path.join('gates', 'check-offer-freshness.js'),
+    path.join('gates', 'check-offer-provenance.js'),
+    path.join('gates', 'check-offer-coverage.js'),
+    'README.md',
+    path.join('test', 'import-boundary.test.js'),
+    path.join('test', 'ingest-offers-cli.test.js'),
+    path.join('test', 'ingest-args.test.js'),
+    path.join('test', 'offer-freshness.test.js'),
+    path.join('test', 'offer-provenance.test.js'),
+    path.join('test', 'offer-provenance-cli.test.js'),
+    path.join('test', 'offer-coverage.test.js'),
+    path.join('test', 'offer-coverage-cli.test.js'),
+    path.join('test', 'target-digest.test.js'),
+  ]) {
+    assert.ok(fs.existsSync(path.join(appDir, relative)),
+      'apps/offer-ingestion must carry: ' + relative);
   }
 });

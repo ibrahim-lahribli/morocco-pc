@@ -1,11 +1,12 @@
 'use strict';
 
-// scripts/lib/offer-freshness.js - the PURE half of the OG-30 offer-freshness
-// gate (Platform P3 Sprint 5).
+// apps/offer-ingestion/gates/offer-freshness.js - the PURE half of the OG-30
+// offer-freshness gate (Platform P3 Sprint 5; moved out of scripts/lib with the
+// CLI and the three gates, RFC 12.3 PR B).
 //
 // WHAT IT ANSWERS. Given `store_offer` rows, which offers have fallen - or are
 // about to fall - out of the Decision 7 30-day eligibility window, and which are
-// only informational? The gate script (scripts/check-offer-freshness.js) owns the
+// only informational? The gate script (gates/check-offer-freshness.js) owns the
 // SQL and the printing; THIS module owns the classification and the decision, so
 // both can be pinned by tests that need no database.
 //

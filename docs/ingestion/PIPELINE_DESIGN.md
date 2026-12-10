@@ -289,7 +289,7 @@ could not be read in the allowed number of requests, the verdict is
 - Schedule: a runner periodically fetches each active source, upserts offers,
   appends history on change. Retries with backoff per source; a failed source is
   isolated and reported, not fatal.
-- Alerting: `check-offer-freshness.js` becomes the stale-offer alarm, extended
+- Alerting: `apps/offer-ingestion/gates/check-offer-freshness.js` becomes the stale-offer alarm, extended
   to real `fetched_at`/`valid_until` semantics, plus an alert when a source's
   markup changes (zero parseable listings where there were many).
 - New standing gate: every **non-seed** offer has `product_url` AND
@@ -322,7 +322,7 @@ pipeline ships **data**, not scores. Per new product:
 | B2.2 | Promotion/upsert library + tests | ~0.5 session |
 | B2.3 | Matching module + review queue + tests | ~0.5 session |
 | B2.4 | First source adapter + recorded fixtures | ~1 session |
-| B2.5 | `scripts/ingest-offers.js` CLI (dry-run default, `--commit`) | ~0.5 session |
+| B2.5 | the ingestion CLI (dry-run default, `--commit`); now `apps/offer-ingestion/bin/ingest-offers.js` | ~0.5 session |
 | B2.6 | End-to-end on TEST, then shared dry-run diff + approval | ~0.5 session |
 | B2.7 | Gates/docs updates | ~0.5 session |
 | B2.8 | Decision record | ~0.25 session |
@@ -372,7 +372,7 @@ Nothing in this document has been applied to the shared database.
 > heading used to carry is superseded.** Migration `018_build_component_offer_provenance.sql` adds
 > `build_component.offer_class` + `store_offer_id`, the default-OFF engine option
 > `allow_unverified_seed_offers` waives Decision 7's 30-day window for SEED offers only (VERIFIED
-> offers keep it unchanged), and `scripts/check-offer-freshness.js` reports both classes and fails on
+> offers keep it unchanged), and `apps/offer-ingestion/gates/check-offer-freshness.js` reports both classes and fails on
 > the VERIFIED one. `018` is applied on the TEST branch and still PENDING on shared. The original
 > design text follows, unedited, as the record of what was proposed.
 
