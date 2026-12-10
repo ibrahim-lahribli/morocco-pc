@@ -21,7 +21,7 @@
  * a PASS.
  *
  * Platform P3 Sprint 5 moved the CLASSIFICATION and the DECISION into the pure,
- * unit-tested scripts/lib/offer-freshness.js, and widened the failing class from
+ * unit-tested gates/offer-freshness.js, and widened the failing class from
  * "has an ingestion record" to "EVERY non-seed offer, regardless of provenance
  * class". That closes OG-52's P4 clause: a non-seed offer whose recorded
  * provenance is not VERIFIED no longer rides along on the seed informational
@@ -35,14 +35,23 @@
  * OG-19 (seller/url NULLs): this measures eligibility (fresh vs expired), never
  * accuracy.
  *
- * Read-only: one SELECT against DATABASE_URL. It never writes, so it needs no
+ * Read-only: one SELECT against the named target. It never writes, so it needs no
  * TEST_DATABASE_URL guard (same reasoning as the OG-01 gate).
  *
- * Usage: node scripts/check-offer-freshness.js [--warn-days N] [--fail-days N]
- *   --warn-days N: informational warning threshold (default 14)
- *   --fail-days N: failure threshold on days-to-first-non-seed-expiry (default 7)
- * The `=` form is mandatory (`--fail-days=14`); the space form is a usage error
- * by design and exits 2.
+ * Usage: node apps/offer-ingestion/gates/check-offer-freshness.js
+ *          [--target=env:NAME] [--warn-days=N] [--fail-days=N]
+ *   --target=env:NAME: environment variable holding the connection string
+ *                       (default env:DATABASE_URL)
+ *   --warn-days=N: informational warning threshold (default 14)
+ *   --fail-days=N: failure threshold on days-to-first-non-seed-expiry (default 7)
+ * The `=` form is mandatory for every flag (`--fail-days=14`); the space form is
+ * a usage error by design and exits 2. `--target` is a VARIABLE NAME, never a
+ * URL: a URL carries a password and would land in shell history. All three offer
+ * gates now take the same target form.
+ *
+ * The report prints `db:<12 hex>`, the same target digest the ledger and the other
+ * two gates print, so a pasted report says WHICH database answered without
+ * quoting a host.
  * `RESULT: PASS` requires at least one VERIFIED offer. With none (today's state:
  * all 101 rows are seed data) the verdict is `INCONCLUSIVE`, because "no verified
  * offer has expired" is true and meaningless at the same time -- there is nothing
@@ -61,19 +70,34 @@ require('dotenv').config();
 const { Client } = require('pg');
 
 const { classifyOffer, evaluateFreshness, CLASSIFICATIONS } = require('./offer-freshness');
+const { targetDigest } = require('../src/target-digest');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+const DEFAULT_TARGET_ENV = 'DATABASE_URL';
+
+const USAGE = 'usage: node apps/offer-ingestion/gates/check-offer-freshness.js '
+  + '[--target=env:NAME] [--warn-days=N] [--fail-days=N]';
 
 const ARGS = process.argv.slice(2);
 let warnDays = 14;
 let failDays = 7;
+let targetEnv = DEFAULT_TARGET_ENV;
 for (const arg of ARGS) {
   const warnMatch = /^--warn-days=(\d+)$/.exec(arg);
   const failMatch = /^--fail-days=(\d+)$/.exec(arg);
   if (warnMatch) warnDays = parseInt(warnMatch[1], 10);
   else if (failMatch) failDays = parseInt(failMatch[1], 10);
-  else {
-    console.error('usage: node apps/offer-ingestion/gates/check-offer-freshness.js [--warn-days N] [--fail-days N]');
+  else if (arg.startsWith('--target=env:')) {
+    const name = arg.slice('--target=env:'.length).trim();
+    if (!/^[A-Z][A-Z0-9_]*$/.test(name)) {
+      console.error('ERROR: --target must name an environment variable: --target=env:NAME');
+      console.error(USAGE);
+      process.exit(2);
+    }
+    targetEnv = name;
+  } else {
+    console.error(USAGE);
     process.exit(2);
   }
 }
@@ -93,11 +117,19 @@ function daysFrom(asOf, target) {
 }
 
 async function main() {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    console.error('ERROR: DATABASE_URL is not set in .env');
+  const connectionString = process.env[targetEnv];
+  if (typeof connectionString !== 'string' || connectionString.trim() === '') {
+    console.error('ERROR: ' + targetEnv + ' is not set (pass --target=env:NAME to name another variable)');
     process.exit(1);
   }
+  let digest;
+  try {
+    digest = targetDigest(connectionString);
+  } catch (_error) {
+    console.error('ERROR: ' + targetEnv + ' is not a usable connection string');
+    process.exit(1);
+  }
+  const label = targetEnv + ' (' + digest + ')';
 
   const client = new Client({ connectionString });
   try {
@@ -129,7 +161,7 @@ async function main() {
     const firstVerifiedDays = daysFrom(asOf, view.firstExpiry);
     const firstSeedDays = daysFrom(asOf, view.seedFirstExpiry);
 
-    console.log('OG-30 offer-freshness gate (read-only, DATABASE_URL; Decision 35 classes)');
+    console.log('OG-30 offer-freshness gate (read-only, ' + label + '; Decision 35 classes)');
     console.log('Offers: total ' + counts.total);
     console.log(
       '  VERIFIED        (ingestion_record_id NOT NULL): fresh ' +
@@ -192,7 +224,7 @@ async function main() {
       );
       console.log(
         '        Refresh from a real retailer source (docs/ingestion/recipes/import-offers.md, "Refresh the catalog"),' +
-          ' then re-run this gate and node scripts/check-offer-provenance.js.'
+          ' then re-run this gate and node apps/offer-ingestion/gates/check-offer-provenance.js.'
       );
     } else {
       console.log(

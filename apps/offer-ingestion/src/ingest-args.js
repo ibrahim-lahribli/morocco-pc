@@ -38,7 +38,7 @@
  * (exit 2, nothing dialled); anything else is a failed run (exit 1).
  */
 
-const { CONNECTION_TIMEOUT_MILLIS, resolveTestDbUrl } = require('../../../packages/database-guard/src');
+const { CONNECTION_TIMEOUT_MILLIS, resolveTestDbUrl } = require('@morocco-pc/database-guard');
 const { targetDigest } = require('./target-digest');
 
 /**

@@ -37,13 +37,10 @@ jobs:
       - name: Install apps/api (step 6b package specifiers)
         run: cd apps/api && npm ci
       - run: npm run test:unit
-      # RFC 12.3 PR A moved offer ingestion's eight modules AND their five
-      # suites out of src/** into apps/offer-ingestion/src/. test:unit's glob no
-      # longer reaches them, so this step is the whole of their coverage: without
-      # it the extraction would take 47 tests out of CI silently, the same way
-      # step 3a's guard suite would have vanished from test:scripts.
-      - name: Offer ingestion suite (extracted app)
-        run: npm run test:ingestion
+      # The offer-ingestion suites are NOT here. RFC 12.3 PR B moved them into
+      # the `ingestion` job, which installs the application from its own
+      # lockfile - the claim is that it works without the root install, and a
+      # step in this job could not prove that.
       - run: npm run test:scripts
       # Layer boundaries (dependency-cruiser): the API reaches the engine only
       # through engine.js, the engine never reads the schema, the pure core has
@@ -206,6 +203,33 @@ jobs:
           fi
           node scripts/check-deferred-rules.js
 
+  # RFC 12.3 PR B: offer ingestion is an APPLICATION with its own manifest and
+  # lockfile, so its suites install from `apps/offer-ingestion` and not from the
+  # root `node_modules`. Running them inside unit-and-docs would prove only that
+  # they work beside the root install, which is not the claim; the app must
+  # resolve `pg`, `dotenv` and `@morocco-pc/database-guard` by itself. DB-free.
+  #
+  # The three data-quality gates are NOT here: freshness and provenance need the
+  # shared database secrets, so they stay in recurring-gates where they already
+  # run, and coverage is out of CI by owner choice (R-30).
+  ingestion:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install apps/offer-ingestion
+        run: cd apps/offer-ingestion && npm ci
+      - name: Offer ingestion suites (application)
+        run: cd apps/offer-ingestion && npm test
+      # The CLI's space-form refusals and the gates' unset-target exits are
+      # exit-2/exit-1 paths that never dial a host; both suites spawn them, so a
+      # bare `node --test` is enough to prove them without a database.
+      - name: Boundary lint
+        run: npm run lint:boundaries
+
   # Golden scenario harness on a THROWAWAY Postgres (Task 4b). The harness
   # (scripts/eval-scenarios.js) refuses to run while any unmarked
   # recommendation_query row exists on its target, and the shared dev DB keeps
@@ -350,12 +374,12 @@ jobs:
       # script parses --fail-days=N and rejects "--fail-days 14" with exit 2. A
       # nightly job on a 7-day threshold would only page someone a week before the
       # cliff, too late to re-stamp offers.
-      - run: node apps/offer-ingestion/gates/check-offer-freshness.js --fail-days=14
+      - run: node apps/offer-ingestion/gates/check-offer-freshness.js --target=env:DATABASE_URL --fail-days=14
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Is there a RETAILER behind each price? INCONCLUSIVE (no non-seed offer
       # exists) exits 0 on purpose; only an unprovenanced non-seed offer fails.
-      - run: node apps/offer-ingestion/gates/check-offer-provenance.js
+      - run: node apps/offer-ingestion/gates/check-offer-provenance.js --target=env:DATABASE_URL
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Does every ACTIVE product still carry the identity the API serves and
