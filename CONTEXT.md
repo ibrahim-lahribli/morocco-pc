@@ -80,6 +80,33 @@ day: `schema_migrations` **23**; `scoring_model` **8 rows / 7 ACTIVE** (`launch-
 is therefore already applied on EU and the shelf was regenerated after it; the applier and the date
 are not recorded in the repo.**
 
+**Live state — owner-observed, 2026-12-10.** On 2026-12-10 the owner deployed `master` = `6c59cf0`
+(docs-only: `CONTEXT.md` and `docs/OPEN_POINTS.md`) to `morocco-pc-api-eu`. Render deploy
+`dep-dccvrr0n74is73bbj660`, commit `6c59cf0`, trigger `manual`, status live; the previous
+`05b78f5` deploy went `deactivated` at the same moment. `/v1/health` then still answered
+`engine_version: "05b78f5"`, because that field is the `ENGINE_VERSION` label and not the build:
+`render.yaml:60-61` declares `ENGINE_VERSION` with `sync: false`, so its value is a dashboard entry
+set by hand. The label was then set and a second deploy, `dep-dccvvpdbedkc739649rg`, ran;
+`/v1/health` then reported `6c59cf0`. **The proof of the commit that runs is the Render deploy
+history**, plus the boot line, not `engine_version`. The boot line of the second deploy read
+`{"port":10000,"host":"0.0.0.0","monitoring":"disabled","scoring_model":"launch-v2@2.5.0","msg":"morocco-pc API listening"}`
+— the pin, not the newest-ACTIVE fallback. **Convention, proposed and awaiting the owner decision:**
+set `ENGINE_VERSION` to the deployed `master` head at every deploy. The 2026-12-09 database facts
+above were unchanged, so **no preset regeneration was needed** after either deploy.
+
+**Model-route smoke test — owner-observed, 2026-12-10.** One `POST /v1/recommendations` on EU with
+`{"budget_amount":12000,"currency":"MAD","use_case":"GAMING","resolution":"1440p","priority":3}`
+answered **201 in 2.84 s** with `id aebafea4-e4fc-4531-aed3-81186f71691c`, `reused: false` and **3
+builds** — never a 503. The read-back of that id answered `200` at `catalog_version
+37103c17c7797a2586ad8a02c6bb034a`; its rank-1 build scored **65.53 at 11 446 MAD** and used a
+`SEED_UNVERIFIED` offer, so those prices are not market data (R-01). This was an **owner-run EU
+write** and **no cleanup was done**: `recommendation_query` 52 → 53, `recommendation_result`
+133 → 136, `build_candidate` 133 → 136, `recommendation_profile` 53 → 54, `recommendation_preset`
+52 → 52. `build_component` (1048) and `build_rejection` (106) had no baseline captured, so **no
+delta is stated**. Whether a repeat of the same POST reuses that pass is **UNVERIFIED**.
+`GET /v1/presets` still served **52** keys (GAMING 17 / OFFICE 18 / WORKSTATION 17, `generated_at`
+2026-11-23) after the deploy and after the POST.
+
 **Deployed origin: `morocco-pc-api-eu` on Render.** `render.yaml` declares one Render web service
 (Frankfurt, `runtime: docker`, `healthCheckPath: /v1/health`, `autoDeployTrigger: off`); the only
 recorded live host is `https://morocco-pc-api-eu.onrender.com`. The repo cannot prove what that
@@ -92,6 +119,9 @@ verified on 2026-12-04 that `autoDeployTrigger` is Off (matches `render.yaml`). 
 after 15 idle minutes on `plan: free` (R-08). API hosting is **Render recommended, owner decision
 pending** (B6); Fly was never used, and after the owner verification on 2026-12-04 that no Fly app
 existed, `fly.toml` was deleted on 2026-12-07.
+
+**Dated note (2026-12-10).** The `d2de4fb` and `05b78f5` readings above are `ENGINE_VERSION` labels,
+not commit proof; they are kept as dated history (see the 2026-12-10 live-state paragraph).
 
 ## 4. Scoring models and what is served
 
@@ -115,6 +145,11 @@ live state before 2026-12-09 (2026-11-06) was 7 rows / 6 ACTIVE on EU with 52 pa
 **Owner-observed 2026-12-09 (read-only): EU holds 8 rows / 7 ACTIVE, `launch-v2@2.5.0` among them, and
 the served shelf is the 52-preset ribbon quoted in section 3.** The repo's pin and seed 029 name
 `2.5.0`.
+
+**Owner-observed 2026-12-10:** the `2.5.0` pin is confirmed LIVE. The boot line of the deploy running
+`6c59cf0` reads `scoring_model: "launch-v2@2.5.0"`, and `/v1/health` reported `6c59cf0` once
+`ENGINE_VERSION` was set. That is a served-model fact only: Decision 66 stays a draft and `2.5.0`
+stays **not adopted**.
 
 **Dated evidence and adoption status.** `launch-v2@2.4.0` is the version whose committed gate record
 reads 82 PASS / 3 EXPECTED-RED / 1 UNKNOWN; that record remains valid for 2.4.0. `launch-v2@2.5.0`
