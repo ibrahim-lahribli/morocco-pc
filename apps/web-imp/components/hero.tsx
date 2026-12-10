@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 import { Motif } from "./motif";
 import type { StepMeta } from "@/lib/steps";
 
@@ -8,21 +6,11 @@ import type { StepMeta } from "@/lib/steps";
  * three loose strings, so a caller cannot pass a question from one step and a
  * subtitle from another.
  *
- * `context` is whatever the step needs to show beside its question — step 2
- * puts the chosen usage there. It sits under the subtitle on mobile and is
- * pinned to the inline end of the hero at 1024, as the design draws both.
- *
  * The motif is anchored to the inline end and cropped by this section's own
  * overflow — intentional for the outer diamonds, never for the clay circle.
  * `e2e/frame.spec.ts` asserts the circle's painted box from 360 px up.
  */
-export function Hero({
-  meta,
-  context,
-}: {
-  meta: StepMeta;
-  context?: ReactNode;
-}) {
+export function Hero({ meta }: { meta: StepMeta }) {
   return (
     <section
       data-testid="hero"
@@ -41,9 +29,6 @@ export function Hero({
           <p className="mt-1.5 max-w-[52ch] text-[13px] leading-[1.45] text-ink-inverse-muted lg:mt-3 lg:text-[14px]">
             {meta.subtitle}
           </p>
-        ) : null}
-        {context ? (
-          <div className="mt-3 lg:absolute lg:end-6 lg:top-14">{context}</div>
         ) : null}
       </div>
     </section>

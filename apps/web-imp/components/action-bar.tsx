@@ -11,9 +11,14 @@ import { formatMad } from "@/lib/format";
  * `main` carries `.has-action-bar`, which reserves the bar's height plus the
  * iOS safe-area inset, so the bar can never cover the last control.
  *
- * The summary truncates on the name only. Step 1's price — the "Dès … MAD" the
- * bar exists to show — lives in its own non-shrinking, non-breaking span, so a
- * long usage name can never eat it.
+ * The price is never the part that truncates: it lives in its own
+ * non-shrinking, non-breaking span, separate from the shrinking name. Below
+ * 1024 the name and the price split across the two text lines when the caller
+ * also gives a `valueWide` — see the measurement on that line.
+ *
+ * `valueWide` is the same name at its full length. Step 2 has a short tab label
+ * and a longer build title: below 1024 the bar prints `value` on the small line,
+ * at 1024 and up `valueWide` on the price line.
  *
  * The advance action is a real link to a page that exists — no dead control.
  * `nextLabel` is the longer desktop wording; below 1024 the button says
@@ -23,14 +28,18 @@ export function ActionBar({
   back,
   label,
   value,
+  valueWide,
   priceFrom,
+  amount,
   nextHref,
   nextLabel,
 }: {
   back?: { href: string; label: string };
   label: string;
   value: string;
+  valueWide?: string;
   priceFrom?: number;
+  amount?: number;
   nextHref: string;
   nextLabel?: string;
 }) {
@@ -51,14 +60,34 @@ export function ActionBar({
           </Link>
         ) : null}
 
-        <div className="min-w-0 flex-1 lg:flex-none lg:justify-self-center lg:text-center">
-          <p className="text-[10.5px] text-ink-inverse-muted">{label}</p>
-          <p
-            data-testid="action-bar-summary"
-            className="mt-0.5 flex items-baseline gap-1.5 text-[12.5px] lg:justify-center lg:text-[14px]"
-          >
-            <span className="min-w-0 truncate font-semibold text-ink-inverse">
-              {value}
+        <div
+          data-testid="action-bar-summary"
+          className="min-w-0 flex-1 lg:flex-none lg:justify-self-center lg:text-center"
+        >
+          <p className="text-[10.5px] text-ink-inverse-muted">
+            {label}
+            {valueWide ? (
+              // Below 1024 the name joins this line. Measured at 360: the widest
+              // pair, "Graphismes · 9 640 MAD", needs 147px in a 129px column, so
+              // one line cannot hold both without truncating the name; the small
+              // line holds "Votre choix · Graphismes" in 123px and the price keeps
+              // the 12.5px line to itself. The bar stays 73px either way, because
+              // its height is the 48px button plus padding, not the text.
+              <span className="lg:hidden"> · {value}</span>
+            ) : null}
+          </p>
+          <p className="mt-0.5 flex items-baseline gap-1.5 text-[12.5px] lg:justify-center lg:text-[14px]">
+            <span
+              className={[
+                "min-w-0 truncate font-semibold text-ink-inverse",
+                // Step 2 names the build twice, short below 1024 and in full at
+                // 1024; step 1 has one name and shows it on this line at any width.
+                valueWide ? "hidden lg:inline" : undefined,
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              {valueWide ?? value}
             </span>
             {priceFrom !== undefined ? (
               <>
@@ -72,6 +101,29 @@ export function ActionBar({
                   Dès{" "}
                   <span className="font-semibold text-ink-inverse">
                     {formatMad(priceFrom)} MAD
+                  </span>
+                </span>
+              </>
+            ) : null}
+            {amount !== undefined ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={[
+                    "text-ink-inverse-muted",
+                    valueWide ? "hidden lg:inline" : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  ·
+                </span>
+                <span
+                  data-testid="action-bar-amount"
+                  className="shrink-0 whitespace-nowrap text-ink-inverse-muted"
+                >
+                  <span className="font-semibold tabular-nums text-ink-inverse">
+                    {formatMad(amount)} MAD
                   </span>
                 </span>
               </>

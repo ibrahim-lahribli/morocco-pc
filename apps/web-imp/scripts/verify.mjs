@@ -12,7 +12,9 @@ import { spawnSync } from "node:child_process";
 
 const steps = [
   ["typecheck", "npx tsc --noEmit"],
-  ["tokens:unit", "node --test test/*.test.mjs"],
+  // The one warning worth muting: `lib/proposal.ts` is loaded as an ES module
+  // by Node's own type stripping, and package.json stays CommonJS for Next.
+  ["tokens:unit", 'node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/*.test.mjs'],
   ["tokens:gate", "node scripts/check-tokens.mjs"],
   ["e2e", "npx playwright test"],
 ];

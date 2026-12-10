@@ -32,7 +32,10 @@ export function BudgetCard({
             <p className="text-[12.5px] font-semibold text-ink-muted lg:text-[13px]">
               Budget composants
             </p>
-            <p className="mt-1 flex items-baseline gap-1.5">
+            <p
+              data-testid="budget-amount"
+              className="mt-1 flex items-baseline gap-1.5"
+            >
               <span className="text-[38px] font-bold leading-none tracking-[-0.02em] text-ink tabular-nums lg:text-[44px]">
                 {formatMad(amount)}
               </span>
@@ -58,8 +61,8 @@ export function BudgetCard({
           <p className="mt-4 flex items-start gap-1.5 text-[11px] leading-[1.45] text-ink-muted lg:text-[11.5px]">
             <InfoGlyph className="mt-px size-3 shrink-0" />
             <span>
-              Seuls les paliers disponibles pour cet usage sont proposés. Le
-              budget couvre uniquement les composants du PC.
+              Uniquement les paliers prévus pour cet usage. Le budget couvre les
+              composants du PC.
             </span>
           </p>
         </div>

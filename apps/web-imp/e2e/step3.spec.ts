@@ -41,7 +41,7 @@ test.describe("S5 step 3 configuration", () => {
 
   test("the hero states what was decided and the total", async ({ page }) => {
     const hero = page.getByTestId("hero");
-    await expect(hero).toContainText("Notre proposition");
+    await expect(hero).toContainText("Notre recommandation");
     await expect(hero).toContainText("Jeux vidéo");
     await expect(hero).toContainText(grouped("Budget 10 000 MAD"));
     await expect(hero).toContainText("Calculée le 1 décembre 2026");

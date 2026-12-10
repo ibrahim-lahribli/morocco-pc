@@ -8,10 +8,17 @@
  * budget share, the remainder, the graphics card's share and each alternative's
  * delta.
  *
+ * An alternative is a set of component substitutions, not a second build: the
+ * eight rows belong to the recommended build and each choice overrides some of
+ * them by `kind`, so `buildFor` is the only place a build is assembled.
+ *
  * The figures are the ones the step 2 and step 3 designs use, so a component
  * price here is the same price the step-3 table shows.
  */
-import { BUDGET_STOPS, DEFAULT_BUDGET_INDEX } from "./budget";
+/* The explicit extension is what lets `test/build-invariants.test.mjs` load this
+   module through Node's own type stripping: `lib/` stays importable without a
+   bundler, so the derivations below are testable rather than only readable. */
+import { BUDGET_STOPS, DEFAULT_BUDGET_INDEX } from "./budget.ts";
 
 export type ComponentKind =
   | "cpu"
@@ -34,6 +41,8 @@ export interface BuildComponent {
    */
   readonly shortName?: string;
   readonly price: number;
+  /** Set on a row an alternative replaced, so the card can mark it. */
+  readonly changed?: boolean;
 }
 
 /* The eight rows, named so the derivations below can read a single component. */
@@ -162,27 +171,32 @@ export const GRAPHICS_SHARE = Math.round(
 
 export interface ChangedComponent {
   readonly kind: ComponentKind;
-  readonly label: string;
+  /** The full product name, as the card and the step-3 table print it. */
   readonly name: string;
+  /** The shorter form the card's tile fits; falls back to `name`. */
+  readonly shortName?: string;
+  readonly price: number;
 }
 
 export interface Alternative {
   readonly id: "graphics" | "memory";
+  /** The full name the card header and the action bar use. */
   readonly title: string;
-  /** The build's total if this alternative is taken. */
-  readonly total: number;
+  /** The short name the tab strip has room for at 360 px. */
+  readonly tab: string;
   readonly changes: readonly ChangedComponent[];
 }
 
 const GRAPHICS: Alternative = {
   id: "graphics",
   title: "Graphismes renforcés",
-  total: 9640,
+  tab: "Graphismes",
   changes: [
     {
       kind: "gpu",
-      label: "Carte graphique",
-      name: "GeForce RTX 4060 Ti 8 Go",
+      name: "MSI GeForce RTX 4060 Ti Ventus 2X 8G",
+      shortName: "GeForce RTX 4060 Ti 8 Go",
+      price: 4320,
     },
   ],
 };
@@ -190,10 +204,20 @@ const GRAPHICS: Alternative = {
 const MEMORY: Alternative = {
   id: "memory",
   title: "Mémoire & stockage",
-  total: 9680,
+  tab: "Mémoire",
   changes: [
-    { kind: "ram", label: "Mémoire vive", name: "32 Go DDR4-3200" },
-    { kind: "ssd", label: "Stockage SSD", name: "Kingston NV2 2 To" },
+    {
+      kind: "ram",
+      name: "Corsair Vengeance LPX 32 Go (2×16) DDR4-3200",
+      shortName: "32 Go DDR4-3200",
+      price: 940,
+    },
+    {
+      kind: "ssd",
+      name: "Kingston NV2 2 To NVMe",
+      shortName: "Kingston NV2 2 To",
+      price: 1040,
+    },
   ],
 };
 
@@ -202,19 +226,98 @@ export const ALTERNATIVES: readonly Alternative[] = [GRAPHICS, MEMORY];
 
 export type ChoiceId = "proposal" | Alternative["id"];
 
+/** The eight rows of the recommended build, in the card's own order. */
+const BASE_ROWS: readonly BuildComponent[] = [
+  ...HEADLINE_COMPONENTS,
+  ...REMAINING_COMPONENTS,
+];
+
 /**
- * Records rather than lookups: the action bar needs the total and the title of
- * whatever is selected, and a record makes both total — no `find` that could
- * return undefined and no fallback branch to keep alive.
+ * The changes keyed by the choice that carries them, so `buildFor` looks a
+ * choice up rather than searching a list it might not find it in.
  */
-export const CHOICE_TOTAL: Record<ChoiceId, number> = {
-  proposal: PROPOSAL_TOTAL,
-  graphics: GRAPHICS.total,
-  memory: MEMORY.total,
+const CHANGES: Record<
+  Exclude<ChoiceId, "proposal">,
+  readonly ChangedComponent[]
+> = {
+  graphics: GRAPHICS.changes,
+  memory: MEMORY.changes,
 };
 
-export const CHOICE_LABEL: Record<ChoiceId, string> = {
-  proposal: "Notre proposition",
-  graphics: GRAPHICS.title,
-  memory: MEMORY.title,
+/**
+ * The whole build for one choice: the eight base rows, with any row the choice
+ * replaces swapped over by `kind`.
+ *
+ * The base rows stay authoritative for everything a change does not state — the
+ * label and the group membership remain the recommended build's — so an
+ * alternative can neither drop a component nor invent one.
+ */
+export function buildFor(id: ChoiceId): readonly BuildComponent[] {
+  const changes = id === "proposal" ? [] : CHANGES[id];
+  return BASE_ROWS.map((row) => {
+    const change = changes.find(
+      (candidate) => candidate.kind === row.kind,
+    );
+    if (!change) return row;
+    return {
+      ...row,
+      name: change.name,
+      shortName: change.shortName ?? change.name,
+      price: change.price,
+      changed: true,
+    };
+  });
+}
+
+export interface ChoiceBuild {
+  readonly id: ChoiceId;
+  readonly tab: string;
+  readonly title: string;
+  /** The build the design marks "Recommandée", whichever tab is active. */
+  readonly recommended: boolean;
+  readonly components: readonly BuildComponent[];
+  readonly total: number;
+  /** What it costs over the recommended build; 0 for that build itself. */
+  readonly delta: number;
+  readonly budgetShare: number;
+  readonly budgetRemaining: number;
+}
+
+/**
+ * Every figure is derived from `buildFor`: the total, the delta, the share of
+ * the budget and the remainder are never written down beside the rows they come
+ * from, so editing one price cannot leave a headline number disagreeing.
+ */
+function choiceBuild(
+  id: ChoiceId,
+  tab: string,
+  title: string,
+  recommended: boolean,
+): ChoiceBuild {
+  const components = buildFor(id);
+  const total = sumPrices(components);
+  return {
+    id,
+    tab,
+    title,
+    recommended,
+    components,
+    total,
+    delta: total - PROPOSAL_TOTAL,
+    budgetShare: Math.round((total / PROPOSAL_BUDGET) * 100),
+    budgetRemaining: PROPOSAL_BUDGET - total,
+  };
+}
+
+export const CHOICES: Record<ChoiceId, ChoiceBuild> = {
+  proposal: choiceBuild("proposal", "Équilibrée", "Notre recommandation", true),
+  graphics: choiceBuild("graphics", GRAPHICS.tab, GRAPHICS.title, false),
+  memory: choiceBuild("memory", MEMORY.tab, MEMORY.title, false),
 };
+
+/** Tab order: the recommended build first, then the alternatives. */
+export const CHOICE_ORDER: readonly ChoiceId[] = [
+  "proposal",
+  GRAPHICS.id,
+  MEMORY.id,
+];

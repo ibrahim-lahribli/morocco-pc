@@ -92,22 +92,18 @@ export function ControllerGlyph({ className }: GlyphProps) {
   );
 }
 
-export function HeadphonesGlyph({ className }: GlyphProps) {
+export function StarGlyph({ className }: GlyphProps) {
   return (
     <svg
       viewBox="0 0 16 16"
       className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
     >
-      <path d="M3 9.6V8a5 5 0 0 1 10 0v1.6" />
-      <rect x="2.2" y="9.4" width="2.8" height="4.2" rx="1.2" />
-      <rect x="11" y="9.4" width="2.8" height="4.2" rx="1.2" />
+      <path
+        d="M8 2 9.47 5.98 13.71 6.15 10.38 8.77 11.53 12.85 8 10.5 4.47 12.85 5.62 8.77 2.29 6.15 6.53 5.98Z"
+        fill="currentColor"
+      />
     </svg>
   );
 }

@@ -6,7 +6,6 @@ import { SiteHeader } from "@/components/site-header";
 import { Step1Content } from "@/components/step1-content";
 import { Step2Content } from "@/components/step2-content";
 import { Step3Content } from "@/components/step3-content";
-import { UsageChip } from "@/components/usage-chip";
 import { STEP_IDS, STEPS, isStepId, type StepId } from "@/lib/steps";
 
 export function generateStaticParams() {
@@ -42,12 +41,7 @@ export default async function StepPage({
         {meta.id === 3 ? (
           <ConfigurationHero meta={meta} />
         ) : (
-          <Hero
-            meta={meta}
-            // Step 2 builds for a usage, so it states which one and offers the
-            // way back to change it.
-            context={meta.id === 2 ? <UsageChip /> : undefined}
-          />
+          <Hero meta={meta} />
         )}
         {meta.id === 1 && <Step1Content />}
         {meta.id === 2 && <Step2Content />}

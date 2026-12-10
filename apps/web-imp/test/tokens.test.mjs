@@ -77,6 +77,10 @@ test("text pairs the shell paints meet WCAG AA", () => {
     ["color-ink-inverse-muted", "color-navy"],
     ["color-aqua", "color-navy"],
     ["color-navy", "color-aqua"],
+    // The tab strip: "Recommandée" on the page-coloured strip, and on the
+    // selected tab's own card fill.
+    ["color-teal", "color-page"],
+    ["color-teal", "color-card"],
   ];
 
   for (const [fg, bg] of pairs) {

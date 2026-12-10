@@ -5,91 +5,72 @@ import { useState } from "react";
 import { ComponentGlyph } from "./component-glyph";
 import { CheckGlyph } from "./glyphs";
 import { formatMad } from "@/lib/format";
-import {
-  BUDGET_REMAINING,
-  BUDGET_SHARE,
-  HEADLINE_COMPONENTS,
-  PROPOSAL_TOTAL,
-  REMAINING_COMPONENTS,
-} from "@/lib/proposal";
+import { HEADLINE_COMPONENTS } from "@/lib/proposal";
+import type { BuildComponent, ChoiceBuild } from "@/lib/proposal";
 
 /**
- * The step-2 proposal card: what the budget buys, drawn on the dark surface the
- * design uses for the recommended build.
+ * The build the selected tab names: what the budget buys, drawn on the dark
+ * surface the design uses for the recommended configuration.
  *
- * The card is one option of the build-choice radio group. Its control is the
- * header strip — a label wrapping the "Sélectionnée" pill (or the empty circle
- * when another option is chosen) — rather than the whole card, because the card
- * contains the disclosure button and a label that wrapped a button would fire
- * both controls on one tap.
+ * The card states no choice of its own — the tab strip above is the control, so
+ * there is no radio here. Everything it displays is the `build` it is passed,
+ * which is why the test ids say `build-*`: a card holding 9 640 MAD is the
+ * Graphismes build, not the proposal, and a name that promised the proposal
+ * would invite someone to correct the number rather than the selection.
+ *
+ * A row an alternative replaced carries an inset aqua ring. That is what the
+ * alternatives' "seuls les composants qui changent sont affichés" note said by
+ * only showing those rows, and it is the one piece of information the tabbed
+ * layout would otherwise drop. The four headline components stay unpriced, as
+ * the design draws them; the totals are derived from the rows in
+ * `lib/proposal.ts` and pinned by `test/build-invariants.test.mjs`.
  *
  * The four remaining components are a real disclosure, not a decorative "+":
  * the button reports `aria-expanded` and the panel it opens is labelled by it.
+ * It is shared across tabs rather than reset by them, so opening it once lets
+ * you read the same four rows down the three builds.
  */
-export function ProposalCard({
-  checked,
-  onSelect,
-}: {
-  checked: boolean;
-  onSelect: () => void;
-}) {
+const HEADLINE_KINDS = new Set(
+  HEADLINE_COMPONENTS.map((component) => component.kind),
+);
+
+const inHeadline = (component: BuildComponent) =>
+  HEADLINE_KINDS.has(component.kind);
+
+export function BuildCard({ build }: { build: ChoiceBuild }) {
   const [expanded, setExpanded] = useState(false);
-  const panelId = "proposal-remaining-components";
+  const panelId = "build-remaining-components";
+
+  const headline = build.components.filter(inHeadline);
+  const remaining = build.components.filter((component) => !inHeadline(component));
 
   return (
     <div
-      data-testid="proposal-card"
-      className={[
-        "on-dark rounded-[16px] border bg-navy p-4 lg:p-5",
-        checked
-          ? "border-coral ring-1 ring-inset ring-coral"
-          : "border-transparent",
-      ].join(" ")}
+      data-choice={build.id}
+      data-testid="build-card"
+      className="on-dark rounded-[16px] border border-transparent bg-navy p-4 lg:p-5"
     >
-      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+      <div className="flex min-h-11 items-center justify-between gap-3">
         <span className="flex items-center gap-2 text-[12.5px] font-semibold text-ink-inverse-muted">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-aqua" />
-          Notre proposition
+          {build.title}
         </span>
 
-        {/*
-          The name is set explicitly so it does not grow the pill's word when
-          the card is selected: the radio's own checked state carries that.
-        */}
-        <input
-          type="radio"
-          name="build-choice"
-          value="proposal"
-          checked={checked}
-          onChange={onSelect}
-          aria-label="Notre proposition"
-          className="sr-only"
-        />
-
-        {checked ? (
-          // Navy on coral: the design's white measures 2.29:1, which fails the
-          // text floor. Tokens stay frozen; the ink changes.
-          <span className="inline-flex items-center gap-1 rounded-full bg-coral px-2.5 py-1 text-[11px] font-semibold text-navy">
-            <CheckGlyph className="size-3" />
-            Sélectionnée
-          </span>
-        ) : (
-          <span
-            aria-hidden="true"
-            className="size-5 rounded-full border border-ink-inverse/40"
-          />
-        )}
-      </label>
+        <span className="inline-flex items-center gap-1 rounded-full bg-coral px-2.5 py-1 text-[11px] font-semibold text-navy">
+          <CheckGlyph className="size-3" />
+          Sélectionnée
+        </span>
+      </div>
 
       <div className="mt-3 flex items-end justify-between gap-4">
         <div>
           <p className="text-[12px] text-ink-inverse-muted">Total estimé</p>
           <p className="mt-1 flex items-baseline gap-1.5">
             <span
-              data-testid="proposal-total"
+              data-testid="build-total"
               className="text-[38px] font-bold leading-none tracking-[-0.02em] tabular-nums text-ink-inverse lg:text-[44px]"
             >
-              {formatMad(PROPOSAL_TOTAL)}
+              {formatMad(build.total)}
             </span>
             <span className="text-[14px] font-semibold text-ink-inverse-muted">
               MAD
@@ -99,11 +80,8 @@ export function ProposalCard({
 
         <div className="w-[9.5rem] shrink-0 text-end lg:w-56">
           <p className="text-[12.5px] text-ink-inverse-muted">
-            <span
-              data-testid="proposal-share"
-              className="font-bold text-aqua"
-            >
-              {BUDGET_SHARE} %
+            <span data-testid="build-share" className="font-bold text-aqua">
+              {build.budgetShare} %
             </span>{" "}
             du budget
           </p>
@@ -113,24 +91,29 @@ export function ProposalCard({
           >
             <div
               className="h-1.5 rounded-full bg-aqua"
-              style={{ width: `${BUDGET_SHARE}%` }}
+              style={{ width: `${build.budgetShare}%` }}
             />
           </div>
           <p
-            data-testid="proposal-remaining"
+            data-testid="build-remaining"
             className="mt-1.5 text-[11.5px] text-ink-inverse-muted"
           >
-            Reste {formatMad(BUDGET_REMAINING)} MAD
+            Reste {formatMad(build.budgetRemaining)} MAD
           </p>
         </div>
       </div>
 
       <ul className="mt-4 grid grid-cols-2 gap-2">
-        {HEADLINE_COMPONENTS.map((component) => (
+        {headline.map((component) => (
           <li
             key={component.kind}
-            data-testid="proposal-component"
-            className="flex items-center gap-2 rounded-[10px] bg-teal-deep px-2.5 py-2"
+            data-testid="build-component"
+            className={[
+              "flex items-center gap-2 rounded-[10px] bg-teal-deep px-2.5 py-2",
+              component.changed ? "ring-1 ring-inset ring-aqua" : undefined,
+            ]
+              .filter(Boolean)
+              .join(" ")}
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-teal text-aqua">
               <ComponentGlyph kind={component.kind} className="size-4" />
@@ -158,10 +141,10 @@ export function ProposalCard({
           {expanded ? "−" : "+"}
         </span>
         <span className="font-semibold text-ink-inverse">
-          {REMAINING_COMPONENTS.length} autres composants
+          {remaining.length} autres composants
         </span>
         <span className="hidden truncate lg:inline">
-          {REMAINING_COMPONENTS.map((component) =>
+          {remaining.map((component) =>
             component.label.toLowerCase(),
           ).join(", ")}
         </span>
@@ -169,10 +152,15 @@ export function ProposalCard({
 
       {expanded ? (
         <ul id={panelId} className="mt-2 flex flex-col gap-1.5">
-          {REMAINING_COMPONENTS.map((component) => (
+          {remaining.map((component) => (
             <li
               key={component.kind}
-              className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[8px] bg-teal-deep px-2.5 py-2"
+              className={[
+                "flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[8px] bg-teal-deep px-2.5 py-2",
+                component.changed ? "ring-1 ring-inset ring-aqua" : undefined,
+              ]
+                .filter(Boolean)
+                .join(" ")}
             >
               <ComponentGlyph
                 kind={component.kind}
@@ -199,7 +187,10 @@ export function ProposalCard({
           </span>
           Aucune incompatibilité détectée
         </span>
-        <span className="text-[10.5px] text-ink-inverse-muted">
+        <span
+          data-testid="build-footer"
+          className="text-[10.5px] text-ink-inverse-muted"
+        >
           Prix indicatifs, hors livraison
         </span>
       </div>

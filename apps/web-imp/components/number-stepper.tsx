@@ -21,7 +21,7 @@ export function NumberStepper({
   onChange: (value: number) => void;
 }) {
   const button =
-    "flex size-11 items-center justify-center rounded-[10px] bg-surface-2 text-[19px] font-semibold leading-none text-ink disabled:opacity-40";
+    "step-button flex size-11 items-center justify-center rounded-[10px] bg-surface-2 text-[19px] font-semibold leading-none text-ink disabled:opacity-40";
 
   return (
     <div className="flex gap-2">

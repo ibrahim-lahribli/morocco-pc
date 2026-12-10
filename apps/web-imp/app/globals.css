@@ -120,4 +120,115 @@
     border: 3px solid var(--color-card);
     box-shadow: 0 0 0 1.5px var(--color-aqua);
   }
+
+  /*
+   * The step-2 build strip. The selected tab is never identified by colour
+   * alone: it also carries the bold label against a medium inactive one, and a
+   * 2px edge against a 1px one, so the strip still reads in greyscale.
+   *
+   * Every state keeps `border-width: 1px` and paints the second pixel of the
+   * edge as an inset ring, so hovering or selecting a tab never moves anything.
+   * `--tab-selected-fill` is coral at 8% over `--color-card`; it is deliberately
+   * not a `--color-*` token, because `test/tokens.test.mjs` pins that set.
+   */
+  .build-tab {
+    --tab-selected-fill: #f3eee9;
+    position: relative;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    background-color: var(--color-card);
+    color: var(--color-ink-muted);
+    cursor: pointer;
+    transition-property: background-color, border-color, box-shadow, color;
+    transition-duration: 180ms;
+    transition-timing-function: ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .build-tab {
+      transition: none;
+    }
+  }
+
+  .build-tab:focus-visible {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 2px;
+  }
+
+  /* Hover is scoped to real pointers: a tap must not leave an aqua edge behind. */
+  @media (hover: hover) and (pointer: fine) {
+    .build-tab:hover:not([aria-selected="true"]) {
+      background-color: var(--color-surface-2);
+      border-color: var(--color-aqua);
+      box-shadow: inset 0 0 0 1px var(--color-aqua);
+      color: var(--color-ink);
+    }
+  }
+
+  .build-tab[aria-selected="true"] {
+    background-color: var(--tab-selected-fill);
+    border-color: var(--color-coral);
+    box-shadow: inset 0 0 0 1px var(--color-coral);
+    color: var(--color-ink);
+  }
+
+  /* A finger gets no hover, so the press is the only feedback it has. */
+  .build-tab:active:not([aria-selected="true"]) {
+    background-color: var(--color-surface-2);
+    border-color: var(--color-aqua);
+    box-shadow: inset 0 0 0 2px var(--color-aqua);
+    color: var(--color-ink);
+  }
+
+  .build-tab[aria-selected="true"]:active {
+    box-shadow: inset 0 0 0 2px var(--color-coral);
+  }
+
+  /*
+   * Daylight between the tabs: a hovered tab paints a 2px aqua edge and its
+   * selected neighbour a 2px coral one, and flush they read as one doubled
+   * border.
+   */
+  .build-tabs {
+    gap: 4px;
+  }
+
+  /*
+   * The budget stepper's two buttons answer a pointer the way the tabs do, so
+   * every control on the screen offers the same invitation. Their resting fill
+   * is already the tabs' hover fill, so the hover here is the edge alone.
+   *
+   * The transparent border is what keeps the hover edge from resizing the
+   * button: `size-11` is border-box, so a 1px border costs nothing and the
+   * second pixel of the edge is painted as an inset ring.
+   */
+  .step-button {
+    border: 1px solid transparent;
+    transition-property: background-color, border-color, box-shadow, color;
+    transition-duration: 180ms;
+    transition-timing-function: ease;
+  }
+
+  .step-button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .step-button {
+      transition: none;
+    }
+  }
+
+  /* A disabled button is not an invitation, so it gets no edge either. */
+  @media (hover: hover) and (pointer: fine) {
+    .step-button:hover:not(:disabled) {
+      border-color: var(--color-aqua);
+      box-shadow: inset 0 0 0 1px var(--color-aqua);
+    }
+  }
+
+  .step-button:active:not(:disabled) {
+    border-color: var(--color-aqua);
+    box-shadow: inset 0 0 0 2px var(--color-aqua);
+  }
 }
