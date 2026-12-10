@@ -16,10 +16,12 @@
  * and the child's working directory is the application root, which has no `.env`,
  * so a loaded dotenv file cannot supply one either. Nothing prints a URL.
  *
- * The last two cases DO reach `new Client()` with a populated variable. They run
- * the CLI under `test/support/pg-stub.js`, which replaces `require('pg')` and
- * records the constructor options, so the selected connection string is proven
- * without opening a connection or running a query.
+ * The last three cases DO reach `new Client()` with a populated variable. They
+ * run the CLI under `test/support/pg-stub.js`, which replaces `require('pg')`
+ * and records the constructor options, so the selected connection string is
+ * proven without opening a connection or running a query. They also pin the
+ * digest rule: it appears only when `--target` names a variable other than the
+ * default, so `--target=env:DATABASE_URL` stays byte-for-byte the bare run.
  */
 
 const { spawnSync } = require('node:child_process');
@@ -112,6 +114,17 @@ test('a populated DATABASE_URL reaches the client, and the banner is unchanged',
   assert.match(result.stdout, /RESULT: INCONCLUSIVE/);
   assert.equal(result.stdout.includes('shared_pass'), false, 'no password is printed');
   assert.equal(result.stdout.includes('shared.example.invalid'), false, 'no host is printed');
+});
+
+test('--target=env:DATABASE_URL is the default invocation and adds no digest', () => {
+  const { result, calls } = runWithStub(['--target=env:DATABASE_URL'], { DATABASE_URL: SHARED_URL });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].connectionString, SHARED_URL);
+  assert.match(result.stdout, /read-only, DATABASE_URL; Decision 35 classes/,
+    'naming the default variable keeps the pre-PR-B banner');
+  assert.equal(result.stdout.includes(targetDigest(SHARED_URL)), false,
+    'the default invocation prints no digest');
 });
 
 test('--target selects the named variable and reports its digest', () => {

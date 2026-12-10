@@ -98,7 +98,9 @@ for (const arg of ARGS) {
       process.exit(2);
     }
     targetEnv = name;
-    targetSpecified = true;
+    // Naming the default variable is the default invocation: no digest, so
+    // `--target=env:DATABASE_URL` reports exactly what the bare run reports.
+    targetSpecified = name !== DEFAULT_TARGET_ENV;
   } else {
     console.error(USAGE);
     process.exit(2);
