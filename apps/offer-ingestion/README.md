@@ -44,18 +44,18 @@ ingestion modules and their five suites moved here in PR A.
 cd apps/offer-ingestion && npm ci
 
 # dry-run (default): validate a file, write nothing
-node apps/offer-ingestion/bin/ingest-offers.js --adapter=manual --file=<path> --test-db
+node bin/ingest-offers.js --adapter=manual --file=<path> --test-db
 
 # commit to the TEST branch
-node apps/offer-ingestion/bin/ingest-offers.js --adapter=manual --file=<path> --commit --test-db
+node bin/ingest-offers.js --adapter=manual --file=<path> --commit --test-db
 
 # the three gates, same target form
-node apps/offer-ingestion/gates/check-offer-provenance.js --target=env:DATABASE_URL
-node apps/offer-ingestion/gates/check-offer-freshness.js --target=env:DATABASE_URL --fail-days=14
-node apps/offer-ingestion/gates/check-offer-coverage.js --target=env:DATABASE_URL
+node gates/check-offer-provenance.js --target=env:DATABASE_URL
+node gates/check-offer-freshness.js --target=env:DATABASE_URL --fail-days=14
+node gates/check-offer-coverage.js --target=env:DATABASE_URL
 
 # the app's own suites (DB-free)
-npm test --prefix apps/offer-ingestion
+npm test
 ```
 
 `--fail-days=14` is the equals form on purpose; `--fail-days 14` is a usage

@@ -49,9 +49,10 @@
  * URL: a URL carries a password and would land in shell history. All three offer
  * gates now take the same target form.
  *
- * The report prints `db:<12 hex>`, the same target digest the ledger and the other
- * two gates print, so a pasted report says WHICH database answered without
- * quoting a host.
+ * The default target prints the same banner it printed before PR B. When
+ * `--target` names another variable the banner adds `db:<12 hex>`, the same
+ * target digest the ledger and the other two gates print, so a pasted report
+ * says WHICH database answered without quoting a host.
  * `RESULT: PASS` requires at least one VERIFIED offer. With none (today's state:
  * all 101 rows are seed data) the verdict is `INCONCLUSIVE`, because "no verified
  * offer has expired" is true and meaningless at the same time -- there is nothing
@@ -83,6 +84,7 @@ const ARGS = process.argv.slice(2);
 let warnDays = 14;
 let failDays = 7;
 let targetEnv = DEFAULT_TARGET_ENV;
+let targetSpecified = false;
 for (const arg of ARGS) {
   const warnMatch = /^--warn-days=(\d+)$/.exec(arg);
   const failMatch = /^--fail-days=(\d+)$/.exec(arg);
@@ -96,6 +98,7 @@ for (const arg of ARGS) {
       process.exit(2);
     }
     targetEnv = name;
+    targetSpecified = true;
   } else {
     console.error(USAGE);
     process.exit(2);
@@ -119,17 +122,22 @@ function daysFrom(asOf, target) {
 async function main() {
   const connectionString = process.env[targetEnv];
   if (typeof connectionString !== 'string' || connectionString.trim() === '') {
-    console.error('ERROR: ' + targetEnv + ' is not set (pass --target=env:NAME to name another variable)');
+    console.error('ERROR: ' + targetEnv + ' is not set in .env');
     process.exit(1);
   }
-  let digest;
-  try {
-    digest = targetDigest(connectionString);
-  } catch (_error) {
-    console.error('ERROR: ' + targetEnv + ' is not a usable connection string');
-    process.exit(1);
+  // The digest is part of the NEW flag's report only. Without `--target` the
+  // banner and the unset-variable error are byte-for-byte the old gate's text.
+  let label = targetEnv;
+  if (targetSpecified) {
+    let digest;
+    try {
+      digest = targetDigest(connectionString);
+    } catch (_error) {
+      console.error('ERROR: ' + targetEnv + ' is not a usable connection string');
+      process.exit(1);
+    }
+    label = targetEnv + ' (' + digest + ')';
   }
-  const label = targetEnv + ' (' + digest + ')';
 
   const client = new Client({ connectionString });
   try {

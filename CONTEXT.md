@@ -382,7 +382,7 @@ PR #93), and RFC 12.3 PR B moved the CLI to `apps/offer-ingestion/bin/ingest-off
 gates to `apps/offer-ingestion/gates/`, with their seven `scripts/lib` suites in
 `apps/offer-ingestion/test/`. The app has its own manifest and lockfile and a dedicated CI job;
 `npm run test:ingestion` is its DB-free
-suite. Its CLI and the three offer gates still run from `scripts/`.
+suite; the CLI and the three gates run from the app, and no file under `scripts/` requires it.
 
 ## 7. Commands
 
