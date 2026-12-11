@@ -16,6 +16,7 @@ module.exports = {
   MetaOptionsSchema: meta.MetaOptionsSchema,
   OptionSchema: meta.OptionSchema,
   DISCLAIMER: recommendations.DISCLAIMER,
+  NOT_INCLUDED: recommendations.NOT_INCLUDED,
   CreateRecommendationBodySchema: recommendations.CreateRecommendationBodySchema,
   BuildComponentSchema: recommendations.BuildComponentSchema,
   BuildSchema: recommendations.BuildSchema,

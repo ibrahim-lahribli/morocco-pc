@@ -35,6 +35,7 @@ function listRow(overrides) {
     from_price: '899.00',
     offer_class: 'SEED_UNVERIFIED',
     variants: [],
+    image_url: null,
   }, overrides || {});
 }
 
@@ -59,6 +60,7 @@ test('the list serves the advertised shape and converts NUMERIC strings', async 
     offer_class: 'SEED_UNVERIFIED',
     has_offer: true,
     variants: [],
+    image_url: null,
   });
   // A product with no eligible offer is STILL a row: silently dropping it would
   // make a partial catalog look complete.
@@ -71,6 +73,7 @@ test('the list serves the advertised shape and converts NUMERIC strings', async 
     offer_class: null,
     has_offer: false,
     variants: [],
+    image_url: null,
   });
   assert.equal(body.next_cursor, null, 'no extra row was returned, so this is the last page');
 
@@ -198,10 +201,10 @@ test('the detail serves specs, priced offers with their provenance, and the disc
     async readCatalogProduct() {
       return {
         found: true,
-        product: { slug: 'amd-ryzen-5-5600', display_name: 'AMD Ryzen 5 5600', category: 'CPU' },
+        product: { slug: 'amd-ryzen-5-5600', display_name: 'AMD Ryzen 5 5600', category: 'CPU', image_url: null },
         offers: [
-          { price: '899.00', currency: 'MAD', ingestion_record_id: null },
-          { price: '949.50', currency: 'MAD', ingestion_record_id: 'ing-1' },
+          { price: '899.00', currency: 'MAD', ingestion_record_id: null, store_name: 'TechSpace', product_url: 'https://shop.example/p/1', seller_name: null },
+          { price: '949.50', currency: 'MAD', ingestion_record_id: 'ing-1', store_name: null, product_url: null, seller_name: 'Vendeur X' },
         ],
         specs: { socket: 'AM4', tdp_watts: 65 },
       };
@@ -217,14 +220,87 @@ test('the detail serves specs, priced offers with their provenance, and the disc
     category: 'CPU',
     specs: { socket: 'AM4', tdp_watts: 65 },
     offers: [
-      { price: 899, currency: 'MAD', offer_class: 'SEED_UNVERIFIED' },
-      { price: 949.5, currency: 'MAD', offer_class: 'VERIFIED' },
+      {
+        price: 899,
+        currency: 'MAD',
+        offer_class: 'SEED_UNVERIFIED',
+        store_name: 'TechSpace',
+        product_url: 'https://shop.example/p/1',
+        seller_name: null,
+      },
+      {
+        price: 949.5,
+        currency: 'MAD',
+        offer_class: 'VERIFIED',
+        store_name: null,
+        product_url: null,
+        seller_name: 'Vendeur X',
+      },
     ],
     // One seed offer is enough: the page is indicative, never verified.
     price_status: 'indicative',
     disclaimer: DISCLAIMER,
+    image_url: null,
   });
 
+  await app.close();
+});
+
+test('the list and the detail serve product.image_url, and null when none is recorded', async () => {
+  const repository = stub.createRepositoryStub({
+    async selectCatalogProducts() {
+      return [listRow({ image_url: 'https://cdn.example/cpu.png' })];
+    },
+    async readCatalogProduct() {
+      return {
+        found: true,
+        product: {
+          slug: 'amd-ryzen-5-5600',
+          display_name: 'AMD Ryzen 5 5600',
+          category: 'CPU',
+          image_url: 'https://cdn.example/cpu.png',
+        },
+        offers: [],
+        specs: { socket: 'AM4' },
+      };
+    },
+  });
+  const app = createApp({ repository });
+
+  const list = (await app.inject({ method: 'GET', url: '/v1/catalog/products' })).json();
+  assert.equal(list.products[0].image_url, 'https://cdn.example/cpu.png');
+
+  const detail = (await app.inject({ method: 'GET', url: '/v1/catalog/products/amd-ryzen-5-5600' })).json();
+  assert.equal(detail.image_url, 'https://cdn.example/cpu.png');
+  assert.equal(detail.price_status, null, 'no offer means no provenance claim');
+
+  await app.close();
+});
+
+test('an offer with an absent seller or link serves null, never an empty string', async () => {
+  const repository = stub.createRepositoryStub({
+    async readCatalogProduct() {
+      return {
+        found: true,
+        product: { slug: 'p', display_name: 'P', category: 'PSU', image_url: null },
+        // The columns exist and are nullable; a row without them is normal seed
+        // data, and null is the honest answer.
+        offers: [{ price: '599.00', currency: 'MAD', ingestion_record_id: null }],
+        specs: { wattage: 550 },
+      };
+    },
+  });
+  const app = createApp({ repository });
+  const body = (await app.inject({ method: 'GET', url: '/v1/catalog/products/p' })).json();
+
+  assert.deepEqual(body.offers[0], {
+    price: 599,
+    currency: 'MAD',
+    offer_class: 'SEED_UNVERIFIED',
+    store_name: null,
+    product_url: null,
+    seller_name: null,
+  });
   await app.close();
 });
 

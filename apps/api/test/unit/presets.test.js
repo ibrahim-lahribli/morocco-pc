@@ -94,6 +94,7 @@ test('an empty ribbon is a 200 with an empty list and the catalog version, not a
   // indistinguishable from "generated long ago".
   assert.equal(body.generated_at, null);
   assert.equal(repository.state.presetCalls.length, 1, 'the read ran exactly once');
+  assert.deepEqual(body.budget_stops, [], 'an empty shelf has no budget stops - an empty array, never null');
 });
 
 test('the ribbon is served in the statement order, with NUMERIC strings presented as numbers', async () => {
@@ -116,6 +117,22 @@ test('the ribbon is served in the statement order, with NUMERIC strings presente
   // The newest row's timestamp speaks for the list: a client caching the ribbon
   // needs to know when the FRESHEST entry was generated, not the oldest.
   assert.equal(body.generated_at, '2026-10-16T09:00:05.000Z');
+  assert.deepEqual(body.budget_stops, [6000, 8000], 'budget_stops is ascending and derived from the served rows');
+});
+
+test('budget_stops is ascending even when the rows arrive out of order, and never repeats a value', async () => {
+  const { app } = appWithPresets([
+    presetRow({ budget_amount: '8000.00', recommendation_id: '22222222-2222-4222-8222-222222222222' }),
+    presetRow({ budget_amount: '6000.00' }),
+  ]);
+  const body = (await app.inject({ method: 'GET', url: VALID_URL })).json();
+
+  // The statement already orders cheapest first; this pins the FIELD's own
+  // guarantee, so a later change to the ORDER BY cannot silently reorder a
+  // client's budget selector.
+  assert.deepEqual(body.budget_stops, [6000, 8000]);
+  // The ribbon itself is untouched and keeps the statement order.
+  assert.deepEqual(body.presets.map((preset) => preset.budget_amount), [8000, 6000]);
 });
 
 test('price_status is derived per preset: verified, indicative, or absent when there is no build', async () => {

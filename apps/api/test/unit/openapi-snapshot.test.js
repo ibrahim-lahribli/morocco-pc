@@ -6,12 +6,13 @@
  * identity; Platform P1 Sprint 5: v1.3 request dedupe; Platform P1 Sprint 6:
  * v1.4 the presets ribbon; Platform P2 Sprint 3: v1.5 the read-only catalog;
  * v1.6 the price history; v1.7 input effects; v1.8 the swap preview; v1.9
- * product variants on the catalog list; v1.10 the committed swap).
+ * product variants on the catalog list; v1.10 the committed swap; v1.11 the
+ * frontend-readiness fields).
  *
  * A committed snapshot is the only thing that makes a published contract a
  * CLAIM rather than a description: without it, the document can lose a field,
  * change a type or gain a path and every test still passes, because the tests
- * assert against the same code that generates the document. `contract/openapi-1.10.0.json`
+ * assert against the same code that generates the document. `contract/openapi-1.11.0.json`
  * is the served bytes, not a hand-written file - regenerate it, never edit it.
  *
  * WHERE it lives is step 3b's change: the contract moved out of the API's test
@@ -28,7 +29,7 @@
  *
  *   node -e "const fs=require('fs');const stub=require('./apps/api/test/helpers/stub');\
  *   stub.createTestApp().inject({method:'GET',url:'/v1/docs/json'})\
- *   .then(r=>fs.writeFileSync('contract/openapi-1.10.0.json',r.body+'\n'))"
+ *   .then(r=>fs.writeFileSync('contract/openapi-1.11.0.json',r.body+'\n'))"
  *
  * v1.7 (Decision 52) adds TWO fields and no path: `inputs_applied` on
  * GET /v1/meta/options and `input_effects` on both recommendation verbs. Both
@@ -70,7 +71,7 @@ const path = require('node:path');
 
 const stub = require('../helpers/stub');
 
-const SNAPSHOT_PATH = path.resolve(__dirname, '..', '..', '..', '..', 'contract', 'openapi-1.10.0.json');
+const SNAPSHOT_PATH = path.resolve(__dirname, '..', '..', '..', '..', 'contract', 'openapi-1.11.0.json');
 
 async function servedDocument() {
   const response = await stub.createTestApp().inject({ method: 'GET', url: '/v1/docs/json' });
@@ -86,14 +87,14 @@ function responsesFor(document) {
   ];
 }
 
-test('the served OpenAPI document is byte-identical to the committed v1.10 snapshot', async () => {
+test('the served OpenAPI document is byte-identical to the committed v1.11 snapshot', async () => {
   const { raw } = await servedDocument();
   const committed = fs.readFileSync(SNAPSHOT_PATH, 'utf8');
 
   assert.equal(
     raw,
     committed.replace(/\n$/, ''),
-    'the served document differs from contract/openapi-1.10.0.json. If the change is deliberate, regenerate the '
+    'the served document differs from contract/openapi-1.11.0.json. If the change is deliberate, regenerate the '
       + 'snapshot with the command in this file\'s header and commit it together with the schema change; '
       + 'if it is not, the contract has drifted and this is the gate that noticed.'
   );
@@ -104,8 +105,8 @@ test('the served document advertises the persisted pass facts on BOTH verbs', as
 
   assert.equal(
     document.info.version,
-    '1.10.0',
-    'the version names the current surface (adds the committed swap)'
+    '1.11.0',
+    'the version names the current surface (adds the frontend-readiness fields)'
   );
 
   // Both verbs serve the same response schema, and that sameness is the
@@ -550,4 +551,68 @@ test('the v1.10 document declares the COMMIT as a POST, with every refusal repre
   // Decision 56 item 7 made explanation nullable: a swapped build genuinely has
   // none, and the stored text describes parts it no longer carries.
   assert.deepEqual(build.properties.explanation, { type: 'string', nullable: true });
+});
+
+test('the v1.11 document declares the frontend fields as OPTIONAL, and the cache headers', async () => {
+  const { document } = await servedDocument();
+
+  // Optional is the load-bearing part: a new REQUIRED response property is a
+  // BREAKING compatibility change, so every v1.11 field must stay out of
+  // `required` even though the handlers always send it.
+  const listPage = document.paths['/v1/catalog/products'].get.responses['200']
+    .content['application/json'].schema;
+  const listRow = listPage.properties.products.items;
+  assert.ok(Object.prototype.hasOwnProperty.call(listRow.properties, 'image_url'));
+  assert.ok(!listRow.required.includes('image_url'), 'image_url is optional on a list row');
+
+  const detail = document.paths['/v1/catalog/products/{slug}'].get.responses['200']
+    .content['application/json'].schema;
+  assert.ok(Object.prototype.hasOwnProperty.call(detail.properties, 'image_url'));
+  assert.ok(!detail.required.includes('image_url'), 'image_url is optional on the detail');
+  for (const field of ['store_name', 'product_url', 'seller_name']) {
+    assert.ok(Object.prototype.hasOwnProperty.call(detail.properties.offers.items.properties, field), field + ' is declared');
+    assert.ok(!detail.properties.offers.items.required.includes(field), field + ' is optional');
+  }
+
+  for (const [label, response] of responsesFor(document)) {
+    const schema = response.content['application/json'].schema;
+    assert.ok(Object.prototype.hasOwnProperty.call(schema.properties, 'not_included'), label + ' declares not_included');
+    assert.ok(!schema.required.includes('not_included'), label + ' leaves not_included optional');
+    const build = schema.properties.builds.items;
+    assert.ok(Object.prototype.hasOwnProperty.call(build.properties, 'strategy_label'), label + ' declares strategy_label');
+    assert.ok(!build.required.includes('strategy_label'), label + ' leaves strategy_label optional');
+  }
+
+  const presets = document.paths['/v1/presets'].get.responses['200'].content['application/json'].schema;
+  assert.ok(Object.prototype.hasOwnProperty.call(presets.properties, 'budget_stops'), 'presets declare budget_stops');
+  assert.ok(!presets.required.includes('budget_stops'), 'budget_stops is optional');
+
+  // The four cacheable reads document the two headers on BOTH the 200 and the
+  // 304. They are response HEADERS, not body fields: a client that ignores
+  // caching loses nothing. Each header is one schema object - a double
+  // `schema` here would be a broken Header Object.
+  for (const url of [
+    '/v1/catalog/products',
+    '/v1/catalog/products/{slug}',
+    '/v1/catalog/products/{slug}/price-history',
+    '/v1/presets',
+  ]) {
+    const operation = document.paths[url].get;
+    const headers = operation.responses['200'].headers || {};
+    assert.deepEqual(headers.ETag, { schema: { type: 'string' } }, url + ' declares ETag');
+    assert.deepEqual(
+      headers['Cache-Control'],
+      { schema: { type: 'string' } },
+      url + ' declares Cache-Control'
+    );
+
+    const notModified = operation.responses['304'];
+    assert.ok(notModified, url + ' declares the 304 it can answer');
+    assert.equal(notModified.content, undefined, url + ' 304 carries no body');
+    assert.ok(notModified.headers && notModified.headers.ETag, url + ' declares ETag on the 304');
+    assert.ok(
+      notModified.headers && notModified.headers['Cache-Control'],
+      url + ' declares Cache-Control on the 304'
+    );
+  }
 });

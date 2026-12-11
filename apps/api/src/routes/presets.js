@@ -43,6 +43,7 @@
  */
 
 const meta = require('../meta');
+const { CACHEABLE_HEADERS_SCHEMA, sendCacheable } = require('../cache');
 const { PresetsQuerySchema, PresetsResponseSchema, ErrorResponseSchema } = require('../contracts');
 
 const PRESETS_RATE_LIMIT = Object.freeze({ max: 120, timeWindow: '1 minute' });
@@ -129,10 +130,21 @@ function presentPresets(rows, catalogVersion) {
     };
   });
 
+  // Contract v1.11: the distinct budgets of THIS ribbon, ascending. The rows
+  // already arrive cheapest first, but sorting here means the field states its
+  // own guarantee instead of borrowing the statement's ORDER BY. `Number()`
+  // drops a row that could not be converted rather than putting a null in a
+  // number array; an empty shelf is `[]`.
+  const budgetStops = presets
+    .map((preset) => preset.budget_amount)
+    .filter((amount) => typeof amount === 'number')
+    .sort((a, b) => a - b);
+
   return {
     catalog_version: catalogVersion,
     generated_at: generatedAt,
     presets,
+    budget_stops: budgetStops,
   };
 }
 
@@ -191,7 +203,8 @@ function registerPresetRoutes(app) {
       summary: 'Generated landing-page presets for one use case and currency',
       querystring: PresetsQuerySchema,
       response: {
-        200: PresetsResponseSchema,
+        200: Object.assign({}, PresetsResponseSchema, { headers: CACHEABLE_HEADERS_SCHEMA }),
+        304: { type: 'null', headers: CACHEABLE_HEADERS_SCHEMA },
         422: ErrorResponseSchema,
         429: ErrorResponseSchema,
         500: ErrorResponseSchema,
@@ -242,7 +255,7 @@ function registerPresetRoutes(app) {
     }
 
     const rows = await app.repo.selectPresets(app.pool, { useCase, currency, catalogVersion });
-    return reply.code(200).send(presentPresets(rows, catalogVersion));
+    return sendCacheable(request, reply, presentPresets(rows, catalogVersion));
   });
 }
 

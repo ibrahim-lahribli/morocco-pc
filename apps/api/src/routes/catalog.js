@@ -59,6 +59,7 @@
  */
 
 const meta = require('../meta');
+const { CACHEABLE_HEADERS_SCHEMA, sendCacheable } = require('../cache');
 const {
   CatalogListResponseSchema,
   CatalogProductsQuerySchema,
@@ -169,6 +170,9 @@ function presentCatalogPage(rows, limit) {
         // `null` (a product with no variant rows, coalesced in SQL) becomes
         // `[]`, because the shape is an array and the emptiness is the data.
         variants: presentVariants(row.variants),
+        // Contract v1.11. Null is the truthful value: migration 020 made the
+        // column nullable, and seed data may leave it empty.
+        image_url: row.image_url === undefined ? null : row.image_url,
       };
     }),
     next_cursor: hasMore ? page[page.length - 1].slug : null,
@@ -219,9 +223,16 @@ function presentCatalogProduct(snapshot) {
       price: toNumberOrNull(row.price),
       currency: row.currency,
       offer_class: offerClassFor(row),
+      // Contract v1.11: the shop and the source link come from columns that
+      // already existed. Every one is nullable, and an absent value stays null
+      // rather than becoming an empty string.
+      store_name: row.store_name === undefined ? null : row.store_name,
+      product_url: row.product_url === undefined ? null : row.product_url,
+      seller_name: row.seller_name === undefined ? null : row.seller_name,
     })),
     price_status: priceStatusFor(offers),
     disclaimer: DISCLAIMER,
+    image_url: snapshot.product.image_url === undefined ? null : snapshot.product.image_url,
   };
 }
 
@@ -338,7 +349,8 @@ function registerCatalogRoutes(app) {
       summary: 'Paginated ACTIVE product catalogue, keyset-ordered by slug',
       querystring: CatalogProductsQuerySchema,
       response: {
-        200: CatalogListResponseSchema,
+        200: Object.assign({}, CatalogListResponseSchema, { headers: CACHEABLE_HEADERS_SCHEMA }),
+        304: { type: 'null', headers: CACHEABLE_HEADERS_SCHEMA },
         422: ErrorResponseSchema,
         429: ErrorResponseSchema,
         500: ErrorResponseSchema,
@@ -374,7 +386,7 @@ function registerCatalogRoutes(app) {
       currency: CATALOG_CURRENCY,
     });
 
-    return reply.code(200).send(presentCatalogPage(rows, parsedLimit.limit));
+    return sendCacheable(request, reply, presentCatalogPage(rows, parsedLimit.limit));
   });
 
   app.get('/v1/catalog/products/:slug', {
@@ -384,7 +396,8 @@ function registerCatalogRoutes(app) {
       summary: 'One ACTIVE catalogue product by slug: specs, priced offers, provenance',
       params: CatalogProductParamsSchema,
       response: {
-        200: CatalogProductDetailSchema,
+        200: Object.assign({}, CatalogProductDetailSchema, { headers: CACHEABLE_HEADERS_SCHEMA }),
+        304: { type: 'null', headers: CACHEABLE_HEADERS_SCHEMA },
         404: ErrorResponseSchema,
         422: ErrorResponseSchema,
         429: ErrorResponseSchema,
@@ -399,7 +412,7 @@ function registerCatalogRoutes(app) {
     if (!snapshot || !snapshot.found) {
       return reply.code(404).send({ error: 'NOT_FOUND', message: 'No product with that slug' });
     }
-    return reply.code(200).send(presentCatalogProduct(snapshot));
+    return sendCacheable(request, reply, presentCatalogProduct(snapshot));
   });
 
   app.get('/v1/catalog/products/:slug/price-history', {
@@ -409,7 +422,8 @@ function registerCatalogRoutes(app) {
       summary: 'The observations behind one product price, oldest first (contract v1.6)',
       params: CatalogProductParamsSchema,
       response: {
-        200: PriceHistoryResponseSchema,
+        200: Object.assign({}, PriceHistoryResponseSchema, { headers: CACHEABLE_HEADERS_SCHEMA }),
+        304: { type: 'null', headers: CACHEABLE_HEADERS_SCHEMA },
         404: ErrorResponseSchema,
         422: ErrorResponseSchema,
         429: ErrorResponseSchema,
@@ -425,7 +439,7 @@ function registerCatalogRoutes(app) {
     if (!snapshot || !snapshot.found) {
       return reply.code(404).send({ error: 'NOT_FOUND', message: 'No product with that slug' });
     }
-    return reply.code(200).send(presentPriceHistory(snapshot, CATALOG_CURRENCY));
+    return sendCacheable(request, reply, presentPriceHistory(snapshot, CATALOG_CURRENCY));
   });
 }
 

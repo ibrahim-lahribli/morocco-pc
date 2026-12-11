@@ -934,13 +934,27 @@ test('a response header content change is compared, not skipped', () => {
   assert.deepEqual(breakingCodes(result), ['UNCOMPARABLE']);
 });
 
-test('a response object that was closed rejects a new property and opening it is BREAKING', () => {
+test('a closed response accepts a new OPTIONAL property as ADDITIVE, and opening it is still BREAKING', () => {
+  // Owner decision 2026-12-11: a client must ignore unknown response keys, so
+  // a new optional key does not break one. A closed response object says what
+  // the server WILL send, not what a client may refuse.
   const closedBase = baseDocument();
   okSchema(closedBase).additionalProperties = false;
 
   const addedProperty = clone(closedBase);
   okSchema(addedProperty).properties.hint = { type: 'string' };
-  assert.deepEqual(breakingCodes(compareContracts(closedBase, addedProperty)), ['PROPERTY_ADDED']);
+  const added = compareContracts(closedBase, addedProperty);
+  assert.equal(added.verdict, ADDITIVE);
+  assert.deepEqual(added.breaking, []);
+  assert.deepEqual(codes(added), ['PROPERTY_ADDED']);
+  assert.match(added.additive[0].detail, /ignore unknown response keys/);
+
+  // A NEW REQUIRED response property is a different promise: a client never saw
+  // it and cannot be ready for it.
+  const required = clone(closedBase);
+  okSchema(required).properties.hint = { type: 'string' };
+  okSchema(required).required.push('hint');
+  assert.deepEqual(breakingCodes(compareContracts(closedBase, required)), ['PROPERTY_ADDED']);
 
   const opened = clone(closedBase);
   okSchema(opened).additionalProperties = true;
@@ -950,6 +964,59 @@ test('a response object that was closed rejects a new property and opening it is
   const closed = compareContracts(opened, closedBase);
   assert.deepEqual(closed.breaking, []);
   assert.ok(codes(closed).includes('OBJECT_CLOSED'));
+});
+
+test('a new property on a closed REQUEST object is BREAKING, and on an open one is ADDITIVE', () => {
+  // Request direction is unchanged by the owner decision, and it is deliberately
+  // the stricter reading: a client that compiled its own request against the
+  // base shape is not made safe by the server accepting one more key.
+  const closedRequest = baseDocument();
+  requestSchema(closedRequest).additionalProperties = false;
+
+  const addedProperty = clone(closedRequest);
+  requestSchema(addedProperty).properties.coupon = { type: 'string' };
+  assert.deepEqual(breakingCodes(compareContracts(closedRequest, addedProperty)), ['PROPERTY_ADDED']);
+
+  const openRequest = baseDocument();
+  const openAdded = clone(openRequest);
+  requestSchema(openAdded).properties.coupon = { type: 'string' };
+  const open = compareContracts(openRequest, openAdded);
+  assert.equal(open.verdict, ADDITIVE);
+  assert.match(open.additive[0].detail, /request accepts a new key/);
+});
+
+test('the owner decision relaxes ONLY optional response additions', () => {
+  const base = baseDocument();
+  const closedBase = clone(base);
+  okSchema(closedBase).additionalProperties = false;
+
+  // A removed response property is still BREAKING, even on a closed object.
+  const removed = clone(closedBase);
+  delete okSchema(removed).properties.note;
+  assert.deepEqual(breakingCodes(compareContracts(closedBase, removed)), ['PROPERTY_REMOVED']);
+
+  // A renamed response property is a removal plus an addition: the removal is
+  // BREAKING whatever the addition is classified as.
+  const renamed = clone(closedBase);
+  okSchema(renamed).properties.renamed = okSchema(renamed).properties.note;
+  delete okSchema(renamed).properties.note;
+  assert.ok(breakingCodes(compareContracts(closedBase, renamed)).includes('PROPERTY_REMOVED'));
+
+  // A changed type and an enum that loses a member are still BREAKING.
+  const retyped = clone(closedBase);
+  okSchema(retyped).properties.status.type = 'integer';
+  assert.deepEqual(breakingCodes(compareContracts(closedBase, retyped)), ['TYPE_CHANGED']);
+
+  const narrowed = clone(closedBase);
+  okSchema(narrowed).properties.status.enum = ['PASS'];
+  assert.deepEqual(breakingCodes(compareContracts(closedBase, narrowed)), ['ENUM_MEMBER_REMOVED']);
+
+  // An existing property becoming required only strengthens presence.
+  const newlyRequired = clone(closedBase);
+  okSchema(newlyRequired).required.push('note');
+  const strengthened = compareContracts(closedBase, newlyRequired);
+  assert.deepEqual(strengthened.breaking, []);
+  assert.ok(codes(strengthened).includes('PROPERTY_BECAME_REQUIRED'));
 });
 
 test('a new response status code is ADDITIVE', () => {

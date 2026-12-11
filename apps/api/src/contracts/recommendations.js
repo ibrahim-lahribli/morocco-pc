@@ -45,6 +45,22 @@ const { Type } = require('@sinclair/typebox');
 
 const DISCLAIMER = 'Prix indicatifs, non actualisés.';
 
+/**
+ * What a build's price does NOT include (contract v1.11).
+ *
+ * ONE constant, served on both recommendation verbs and on every build shape:
+ * a client must never have to guess whether a `total_price` covers Windows, the
+ * assembly or delivery, and two spellings of this list would let GET and POST
+ * disagree. It is a fact of the offer, not of a pass, so it is not persisted.
+ */
+const NOT_INCLUDED = Object.freeze([
+  'Windows',
+  'Montage',
+  'Livraison',
+  'Écran',
+  'Clavier et souris',
+]);
+
 const CreateRecommendationBodySchema = Type.Object({
   budget_amount: Type.Number({ exclusiveMinimum: 0, maximum: 1000000 }),
   currency: Type.String({ minLength: 3, maxLength: 3 }),
@@ -102,6 +118,14 @@ const BuildSchema = Type.Object({
   swapped: Type.Union([SwappedSchema, Type.Null()]),
   price_status: Type.Union([Type.Literal('indicative'), Type.Literal('verified')]),
   components: Type.Array(BuildComponentSchema),
+  /**
+   * The French label of `strategy_key` (contract v1.11), or null when the key
+   * is null or unknown. ADDITIVE and OPTIONAL: `strategy_key` keeps its wire
+   * value unchanged, so a client may ignore this field and still switch on the
+   * key. The label is presentation, which is why it is derived in the API and
+   * not by the engine.
+   */
+  strategy_label: Type.Optional(Type.Union([Type.String(), Type.Null()])),
 }, { additionalProperties: false });
 
 /**
@@ -166,6 +190,11 @@ const RecommendationResponseSchema = Type.Object({
   input_effects: Type.Array(InputEffectSchema),
   served_by: Type.Object({ engine_version: Type.String() }, { additionalProperties: false }),
   builds: Type.Array(BuildSchema),
+  /**
+   * What a build's `total_price` does NOT cover (contract v1.11): ONE constant,
+   * served on GET and POST. ADDITIVE and OPTIONAL; a client on v1.10 ignores it.
+   */
+  not_included: Type.Optional(Type.Array(Type.String())),
 }, { additionalProperties: false, $id: 'RecommendationResponse' });
 
 const RecommendationParamsSchema = Type.Object({
@@ -338,6 +367,7 @@ const SwapCommitResponseSchema = Type.Object({
 
 module.exports = {
   DISCLAIMER,
+  NOT_INCLUDED,
   CreateRecommendationBodySchema,
   BuildComponentSchema,
   BuildSchema,
