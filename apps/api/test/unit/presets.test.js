@@ -62,6 +62,33 @@ function presetRow(overrides) {
   }, overrides || {});
 }
 
+/** Two well-formed digests, only ever compared. */
+const STALE_VERSION = 'f'.repeat(32);
+const OLDER_VERSION = 'e'.repeat(32);
+
+/**
+ * An app whose preset reads answer per catalog version, and which names the
+ * most recent previous version (or null). The version-selection read is a
+ * SEPARATE collaborator on purpose: the route must ask it only after the
+ * current version answered nothing, and only with the request's own filters.
+ */
+function appWithShelves(shelves, options) {
+  const opts = options || {};
+  const repository = stub.createRepositoryStub({
+    async selectPresets(_db, key) {
+      repository.state.presetCalls.push(key);
+      return shelves[key.catalogVersion] || [];
+    },
+    async selectPreviousPresetVersion(_db, key) {
+      repository.state.presetVersionCalls.push(key);
+      return opts.previousVersion === undefined ? null : opts.previousVersion;
+    },
+    ...(opts.repository || {}),
+  });
+  const app = stub.createTestApp({ repository });
+  return { app, repository };
+}
+
 /** An app whose presets read returns `rows` and which records the key it was asked for. */
 function appWithPresets(rows, options) {
   const opts = options || {};
@@ -95,6 +122,10 @@ test('an empty ribbon is a 200 with an empty list and the catalog version, not a
   assert.equal(body.generated_at, null);
   assert.equal(repository.state.presetCalls.length, 1, 'the read ran exactly once');
   assert.deepEqual(body.budget_stops, [], 'an empty shelf has no budget stops - an empty array, never null');
+  // No previous shelf exists, so this is not a stale answer: the flag states
+  // which shelf the list is, and an empty list belongs to the current version.
+  assert.equal(body.stale, false);
+  assert.equal(repository.state.presetVersionCalls.length, 1, 'the fallback version was asked once');
 });
 
 test('the ribbon is served in the statement order, with NUMERIC strings presented as numbers', async () => {
@@ -279,5 +310,115 @@ test('a catalog version that cannot be computed is a 503, not an empty ribbon', 
   assert.equal(response.statusCode, 503);
   assert.equal(response.json().error, 'CATALOG_VERSION_UNAVAILABLE');
   assert.equal(repository.state.presetCalls.length, 0, 'nothing is read without a version to read by');
+  // A digest failure is NEVER turned into a stale answer: there is no version
+  // to look a previous shelf up by, and "unknown" is not "one catalogue old".
+  assert.equal(repository.state.presetVersionCalls.length, 0, 'no fallback is attempted without a version');
   assert.ok(!response.body.includes('digest unavailable'), 'no internal detail leaks');
+});
+
+test('a shelf at the current catalog version is served fresh, with stale:false', async () => {
+  const { app, repository } = appWithShelves({
+    [stub.TEST_CATALOG_VERSION]: [presetRow({ budget_amount: '8000.00' })],
+  });
+  const response = await app.inject({ method: 'GET', url: VALID_URL });
+
+  assert.equal(response.statusCode, 200);
+  const body = response.json();
+  assert.equal(body.stale, false, 'the current shelf is not stale');
+  assert.equal(body.catalog_version, stub.TEST_CATALOG_VERSION);
+  assert.deepEqual(body.budget_stops, [8000]);
+  assert.equal(repository.state.presetVersionCalls.length, 0, 'no fallback read when the current shelf exists');
+  assert.deepEqual(repository.state.presetCalls.map((key) => key.catalogVersion), [stub.TEST_CATALOG_VERSION]);
+});
+
+test('an empty current version serves the most recent previous shelf, marked stale', async () => {
+  const { app, repository } = appWithShelves({
+    [STALE_VERSION]: [
+      presetRow({ budget_amount: '8000.00' }),
+      presetRow({
+        budget_amount: '10000.00',
+        recommendation_id: '22222222-2222-4222-8222-222222222222',
+        generated_at: new Date('2026-10-16T09:00:05.000Z'),
+      }),
+    ],
+  }, { previousVersion: STALE_VERSION });
+  const response = await app.inject({ method: 'GET', url: VALID_URL });
+
+  assert.equal(response.statusCode, 200);
+  const body = response.json();
+  assert.equal(body.stale, true, 'the served shelf is not the current one');
+  assert.equal(body.catalog_version, STALE_VERSION, 'the version names the shelf actually returned');
+  assert.deepEqual(body.presets.map((preset) => preset.budget_amount), [8000, 10000]);
+  assert.deepEqual(body.budget_stops, [8000, 10000], 'the slider follows the rows actually served');
+  assert.equal(body.generated_at, '2026-10-16T09:00:05.000Z');
+
+  // The current version is read first; the previous one is read only after it
+  // answered nothing, and both reads carry the request's own filters.
+  assert.deepEqual(repository.state.presetCalls, [
+    { useCase: 'GAMING', currency: 'MAD', catalogVersion: stub.TEST_CATALOG_VERSION },
+    { useCase: 'GAMING', currency: 'MAD', catalogVersion: STALE_VERSION },
+  ]);
+  assert.deepEqual(repository.state.presetVersionCalls, [
+    { useCase: 'GAMING', currency: 'MAD', catalogVersion: stub.TEST_CATALOG_VERSION },
+  ]);
+});
+
+test('the fallback version is selected per use case and currency, not globally', async () => {
+  const { app, repository } = appWithShelves({}, { previousVersion: OLDER_VERSION });
+  const response = await app.inject({
+    method: 'GET',
+    url: '/v1/presets?use_case=WORKSTATION&currency=MAD',
+  });
+
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(repository.state.presetVersionCalls, [
+    { useCase: 'WORKSTATION', currency: 'MAD', catalogVersion: stub.TEST_CATALOG_VERSION },
+  ], 'the filters travel with the lookup, so another use case\'s shelf is never served');
+  // OLDER_VERSION has no rows in this stub, so the answer is the honest empty
+  // list - no stale claim about a shelf the second read did not find.
+  assert.equal(response.json().stale, false);
+  assert.equal(response.json().catalog_version, stub.TEST_CATALOG_VERSION);
+});
+
+test('no presets at any catalog version is an empty list, not a stale claim', async () => {
+  const { app, repository } = appWithShelves({}, { previousVersion: null });
+  const response = await app.inject({ method: 'GET', url: VALID_URL });
+
+  assert.equal(response.statusCode, 200);
+  const body = response.json();
+  assert.deepEqual(body.presets, []);
+  assert.deepEqual(body.budget_stops, []);
+  assert.equal(body.stale, false, 'nothing was served, so nothing is stale');
+  assert.equal(body.catalog_version, stub.TEST_CATALOG_VERSION, 'the computed version is still reported');
+  assert.equal(body.generated_at, null);
+  assert.equal(repository.state.presetVersionCalls.length, 1);
+  assert.equal(repository.state.presetCalls.length, 1, 'no second read without a version to read');
+});
+
+test('a previous shelf pruned between the two reads does not become a stale answer', async () => {
+  // The version lookup can name a shelf that is gone by the second read (a
+  // concurrent prune). Claiming stale:true there would attribute an empty list
+  // to a version nobody served, so the answer falls back to the empty current
+  // one.
+  const { app } = appWithShelves({}, { previousVersion: STALE_VERSION });
+  const response = await app.inject({ method: 'GET', url: VALID_URL });
+
+  const body = response.json();
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(body.presets, []);
+  assert.equal(body.stale, false);
+  assert.equal(body.catalog_version, stub.TEST_CATALOG_VERSION);
+});
+
+test('both flags are booleans in the served shape, never a missing field', async () => {
+  for (const [previousVersion, expected] of [[null, false], [STALE_VERSION, true]]) {
+    const shelves = previousVersion === null ? {} : { [STALE_VERSION]: [presetRow()] };
+    const { app } = appWithShelves(shelves, { previousVersion });
+    const body = (await app.inject({ method: 'GET', url: VALID_URL })).json();
+    assert.equal(typeof body.stale, 'boolean');
+    assert.equal(body.stale, expected);
+    assert.equal(typeof body.catalog_version, 'string');
+    assert.ok(Array.isArray(body.presets));
+    assert.ok(Array.isArray(body.budget_stops));
+  }
 });

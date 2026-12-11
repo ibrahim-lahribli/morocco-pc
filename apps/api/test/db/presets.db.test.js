@@ -15,9 +15,11 @@
  *      `recommendation_result` / `build_component` rows prove the COUNTS are
  *      right - and one wrong count here is a landing page claiming a verified
  *      price it cannot substantiate.
- *   2. A superseded catalog version is INVISIBLE, not merely least-preferred. The
- *      endpoint selects by the current version, and this is the read that decides
- *      whether a price update answers with the builds it just invalidated.
+ *   2. A superseded catalog version is never MIXED into the current shelf: the
+ *      statement reads exactly one version, so a price update cannot be answered
+ *      with the builds it just invalidated. Since contract v1.12 (R-27) the
+ *      ROUTE may serve a previous shelf on purpose, marked stale, and only when
+ *      the current one is empty - the version lookup below is that read.
  *   3. The generator's idempotency holds through the real writer: a key that
  *      already has a preset runs NO pass, and a second run writes nothing. The
  *      proof is a row count and a pass count that do not move - plus the
@@ -185,6 +187,23 @@ async function insertBuild(db, queryId, options) {
     );
   }
   return candidateId;
+}
+
+/**
+ * One preset row at an EXPLICIT generation time (contract v1.12, R-27).
+ *
+ * The fallback picks the newest shelf by `generated_at`, so a test that used
+ * the column DEFAULT would race every other row on the branch. A dated insert
+ * makes the winner a property of the fixture, not of when the suite ran. Only
+ * ever called inside the rolled-back transaction below.
+ */
+async function insertDatedPresetRow(db, key, queryId, generatedAt) {
+  await db.query(
+    'INSERT INTO recommendation_preset'
+    + ' (use_case, currency, catalog_version, budget_amount, query_id, generated_at)'
+    + ' VALUES ($1, $2, $3, $4, $5, $6)',
+    [key.useCase, key.currency, key.catalogVersion, key.budgetAmount, queryId, generatedAt]
+  );
 }
 
 /** How many preset rows exist for one exact key. */
@@ -456,6 +475,54 @@ test('the presets read derives status from real rows, and a superseded catalog v
         useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_SUPERSEDED,
       }),
       []
+    );
+
+    // R-27 option A: the fallback version is the NEWEST other shelf for the SAME
+    // use case and currency. Explicit, distinct generation times make the winner
+    // independent of the branch's data. Three rows are decoys: an older shelf, a
+    // shelf for another use case, and a shelf in another currency. The tied pair
+    // pins the second sort key: equal times resolve on the HIGHER digest.
+    const VERSION_OLDER = 'd'.repeat(32);
+    const VERSION_TIED = 'e'.repeat(32);
+    const VERSION_NEWEST = 'f'.repeat(32);
+    const older = await insertQuery(client, model.id, 'GAMING', 6000, VERSION_OLDER);
+    const tied = await insertQuery(client, model.id, 'GAMING', 6000, VERSION_TIED);
+    const newest = await insertQuery(client, model.id, 'GAMING', 6000, VERSION_NEWEST);
+    const otherCase = await insertQuery(client, model.id, otherUseCase, 6000, '1'.repeat(32));
+    const otherCurrency = await insertQuery(client, model.id, 'GAMING', 6000, '2'.repeat(32));
+    tracked.push(older, tied, newest, otherCase, otherCurrency);
+
+    await insertDatedPresetRow(client, {
+      useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_OLDER, budgetAmount: 6000,
+    }, older, '2098-01-01T00:00:00Z');
+    await insertDatedPresetRow(client, {
+      useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_TIED, budgetAmount: 6000,
+    }, tied, '2099-01-01T00:00:00Z');
+    await insertDatedPresetRow(client, {
+      useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_NEWEST, budgetAmount: 6000,
+    }, newest, '2099-01-01T00:00:00Z');
+    await insertDatedPresetRow(client, {
+      useCase: otherUseCase, currency: CURRENCY, catalogVersion: '1'.repeat(32), budgetAmount: 6000,
+    }, otherCase, '2100-01-01T00:00:00Z');
+    await insertDatedPresetRow(client, {
+      useCase: 'GAMING', currency: 'USD', catalogVersion: '2'.repeat(32), budgetAmount: 6000,
+    }, otherCurrency, '2100-01-01T00:00:00Z');
+
+    assert.equal(
+      await repository.selectPreviousPresetVersion(client, {
+        useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_CURRENT,
+      }),
+      VERSION_NEWEST,
+      'the newest other GAMING/MAD shelf wins, and equal times break on the higher digest'
+    );
+    // The same lookup for a scope with no rows is null - the honest "no previous
+    // shelf", never the global newest row.
+    assert.equal(
+      await repository.selectPreviousPresetVersion(client, {
+        useCase: 'GAMING', currency: 'EUR', catalogVersion: VERSION_CURRENT,
+      }),
+      null,
+      'a scope with no previous shelf answers null'
     );
 
     await client.query('ROLLBACK');

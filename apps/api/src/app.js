@@ -341,7 +341,14 @@ function buildApp(options) {
         // describes the parts it no longer carries. Nothing is edited: a commit
         // APPENDS a derived build, so rank, strategy_key, the dedupe key and the
         // presets keep describing the pass.
-        version: '1.11.0',
+        // 1.12.0 (2026-12-11): R-27 option A - GET /v1/presets serves the most
+        // recent previous shelf, marked `stale: true`, when the current catalog
+        // version has no presets. ONE ADDITIVE response property (`stale`,
+        // optional); `catalog_version` now names the shelf actually returned.
+        // A stale answer uses a shorter max-age (10s, fresh stays 30s) and its
+        // own weak ETag. No new path, no field removed or renamed, and a digest
+        // failure still answers 503 CATALOG_VERSION_UNAVAILABLE.
+        version: '1.12.0',
       },
     },
   });

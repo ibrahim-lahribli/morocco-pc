@@ -7,12 +7,12 @@
  * v1.4 the presets ribbon; Platform P2 Sprint 3: v1.5 the read-only catalog;
  * v1.6 the price history; v1.7 input effects; v1.8 the swap preview; v1.9
  * product variants on the catalog list; v1.10 the committed swap; v1.11 the
- * frontend-readiness fields).
+ * frontend-readiness fields; v1.12 the preset stale fallback).
  *
  * A committed snapshot is the only thing that makes a published contract a
  * CLAIM rather than a description: without it, the document can lose a field,
  * change a type or gain a path and every test still passes, because the tests
- * assert against the same code that generates the document. `contract/openapi-1.11.0.json`
+ * assert against the same code that generates the document. `contract/openapi-1.12.0.json`
  * is the served bytes, not a hand-written file - regenerate it, never edit it.
  *
  * WHERE it lives is step 3b's change: the contract moved out of the API's test
@@ -29,7 +29,7 @@
  *
  *   node -e "const fs=require('fs');const stub=require('./apps/api/test/helpers/stub');\
  *   stub.createTestApp().inject({method:'GET',url:'/v1/docs/json'})\
- *   .then(r=>fs.writeFileSync('contract/openapi-1.11.0.json',r.body+'\n'))"
+ *   .then(r=>fs.writeFileSync('contract/openapi-1.12.0.json',r.body+'\n'))"
  *
  * v1.7 (Decision 52) adds TWO fields and no path: `inputs_applied` on
  * GET /v1/meta/options and `input_effects` on both recommendation verbs. Both
@@ -71,7 +71,7 @@ const path = require('node:path');
 
 const stub = require('../helpers/stub');
 
-const SNAPSHOT_PATH = path.resolve(__dirname, '..', '..', '..', '..', 'contract', 'openapi-1.11.0.json');
+const SNAPSHOT_PATH = path.resolve(__dirname, '..', '..', '..', '..', 'contract', 'openapi-1.12.0.json');
 
 async function servedDocument() {
   const response = await stub.createTestApp().inject({ method: 'GET', url: '/v1/docs/json' });
@@ -94,7 +94,7 @@ test('the served OpenAPI document is byte-identical to the committed v1.11 snaps
   assert.equal(
     raw,
     committed.replace(/\n$/, ''),
-    'the served document differs from contract/openapi-1.11.0.json. If the change is deliberate, regenerate the '
+    'the served document differs from contract/openapi-1.12.0.json. If the change is deliberate, regenerate the '
       + 'snapshot with the command in this file\'s header and commit it together with the schema change; '
       + 'if it is not, the contract has drifted and this is the gate that noticed.'
   );
@@ -105,8 +105,8 @@ test('the served document advertises the persisted pass facts on BOTH verbs', as
 
   assert.equal(
     document.info.version,
-    '1.11.0',
-    'the version names the current surface (adds the frontend-readiness fields)'
+    '1.12.0',
+    'the version names the current surface (adds the preset stale fallback)'
   );
 
   // Both verbs serve the same response schema, and that sameness is the
@@ -586,6 +586,10 @@ test('the v1.11 document declares the frontend fields as OPTIONAL, and the cache
   const presets = document.paths['/v1/presets'].get.responses['200'].content['application/json'].schema;
   assert.ok(Object.prototype.hasOwnProperty.call(presets.properties, 'budget_stops'), 'presets declare budget_stops');
   assert.ok(!presets.required.includes('budget_stops'), 'budget_stops is optional');
+  // v1.12 (R-27): the stale flag is declared and OPTIONAL, so the addition
+  // stays additive and a v1.11 client keeps working.
+  assert.deepEqual(presets.properties.stale, { type: 'boolean' }, 'presets declare a boolean stale');
+  assert.ok(!presets.required.includes('stale'), 'stale is optional');
 
   // The four cacheable reads document the two headers on BOTH the 200 and the
   // 304. They are response HEADERS, not body fields: a client that ignores

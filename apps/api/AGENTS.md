@@ -1,7 +1,7 @@
 # AGENTS.md — HTTP API
 
-Scope: `apps/api/**`. The contract is `docs/api/CONTRACT.md` (v1.11.0); the authoritative OpenAPI
-document is `contract/openapi-1.11.0.json` (byte-compared by the snapshot test since step 3b moved it
+Scope: `apps/api/**`. The contract is `docs/api/CONTRACT.md` (v1.12.0); the authoritative OpenAPI
+document is `contract/openapi-1.12.0.json` (byte-compared by the snapshot test since step 3b moved it
 out of this app's test directory). This layer owns the HTTP surface and nothing else: `engine.js` is the
 only module that reaches the engine, by package specifier since step 6b, and a test enforces it.
 

@@ -5,7 +5,7 @@ specified by **Decision 36**, and owns **no engine logic**: every route calls th
 engine through its public barrels and reads or writes Layer 4 rows through one
 repository module.
 
-Status at 2026-11-28: **implemented, shipping contract v1.11.0, and running against the TEST branch.** The
+Status at 2026-11-28: **implemented, shipping contract v1.12.0, and running against the TEST branch.** The
 DB-free suite runs on every push/PR; the DB-backed suite runs in CI and in the recurring nightly job, and was
 last measured on the ephemeral job of CI run `46181413782` at the audited code baseline `a74539a` (2026-11-28): `test:api:db`
 answered **20 passed / 0 failed** against an ephemeral Postgres built from migrations 001-023 plus seeds. The
@@ -14,6 +14,14 @@ measurement. Both
 databases now carry the schema it reads (019 + 020; shared applied 2026-10-15), while
 the write-safety default still points the API at the isolated branch - see *Database
 target*.
+
+**Contract v1.12 (2026-12-11): preset stale fallback (R-27 option A).** Purely additive:
+no new path, no removed or renamed field. When `GET /v1/presets` finds no presets at the CURRENT
+catalog version, it serves the most recent PREVIOUS version's shelf for the same use case and
+currency, with `stale: true`, instead of an empty list. `catalog_version` then names the shelf
+actually returned. The flag is declared OPTIONAL, so a v1.11 client keeps working. A stale answer
+uses a shorter `max-age` (10 s; fresh stays 30 s) and its own weak `ETag`. A digest failure still
+answers `503 CATALOG_VERSION_UNAVAILABLE` - it is never turned into a stale answer.
 
 **Contract v1.11 (2026-12-11): frontend readiness.** Purely additive: no new path, no removed
 or renamed field. Catalog offers gain `store_name`, `product_url` and `seller_name`; the catalog list
@@ -141,7 +149,7 @@ node scripts/check-openapi-compatibility.js --base=origin/master   # ADDITIVE pa
 
 ### Where the committed contract lives
 
-The authoritative document is **`contract/openapi-1.11.0.json`**, named
+The authoritative document is **`contract/openapi-1.12.0.json`**, named
 `openapi-<major>.<minor>.<patch>.json` after its own `info.version`. Step 3b moved
 it out of `apps/api/test/unit/`: it is the API's published interface, not a test
 fixture, and both the API snapshot test and V1's type generator read this one
@@ -651,7 +659,7 @@ All routes are under `/v1` and speak JSON.
 | GET | `/v1/recommendations/:id` | 120/min | Read a persisted recommendation |
 | GET | `/v1/recommendations/:id/builds/:rank/swap-preview` | 30/min | Preview ONE component swap against a persisted build, read-only (contract v1.8, Decision 55) |
 | POST | `/v1/recommendations/:id/builds/:rank/swap` | 30/min | Commit ONE swap: appends a derived build, never edits the pass (contract v1.10, Decision 56) |
-| GET | `/v1/presets` | 120/min | Generated landing-page presets for one use case and currency (current catalog version) |
+| GET | `/v1/presets` | 120/min | Landing-page presets for one use case and currency; the current shelf, or the most recent previous one marked stale (contract v1.12, R-27) |
 | GET | `/v1/catalog/products` | 120/min | Paginated ACTIVE catalogue, keyset-ordered by `slug` (contract v1.5; rows carry `id` + `variants` since v1.9) |
 | GET | `/v1/catalog/products/:slug` | 120/min | One product: spec row, eligible offers, provenance, disclaimer |
 | GET | `/v1/catalog/products/:slug/price-history` | 120/min | The recorded observations behind one product's price, oldest first (contract v1.6) |
@@ -958,6 +966,7 @@ The read-only landing-page ribbon (Platform P1 Sprint 6 / Decision 48):
 ```json
 {
   "catalog_version": "9f0c5a1b2d3e4f5061728394a5b6c7d8",
+  "stale": false,
   "generated_at": "2026-10-16T09:00:00.000Z",
   "presets": [
     {
@@ -973,10 +982,19 @@ The read-only landing-page ribbon (Platform P1 Sprint 6 / Decision 48):
 - A preset is a **pointer**, not a copy: `recommendation_id` is an ordinary
   recommendation id, and `GET /v1/recommendations/:id` answers it through the
   same read path as a POST reply — so the ribbon and the pass cannot disagree.
-- Only rows of the **current catalog version** are served, cheapest budget
-  first. `catalog_version` is the version the route itself computed; rows of a
-  superseded version are invisible, so a price update can never answer with the
-  builds it invalidated.
+- Rows are served cheapest budget first, and one answer never mixes two catalog
+  versions. `catalog_version` names the shelf actually returned.
+- **Stale fallback (contract v1.12, R-27 option A):** when the current catalog
+  version has no presets, the route serves the most recent PREVIOUS version that
+  has rows for the SAME `use_case` and `currency`, with `stale: true`. "Most
+  recent" is the newest `generated_at`; equal times break on the HIGHER
+  `catalog_version`, so the choice is deterministic. When no previous shelf
+  exists, the answer is the empty list (today's behaviour) with `stale: false`.
+  `stale` is `false` for the current shelf and `true` for a previous one; the
+  handler always sends it, and the document declares it OPTIONAL.
+- A stale answer sends `Cache-Control: public, max-age=10,
+  stale-while-revalidate=120` (fresh: `max-age=30`) and a weak `ETag` of its own,
+  because the body differs. `304` still has no body.
 - `generated_at` is the newest generation time among the rows returned, and
   `null` for an empty list. **200 with an empty list is a valid answer**
   ("nothing generated for this catalog yet"), never a 404.
@@ -989,7 +1007,8 @@ The read-only landing-page ribbon (Platform P1 Sprint 6 / Decision 48):
 - **503** when there is no active scoring model, the model declares no usable
   use-case vocabulary, or the catalog version could not be computed — without a
   version nothing can be selected, and an empty list would be indistinguishable
-  from "nothing generated".
+  from "nothing generated". A digest failure is NEVER answered with a stale
+  shelf: there is no version to look one up by.
 - Presets are generated by `node scripts/generate-presets.js --commit`
   (TEST-branch write target only), idempotent per key: a second run for the same
   catalog version runs no pass and writes nothing.
@@ -1128,7 +1147,7 @@ observation MOMENT, oldest first.
   "may this offer be recommended now", and pruning history by it would rewrite the past.
 - **Nothing else changed.** v1.6 adds this one path - no field on the existing paths gained,
   lost or changed type - and the served document is pinned byte-for-byte by
-  `contract/openapi-1.11.0.json` (the one contract in the tree).
+  `contract/openapi-1.12.0.json` (the one contract in the tree).
 
 ## Response shape
 
