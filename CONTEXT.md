@@ -366,7 +366,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
 
 ## 6. The HTTP surface (`apps/api/`)
 
-Thin Fastify layer, contract **v1.10.0**, ten documented `/v1` paths (the API registers eleven routes — `GET /v1/docs/json` is served but not in the contract), no engine logic — `engine.js` is the only
+Thin Fastify layer, contract **v1.11.0**, ten documented `/v1` paths (the API registers eleven routes — `GET /v1/docs/json` is served but not in the contract), no engine logic — `engine.js` is the only
 module that reaches the engine, by package specifier since step 6b, and a test enforces it. It serves health, meta,
 presets, the read-only catalog (keyset paginated, provenance-labelled prices), the recommendation
 POST/GET pair, the swap preview and the append-only swap commit. POST and GET share one read path, so

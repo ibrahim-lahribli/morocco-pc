@@ -36,6 +36,13 @@
  * the scoring model (Decision 37), so the schema cannot know them - and an
  * empty list is never the answer for a use case the model does not declare
  * (Decision 36 item 3).
+ *
+ * CONTRACT v1.11 adds `budget_stops`: the distinct budget values of this ribbon,
+ * ascending, derived from the rows already selected. It lives here rather than
+ * on GET /v1/meta/options because this response is scoped to ONE use case and
+ * currency - the pair a preset budget belongs to - while meta/options is a
+ * global vocabulary with no use-case dimension. A landing page needs no second
+ * request to know where its ribbon starts and ends.
  */
 
 const { Type } = require('@sinclair/typebox');
@@ -67,6 +74,15 @@ const PresetsResponseSchema = Type.Object({
   catalog_version: Type.String(),
   generated_at: Type.Union([Type.String(), Type.Null()]),
   presets: Type.Array(PresetSchema),
+  /**
+   * The budget values this use case offers, ascending (contract v1.11).
+   *
+   * Derived from the SAME rows as `presets` - it invents no budget and changes
+   * neither generation nor storage. An empty shelf is `[]`, never null: the
+   * shape is the array and the emptiness is the data. OPTIONAL in the schema
+   * so the additive field does not become a new required response property.
+   */
+  budget_stops: Type.Optional(Type.Array(Type.Number())),
 }, { additionalProperties: false, $id: 'PresetsResponse' });
 
 const PresetsQuerySchema = Type.Object({

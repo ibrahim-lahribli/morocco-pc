@@ -320,6 +320,18 @@ function buildApp(options) {
         // no way to address the thing a route prices or swaps, and the swap
         // preview requires the variant for role GPU. No path and no existing
         // field changed.
+        // 1.11.0 (2026-12-11): the frontend-readiness fields - no new path, six
+        // ADDITIVE response changes: catalog offers gain `store_name`,
+        // `product_url` and `seller_name`, the catalog list and detail gain
+        // `image_url`, each recommendation build gains `strategy_label` (the
+        // French label of the unchanged `strategy_key`), the response gains
+        // `not_included`, and presets gain `budget_stops`. Every new property is
+        // declared OPTIONAL so a v1.10 client keeps working; the four public
+        // reads also serve Cache-Control and a weak ETag, and answer
+        // If-None-Match (including '*') with 304 and no body; all four
+        // operations declare that 304 and its two headers. The product detail
+        // now reads its offers and spec in one parallel round trip, with
+        // identical bytes.
         // 1.10.0 (2026-10-26): the swap COMMIT (Decision 56) - ONE new path,
         // POST /v1/recommendations/{id}/builds/{rank}/swap, plus TWO changes to
         // the build object: `swapped` (the committed replacement, or null) and
@@ -329,7 +341,7 @@ function buildApp(options) {
         // describes the parts it no longer carries. Nothing is edited: a commit
         // APPENDS a derived build, so rank, strategy_key, the dedupe key and the
         // presets keep describing the pass.
-        version: '1.10.0',
+        version: '1.11.0',
       },
     },
   });

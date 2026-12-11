@@ -5,7 +5,7 @@ specified by **Decision 36**, and owns **no engine logic**: every route calls th
 engine through its public barrels and reads or writes Layer 4 rows through one
 repository module.
 
-Status at 2026-11-28: **implemented, shipping contract v1.10.0, and running against the TEST branch.** The
+Status at 2026-11-28: **implemented, shipping contract v1.11.0, and running against the TEST branch.** The
 DB-free suite runs on every push/PR; the DB-backed suite runs in CI and in the recurring nightly job, and was
 last measured on the ephemeral job of CI run `46181413782` at the audited code baseline `a74539a` (2026-11-28): `test:api:db`
 answered **20 passed / 0 failed** against an ephemeral Postgres built from migrations 001-023 plus seeds. The
@@ -14,6 +14,15 @@ measurement. Both
 databases now carry the schema it reads (019 + 020; shared applied 2026-10-15), while
 the write-safety default still points the API at the isolated branch - see *Database
 target*.
+
+**Contract v1.11 (2026-12-11): frontend readiness.** Purely additive: no new path, no removed
+or renamed field. Catalog offers gain `store_name`, `product_url` and `seller_name`; the catalog list
+and detail gain `image_url`; every recommendation build gains `strategy_label` (the French label of
+the UNCHANGED `strategy_key`); the recommendation response gains `not_included`; the presets response
+gains `budget_stops`. Every new property is declared OPTIONAL in the document, so a v1.10 client keeps
+working, and the four public reads also serve `Cache-Control` and a weak `ETag` and answer `If-None-Match` (including `*`) with `304 Not Modified` and no body, declared on all four
+operations. The product detail now reads
+its offers and spec in one parallel round trip and serves the same bytes for the fields it already had.
 
 **Contract v1.9 (2026-10-25):** v1.1 (2026-10-14) surfaced the persisted pass
 facts - `budget_floor`, `engine_version` and each build's `strategy_key` became
@@ -132,7 +141,7 @@ node scripts/check-openapi-compatibility.js --base=origin/master   # ADDITIVE pa
 
 ### Where the committed contract lives
 
-The authoritative document is **`contract/openapi-1.10.0.json`**, named
+The authoritative document is **`contract/openapi-1.11.0.json`**, named
 `openapi-<major>.<minor>.<patch>.json` after its own `info.version`. Step 3b moved
 it out of `apps/api/test/unit/`: it is the API's published interface, not a test
 fixture, and both the API snapshot test and V1's type generator read this one
@@ -194,6 +203,15 @@ This supersedes the closed-response half of the bullet above. A client must igno
 response keys. A NEW REQUIRED response property stays BREAKING. A new property on a closed
 REQUEST object, a removal, a rename, a type change and enum narrowing stay BREAKING. The
 classifier and its tests are `scripts/lib/openapi-compat.js` and `scripts/lib/openapi-compat.test.js`.
+
+Approval text recorded for this decision (owner, 2026-12-11):
+
+> Optional new property on a closed RESPONSE object is ADDITIVE. A new required
+> response property, a new property on a closed REQUEST object, a removal, a
+> rename, a type change and enum narrowing stay BREAKING.
+
+This block reproduces the decision as approved; the classifier is the
+normative implementation.
 - **Path Item parameters are inherited by every operation.** An operation-level
   parameter with the same `name`+`in` overrides the inherited one; the
   classifier compares each operation's effective parameters. Removing,
@@ -1119,7 +1137,7 @@ observation MOMENT, oldest first.
   "may this offer be recommended now", and pruning history by it would rewrite the past.
 - **Nothing else changed.** v1.6 adds this one path - no field on the existing paths gained,
   lost or changed type - and the served document is pinned byte-for-byte by
-  `contract/openapi-1.10.0.json` (the one contract in the tree).
+  `contract/openapi-1.11.0.json` (the one contract in the tree).
 
 ## Response shape
 
