@@ -198,20 +198,11 @@ Deliberate consequences worth knowing before editing the contract:
   not a new value of an existing field, and an open-object client must already
   tolerate unknown keys.
 
-**Owner decision — 2026-12-11 (ibrahim-lahribli): a new OPTIONAL property on a closed RESPONSE object is ADDITIVE.**
-This supersedes the closed-response half of the bullet above. A client must ignore unknown
-response keys. A NEW REQUIRED response property stays BREAKING. A new property on a closed
-REQUEST object, a removal, a rename, a type change and enum narrowing stay BREAKING. The
-classifier and its tests are `scripts/lib/openapi-compat.js` and `scripts/lib/openapi-compat.test.js`.
+> **OWNER DECISION (2026-12-11, ibrahim-lahribli): approve changing the OpenAPI compatibility gate so that adding an optional (non-required) property to a closed RESPONSE object is classified ADDITIVE. Request objects, required properties, removals, renames, type changes and enum narrowing remain BREAKING.**
 
-Approval text recorded for this decision (owner, 2026-12-11):
-
-> Optional new property on a closed RESPONSE object is ADDITIVE. A new required
-> response property, a new property on a closed REQUEST object, a removal, a
-> rename, a type change and enum narrowing stay BREAKING.
-
-This block reproduces the decision as approved; the classifier is the
-normative implementation.
+This decision supersedes the closed-response half of the bullet above. A client must ignore
+unknown response keys. The classifier is `scripts/lib/openapi-compat.js` and its tests are
+`scripts/lib/openapi-compat.test.js`.
 - **Path Item parameters are inherited by every operation.** An operation-level
   parameter with the same `name`+`in` overrides the inherited one; the
   classifier compares each operation's effective parameters. Removing,
