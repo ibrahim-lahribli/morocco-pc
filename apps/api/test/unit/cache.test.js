@@ -17,7 +17,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const stub = require('../helpers/stub');
-const { CACHE_CONTROL, etagFor, ifNoneMatchMatches } = require('../../src/cache');
+const { CACHE_CONTROL, CACHE_CONTROL_STALE, etagFor, ifNoneMatchMatches } = require('../../src/cache');
 
 const PRODUCT = { slug: 'rtx-4060-8gb', display_name: 'RTX 4060 8GB', category: 'GPU', image_url: null };
 
@@ -110,6 +110,66 @@ test('If-None-Match with the served ETag is a bodiless 304 that keeps the cache 
   assert.ok(missed.body.length > 0);
 
   await app.close();
+});
+
+test('a stale presets shelf sends a shorter max-age and a different ETag than the fresh shelf', async () => {
+  // The two answers describe different shelves, so a client holding the fresh
+  // bytes must not be told 304 for the stale ones. The body carries `stale` and
+  // the other `catalog_version`, so the weak tag changes with it.
+  const row = {
+    budget_amount: '8000.00',
+    recommendation_id: '11111111-1111-4111-8111-111111111111',
+    generated_at: new Date('2026-10-16T09:00:00.000Z'),
+    build_score: '61.25',
+    build_count: 1,
+    rank1_component_count: 8,
+    rank1_unverified_count: 0,
+  };
+  const STALE_VERSION = 'f'.repeat(32);
+  const freshApp = stub.createTestApp({
+    repository: stub.createRepositoryStub({ async selectPresets() { return [row]; } }),
+  });
+  const staleApp = stub.createTestApp({
+    repository: stub.createRepositoryStub({
+      async selectPresets(_db, key) {
+        return key.catalogVersion === STALE_VERSION ? [row] : [];
+      },
+      async selectPreviousPresetVersion() {
+        return STALE_VERSION;
+      },
+    }),
+  });
+  const url = '/v1/presets?use_case=GAMING&currency=MAD';
+
+  const fresh = await freshApp.inject({ method: 'GET', url });
+  const stale = await staleApp.inject({ method: 'GET', url });
+  assert.equal(fresh.statusCode, 200);
+  assert.equal(stale.statusCode, 200);
+  assert.equal(fresh.headers['cache-control'], CACHE_CONTROL);
+  assert.equal(stale.headers['cache-control'], CACHE_CONTROL_STALE, 'a stale shelf is fresh for less time');
+  assert.notEqual(fresh.headers.etag, stale.headers.etag, 'the two shelves are different representations');
+  assert.equal(fresh.json().stale, false);
+  assert.equal(stale.json().stale, true);
+
+  // Each tag revalidates its own representation with a bodiless 304 and keeps
+  // the cache policy it was served with.
+  for (const [app, response, policy] of [
+    [freshApp, fresh, CACHE_CONTROL],
+    [staleApp, stale, CACHE_CONTROL_STALE],
+  ]) {
+    const again = await app.inject({
+      method: 'GET',
+      url,
+      headers: { 'if-none-match': response.headers.etag },
+    });
+    assert.equal(again.statusCode, 304);
+    assert.equal(again.body, '');
+    assert.equal(again.headers['cache-control'], policy);
+    assert.equal(again.headers.etag, response.headers.etag);
+  }
+
+  await freshApp.close();
+  await staleApp.close();
 });
 
 test('the ETag is a content hash: same bytes, same tag; different bytes, different tag', () => {

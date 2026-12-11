@@ -23,8 +23,18 @@
 
 const { createHash } = require('node:crypto');
 
-/** The one Cache-Control value every cacheable GET serves. */
+/** The one Cache-Control value a FRESH cacheable GET serves. */
 const CACHE_CONTROL = 'public, max-age=30, stale-while-revalidate=120';
+
+/**
+ * A STALE shelf is still useful, but it must not look fresh for as long: its
+ * max-age is 10 seconds instead of 30 (contract v1.12, R-27). The
+ * stale-while-revalidate window is the same - the shelf is already stale, so
+ * the extra 120 seconds only keep a burst of readers off the pool. The ETag
+ * differs from the fresh shelf's because the body differs, so a client that
+ * has the fresh bytes is never told 304 for the stale ones, and the reverse.
+ */
+const CACHE_CONTROL_STALE = 'public, max-age=10, stale-while-revalidate=120';
 
 /**
  * The headers the cacheable 200 responses declare in OpenAPI. Both are
@@ -85,11 +95,14 @@ function ifNoneMatchMatches(header, etag) {
  * @param {object} request the Fastify request (for `If-None-Match`)
  * @param {object} reply the Fastify reply
  * @param {object} body the response body
+ * @param {object} [options] `cacheControl` overrides the fresh policy; the
+ *   presets route uses it for a stale shelf (contract v1.12)
  * @returns {object} the reply
  */
-function sendCacheable(request, reply, body) {
+function sendCacheable(request, reply, body, options) {
   const etag = etagFor(body);
-  reply.header('Cache-Control', CACHE_CONTROL).header('ETag', etag);
+  const cacheControl = options && options.cacheControl ? options.cacheControl : CACHE_CONTROL;
+  reply.header('Cache-Control', cacheControl).header('ETag', etag);
   if (ifNoneMatchMatches(request.headers['if-none-match'], etag)) {
     return reply.code(304).send();
   }
@@ -98,6 +111,7 @@ function sendCacheable(request, reply, body) {
 
 module.exports = {
   CACHE_CONTROL,
+  CACHE_CONTROL_STALE,
   CACHEABLE_HEADERS_SCHEMA,
   etagFor,
   ifNoneMatchMatches,

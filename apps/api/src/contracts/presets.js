@@ -43,6 +43,14 @@
  * currency - the pair a preset budget belongs to - while meta/options is a
  * global vocabulary with no use-case dimension. A landing page needs no second
  * request to know where its ribbon starts and ends.
+ *
+ * CONTRACT v1.12 adds `stale` (R-27, option A). When the current catalog version
+ * has no preset rows, the route serves the most recent previous version's shelf
+ * for the same use case and currency, and `stale: true` says so. Then
+ * `catalog_version` names the shelf actually returned, not the live digest - a
+ * client that needs the live value compares against its own copy, so no second
+ * version field is added. `stale` is OPTIONAL in the document: the handler
+ * always emits it, but a new REQUIRED response property would be BREAKING.
  */
 
 const { Type } = require('@sinclair/typebox');
@@ -83,6 +91,13 @@ const PresetsResponseSchema = Type.Object({
    * so the additive field does not become a new required response property.
    */
   budget_stops: Type.Optional(Type.Array(Type.Number())),
+  /**
+   * True when the shelf comes from a superseded catalog version (contract
+   * v1.12, R-27). Its own ETag and a shorter max-age follow this flag, and a
+   * fresh shelf states `false` rather than omitting the field. OPTIONAL so the
+   * additive field does not become a new required response property.
+   */
+  stale: Type.Optional(Type.Boolean()),
 }, { additionalProperties: false, $id: 'PresetsResponse' });
 
 const PresetsQuerySchema = Type.Object({

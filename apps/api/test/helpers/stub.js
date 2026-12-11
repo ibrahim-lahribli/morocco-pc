@@ -298,6 +298,7 @@ function createRepositoryStub(overrides) {
     swapReadCalls: [],
     findCalls: [],
     presetCalls: [],
+    presetVersionCalls: [],
     // Catalog call logs: the arguments matter as much as the rows, because the
     // keyset contract is "the cursor is forwarded verbatim, and the page query is
     // asked for limit + 1".
@@ -334,6 +335,12 @@ function createRepositoryStub(overrides) {
     async selectPresets(_db, key) {
       state.presetCalls.push(key);
       return [];
+    },
+    // No previous shelf by default: the ordinary outcome, and the one a test
+    // that wants a stale answer has to opt into explicitly.
+    async selectPreviousPresetVersion(_db, key) {
+      state.presetVersionCalls.push(key);
+      return null;
     },
     // An EMPTY catalogue page by default, for the same reason.
     async selectCatalogProducts(_db, key) {
