@@ -188,6 +188,12 @@ Deliberate consequences worth knowing before editing the contract:
   property to an OPEN response object stays ADDITIVE: a new key is a new field,
   not a new value of an existing field, and an open-object client must already
   tolerate unknown keys.
+
+**Owner decision — 2026-12-11 (ibrahim-lahribli): a new OPTIONAL property on a closed RESPONSE object is ADDITIVE.**
+This supersedes the closed-response half of the bullet above. A client must ignore unknown
+response keys. A NEW REQUIRED response property stays BREAKING. A new property on a closed
+REQUEST object, a removal, a rename, a type change and enum narrowing stay BREAKING. The
+classifier and its tests are `scripts/lib/openapi-compat.js` and `scripts/lib/openapi-compat.test.js`.
 - **Path Item parameters are inherited by every operation.** An operation-level
   parameter with the same `name`+`in` overrides the inherited one; the
   classifier compares each operation's effective parameters. Removing,

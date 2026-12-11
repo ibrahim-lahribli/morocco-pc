@@ -26,9 +26,16 @@
  *             that gains OR loses a member, and any change to a response
  *             validation bound are BREAKING, because a client may depend on the
  *             exact values it can receive. Presence guarantees may strengthen
- *             (`required` added, `additionalProperties` closed, a new optional
- *             property on an open object, a new status code or media type):
- *             those are ADDITIVE.
+ *             (`required` added, `additionalProperties` closed, a new status
+ *             code or media type): those are ADDITIVE.
+ *
+ *             OWNER DECISION (2026-12-11, ibrahim-lahribli): adding an
+ *             OPTIONAL (non-required) property to a response object is
+ *             ADDITIVE even when the base declared that object closed
+ *             (`additionalProperties: false`). A client must ignore unknown
+ *             response keys. A NEW REQUIRED response property stays BREAKING.
+ *             A new property on a closed REQUEST object stays BREAKING, as do
+ *             removals, renames, type changes and enum narrowing.
  *
  * Both directions are propagated through every nested comparison: object
  * properties, array items, `allOf`/`anyOf`/`oneOf` branches, enums, types,
@@ -958,17 +965,39 @@ function compareObjectProperties(base, candidate, location, context) {
   for (const name of Object.keys(candidateProperties)) {
     if (Object.prototype.hasOwnProperty.call(baseProperties, name)) continue;
     if (direction === REQUEST) {
-      changes.push(change(ADDITIVE, 'PROPERTY_ADDED', location, 'added property ' + JSON.stringify(name) + '; the request accepts a new key'));
-    } else if (baseClosed) {
+      // A closed request object rejected this key at the base. Accepting it now
+      // widens the server's input, but the client compiled against the base may
+      // still reject its own new shape, so the gate keeps the stricter reading
+      // (owner decision 2026-12-11). An open request object accepts it anyway.
+      changes.push(baseClosed
+        ? change(
+          BREAKING,
+          'PROPERTY_ADDED',
+          location,
+          'added property ' + JSON.stringify(name)
+            + ' to a request object the base declared closed (additionalProperties: false)'
+        )
+        : change(ADDITIVE, 'PROPERTY_ADDED', location, 'added property ' + JSON.stringify(name) + '; the request accepts a new key'));
+    } else if (candidateRequired.has(name)) {
       changes.push(change(
         BREAKING,
         'PROPERTY_ADDED',
         location,
-        'added property ' + JSON.stringify(name)
-          + ' to a response object the base declared closed (additionalProperties: false)'
+        'added REQUIRED property ' + JSON.stringify(name)
+          + ' to a response; a client written against the base never saw it and its presence is now guaranteed'
       ));
     } else {
-      changes.push(change(ADDITIVE, 'PROPERTY_ADDED', location, 'added property ' + JSON.stringify(name) + '; an open response object may gain keys'));
+      // Owner decision 2026-12-11: an optional new response property is
+      // ADDITIVE even on a closed base object. A client must ignore unknown
+      // response keys; a closed response object is a promise about the keys the
+      // server WILL send, not a list a client may reject extras against.
+      changes.push(change(
+        ADDITIVE,
+        'PROPERTY_ADDED',
+        location,
+        'added OPTIONAL property ' + JSON.stringify(name)
+          + ' to a response; clients must ignore unknown response keys'
+      ));
     }
   }
 

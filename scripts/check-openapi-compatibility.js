@@ -26,6 +26,14 @@
  * The pre-3b location (`apps/api/test/unit/openapi-*.json`) is read from
  * history when the ref predates the move: that is a historical path, not a
  * second maintained baseline. The candidate is never read from there.
+ *
+ * What a response may gain without a client breaking is a POLICY, and the
+ * current policy is an owner decision (2026-12-11, ibrahim-lahribli): adding an
+ * OPTIONAL (non-required) property to a response object is ADDITIVE even when
+ * the base declared that object closed (`additionalProperties: false`),
+ * because a client must ignore unknown response keys. A NEW REQUIRED response
+ * property stays BREAKING. A new property on a closed REQUEST object, a
+ * removal, a rename, a type change and enum narrowing all stay BREAKING.
  */
 
 const { execFileSync } = require('node:child_process');
