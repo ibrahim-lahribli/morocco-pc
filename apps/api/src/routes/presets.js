@@ -15,11 +15,20 @@
  * issues no SQL and, like every other route, never imports the engine directly.
  *
  * WHY THE CURRENT CATALOG VERSION IS AN ARGUMENT AND NOT A `max()` IN SQL. The
- * version is computed here, once, and required: rows of a superseded catalog are
- * then INVISIBLE rather than merely least-preferred, so a price update can never
- * be answered with the builds it invalidated. That is also why the response
- * carries it - a client caching a landing page needs to know which catalog state
- * its copy belongs to.
+ * version is computed here, once, and required: the CURRENT shelf is selected
+ * by exact equality, so a price update can never be silently answered with the
+ * builds it invalidated. That is also why the response carries it - a client
+ * caching a landing page needs to know which catalog state its copy belongs to.
+ *
+ * STALE FALLBACK (contract v1.12, R-27 option A). A catalogue change moves the
+ * digest and hides the whole shelf until `generate-presets.js` runs again. An
+ * empty ribbon told a visitor "nothing exists", which is worse than a shelf one
+ * catalogue state old. So when the CURRENT version has no rows, this route asks
+ * for the most recent OTHER version that has a shelf for the SAME use case and
+ * currency, serves it with `stale: true`, and names that version in
+ * `catalog_version`. The fallback is never global and never mixes versions: it
+ * is one extra read of the same per-version statement. If no previous shelf
+ * exists, the answer stays the old empty list with `stale: false`.
  *
  * WHY A FAILED DIGEST IS A 503 AND NOT AN EMPTY LIST, although the POST route
  * degrades the same failure to a null. The two failures mean different things.
@@ -33,17 +42,21 @@
  * rule applied to an HTTP status.
  *
  * Status codes:
- *   200  the presets of the current catalog version - an EMPTY list when none
- *        have been generated yet, which is a valid answer and not a 404
+ *   200  the presets of the current catalog version; when none exist there,
+ *        the most recent previous shelf for the same filters with `stale: true`;
+ *        an EMPTY list when no shelf exists at all, which is a valid answer and
+ *        not a 404
  *   422  schema validation, or a use_case / currency outside the advertised
  *        vocabulary (never an empty list: a use case the active model does not
  *        declare is a client error, Decision 36 item 3)
  *   503  no active scoring model, a model with no usable vocabulary, or a
- *        catalog version that could not be computed
+ *        catalog version that could not be computed. A digest failure is NEVER
+ *        softened into a stale answer: without a version there is no key to
+ *        look a previous shelf up by.
  */
 
 const meta = require('../meta');
-const { CACHEABLE_HEADERS_SCHEMA, sendCacheable } = require('../cache');
+const { CACHEABLE_HEADERS_SCHEMA, CACHE_CONTROL_STALE, sendCacheable } = require('../cache');
 const { PresetsQuerySchema, PresetsResponseSchema, ErrorResponseSchema } = require('../contracts');
 
 const PRESETS_RATE_LIMIT = Object.freeze({ max: 120, timeWindow: '1 minute' });
@@ -111,11 +124,17 @@ function priceStatusFor(row) {
  * list look older than it is. NULL for an empty list, which is the one case with
  * no timestamp to report and the state a client renders as "not generated yet".
  *
+ * `stale` states which shelf this is (contract v1.12): `false` for the current
+ * catalog version, `true` when the rows come from a previous one. The handler
+ * always sends it; the document declares it OPTIONAL so the addition stays
+ * additive. `catalog_version` always names the shelf actually returned.
+ *
  * @param {Array<object>} rows SELECT_PRESETS_SQL rows, cheapest budget first
  * @param {string} catalogVersion the version the rows were selected by
+ * @param {boolean} stale whether that version is not the current one
  * @returns {object} the response body
  */
-function presentPresets(rows, catalogVersion) {
+function presentPresets(rows, catalogVersion, stale) {
   let generatedAt = null;
   const presets = rows.map((row) => {
     const rowIso = toIsoOrNull(row.generated_at);
@@ -142,6 +161,7 @@ function presentPresets(rows, catalogVersion) {
 
   return {
     catalog_version: catalogVersion,
+    stale: stale === true,
     generated_at: generatedAt,
     presets,
     budget_stops: budgetStops,
@@ -254,8 +274,38 @@ function registerPresetRoutes(app) {
       });
     }
 
-    const rows = await app.repo.selectPresets(app.pool, { useCase, currency, catalogVersion });
-    return sendCacheable(request, reply, presentPresets(rows, catalogVersion));
+    const currentRows = await app.repo.selectPresets(app.pool, { useCase, currency, catalogVersion });
+    if (currentRows.length > 0) {
+      return sendCacheable(request, reply, presentPresets(currentRows, catalogVersion, false));
+    }
+
+    // The current version is empty. Ask for the most recent OTHER version with
+    // rows for the SAME filters. The version is a plain string or null - null
+    // means "no previous shelf", not "unknown", and keeps the old empty answer.
+    const previousVersion = await app.repo.selectPreviousPresetVersion(
+      app.pool,
+      { useCase, currency, catalogVersion }
+    );
+    if (previousVersion !== null) {
+      const previousRows = await app.repo.selectPresets(app.pool, {
+        useCase,
+        currency,
+        catalogVersion: previousVersion,
+      });
+      // A shelf can be pruned between the two reads. If that happened, the
+      // answer is the honest empty list under the version we computed - never a
+      // `stale: true` claim about a shelf that no longer exists.
+      if (previousRows.length > 0) {
+        return sendCacheable(
+          request,
+          reply,
+          presentPresets(previousRows, previousVersion, true),
+          { cacheControl: CACHE_CONTROL_STALE }
+        );
+      }
+    }
+
+    return sendCacheable(request, reply, presentPresets([], catalogVersion, false));
   });
 }
 

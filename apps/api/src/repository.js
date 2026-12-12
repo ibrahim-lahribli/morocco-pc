@@ -378,9 +378,12 @@ const SELECT_BUILD_FOR_SWAP_SQL = [
  * so two reads of the same committed rows are byte-identical.
  *
  * `p.catalog_version = $3` is plain `=`, never `IS NOT DISTINCT FROM` - the
- * same asymmetry SELECT_REUSABLE_QUERY_SQL documents: the endpoint selects BY
- * the version it computed, and an unknown version selects nothing (Decision 47
- * item 10 - a miss, never a match).
+ * same asymmetry SELECT_REUSABLE_QUERY_SQL documents: this statement selects BY
+ * one version, and an unknown version selects nothing (Decision 47 item 10 - a
+ * miss, never a match). Since contract v1.12 (R-27) the ROUTE asks this same
+ * statement for a previous version when the current one is empty; the
+ * statement still reads exactly the version it is given, so it cannot mix two
+ * shelves in one answer.
  */
 const SELECT_PRESETS_SQL = [
   'SELECT',
@@ -410,6 +413,31 @@ const SELECT_PRESETS_SQL = [
   '  AND p.currency = $2',
   '  AND p.catalog_version = $3',
   'ORDER BY p.budget_amount ASC',
+].join(' ');
+
+/**
+ * The most recent OTHER catalog version that still has presets for one
+ * (use case, currency), or nothing (contract v1.12, R-27 option A).
+ *
+ * The endpoint falls back to this shelf, marked stale, only when the CURRENT
+ * version has no rows. The filter is per use case and currency, not global: a
+ * stale GAMING shelf is no answer for an OFFICE request.
+ *
+ * THE TIE-BREAK IS DETERMINISTIC. The newest `generated_at` wins (that is the
+ * time the shelf was produced), and equal times break on the HIGHEST
+ * `catalog_version` string. The digest is fixed-length lowercase hex, so its
+ * string order is total and stable - two versions generated in the same instant
+ * therefore always pick the same one, and a read repeated twice is identical.
+ */
+const SELECT_LATEST_PRESET_VERSION_SQL = [
+  'SELECT p.catalog_version',
+  'FROM recommendation_preset p',
+  'WHERE p.use_case = $1',
+  '  AND p.currency = $2',
+  '  AND p.catalog_version <> $3',
+  'GROUP BY p.catalog_version',
+  'ORDER BY max(p.generated_at) DESC, p.catalog_version DESC',
+  'LIMIT 1',
 ].join(' ');
 
 /** The exact key's pass, or nothing - the generator's SKIP (idempotency layer 1). */
@@ -1099,6 +1127,24 @@ async function selectPresets(db, key) {
 }
 
 /**
+ * The most recent previous catalog version with presets for one (use case,
+ * currency), or null when no other version has any (contract v1.12, R-27).
+ *
+ * @param {object} db pool or client exposing query(sql, params)
+ * @param {object} key { useCase, currency, catalogVersion } the CURRENT version
+ * @returns {Promise<string|null>} a 32-hex catalog version
+ */
+async function selectPreviousPresetVersion(db, key) {
+  const result = await db.query(SELECT_LATEST_PRESET_VERSION_SQL, [
+    key.useCase,
+    key.currency,
+    key.catalogVersion,
+  ]);
+  const row = result && Array.isArray(result.rows) ? result.rows[0] : null;
+  return row && typeof row.catalog_version === 'string' ? row.catalog_version : null;
+}
+
+/**
  * The exact key's pass id, or null - the SKIP that makes a second generator run
  * write nothing. Exact on all four key parts; a partial match is no match.
  *
@@ -1213,6 +1259,8 @@ module.exports = {
   SELECT_BUILD_FOR_SWAP_SQL,
   SELECT_REUSABLE_QUERY_SQL,
   SELECT_PRESETS_SQL,
+  SELECT_LATEST_PRESET_VERSION_SQL,
+  selectPreviousPresetVersion,
   FIND_PRESET_QUERY_ID_SQL,
   UPSERT_PRESET_SQL,
   DELETE_PRESETS_SQL,
