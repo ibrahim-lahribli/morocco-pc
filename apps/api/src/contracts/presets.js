@@ -47,9 +47,16 @@
  * CONTRACT v1.12 adds `stale` (R-27, option A). When the current catalog version
  * has no preset rows, the route serves the most recent previous version's shelf
  * for the same use case and currency, and `stale: true` says so. Then
- * `catalog_version` names the shelf actually returned, not the live digest - a
- * client that needs the live value compares against its own copy, so no second
- * version field is added. `stale` is OPTIONAL in the document: the handler
+ * `catalog_version` names the shelf actually returned, not the live digest.
+ *
+ * NO SECOND VERSION FIELD IS ADDED, and the reason is need, not secrecy. This
+ * route accepts exactly two query parameters, `use_case` and `currency`: a
+ * client never sends the live digest and never receives it here, so nothing it
+ * can do depends on the value and `current_catalog_version` would be a field no
+ * consumer reads. If a consumer later needs it, it is additive - the same
+ * OPTIONAL form `stale` and `budget_stops` took - not a fit for this change.
+ *
+ * `stale` is OPTIONAL in the document: the handler
  * always emits it, but a new REQUIRED response property would be BREAKING.
  */
 
