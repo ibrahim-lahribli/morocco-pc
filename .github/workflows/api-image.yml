@@ -23,6 +23,7 @@ on:
       - "packages/database-guard/**"
       - "packages/recommendation-runtime/**"
       - "scripts/lib/core-approved-interface.js"
+      - "contract/**"
       - "package.json"
       - "package-lock.json"
       - "render.yaml"
@@ -37,10 +38,18 @@ on:
       - "packages/database-guard/**"
       - "packages/recommendation-runtime/**"
       - "scripts/lib/core-approved-interface.js"
+      - "contract/**"
       - "package.json"
       - "package-lock.json"
       - "render.yaml"
       - ".github/workflows/api-image.yml"
+  # CI DIET (2026-12-12): the image build is the most expensive job in the
+  # repository, so it no longer runs on a doc-only push. The path filters above
+  # answer "did anything that ships change"; this schedule answers "does the
+  # image still build at all" once a day, which a path filter cannot. `paths`
+  # does not apply to a scheduled run, so the nightly build always runs.
+  schedule:
+    - cron: "43 3 * * *"
   workflow_dispatch:
 
 permissions:
