@@ -479,28 +479,44 @@ test('the presets read derives status from real rows, and a superseded catalog v
 
     // R-27 option A: the fallback version is the NEWEST other shelf for the SAME
     // use case and currency. Explicit, distinct generation times make the winner
-    // independent of the branch's data. Three rows are decoys: an older shelf, a
-    // shelf for another use case, and a shelf in another currency. The tied pair
-    // pins the second sort key: equal times resolve on the HIGHER digest.
-    const VERSION_OLDER = 'd'.repeat(32);
-    const VERSION_TIED = 'e'.repeat(32);
-    const VERSION_NEWEST = 'f'.repeat(32);
-    const older = await insertQuery(client, model.id, 'GAMING', 6000, VERSION_OLDER);
-    const tied = await insertQuery(client, model.id, 'GAMING', 6000, VERSION_TIED);
-    const newest = await insertQuery(client, model.id, 'GAMING', 6000, VERSION_NEWEST);
+    // independent of the branch's data. Three rows are decoys: a shelf for another
+    // use case and a shelf in another currency at 2100 (newer than every GAMING/MAD
+    // row, so a lookup that lost its filter would return one of them), plus the
+    // three GAMING/MAD shelves below.
+    //
+    // THE THREE SHELVES PIN BOTH SORT KEYS, and each key alone gives a DIFFERENT
+    // answer - that is the point of these dates:
+    //
+    //   'f' x32  generated_at 2098  highest digest, OLDEST shelf  -> must lose
+    //   'd' x32  generated_at 2099  tied on time, LOWER digest   -> must lose
+    //   'e' x32  generated_at 2099  tied on time, HIGHER digest  -> MUST WIN
+    //
+    // Expected winner: 'e' x32. `max(generated_at)` is the PRIMARY key, so the
+    // highest digest at the older time still loses; the 2099 pair then breaks on
+    // the higher digest. The single expectation therefore fails in either
+    // regression: ORDER BY catalog_version DESC alone returns 'f' x32, and
+    // ORDER BY generated_at DESC alone leaves the 2099 pair to physical row order.
+    const VERSION_OLDEST_HIGHEST_DIGEST = 'f'.repeat(32);
+    const VERSION_TIED_LOWER = 'd'.repeat(32);
+    const VERSION_TIED_HIGHER = 'e'.repeat(32);
+    const oldestHighest = await insertQuery(
+      client, model.id, 'GAMING', 6000, VERSION_OLDEST_HIGHEST_DIGEST
+    );
+    const tiedLower = await insertQuery(client, model.id, 'GAMING', 6000, VERSION_TIED_LOWER);
+    const tiedHigher = await insertQuery(client, model.id, 'GAMING', 6000, VERSION_TIED_HIGHER);
     const otherCase = await insertQuery(client, model.id, otherUseCase, 6000, '1'.repeat(32));
     const otherCurrency = await insertQuery(client, model.id, 'GAMING', 6000, '2'.repeat(32));
-    tracked.push(older, tied, newest, otherCase, otherCurrency);
+    tracked.push(oldestHighest, tiedLower, tiedHigher, otherCase, otherCurrency);
 
     await insertDatedPresetRow(client, {
-      useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_OLDER, budgetAmount: 6000,
-    }, older, '2098-01-01T00:00:00Z');
+      useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_OLDEST_HIGHEST_DIGEST, budgetAmount: 6000,
+    }, oldestHighest, '2098-01-01T00:00:00Z');
     await insertDatedPresetRow(client, {
-      useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_TIED, budgetAmount: 6000,
-    }, tied, '2099-01-01T00:00:00Z');
+      useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_TIED_LOWER, budgetAmount: 6000,
+    }, tiedLower, '2099-01-01T00:00:00Z');
     await insertDatedPresetRow(client, {
-      useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_NEWEST, budgetAmount: 6000,
-    }, newest, '2099-01-01T00:00:00Z');
+      useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_TIED_HIGHER, budgetAmount: 6000,
+    }, tiedHigher, '2099-01-01T00:00:00Z');
     await insertDatedPresetRow(client, {
       useCase: otherUseCase, currency: CURRENCY, catalogVersion: '1'.repeat(32), budgetAmount: 6000,
     }, otherCase, '2100-01-01T00:00:00Z');
@@ -512,8 +528,9 @@ test('the presets read derives status from real rows, and a superseded catalog v
       await repository.selectPreviousPresetVersion(client, {
         useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_CURRENT,
       }),
-      VERSION_NEWEST,
-      'the newest other GAMING/MAD shelf wins, and equal times break on the higher digest'
+      VERSION_TIED_HIGHER,
+      'the newest GAMING/MAD shelf wins even with a lower digest, and the time tie breaks on'
+        + ' the higher digest'
     );
     // The same lookup for a scope with no rows is null - the honest "no previous
     // shelf", never the global newest row.
