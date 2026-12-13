@@ -298,6 +298,16 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   specifiers)` step — pinned by `scripts/lib/ci-workflow.test.js` — supersedes the "not repaired here"
   clause above. R-40's re-open trigger is met and R-40 is **RE-OPENED**; the owner closes it after a green
   recurring-gates dispatch on `master`.
+- **Repo state, 2026-12-13 (R-40 closure, owner decision).** `recurring-gates` is **GREEN** on `master`:
+  dispatch run **49175161932** (event `workflow_dispatch`, 2026-12-13T22:52Z, head `a3fc25fe`) passed all
+  five jobs — within `recurring-gates`, the seven ownership audits PASS (7/7) and all five data gates
+  EXECUTE (5/5; migration replay `RESULT: 0 drift`, `DB-backed API tests` 20 passed / 0 failed) — and
+  `test:scripts` is 940/940 in `unit-and-docs`. R-40 is therefore **CLOSED 2026-12-13** in
+  `docs/OPEN_POINTS.md`. **Qualification:** the offer freshness and offer provenance verdicts are
+  **INCONCLUSIVE**, not freshness passes — 0 VERIFIED offers, 114 SEED offers, first SEED expiry
+  **2026-12-23** — so the freshness gate will start failing after that date unless the seed data is
+  refreshed or real offers arrive; the assessment-age step reports OVERDUE for one row (warning only,
+  never a gate). The nightly-repair bullet above stands as written at its date.
 - **Current extraction state:** `packages/recommendation-core/` publishes **nine** namespaces —
   `candidates`, `compatibility`, `filtering`, `assembly`, `ranking` and `retention` (PR #44, `1a9d8cf`),
   `scoring` (PR #45, `0f86f53`), and `explanation` + `offers` (PR #49 merged as `2569647`, PR #50 merged
