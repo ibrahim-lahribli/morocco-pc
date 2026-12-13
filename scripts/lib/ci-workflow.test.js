@@ -856,6 +856,52 @@ test('the five data gates run even when an earlier step failed', () => {
     'exactly the moved evidence and the five data gates may carry !cancelled()');
 });
 
+test('recurring-gates installs apps/offer-ingestion before the offer gates', () => {
+  const all = jobs(readWorkflow());
+  const nightly = all['recurring-gates'];
+  assert.ok(nightly);
+
+  // The offer-freshness gate resolves @morocco-pc/database-guard by PACKAGE
+  // SPECIFIER (apps/offer-ingestion/src/target-digest.js:23, a file: dependency),
+  // which Node finds only from the app's own node_modules. Runs 49008213145
+  // (2026-12-12) and 49170098048 (2026-12-13) failed the gate with
+  // MODULE_NOT_FOUND without this install. Pinned with the id-first regex the
+  // apps/api install uses - namedStep cannot see a step whose list line is
+  // `- id:`.
+  assert.match(nightly,
+    /- id: oi-deps\n\s+name: Install apps\/offer-ingestion \(offer gate package specifiers\)\n\s+run: cd apps\/offer-ingestion && npm ci/,
+    'recurring-gates must install apps/offer-ingestion from its own lockfile');
+
+  // The ingestion job keeps its own install: recurring-gates added a copy, it did
+  // not move the step.
+  assert.match(all['ingestion'],
+    /- name: Install apps\/offer-ingestion\n\s+run: cd apps\/offer-ingestion && npm ci/,
+    'the ingestion job must keep its apps/offer-ingestion install');
+
+  // Position: the install must precede the freshness gate it serves - an install
+  // after the gates fixes nothing. The `- run: ` prefix keeps the search on the
+  // gate's step line, not on prose quoting the command.
+  const at = nightly.indexOf('- id: oi-deps');
+  const gate = nightly.indexOf('- run: ' + DATA_GATES[0]);
+  assert.ok(at > 0 && gate > 0 && at < gate,
+    'the apps/offer-ingestion install must sit before the offer freshness gate');
+
+  // A plain install carries no condition: an `if:` here (always() or
+  // !cancelled()) would let a failed install produce a gate error that reads
+  // like a data result. The exact-count pin above refuses the !cancelled() form;
+  // this refuses every form.
+  const lines = nightly.split('\n');
+  const start = lines.findIndex((line) => line.trim() === '- id: oi-deps');
+  assert.ok(start > 0);
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    if (/^ {6}- /.test(lines[i])) { end = i; break; }
+  }
+  const step = lines.slice(start, end).filter((line) => !/^\s*#/.test(line));
+  assert.equal(step.some((line) => /^\s+if:/.test(line)), false,
+    'the offer-ingestion install step must carry no condition');
+});
+
 test('the image workflow builds nightly and rebuilds on a contract change', () => {
   const text = readImageWorkflow();
 

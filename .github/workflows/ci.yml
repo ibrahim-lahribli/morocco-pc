@@ -455,6 +455,14 @@ jobs:
       - id: api-deps
         name: Install apps/api (step 6b package specifiers)
         run: cd apps/api && npm ci
+      # The offer-freshness gate requires @morocco-pc/database-guard by PACKAGE
+      # SPECIFIER (apps/offer-ingestion/src/target-digest.js:23, a file:
+      # dependency), resolvable only from the app's own node_modules - the same
+      # install the ingestion job does. Runs 49008213145 (2026-12-12) and
+      # 49170098048 (2026-12-13) failed that gate with MODULE_NOT_FOUND without it.
+      - id: oi-deps
+        name: Install apps/offer-ingestion (offer gate package specifiers)
+        run: cd apps/offer-ingestion && npm ci
       # --- THE EXTRACTION EVIDENCE, UNCONDITIONALLY (CI diet, 2026-12-12) ----
       # These are the SAME thirteen named steps unit-and-docs runs, with the same
       # commands and the same immutable baselines, and here they carry NO path

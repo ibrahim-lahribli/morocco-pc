@@ -292,7 +292,11 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   ownership audits PASS, and all five data gates now EXECUTE — offer provenance, catalog identity,
   deferred rules and migration replay PASS (`RESULT: 0 drift`), while offer freshness is still RED on the
   pre-existing MODULE_NOT_FOUND above; the `DB-backed API tests` step answered **20 passed / 0 failed**.
-  R-40's re-open trigger is met and R-40 is **RE-OPENED**; the owner closes it after a green
+  Update (same day, third commit): that MODULE_NOT_FOUND is repaired in this PR as well — the cause was a
+  missing `apps/offer-ingestion` install in `recurring-gates` (runs **49008213145** and **49170098048**
+  failed the freshness gate identically), and the new `Install apps/offer-ingestion (offer gate package
+  specifiers)` step — pinned by `scripts/lib/ci-workflow.test.js` — supersedes the "not repaired here"
+  clause above. R-40's re-open trigger is met and R-40 is **RE-OPENED**; the owner closes it after a green
   recurring-gates dispatch on `master`.
 - **Current extraction state:** `packages/recommendation-core/` publishes **nine** namespaces —
   `candidates`, `compatibility`, `filtering`, `assembly`, `ranking` and `retention` (PR #44, `1a9d8cf`),
