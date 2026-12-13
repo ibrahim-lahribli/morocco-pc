@@ -165,14 +165,15 @@ change. Acceptance therefore still includes a model-route smoke test, never heal
 order is `docs/RECIPES/release-in-two-stages.md`.
 
 ## 5. Measured numbers (2026-11-02; the offer-freshness date, the EU pass count and the R-14 parity
-DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `test:unit`, `test:scripts` and `test:core` re-measured again 2026-11-19 on `master` = `43fd8c8`, after PR #41 merged; every suite re-measured 2026-12-12 from the CI `ci` run `49043073491` on this branch head `87b3317`, Linux; the 2026-12-09 figures are kept below as dated history)
+DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `test:unit`, `test:scripts` and `test:core` re-measured again 2026-11-19 on `master` = `43fd8c8`, after PR #41 merged; every suite re-measured 2026-12-12 from the CI `ci` run `49043741422` on this branch head `b227a00`, Linux; the 2026-12-09 figures are kept below as dated history)
 
-- **CI measurement, 2026-12-12** (`ci` run **49043073491**, event `pull_request`, head `87b3317`, Linux;
-  `unit-and-docs` 123 s, and `api-standalone`, `ephemeral-eval` and `ingestion` all green): `npm run test:unit`
+- **CI measurement, 2026-12-12** (`ci` run **49043741422**, the final head `b227a00`, event
+  `pull_request`, Linux;
+  `unit-and-docs` **105 s**, and `api-standalone`, `ephemeral-eval` and `ingestion` all green): `npm run test:unit`
   **725 / 0 fail / 0 skipped**, `npm run test:scripts` **937 / 0 / 0**, `npm run test:database-guard`
   **15 / 0 / 0**, `npm run test:core` **697 / 0 / 0**, `node packages/recommendation-core/test/hermetic-run.js`
   **697 / 0 / 0**, `npm run test:runtime` **284 / 0 / 0**, `npm run test:api` **222 / 0 / 0** (222 again on
-  `api-standalone`, against the app own manifest), the `ingestion` job **135 / 0 / 0**, and `ephemeral-eval`
+  `api-standalone`, against the app's own manifest), the `ingestion` job **135 / 0 / 0**, and `ephemeral-eval`
   **20 / 0** DB-backed API tests plus **22 / 0** loader-parity tests on a disposable PostgreSQL container.
   `verify:extraction` PASS (**79 of 83** blob-identical + **4** recorded edits, 6 fixture origins),
   `verify:ownership` PASS, every `check:characterization` pr2-pr7 OK, `lint:boundaries` 0 violations and
@@ -264,12 +265,12 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   the DB-backed suite, the round-trip band and the assessment-age warning still reported. Separately, the
   extraction evidence - six L2 characterization replays and seven ownership audits - left every push: a
   scope step runs them only when an extraction path changes (`packages/**`, `src/**`,
-  apps/offer-ingestion, fixtures, extraction-manifest.json, the two CLIs and their libraries, this
-  workflow and its pinning test), and `recurring-gates` runs all thirteen unconditionally, placed FIRST in
-  that job so a red data gate cannot skip them. `verify:extraction` (provenance), the contract snapshot,
+  `apps/offer-ingestion/`, `fixtures/`, `extraction-manifest.json`, the two CLIs and their libraries, this
+  workflow and its pinning test), and `recurring-gates` runs all thirteen unconditionally, before its data
+  gates and with `if: ${{ !cancelled() }}` on each, so neither a red data gate nor a failed install can skip them. `verify:extraction` (provenance), the contract snapshot,
   the compatibility gate, the boundary lint, `verify:docs` and every suite still run on every push.
   Measured here: every step ran, because this change touches the workflow and `scripts/lib`, so the job
-  took **123 s**. The saving appears only on a change that touches no extraction path, and **no speedup is
+  took **105 s**. The saving appears only on a change that touches no extraction path, and **no speedup is
   claimed for this run**.
 - **Current extraction state:** `packages/recommendation-core/` publishes **nine** namespaces —
   `candidates`, `compatibility`, `filtering`, `assembly`, `ranking` and `retention` (PR #44, `1a9d8cf`),

@@ -85,9 +85,14 @@ jobs:
       #
       # WHY THE FILTER IS ON STEPS AND NOT ON THE JOB. A job-level `paths:`
       # filter reports a SKIPPED check, and a skipped check is not a pass. A
-      # skipped step reports the job green, so the signal stays true. `master`
-      # carries no branch protection today, so nothing can hang either way; the
-      # step form keeps the answer honest the day protection arrives.
+      # skipped step reports the job green, so the signal stays true. That is
+      # load-bearing here: ruleset 26943876 protects `master` and REQUIRES the
+      # `unit-and-docs` and `ephemeral-eval` checks, with "require branches to be
+      # up to date" on (measured 2026-12-13 via
+      # `GET /repos/{owner}/{repo}/rules/branches/master`; the classic protection
+      # endpoint is empty, which is why it looks unprotected). A skipped JOB
+      # would be an unfinished required check; a skipped STEP leaves the job
+      # green, so the merge gate cannot hang.
       #
       # THE FAIL-SAFE DIRECTION IS "RUN". No usable base, an empty diff, a
       # detached HEAD or a git error all answer run=true. A gate that skips
@@ -454,31 +459,52 @@ jobs:
       # offer freshness (2026-12-12 nightly, run 49008213145: step 7 failed and
       # steps 8-11 were skipped). Placed after it, a red data gate would hide the
       # extraction evidence instead of being one more reading of the same run.
+      #
+      # AND EACH CARRIES `if: ${{ !cancelled() }}`, so a failure in the secret
+      # assertion or in either install cannot skip them either - placement alone
+      # would only cover the data gates. The thirteen are DB-free and
+      # dependency-free by construction (node builtins plus in-repo packages), so
+      # they hold up when the installs do not. `always()` is deliberately NOT
+      # used here: in this job it is reserved for steps that NEED the installs
+      # (see the DB suite below), and ci-workflow.test.js keeps that split honest.
       - name: Extraction characterization (L2, frozen fixture)
+        if: ${{ !cancelled() }}
         run: npm run check:characterization
       - name: Extraction characterization (L2, assembly fixture)
+        if: ${{ !cancelled() }}
         run: npm run check:characterization:pr3
       - name: Extraction characterization (L2, ranking fixture)
+        if: ${{ !cancelled() }}
         run: npm run check:characterization:pr4
       - name: Extraction characterization (L2, retention fixture)
+        if: ${{ !cancelled() }}
         run: npm run check:characterization:pr5
       - name: Extraction characterization (L2, scoring fixture)
+        if: ${{ !cancelled() }}
         run: npm run check:characterization:pr6
       - name: Extraction characterization (L2, explanation fixture)
+        if: ${{ !cancelled() }}
         run: npm run check:characterization:pr7
       - name: Extraction test ownership (immutable PR2 baseline)
+        if: ${{ !cancelled() }}
         run: npm run verify:ownership -- --base=afccc671dae5abe6df80ad56dfcbc231d7947c7a
       - name: Extraction test ownership (assembly baseline)
+        if: ${{ !cancelled() }}
         run: npm run verify:ownership -- --inventory=pr3 --base=de659adaaf4bbde4b2e1673aae08314d07af000e
       - name: Extraction test ownership (ranking baseline)
+        if: ${{ !cancelled() }}
         run: npm run verify:ownership -- --inventory=pr4 --base=07dfd22be7170ede689da1a1637cfab1645cb209
       - name: Extraction test ownership (retention baseline)
+        if: ${{ !cancelled() }}
         run: npm run verify:ownership -- --inventory=pr5 --base=0f439e0400c6814d0a21d4ab527c462aef0f5639
       - name: Extraction test ownership (scoring baseline)
+        if: ${{ !cancelled() }}
         run: npm run verify:ownership -- --inventory=pr6 --base=1a9d8cfbe2b7f3a3f7a1a17e80919575d52c326e
       - name: Extraction test ownership (explanation baseline)
+        if: ${{ !cancelled() }}
         run: npm run verify:ownership -- --inventory=pr7 --base=268371300a2c70cc32a819f072b63f0b29d3b83d
       - name: Extraction test ownership (offer-ingestion baseline)
+        if: ${{ !cancelled() }}
         run: npm run verify:ownership -- --inventory=ingest --base=e070472b1241f9c46d451db343815eb882eb62af
       # --- END OF THE MOVED EVIDENCE ---------------------------------------
       # --fail-days=14, NOT the default 7 and NOT the space-separated form: the

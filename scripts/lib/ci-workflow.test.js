@@ -237,8 +237,11 @@ test('the api-image gate ships the runtime package and proves it loads (C7)', ()
 
   // A runtime change must rebuild the image: both the push and pull_request
   // path filters need the package, and the workflow file itself stays a trigger.
-  assert.equal(workflow.split('"packages/recommendation-runtime/**"').length - 1, 2,
-    'a runtime change must trigger api-image on push and PR');
+  // Widened on purpose (review, 2026-12-13): `packages/**` covers the runtime
+  // package - and every package the Dockerfile starts copying - without this
+  // file having to grow a line per package.
+  assert.equal(workflow.split('"packages/**"').length - 1, 2,
+    'a package change must trigger api-image on push and PR');
 
   // The presence gate fails closed on absence, and the load gate actually
   // requires the package. Both are needed: a successful build proves only that
@@ -647,6 +650,13 @@ const MOVED_EVIDENCE = [
 
 const SCOPE_CONDITION = "if: steps.extraction-scope.outputs.run == 'true'";
 
+// The single `run:` line of a step block, trimmed, so the two copies of a moved
+// step can be compared by what they DO and not only by what they are called.
+function runCommand(step) {
+  const match = /^\s+run: (.+)$/m.exec(step);
+  return match ? match[1].trim() : null;
+}
+
 test('the extraction evidence is path-scoped on push/PR and unconditional nightly', () => {
   const all = jobs(readWorkflow());
   const pushJob = all['unit-and-docs'];
@@ -668,6 +678,37 @@ test('the extraction evidence is path-scoped on push/PR and unconditional nightl
   assert.ok(scope.includes('github.event.pull_request.base.sha'),
     'a PR must be diffed against its base, cumulatively');
 
+  // The scope is a REGEX, and its existence proves nothing: it must cover the
+  // path roots this evidence depends on, and it must stay narrow enough that a
+  // doc-only change still skips it. Both directions, on the same pattern.
+  const scopePattern = /scope='(\^[^']+)'/.exec(scope);
+  assert.ok(scopePattern, 'the scope step must define its path regex in `scope=`');
+  const scopeRe = new RegExp(scopePattern[1]);
+  for (const changed of [
+    'packages/recommendation-core/src/scoring/build-score.js',
+    'src/recommendation/engine.js',
+    'apps/offer-ingestion/gates/check-offer-freshness.js',
+    'fixtures/pr3/ranking.json',
+    'extraction-manifest.json',
+    'scripts/characterize-pr4.js',
+    'scripts/verify-pr2-provenance.js',
+    'scripts/audit-pr2-test-ownership.js',
+    'scripts/lib/extraction-manifest.js',
+    'scripts/lib/test-ownership-scan.js',
+    'scripts/lib/ci-workflow.test.js',
+    '.github/workflows/ci.yml',
+  ]) {
+    assert.ok(scopeRe.test(changed), 'the scope must cover: ' + changed);
+  }
+  for (const untouched of [
+    'docs/development/extraction-workflow.md',
+    'apps/api/src/server.js',
+    'apps/web/src/app/page.tsx',
+    'CONTEXT.md',
+  ]) {
+    assert.equal(scopeRe.test(untouched), false, 'the scope must not cover: ' + untouched);
+  }
+
   for (const name of MOVED_EVIDENCE) {
     const pushed = namedStep(pushJob, name);
     assert.ok(pushed, 'unit-and-docs lost the step: ' + name);
@@ -678,6 +719,21 @@ test('the extraction evidence is path-scoped on push/PR and unconditional nightl
     assert.ok(night, 'recurring-gates lost the moved step: ' + name);
     assert.equal(night.includes('extraction-scope'), false,
       'the nightly copy must run unconditionally: ' + name);
+    // Placement alone only covers the data gates: a failed secret assertion or
+    // a failed install would still skip a step with the default condition.
+    // Not `always()`: in this job that form is reserved for the steps that need
+    // both installs (pinned above). These need neither, so `!cancelled()` says
+    // exactly what is meant - run even after an earlier failure.
+    assert.ok(night.includes('if: ${{ !cancelled() }}'),
+      'the nightly copy must run even when an earlier step failed: ' + name);
+
+    // Same NAME is not the guarantee - same COMMAND is. Without this, an edit
+    // could keep a name in both jobs and change its command or its immutable
+    // baseline, and this pin would stay green while the two copies diverged.
+    const pushRun = runCommand(pushed);
+    assert.ok(pushRun, 'the push/PR copy must run a command: ' + name);
+    assert.equal(runCommand(night), pushRun,
+      'the two copies must run the same command: ' + name);
   }
 
   // Exactly the moved steps are scoped - no more. A condition pasted onto a
@@ -744,4 +800,19 @@ test('the image workflow builds nightly and rebuilds on a contract change', () =
     'api-image must build nightly');
   assert.match(text, /^\s+workflow_dispatch:/m,
     'api-image must stay dispatchable by hand');
+
+  // Only an IMAGE INPUT may trigger a rebuild. The Dockerfile installs from
+  // apps/api/package-lock.json and copies the three package directories; the
+  // root manifests, render.yaml and src/recommendation/** are not in the image.
+  for (const trigger of ['apps/api/Dockerfile', '.dockerignore', 'apps/api/**',
+    'packages/**', 'contract/**', '.github/workflows/api-image.yml']) {
+    assert.equal(text.split('"' + trigger + '"').length - 1, 2,
+      'api-image must trigger on push and PR for: ' + trigger);
+  }
+  for (const notAnInput of ['src/recommendation/**', 'package.json', 'package-lock.json',
+    'render.yaml', 'packages/recommendation-core/**',
+    'packages/recommendation-runtime/**', 'packages/database-guard/**']) {
+    assert.equal(text.split('"' + notAnInput + '"').length - 1, 0,
+      'api-image must not rebuild on a non-input: ' + notAnInput);
+  }
 });

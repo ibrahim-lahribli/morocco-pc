@@ -49,12 +49,17 @@
  * for the same use case and currency, and `stale: true` says so. Then
  * `catalog_version` names the shelf actually returned, not the live digest.
  *
- * NO SECOND VERSION FIELD IS ADDED, and the reason is need, not secrecy. This
- * route accepts exactly two query parameters, `use_case` and `currency`: a
- * client never sends the live digest and never receives it here, so nothing it
- * can do depends on the value and `current_catalog_version` would be a field no
- * consumer reads. If a consumer later needs it, it is additive - the same
- * OPTIONAL form `stale` and `budget_stops` took - not a fit for this change.
+ * NO SEPARATE CURRENT-VERSION FIELD IS ADDED, and the reason is need, not
+ * secrecy. `catalog_version` names the shelf THIS response serves: when the
+ * shelf is fresh that value IS the live catalog digest, and when it is stale it
+ * names the superseded version the rows came from (`stale` says which case it
+ * is). What this route never does is report the live digest ALONGSIDE the
+ * digest of the shelf it returned - that pairing is the only thing a
+ * `current_catalog_version` field could add. The route accepts exactly two
+ * query parameters, `use_case` and `currency`, so a client never sends the live
+ * digest and nothing it can do depends on reading it next to the returned one:
+ * no consumer needs the field today. If one later does, it is additive - the
+ * same OPTIONAL form `stale` and `budget_stops` took - not a fit for this change.
  *
  * `stale` is OPTIONAL in the document: the handler
  * always emits it, but a new REQUIRED response property would be BREAKING.
