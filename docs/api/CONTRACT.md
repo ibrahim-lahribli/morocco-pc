@@ -7,10 +7,15 @@ repository module.
 
 Status at 2026-12-13: **implemented, shipping contract v1.12.0, and running against the TEST branch.** The
 DB-free suite runs on every push/PR; the DB-backed suite runs in CI and in the recurring nightly job, and was
-last measured on the ephemeral job of CI run `46181413782` at the audited code baseline `a74539a` (2026-11-28): `test:api:db`
-answered **20 passed / 0 failed** against an ephemeral Postgres built from migrations 001-023 plus seeds. The
-earlier record — 2026-10-18, `9 passed` on dispatch runs 39119596060 and 39120485573 — is kept as that dated
-measurement. Both
+last measured on the `DB-backed API tests` step of the `recurring-gates` job in dispatch run `49170098048`
+(2026-12-13T22:04Z, head `03480b3a`, ref `fix/recurring-gates-full-history` — a PR branch, not `master`):
+`test:api:db` answered **20 passed / 0 failed** against the TEST branch. That STEP succeeded; the JOB was
+red on its offer-freshness data gate (a pre-existing `Cannot find module '@morocco-pc/database-guard'` gap,
+recorded in CONTEXT.md §5 and docs/OPEN_POINTS.md R-40 as of 2026-12-13), which says nothing about the DB
+suite. The previous record — 2026-11-28, **20 passed / 0 failed** on the ephemeral job of CI run
+`46181413782` at the audited code baseline `a74539a`, against an ephemeral Postgres built from migrations
+001-023 plus seeds — and the earlier 2026-10-18 record (`9 passed` on dispatch runs 39119596060 and
+39120485573) are kept as those dated measurements. Both
 databases now carry the schema it reads (019 + 020; shared applied 2026-10-15), while
 the write-safety default still points the API at the isolated branch - see *Database
 target*.
@@ -1448,7 +1453,13 @@ for every GET), the CORS preflight wildcard and `/v1/docs/json` itself, and fail
 when any other route has no matching `paths` entry, no JSON response schema, or
 omits its `429`/`500` response. The exemption list is asserted to match real
 routes, so it cannot go stale. The snapshot pins the bytes; this gate pins
-completeness. Adding a route without documenting it is now a red suite.
+completeness. Adding a route without documenting it is now a red suite. The
+`GET /v1/docs/json` exemption is stated with its reason at
+`apps/api/test/unit/openapi-coverage.test.js:59` (the `exemptionReason` branch,
+lines 59-61): the route "serves the OpenAPI document itself, which is hidden
+from its own spec" — the document cannot list itself. R-39
+(`docs/OPEN_POINTS.md`) tracks the owner decision on publishing the path; the
+exemption is the mechanically asserted interim state.
 
 ## Observability
 

@@ -431,7 +431,13 @@ jobs:
       group: recurring-gates
       cancel-in-progress: false
     steps:
+      # Full history: the seven ownership audits below diff against immutable
+      # baseline SHAs a depth-1 clone does not contain — dispatch run
+      # 49081738031 (2026-12-13) failed all seven with "--base=<sha> is not a
+      # commit in this repository" on the default shallow checkout.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -449,6 +455,14 @@ jobs:
       - id: api-deps
         name: Install apps/api (step 6b package specifiers)
         run: cd apps/api && npm ci
+      # The offer-freshness gate requires @morocco-pc/database-guard by PACKAGE
+      # SPECIFIER (apps/offer-ingestion/src/target-digest.js:23, a file:
+      # dependency), resolvable only from the app's own node_modules - the same
+      # install the ingestion job does. Runs 49008213145 (2026-12-12) and
+      # 49170098048 (2026-12-13) failed that gate with MODULE_NOT_FOUND without it.
+      - id: oi-deps
+        name: Install apps/offer-ingestion (offer gate package specifiers)
+        run: cd apps/offer-ingestion && npm ci
       # --- THE EXTRACTION EVIDENCE, UNCONDITIONALLY (CI diet, 2026-12-12) ----
       # These are the SAME thirteen named steps unit-and-docs runs, with the same
       # commands and the same immutable baselines, and here they carry NO path
@@ -512,11 +526,13 @@ jobs:
       # nightly job on a 7-day threshold would only page someone a week before the
       # cliff, too late to re-stamp offers.
       - run: node apps/offer-ingestion/gates/check-offer-freshness.js --target=env:DATABASE_URL --fail-days=14
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Is there a RETAILER behind each price? INCONCLUSIVE (no non-seed offer
       # exists) exits 0 on purpose; only an unprovenanced non-seed offer fails.
       - run: node apps/offer-ingestion/gates/check-offer-provenance.js --target=env:DATABASE_URL
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Does every ACTIVE product still carry the identity the API serves and
@@ -525,13 +541,16 @@ jobs:
       # (HANDOFF_2026-11-01). RED here means catalogue DATA: the repair is a seed,
       # not a code change.
       - run: node scripts/check-catalog-identity.js
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Read-only, and the only place this rule would otherwise run.
       - run: node scripts/check-deferred-rules.js
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       - run: node scripts/verify-migrations-replay.js --test-db
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
