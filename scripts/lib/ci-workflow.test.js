@@ -784,6 +784,78 @@ test('the nightly copy of the moved evidence precedes the data gates', () => {
   }
 });
 
+// --- Nightly repair (2026-12-13) ---------------------------------------------
+//
+// The recurring-gates checkout was shallow (checkout@v4 default depth 1), so
+// the seven ownership audits failed with "--base=<sha> is not a commit in this
+// repository" (dispatch run 49081738031 on bfcc7b3) and the five UNNAMED data
+// gates behind them were SKIPPED. Two pins: full history on the nightly
+// checkout, and !cancelled() on each data gate so one red step can never hide
+// the other four again. The data gates stay UNNAMED on purpose: GitHub displays
+// their run command, and adding name: would change the displayed step identity.
+
+const DATA_GATES = [
+  'node apps/offer-ingestion/gates/check-offer-freshness.js --target=env:DATABASE_URL --fail-days=14',
+  'node apps/offer-ingestion/gates/check-offer-provenance.js --target=env:DATABASE_URL',
+  'node scripts/check-catalog-identity.js',
+  'node scripts/check-deferred-rules.js',
+  'node scripts/verify-migrations-replay.js --test-db',
+];
+
+// The data gates are unnamed: the exact `- run:` line IS the identity. Same
+// boundary rule as namedStep (next six-space list item). runCommand() cannot
+// locate these - its regex anchors on `run:` preceded only by whitespace, and
+// here the line begins `- run:`.
+function runStep(jobText, command) {
+  const lines = jobText.split('\n');
+  const start = lines.findIndex((line) => line === '      - run: ' + command);
+  if (start < 0) return null;
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    if (/^ {6}- /.test(lines[i])) { end = i; break; }
+  }
+  return lines.slice(start, end).join('\n');
+}
+
+test('the recurring-gates checkout fetches the full history the ownership audits need', () => {
+  const all = jobs(readWorkflow());
+  const nightly = all['recurring-gates'];
+  assert.ok(nightly, 'ci.yml carries the recurring-gates job');
+  assert.match(nightly,
+    /- uses: actions\/checkout@v4\n\s+with:\n\s+fetch-depth: 0/,
+    'the nightly checkout must fetch full history: the ownership audits diff against immutable baseline SHAs a depth-1 clone does not contain');
+  // The push/PR job runs the same audits plus the origin/master compatibility
+  // gate; its full-history checkout is why they work there.
+  assert.match(all['unit-and-docs'],
+    /- uses: actions\/checkout@v4\n\s+with:\n\s+fetch-depth: 0/,
+    'unit-and-docs must keep its full-history checkout');
+});
+
+test('the five data gates run even when an earlier step failed', () => {
+  const nightly = jobs(readWorkflow())['recurring-gates'];
+  assert.ok(nightly);
+  for (const command of DATA_GATES) {
+    const step = runStep(nightly, command);
+    assert.ok(step, 'recurring-gates lost (or renamed) the data gate: ' + command);
+    // Not always(): in this job that form is reserved for steps that need BOTH
+    // installs (pinned above). The data gates use the same !cancelled() form as
+    // the thirteen evidence steps. Comments are stripped first: the inter-step
+    // prose below the replay gate quotes `always()` and is not a condition.
+    const gateCode = step.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
+    assert.ok(gateCode.includes('if: ${{ !cancelled() }}'),
+      'an earlier red step must not hide this data gate: ' + command);
+    assert.equal(/if: always\(\)/.test(gateCode), false,
+      'the data gate must use !cancelled(), not always(): ' + command);
+  }
+  // Exactly the thirteen evidence steps plus the five data gates carry the
+  // condition - a paste onto an install or the secret assertion would change
+  // what a failed install means. Comments may quote it; executable lines count.
+  const code = nightly.split('\n').filter((line) => !/^\s*#/.test(line));
+  const unconditional = code.filter((line) => line.trim() === 'if: ${{ !cancelled() }}');
+  assert.equal(unconditional.length, MOVED_EVIDENCE.length + DATA_GATES.length,
+    'exactly the moved evidence and the five data gates may carry !cancelled()');
+});
+
 test('the image workflow builds nightly and rebuilds on a contract change', () => {
   const text = readImageWorkflow();
 
