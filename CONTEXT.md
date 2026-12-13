@@ -165,11 +165,11 @@ change. Acceptance therefore still includes a model-route smoke test, never heal
 order is `docs/RECIPES/release-in-two-stages.md`.
 
 ## 5. Measured numbers (2026-11-02; the offer-freshness date, the EU pass count and the R-14 parity
-DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `test:unit`, `test:scripts` and `test:core` re-measured again 2026-11-19 on `master` = `43fd8c8`, after PR #41 merged; every suite re-measured 2026-12-12 from the CI `ci` run `49053574745` on branch head `8da2030` (the merged head `bca78c2` changes no suite count), Linux; the 2026-12-09 figures are kept below as dated history)
+DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `test:unit`, `test:scripts` and `test:core` re-measured again 2026-11-19 on `master` = `43fd8c8`, after PR #41 merged; every suite re-measured 2026-12-13 from the CI `ci` run `49056358181` on `master` = `bca78c2`, Linux; the 2026-12-09 figures are kept below as dated history)
 
-- **CI measurement, 2026-12-12** (`ci` run **49053574745** on head `8da2030`, event
-  `pull_request`, Linux;
-  `unit-and-docs` **113 s**, and `api-standalone`, `ephemeral-eval` and `ingestion` all green): `npm run test:unit`
+- **CI measurement, 2026-12-13** (`ci` run **49056358181** on head `bca78c2`, event
+  `push`, Linux;
+  `unit-and-docs`, `api-standalone`, `ephemeral-eval` and `ingestion` all green): `npm run test:unit`
   **725 / 0 fail / 0 skipped**, `npm run test:scripts` **937 / 0 / 0**, `npm run test:database-guard`
   **15 / 0 / 0**, `npm run test:core` **697 / 0 / 0**, `node packages/recommendation-core/test/hermetic-run.js`
   **697 / 0 / 0**, `npm run test:runtime` **284 / 0 / 0**, `npm run test:api` **222 / 0 / 0** (222 again on
@@ -177,7 +177,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   **20 / 0** DB-backed API tests plus **22 / 0** loader-parity tests on a disposable PostgreSQL container.
   `verify:extraction` PASS (**79 of 83** blob-identical + **4** recorded edits, 6 fixture origins),
   `verify:ownership` PASS, every `check:characterization` pr2-pr7 OK, `lint:boundaries` 0 violations and
-  `verify-docs --offline` OK. `recurring-gates` is skipped on a pull request by design.
+  `verify-docs --offline` OK. `recurring-gates` is skipped on a push or pull request by design.
   Two counts moved since 2026-12-09 and neither is a lost test: `test:scripts` **1006 -> 934** because RFC
   12.3 PR B moved seven suites into `apps/offer-ingestion` (their 135 tests now run in the `ingestion` job,
   which is where the "`test:ingestion` 47" figure went), plus the **3** CI-diet pinning tests added here, so

@@ -87,7 +87,7 @@ function responsesFor(document) {
   ];
 }
 
-test('the served OpenAPI document is byte-identical to the committed v1.11 snapshot', async () => {
+test('the served OpenAPI document is byte-identical to the committed v1.12 snapshot', async () => {
   const { raw } = await servedDocument();
   const committed = fs.readFileSync(SNAPSHOT_PATH, 'utf8');
 
