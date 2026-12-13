@@ -47,7 +47,8 @@
  * CONTRACT v1.12 adds `stale` (R-27, option A). When the current catalog version
  * has no preset rows, the route serves the most recent previous version's shelf
  * for the same use case and currency, and `stale: true` says so. Then
- * `catalog_version` names the shelf actually returned, not the live digest.
+ * `catalog_version` identifies the catalog version represented by the returned
+ * shelf: the current digest when fresh, or the superseded version when stale.
  *
  * NO SEPARATE CURRENT-VERSION FIELD IS ADDED, and the reason is need, not
  * secrecy. `catalog_version` names the shelf THIS response serves: when the

@@ -809,10 +809,13 @@ test('the image workflow builds nightly and rebuilds on a contract change', () =
     assert.equal(text.split('"' + trigger + '"').length - 1, 2,
       'api-image must trigger on push and PR for: ' + trigger);
   }
-  for (const notAnInput of ['src/recommendation/**', 'package.json', 'package-lock.json',
-    'render.yaml', 'packages/recommendation-core/**',
+  // The three package paths ARE image inputs, through `packages/**`. They are
+  // listed here only to prove the old explicit patterns are gone, so this check
+  // does not claim those paths are excluded.
+  for (const notExplicitTrigger of ['src/recommendation/**', 'package.json',
+    'package-lock.json', 'render.yaml', 'packages/recommendation-core/**',
     'packages/recommendation-runtime/**', 'packages/database-guard/**']) {
-    assert.equal(text.split('"' + notAnInput + '"').length - 1, 0,
-      'api-image must not rebuild on a non-input: ' + notAnInput);
+    assert.equal(text.split('"' + notExplicitTrigger + '"').length - 1, 0,
+      'api-image must not list the old explicit trigger: ' + notExplicitTrigger);
   }
 });
