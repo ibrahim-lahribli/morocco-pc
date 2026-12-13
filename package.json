@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "description": "Moroccan gaming PC recommendation platform",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test:db": "node scripts/test-db.js",
     "test:unit": "node --test \"src/**/*.test.js\"",

@@ -165,7 +165,7 @@ change. Acceptance therefore still includes a model-route smoke test, never heal
 order is `docs/RECIPES/release-in-two-stages.md`.
 
 ## 5. Measured numbers (2026-11-02; the offer-freshness date, the EU pass count and the R-14 parity
-DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `test:unit`, `test:scripts` and `test:core` re-measured again 2026-11-19 on `master` = `43fd8c8`, after PR #41 merged; every suite re-measured 2026-12-12 from the CI `ci` run `49053574745` on this branch head `8da2030`, Linux; the 2026-12-09 figures are kept below as dated history)
+DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `test:unit`, `test:scripts` and `test:core` re-measured again 2026-11-19 on `master` = `43fd8c8`, after PR #41 merged; every suite re-measured 2026-12-12 from the CI `ci` run `49053574745` on branch head `8da2030` (the merged head `bca78c2` changes no suite count), Linux; the 2026-12-09 figures are kept below as dated history)
 
 - **CI measurement, 2026-12-12** (`ci` run **49053574745** on head `8da2030`, event
   `pull_request`, Linux;
@@ -276,8 +276,8 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   `candidates`, `compatibility`, `filtering`, `assembly`, `ranking` and `retention` (PR #44, `1a9d8cf`),
   `scoring` (PR #45, `0f86f53`), and `explanation` + `offers` (PR #49 merged as `2569647`, PR #50 merged
   as `6fd3122`; the CI gates below were cut at `45133d5`, the PR #47 merge). `test/surface.test.js` and
-  `test/export-surface.json` pin them key by key, behind identity re-export shims at the old
-  `src/recommendation/**` paths. `package.json` declares the RFC §11.4 `exports` map as **exactly 11
+  `test/export-surface.json` pin them key by key; the old `src/recommendation/**` shims are gone
+  (step 6d). `package.json` declares the RFC §11.4 `exports` map as **exactly 11
   static subpaths**: `.` → `src/index.js`, the nine namespaces → `src/<ns>/index.js`, `./errors` →
   `src/candidates/errors.js`, and `./offers` → `src/offers/as-of.js` (there is no `offers/index.js`), with
   no `./package.json` export. **Superseded for the runtime side by the entry below; the sentence was true
@@ -291,7 +291,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   `full-run`, `commit`, `swap-preview`, `swap-commit`, `compute`, `index`). Every old path in
   `src/recommendation/**` was an identity re-export shim **until step 6d deleted all 57 of them** (R-35,
   PR #88 repointed the last consumers first), and `npm run verify:extraction` reports
-  **66 blob-identical moves plus 4 recorded edits** across 12 batches (W3's batch `step-5-w3-orchestrator`
+  **79 blob-identical moves plus 4 recorded edits** across 13 batches (the step-5 scope is 70 moves in the 12 batches before offer-ingestion; W3's batch `step-5-w3-orchestrator`
   on baseline `598e442`: 4 blob-identical + 4 recorded edits — the step-6c consumer repoints, each proven
   from its edit+record commit pair). The entry point publishes the RFC §11.5 namespaces
   `{ loaders, orchestrator, persistence }` (the third added by W3, when its consumers existed), and

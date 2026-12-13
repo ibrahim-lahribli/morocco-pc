@@ -7,7 +7,7 @@
 // 6a), so it carries its own lockfile, and step 6b made that project the thing
 // the deployment image installs. Two locks are two chances to drift. The served
 // OpenAPI document is produced by @fastify/swagger inside buildApp() and
-// byte-compared against contract/openapi-1.10.0.json by
+// byte-compared against contract/openapi-1.12.0.json by
 // apps/api/test/unit/openapi-snapshot.test.js, so a swagger upgrade on ONE side
 // can change the document the API serves while the other side still pins the old
 // bytes - a contract failure whose cause is a version skew, not a code change.

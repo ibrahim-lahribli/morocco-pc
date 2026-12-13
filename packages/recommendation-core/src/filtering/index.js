@@ -10,8 +10,8 @@
  *   loadFilteringContext   - the B2-B database-backed context loader
  *   CONTEXT_COMPAT_KEYS    - a loader constant (RFC §11.3 item 2)
  *   filterCandidatesForRecommendation - the B2-G composition over the loader
- * They stay in the runtime tree (src/recommendation/filtering/) and remain
- * exported from the old barrel, so importing core can never pull in SQL.
+ * They live in packages/recommendation-runtime/, so importing core can never
+ * pull in SQL.
  */
 const { filterCandidates, CANDIDATE_STATUSES } = require('./filter');
 const { buildIntegratedGpuPresentMap } = require('./igpu-map');

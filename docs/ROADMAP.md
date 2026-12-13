@@ -23,17 +23,17 @@ Unchanged from `PLAN_PLATFORM_CONSTRAINTS.md`, and the same rules `AGENTS.md` §
 - an owner action (a cloud account, a secret rotation, a restore point, a real retailer) is named as
   such and never simulated by an agent.
 
-## 2. Position on 2026-11-06 (measured, not asserted)
+## 2. Position (measured, not asserted; each row names its date)
 
 | Thing | State |
 |---|---|
 | Schema | 23 migrations; the repo intent is ledger **23** on shared, TEST and EU, but each live ledger is **not verifiable from the repo — owner to verify** with `run-migrations.js --check` against that database |
-| API | Fastify, contract **v1.10.0**, 11 registered routes (10 documented paths), contract `contract/openapi-1.10.0.json` |
+| API | Fastify, contract **v1.12.0**, 11 registered routes (10 documented paths), contract `contract/openapi-1.12.0.json` |
 | Deployed origins | **Repo intent: one** — `https://morocco-pc-api-eu.onrender.com` (Render Free, Frankfurt, declared by `render.yaml`), the private-beta host on the EU database. The last recorded live state answered `engine_version: "d2de4fb"`; what it runs today is **not verifiable from the repo — owner to verify** with `GET /v1/health` and the boot log line. Owner-verified 2026-12-04: `autoDeployTrigger: off` (matches `render.yaml`). API hosting: **Render recommended, owner decision pending**; Fly was never used, and after the 2026-12-04 owner verification that no Fly app exists, `fly.toml` was deleted 2026-12-07. The second Render service — the demo origin on the shared database — was **suspended 2026-11-06** (deletion pending, R-05) and is no longer a target. |
 | DB roles | `morocco_pc_api` is provisioned on shared and EU (self-check 21/21); the last recorded check said the EU host **uses it** (`check-deployed-role.js --target=env:TARGET_DATABASE_URL` PASS). That is dated evidence, not a live result: re-run the check before relying on it. The retired demo origin authenticated as `neondb_owner` (FAIL, session started 2026-11-06T18:12Z) until it was suspended that day |
 | Served scoring model | **Repo intent:** `render.yaml` pins `SCORING_MODEL_PIN: launch-v2@2.5.0` and seed 029 supplies that row; an unpinned database serves the newest ACTIVE row. **Live state is not verifiable from the repo — owner to verify** with `SELECT name, version, is_active FROM scoring_model ORDER BY name, version;` and the service boot line. The last recorded live state (2026-11-06) was `launch-v2@2.4.0` with 52 persisted passes; that is dated evidence, not today's pin |
 | CI | `unit-and-docs` on push/PR (includes the read-only catalogue-identity and deferred-rules gates when the secret exists); `recurring-gates` nightly + dispatch |
-| Tests | **Current (`master` = `a74539a`, CI run `46181413782`, 2026-11-28):** engine **778**, scripts **970**, core **697** (hermetic run PASS), runtime **307**, API **193**, database-guard **15**; `test:api:db` **20** on the ephemeral job. **Historical:** engine 982, scripts 823, core 432 and API 193 were re-measured 2026-11-19 on `master` = `43fd8c8` (Node 24.21.0), and `test:api:db` 17 on TEST — kept as dated measurements, not current figures |
+| Tests | **Current (CI run `49053574745`, 2026-12-12; the later commits to `bca78c2` change no suite count):** engine **725**, scripts **937**, core **697** (hermetic run PASS), runtime **284**, API **222**, database-guard **15**; `test:api:db` **20** on the ephemeral job. **Historical:** engine 982, scripts 823, core 432 and API 193 were re-measured 2026-11-19 on `master` = `43fd8c8` (Node 24.21.0), and `test:api:db` 17 on TEST — kept as dated measurements, not current figures |
 
 ## 3. Sprint ledger (21 sprints: 16 DONE, 3 PARTIAL, 2 NOT STARTED)
 
@@ -81,7 +81,7 @@ V2 direction was abandoned (RFC §29), and V2 was archived off-repo — it was n
 
 The new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` (RFC §29 D2). The V1 track's
 two CI obligations left with it and must be re-introduced by the new frontend (brief §5): the
-consumer-side contract-drift gate (`check:api-types`, generated from `contract/openapi-1.10.0.json`) and
+consumer-side contract-drift gate (`check:api-types`, generated from the then-current `contract/openapi-1.10.0.json`; the live contract is now `contract/openapi-1.12.0.json`) and
 the `contract/**` frontend trigger that lived in `web.yml`. Nothing is deployed: V1 was never deployed
 (owner dashboard verification 2026-12-04 — no Cloudflare worker, Git integration, KV, routes or domains);
 API hosting is **Render recommended, owner decision pending** (`morocco-pc-api-eu`, declared by
