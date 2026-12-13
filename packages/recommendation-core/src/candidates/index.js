@@ -9,9 +9,9 @@
  * implemented (Engine 4).
  *
  * Step 4B PR 2: the pure candidates modules moved here from
- * src/recommendation/candidates/ (which keeps re-export shims so old import
- * paths resolve). `loadCandidates` did NOT move: it executes SQL, so it stays
- * in the runtime tree and is exported by the old barrel only. This file is the
+ * src/recommendation/candidates/ (the old shims are deleted; only the stage
+ * tests remain). `loadCandidates` did NOT move: it executes SQL, so it lives
+ * in the runtime package. This file is the
  * pure surface — the export list is written by hand so a future module cannot
  * join it by accident.
  */

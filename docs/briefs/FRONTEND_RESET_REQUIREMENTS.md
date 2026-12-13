@@ -46,7 +46,7 @@ likewise split. Every file appears in Appendix A, so no route is lost.
 
 ## 2. V1 contract path allowlist (10 paths)
 
-V1's consumer-side allowlist names exactly ten operations of `contract/openapi-1.10.0.json` — the
+V1's consumer-side allowlist names exactly ten operations of the then-current `contract/openapi-1.10.0.json` (the live contract is now `contract/openapi-1.12.0.json`) — the
 count the consumer gate pins. Not all are called by the user-facing UI: `getHealth()` is exported by
 the client but no application caller uses it, so health is exercised only by test and server-readiness
 infrastructure:
@@ -62,8 +62,9 @@ infrastructure:
 - `GET /v1/recommendations/{id}/builds/{rank}/swap-preview`
 - `POST /v1/recommendations/{id}/builds/{rank}/swap`
 
-Evidence: the consumer-side allowlist `apps/web/scripts/check-api-types.mjs:42-53`; the API client
-`apps/web/lib/api/client.ts`; the generated types come from `contract/openapi-1.10.0.json`. The contract
+Evidence: V1's consumer-side allowlist `apps/web/scripts/check-api-types.mjs:42-53` and the API client
+`apps/web/lib/api/client.ts`, both removed with V1 on 2026-12-04; V1's generated types came from the
+then-current contract. The live contract is `contract/openapi-1.12.0.json`. The contract
 stays authoritative and is untouched by the reset; the new frontend's gate must pin whatever contract
 version it consumes (see §5).
 

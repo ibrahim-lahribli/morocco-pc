@@ -12,7 +12,7 @@ name: api-image
 # engine gates in ci.yml. The workflow file is its own trigger so an edit to the gate runs
 # the gate.
 
-# THE TRIGGERS ARE THE IMAGE'S INPUTS, nothing else (review fix, 2026-12-13).
+# THE TRIGGERS ARE THE IMAGE'S INPUTS PLUS THE CONTRACT (review fix, 2026-12-13).
 # apps/api/Dockerfile installs from apps/api/package-lock.json and copies the
 # three package directories, so the root package.json/package-lock.json,
 # render.yaml and src/recommendation/** are NOT image inputs: a change to them no
@@ -20,6 +20,10 @@ name: api-image
 # package the Dockerfile starts copying must trigger this job without a second
 # edit here. `.dockerignore` changes the build CONTEXT and the workflow file is
 # its own trigger, so an edit to the gate runs the gate.
+#
+# `contract/**` is KEPT on purpose even though `.dockerignore` excludes it: the
+# image does not read it, but the contract is the API's published interface, and
+# scripts/lib/ci-workflow.test.js pins the trigger.
 #
 # KEPT ON PURPOSE, though it is mounted rather than copied:
 # `scripts/lib/core-approved-interface.js` is the module the container gate runs

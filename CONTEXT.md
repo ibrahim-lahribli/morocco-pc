@@ -165,11 +165,11 @@ change. Acceptance therefore still includes a model-route smoke test, never heal
 order is `docs/RECIPES/release-in-two-stages.md`.
 
 ## 5. Measured numbers (2026-11-02; the offer-freshness date, the EU pass count and the R-14 parity
-DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `test:unit`, `test:scripts` and `test:core` re-measured again 2026-11-19 on `master` = `43fd8c8`, after PR #41 merged; every suite re-measured 2026-12-12 from the CI `ci` run `49053574745` on this branch head `8da2030`, Linux; the 2026-12-09 figures are kept below as dated history)
+DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `test:unit`, `test:scripts` and `test:core` re-measured again 2026-11-19 on `master` = `43fd8c8`, after PR #41 merged; every suite re-measured 2026-12-13 from the CI `ci` run `49056358181` on `master` = `bca78c2`, Linux; the 2026-12-09 figures are kept below as dated history)
 
-- **CI measurement, 2026-12-12** (`ci` run **49053574745** on head `8da2030`, event
-  `pull_request`, Linux;
-  `unit-and-docs` **113 s**, and `api-standalone`, `ephemeral-eval` and `ingestion` all green): `npm run test:unit`
+- **CI measurement, 2026-12-13** (`ci` run **49056358181** on head `bca78c2`, event
+  `push`, Linux;
+  `unit-and-docs`, `api-standalone`, `ephemeral-eval` and `ingestion` all green): `npm run test:unit`
   **725 / 0 fail / 0 skipped**, `npm run test:scripts` **937 / 0 / 0**, `npm run test:database-guard`
   **15 / 0 / 0**, `npm run test:core` **697 / 0 / 0**, `node packages/recommendation-core/test/hermetic-run.js`
   **697 / 0 / 0**, `npm run test:runtime` **284 / 0 / 0**, `npm run test:api` **222 / 0 / 0** (222 again on
@@ -177,7 +177,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   **20 / 0** DB-backed API tests plus **22 / 0** loader-parity tests on a disposable PostgreSQL container.
   `verify:extraction` PASS (**79 of 83** blob-identical + **4** recorded edits, 6 fixture origins),
   `verify:ownership` PASS, every `check:characterization` pr2-pr7 OK, `lint:boundaries` 0 violations and
-  `verify-docs --offline` OK. `recurring-gates` is skipped on a pull request by design.
+  `verify-docs --offline` OK. `recurring-gates` is skipped on a push or pull request by design.
   Two counts moved since 2026-12-09 and neither is a lost test: `test:scripts` **1006 -> 934** because RFC
   12.3 PR B moved seven suites into `apps/offer-ingestion` (their 135 tests now run in the `ingestion` job,
   which is where the "`test:ingestion` 47" figure went), plus the **3** CI-diet pinning tests added here, so
@@ -276,8 +276,8 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   `candidates`, `compatibility`, `filtering`, `assembly`, `ranking` and `retention` (PR #44, `1a9d8cf`),
   `scoring` (PR #45, `0f86f53`), and `explanation` + `offers` (PR #49 merged as `2569647`, PR #50 merged
   as `6fd3122`; the CI gates below were cut at `45133d5`, the PR #47 merge). `test/surface.test.js` and
-  `test/export-surface.json` pin them key by key, behind identity re-export shims at the old
-  `src/recommendation/**` paths. `package.json` declares the RFC §11.4 `exports` map as **exactly 11
+  `test/export-surface.json` pin them key by key; the old `src/recommendation/**` shims are gone
+  (step 6d). `package.json` declares the RFC §11.4 `exports` map as **exactly 11
   static subpaths**: `.` → `src/index.js`, the nine namespaces → `src/<ns>/index.js`, `./errors` →
   `src/candidates/errors.js`, and `./offers` → `src/offers/as-of.js` (there is no `offers/index.js`), with
   no `./package.json` export. **Superseded for the runtime side by the entry below; the sentence was true
@@ -291,7 +291,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   `full-run`, `commit`, `swap-preview`, `swap-commit`, `compute`, `index`). Every old path in
   `src/recommendation/**` was an identity re-export shim **until step 6d deleted all 57 of them** (R-35,
   PR #88 repointed the last consumers first), and `npm run verify:extraction` reports
-  **66 blob-identical moves plus 4 recorded edits** across 12 batches (W3's batch `step-5-w3-orchestrator`
+  **79 blob-identical moves plus 4 recorded edits** across 13 batches (the step-5 scope is 70 moves in the 12 batches before offer-ingestion; W3's batch `step-5-w3-orchestrator`
   on baseline `598e442`: 4 blob-identical + 4 recorded edits — the step-6c consumer repoints, each proven
   from its edit+record commit pair). The entry point publishes the RFC §11.5 namespaces
   `{ loaders, orchestrator, persistence }` (the third added by W3, when its consumers existed), and

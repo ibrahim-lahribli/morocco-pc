@@ -23,8 +23,8 @@ module.exports = {
       // The API reaches the engine through exactly one door: engine.js.
       // Step 6b states that door in two rules because the config schema allows
       // ONE `to` object per rule, and both spellings must stay forbidden: the old
-      // relative path (the shims under src/recommendation/** still exist, so it
-      // would still resolve) and the package specifier the API now writes.
+      // relative path (the old shims are deleted, but a stray relative import must
+      // still fail) and the package specifier the API now writes.
       name: 'api-engine-single-door',
       severity: 'error',
       from: { path: '^apps/api/src/', pathNot: '^apps/api/src/engine\.js$' },

@@ -5,7 +5,7 @@ specified by **Decision 36**, and owns **no engine logic**: every route calls th
 engine through its public barrels and reads or writes Layer 4 rows through one
 repository module.
 
-Status at 2026-11-28: **implemented, shipping contract v1.12.0, and running against the TEST branch.** The
+Status at 2026-12-13: **implemented, shipping contract v1.12.0, and running against the TEST branch.** The
 DB-free suite runs on every push/PR; the DB-backed suite runs in CI and in the recurring nightly job, and was
 last measured on the ephemeral job of CI run `46181413782` at the audited code baseline `a74539a` (2026-11-28): `test:api:db`
 answered **20 passed / 0 failed** against an ephemeral Postgres built from migrations 001-023 plus seeds. The

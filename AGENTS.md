@@ -19,12 +19,12 @@ frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`. Its consumer-
 gate and the `contract/**` CI trigger left with it and must be re-introduced by the new frontend
 (brief §5). There is no authentication anywhere in the tree.
 Offer ingestion's eight modules and their five suites live in `apps/offer-ingestion/src/` (RFC §12.3
-PR A, manifest batch `offer-ingestion-a`); its CLI and the three offer gates still run from
-`scripts/` until PR B.
+PR A, manifest batch `offer-ingestion-a`); its CLI (`bin/`) and the three offer gates (`gates/`)
+live in the app, and nothing under `scripts/` reaches it (RFC §12.3 PR B).
 
 The repository's layout follows the architecture RFC
 ([`docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md`](docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md)):
-architecture decisions A1-A6 are approved. **Three steps are implemented.** The database-guard package
+architecture decisions A1-A6 are approved. **The separation steps are implemented: 3a, 3b, 4, 5 and 6.** The database-guard package
 boundary: the write-target guard lives in `packages/database-guard/` (PR #27, merged 2026-11-11). The
 `recommendation-core` boundary harness (step 4B PR 1, PR #29, merged 2026-11-15 as `56cbb69`): a loadable
 `src/index.js` whose surface grows one namespace per extraction batch, a purity gate with its regression suites over every file under `src/`
@@ -39,7 +39,7 @@ namespaces they publish (added in batch order: PR 2, PR 3, PR 4, PR 5, PR 6 then
 §11.4 `exports` map declared in `packages/recommendation-core/package.json`.
 
 `packages/recommendation-runtime/` is the impure half, and **step 5's move is complete and merged** (PR #72
-merged 2026-11-27, re-merged as PR #75 on 2026-11-28 as `a74539a`, the audited code baseline; every commit merged after it is documentation-only): the W0 boundary harness (`test/boundary.test.js`
+merged 2026-11-27, re-merged as PR #75 on 2026-11-28 as `a74539a`, the audited code baseline; steps 6 and RFC §12.3 PR A/B merged after it): the W0 boundary harness (`test/boundary.test.js`
 with its scanner, `test/surface.test.js`, `test/transaction-ownership.test.js`, the export snapshot at
 `test/export-surface.json`), W1's eight loaders, W2's five persistence modules (the three writers and
 the two validators) and W3's eight orchestrator modules all live under `packages/recommendation-runtime/src/`;
@@ -57,8 +57,8 @@ Node's real resolver from a throwaway consumer. The three legacy composite seam 
 **Remaining work**: `apps/api/src/engine.js` imported `src/recommendation/**` directly until step 6b and now imports the engine and the guard by package specifier (PR #83), and the Step 5 acceptance items — the Step 5
 acceptance review of the §11.5 surface (A2 approved that interface as written on 2026-11-11; `master` now
 implements it, so no further owner ratification of the interface is pending), runtime characterization and
-provenance (`verify:extraction` 70/70 and `check:characterization` pr2-pr7 OK on the merged head), and the
-isolated TEST-branch database suite (UNKNOWN, not run) — are not closed. B1-B8 are open. Do not start the extraction from a documentation task.
+provenance (`verify:extraction` 83 moves in 13 batches, 79 blob-identical plus 4 recorded edits, and `check:characterization` pr2-pr7 OK on the merged head), and the
+isolated TEST-branch database suite (UNKNOWN, not run) — are not closed. B1, B3-B7 remain open (B2 is superseded, B8 retired); B6/B7 wait on the hosting decision. Do not start the extraction from a documentation task.
 
 ## 2. Read order
 
@@ -178,9 +178,11 @@ Read the owning file before changing that layer:
 | `npm run test:ingestion` | offer-ingestion unit tests (`apps/offer-ingestion/src/**/*.test.js`, no DB) |
 | `npm run test:scripts` | every `scripts/lib/*.test.js` suite (run after touching `scripts/`) |
 | `npm run test:database-guard` | the extracted guard's own suite (`packages/database-guard/test/*.test.js`) |
+| `npm run test:runtime` | the runtime package harness (`packages/recommendation-runtime/test/*.test.js`); discovery runs first, so an empty glob cannot pass |
 | `npm run test:core` | the pure core's boundary harness (`packages/recommendation-core/test/*.test.js`): loader, export snapshot, purity scan, hermetic reachability fixtures |
 | `node packages/recommendation-core/test/hermetic-run.js` | RFC §11.6 hermetic run: copies the package outside the repo, refuses if any `node_modules` is reachable, runs the suite there with `NODE_PATH` emptied |
 | `npm run test:api` | HTTP API unit tests (DB-free, `fastify.inject`) |
+| `npm run lint:boundaries` | dependency-cruiser boundary ratchet over `apps`, `src`, `scripts` and `packages`; only a NEW violation fails |
 | `npm run check:contract` | one versioned `contract/openapi-*.json`; fails on any second copy |
 | `node scripts/check-openapi-compatibility.js --base=origin/master` | contract compatibility against a Git ref (ADDITIVE passes, unapproved BREAKING fails) |
 | `npm run test:api:db` | HTTP end-to-end against the TEST branch (nightly; writes) |
@@ -193,7 +195,7 @@ Read the owning file before changing that layer:
 | `node scripts/run-migrations.js --check` | pending migrations |
 | `npm run check:whitespace` | whitespace errors against a base ref (`git diff --check`); a blank-at-EOF finding is exempt ONLY for a manifest-proven byte-identical extraction destination |
 
-There is no build, lint or typecheck at the repository root — do not invent one. The removed V1
+There is no build or typecheck at the repository root; `lint:boundaries` is the only lint gate — do not invent another. The removed V1
 frontend was the only package with its own build; a new frontend will bring its own (see
 `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`).
 

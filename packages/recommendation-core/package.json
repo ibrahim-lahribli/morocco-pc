@@ -2,7 +2,7 @@
   "name": "@morocco-pc/recommendation-core",
   "version": "0.1.0",
   "private": true,
-  "description": "Pure recommendation logic (selection, filtering, assembly, scoring, retention, ranking, explanation, offers/as-of). Step 4B finished the pure-logic extraction in six batches: every pure module lives here behind identity re-export shims at its old path, the entry point exports the nine namespaces candidates, compatibility, filtering, assembly, ranking, retention, scoring, explanation and offers, and package.json declares the RFC 11.4 exports map. The runtime loaders, the three mixed barrels and the orchestrator stay in src/recommendation/.",
+  "description": "Pure recommendation logic (selection, filtering, assembly, scoring, retention, ranking, explanation, offers/as-of). Step 4B finished the pure-logic extraction in six batches: every pure module lives here, its old-path shims were deleted by step 6d, the entry point exports the nine namespaces candidates, compatibility, filtering, assembly, ranking, retention, scoring, explanation and offers, and package.json declares the RFC 11.4 exports map. The runtime loaders, the persistence modules and the orchestrator live in @morocco-pc/recommendation-runtime.",
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js",
