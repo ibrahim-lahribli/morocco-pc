@@ -165,9 +165,9 @@ change. Acceptance therefore still includes a model-route smoke test, never heal
 order is `docs/RECIPES/release-in-two-stages.md`.
 
 ## 5. Measured numbers (2026-11-02; the offer-freshness date, the EU pass count and the R-14 parity
-DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `test:unit`, `test:scripts` and `test:core` re-measured again 2026-11-19 on `master` = `43fd8c8`, after PR #41 merged; every suite re-measured 2026-12-13 from the CI `ci` run `49056358181` on `master` = `bca78c2`, Linux; the 2026-12-09 figures are kept below as dated history)
+DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `test:unit`, `test:scripts` and `test:core` re-measured again 2026-11-19 on `master` = `43fd8c8`, after PR #41 merged; every suite re-measured 2026-12-13 from the CI `ci` run `49081691280` on `master` = `bfcc7b3`, Linux; the 2026-12-09 figures are kept below as dated history)
 
-- **CI measurement, 2026-12-13** (`ci` run **49056358181** on head `bca78c2`, event
+- **CI measurement, 2026-12-13** (`ci` run **49081691280** on head `bfcc7b3`, event
   `push`, Linux;
   `unit-and-docs`, `api-standalone`, `ephemeral-eval` and `ingestion` all green): `npm run test:unit`
   **725 / 0 fail / 0 skipped**, `npm run test:scripts` **937 / 0 / 0**, `npm run test:database-guard`
@@ -272,6 +272,28 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   Measured here: every step ran, because this change touches the workflow and `scripts/lib`, so the job
   took **113 s**. The saving appears only on a change that touches no extraction path, and **no speedup is
   claimed for this run**.
+- **Repo state, 2026-12-13 (nightly repair).** `recurring-gates` is **RED** on `master`: dispatch run
+  **49081738031** (2026-12-13T07:25Z, head `bfcc7b3`) failed all **seven ownership audits** with
+  `--base=<sha> is not a commit in this repository` — the job's checkout was shallow
+  (`actions/checkout@v4` default `fetch-depth: 1`), so the immutable baselines were unreadable — and the
+  five data gates (offer freshness, offer provenance, catalog identity, deferred rules, migration replay)
+  were **SKIPPED** behind the failures. Scheduled runs **48612522513** (2026-12-10), **48858979536**
+  (2026-12-11), **49008213145** (2026-12-12) and **49141735515** (2026-12-13T17:38Z, the same seven
+  ownership failures) are all red; the last green scheduled run is **48352112629** (2026-12-09, head
+  `523ebde`). Correction to the 2026-12-12 note above, from the run log: **49008213145** failed the
+  freshness step with `Cannot find module '@morocco-pc/database-guard'` (MODULE_NOT_FOUND), not with an
+  offer-age verdict — the gate moved into `apps/offer-ingestion/` (which declares the guard as a `file:`
+  dependency) but `recurring-gates` installs only the root and `apps/api`, so the step cannot resolve it
+  there; this is **pre-existing on `master`, independent of the checkout fix, and not repaired here**.
+  The fix in this change: `fetch-depth: 0` on the recurring-gates checkout plus `if: ${{ !cancelled() }}`
+  on each of the five data gates, both pinned by `scripts/lib/ci-workflow.test.js`; the thirteen evidence
+  steps already carried the condition. Dispatch run **49170098048** (2026-12-13T22:04Z) on the PR branch
+  `fix/recurring-gates-full-history`, head `03480b3a` — **not on `master`** — confirms it: all seven
+  ownership audits PASS, and all five data gates now EXECUTE — offer provenance, catalog identity,
+  deferred rules and migration replay PASS (`RESULT: 0 drift`), while offer freshness is still RED on the
+  pre-existing MODULE_NOT_FOUND above; the `DB-backed API tests` step answered **20 passed / 0 failed**.
+  R-40's re-open trigger is met and R-40 is **RE-OPENED**; the owner closes it after a green
+  recurring-gates dispatch on `master`.
 - **Current extraction state:** `packages/recommendation-core/` publishes **nine** namespaces —
   `candidates`, `compatibility`, `filtering`, `assembly`, `ranking` and `retention` (PR #44, `1a9d8cf`),
   `scoring` (PR #45, `0f86f53`), and `explanation` + `offers` (PR #49 merged as `2569647`, PR #50 merged

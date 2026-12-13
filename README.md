@@ -32,7 +32,7 @@ npm run test:db          # connectivity + table listing
 npm run start:api        # TEST branch, or API_ALLOW_SHARED=1
 ```
 
-Every figure above is measured. They come from `ci` run **49056358181** on `master` = `bca78c2` (2026-12-13, Linux, Node 22):
+Every figure above is measured. They come from `ci` run **49081691280** on `master` = `bfcc7b3` (2026-12-13, Linux, Node 22):
 `test:unit` **725 / 725**, `test:scripts` **937 / 937**, `test:core` **697 / 697**, `test:runtime`
 **284 / 284**, `test:api` **222 / 222**, `test:database-guard` **15 / 15**, and the hermetic run
 **697 / 697**. On a Windows checkout `test:core` reports 695 pass / 2 skipped and `test:runtime`
