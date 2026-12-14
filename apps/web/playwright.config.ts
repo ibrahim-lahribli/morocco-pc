@@ -23,6 +23,6 @@ export default defineConfig({
     url: `${BASE_URL}/etape/1`,
     reuseExistingServer: false,
     timeout: 240_000,
-    env: { NEXT_DIST_DIR: ".next-e2e" },
+    env: { NEXT_DIST_DIR: ".next-e2e", NEXT_PUBLIC_API_BASE_URL: "" },
   },
 });
