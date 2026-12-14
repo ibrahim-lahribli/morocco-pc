@@ -1,6 +1,6 @@
 /**
  * Same-origin proxy. The browser calls its own origin; this handler forwards
- * to NEXT_PUBLIC_API_BASE_URL. Only the ten contract paths are forwarded, and a
+ * to API_BASE_URL. Only the ten contract paths are forwarded, and a
  * missing base URL is answered as a named server error instead of a guess at
  * localhost.
  */
@@ -40,7 +40,7 @@ async function proxy(
       {
         error: "API_BASE_URL_NOT_SET",
         message:
-          "Configuration serveur incomplète : NEXT_PUBLIC_API_BASE_URL n'est pas défini.",
+          "Configuration serveur incomplète : API_BASE_URL n'est pas défini.",
       },
       { status: 503 },
     );

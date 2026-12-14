@@ -41,29 +41,29 @@ test("proxy: a dot or an encoded separator cannot smuggle a segment", () => {
 });
 
 test("proxy: an unset or empty API origin returns null, never a default", () => {
-  const saved = process.env.NEXT_PUBLIC_API_BASE_URL;
+  const saved = process.env.API_BASE_URL;
   try {
-    delete process.env.NEXT_PUBLIC_API_BASE_URL;
+    delete process.env.API_BASE_URL;
     assert.equal(apiBaseUrl(), null);
-    process.env.NEXT_PUBLIC_API_BASE_URL = "";
+    process.env.API_BASE_URL = "";
     assert.equal(apiBaseUrl(), null);
-    process.env.NEXT_PUBLIC_API_BASE_URL = "   ";
+    process.env.API_BASE_URL = "   ";
     assert.equal(apiBaseUrl(), null);
   } finally {
-    if (saved === undefined) delete process.env.NEXT_PUBLIC_API_BASE_URL;
-    else process.env.NEXT_PUBLIC_API_BASE_URL = saved;
+    if (saved === undefined) delete process.env.API_BASE_URL;
+    else process.env.API_BASE_URL = saved;
   }
 });
 
 test("proxy: a set API origin is trimmed of trailing slashes", () => {
-  const saved = process.env.NEXT_PUBLIC_API_BASE_URL;
+  const saved = process.env.API_BASE_URL;
   try {
-    process.env.NEXT_PUBLIC_API_BASE_URL = "https://api.test/";
+    process.env.API_BASE_URL = "https://api.test/";
     assert.equal(apiBaseUrl(), "https://api.test");
-    process.env.NEXT_PUBLIC_API_BASE_URL = " http://127.0.0.1:3000// ";
+    process.env.API_BASE_URL = " http://127.0.0.1:3000// ";
     assert.equal(apiBaseUrl(), "http://127.0.0.1:3000");
   } finally {
-    if (saved === undefined) delete process.env.NEXT_PUBLIC_API_BASE_URL;
-    else process.env.NEXT_PUBLIC_API_BASE_URL = saved;
+    if (saved === undefined) delete process.env.API_BASE_URL;
+    else process.env.API_BASE_URL = saved;
   }
 });
