@@ -1,3 +1,4 @@
+import { labelIndexes } from "@/lib/budget-labels";
 import { formatMad } from "@/lib/format";
 
 /**
@@ -15,6 +16,7 @@ export function BudgetSlider({
   onChange: (index: number) => void;
 }) {
   const last = Math.max(stops.length - 1, 1);
+  const labelLast = stops.length - 1;
   const percent = (index / last) * 100;
 
   return (
@@ -50,22 +52,31 @@ export function BudgetSlider({
       </div>
 
       <div className="relative mt-2.5 h-4">
-        {stops.map((stop, position) => (
-          <span
-            key={stop}
-            className={[
-              "absolute top-0 text-[11.5px] tabular-nums text-ink-muted",
-              position === 0
-                ? ""
-                : position === last
-                  ? "-translate-x-full"
-                  : "-translate-x-1/2",
-            ].join(" ")}
-            style={{ insetInlineStart: `${(position / last) * 100}%` }}
-          >
-            {formatMad(stop)}
-          </span>
-        ))}
+        <div
+          data-testid="budget-labels"
+          className="absolute inset-x-2.5 top-0 h-4"
+        >
+          {labelIndexes(stops.length).map((position) => (
+            <span
+              key={stops[position]}
+              data-testid="budget-label"
+              className={[
+                "absolute top-0 whitespace-nowrap text-[11.5px] tabular-nums text-ink-muted",
+                position === 0
+                  ? ""
+                  : position === labelLast
+                    ? "-translate-x-full"
+                    : "-translate-x-1/2",
+              ].join(" ")}
+              style={{
+                insetInlineStart:
+                  labelLast > 0 ? `${(position / labelLast) * 100}%` : "0%",
+              }}
+            >
+              {formatMad(stops[position])}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );
