@@ -1,8 +1,10 @@
 /**
  * Same-origin proxy. The browser calls its own origin; this handler forwards
- * to NEXT_PUBLIC_API_BASE_URL. Only the ten contract paths are forwarded.
+ * to NEXT_PUBLIC_API_BASE_URL. Only the ten contract paths are forwarded, and a
+ * missing base URL is answered as a named server error instead of a guess at
+ * localhost.
  */
-import { API_BASE_URL } from "@/lib/api/base-url";
+import { apiBaseUrl } from "@/lib/api/base-url";
 import { isAllowedPath } from "@/lib/api/paths";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +28,20 @@ async function proxy(
     );
   }
 
+  const base = apiBaseUrl();
+  if (base === null) {
+    return Response.json(
+      {
+        error: "API_BASE_URL_NOT_SET",
+        message:
+          "Configuration serveur incomplète : NEXT_PUBLIC_API_BASE_URL n'est pas défini.",
+      },
+      { status: 503 },
+    );
+  }
+
   const query = new URL(request.url).search;
-  const target = `${API_BASE_URL}/${path.join("/")}${query}`;
+  const target = `${base}/${path.join("/")}${query}`;
   const body =
     request.method === "GET" || request.method === "HEAD"
       ? undefined
