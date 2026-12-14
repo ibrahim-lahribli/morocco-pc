@@ -378,9 +378,12 @@ const SELECT_BUILD_FOR_SWAP_SQL = [
  * so two reads of the same committed rows are byte-identical.
  *
  * `p.catalog_version = $3` is plain `=`, never `IS NOT DISTINCT FROM` - the
- * same asymmetry SELECT_REUSABLE_QUERY_SQL documents: the endpoint selects BY
- * the version it computed, and an unknown version selects nothing (Decision 47
- * item 10 - a miss, never a match).
+ * same asymmetry SELECT_REUSABLE_QUERY_SQL documents: this statement selects BY
+ * one version, and an unknown version selects nothing (Decision 47 item 10 - a
+ * miss, never a match). Since contract v1.12 (R-27) the ROUTE asks this same
+ * statement for a previous version when the current one is empty; the
+ * statement still reads exactly the version it is given, so it cannot mix two
+ * shelves in one answer.
  */
 const SELECT_PRESETS_SQL = [
   'SELECT',
@@ -410,6 +413,31 @@ const SELECT_PRESETS_SQL = [
   '  AND p.currency = $2',
   '  AND p.catalog_version = $3',
   'ORDER BY p.budget_amount ASC',
+].join(' ');
+
+/**
+ * The most recent OTHER catalog version that still has presets for one
+ * (use case, currency), or nothing (contract v1.12, R-27 option A).
+ *
+ * The endpoint falls back to this shelf, marked stale, only when the CURRENT
+ * version has no rows. The filter is per use case and currency, not global: a
+ * stale GAMING shelf is no answer for an OFFICE request.
+ *
+ * THE TIE-BREAK IS DETERMINISTIC. The newest `generated_at` wins (that is the
+ * time the shelf was produced), and equal times break on the HIGHEST
+ * `catalog_version` string. The digest is fixed-length lowercase hex, so its
+ * string order is total and stable - two versions generated in the same instant
+ * therefore always pick the same one, and a read repeated twice is identical.
+ */
+const SELECT_LATEST_PRESET_VERSION_SQL = [
+  'SELECT p.catalog_version',
+  'FROM recommendation_preset p',
+  'WHERE p.use_case = $1',
+  '  AND p.currency = $2',
+  '  AND p.catalog_version <> $3',
+  'GROUP BY p.catalog_version',
+  'ORDER BY max(p.generated_at) DESC, p.catalog_version DESC',
+  'LIMIT 1',
 ].join(' ');
 
 /** The exact key's pass, or nothing - the generator's SKIP (idempotency layer 1). */
@@ -605,13 +633,13 @@ const CATALOG_OFFER_ELIGIBILITY_SQL = [
  */
 const SELECT_CATALOG_PRODUCTS_SQL = [
   'WITH categorized AS (',
-  '  SELECT p.id, p.slug, COALESCE(p.display_name, p.name) AS display_name,',
+  '  SELECT p.id, p.slug, p.image_url, COALESCE(p.display_name, p.name) AS display_name,',
   CATALOG_CATEGORY_EXPRESSION.split('\n').map((line) => '  ' + line).join('\n'),
   '  FROM product p',
   "  WHERE p.lifecycle_status = 'ACTIVE' AND p.slug IS NOT NULL",
   '),',
   'listed AS (',
-  '  SELECT c.id, c.slug, c.display_name, c.category',
+  '  SELECT c.id, c.slug, c.display_name, c.category, c.image_url',
   '  FROM categorized c',
   '  WHERE c.category IS NOT NULL',
   '    AND ($1::text IS NULL OR c.category = $1)',
@@ -634,7 +662,7 @@ const SELECT_CATALOG_PRODUCTS_SQL = [
   '  WHERE v.product_id IN (SELECT id FROM listed)',
   '  GROUP BY v.product_id',
   ')',
-  'SELECT l.id, l.slug, l.display_name, l.category,',
+  'SELECT l.id, l.slug, l.display_name, l.category, l.image_url,',
   '       b.price AS from_price,',
   '       CASE WHEN b.product_id IS NULL THEN NULL',
   "            WHEN b.ingestion_record_id IS NULL THEN 'SEED_UNVERIFIED'",
@@ -655,12 +683,12 @@ const SELECT_CATALOG_PRODUCTS_SQL = [
  */
 const SELECT_CATALOG_PRODUCT_SQL = [
   'WITH categorized AS (',
-  '  SELECT p.id, p.slug, COALESCE(p.display_name, p.name) AS display_name,',
+  '  SELECT p.id, p.slug, p.image_url, COALESCE(p.display_name, p.name) AS display_name,',
   CATALOG_CATEGORY_EXPRESSION.split('\n').map((line) => '  ' + line).join('\n'),
   '  FROM product p',
   "  WHERE p.lifecycle_status = 'ACTIVE' AND p.slug = $1",
   ')',
-  'SELECT id, slug, display_name, category',
+  'SELECT id, slug, display_name, category, image_url',
   'FROM categorized',
   'WHERE category IS NOT NULL',
 ].join('\n');
@@ -674,8 +702,13 @@ const SELECT_CATALOG_PRODUCT_SQL = [
  * $2 text  currency
  */
 const SELECT_CATALOG_OFFERS_SQL = [
-  'SELECT o.id, o.product_variant_id, o.price, o.currency, o.ingestion_record_id',
+  'SELECT o.id, o.product_variant_id, o.price, o.currency, o.ingestion_record_id,',
+  '       o.product_url, o.seller_name, s.name AS store_name',
   'FROM store_offer o',
+  // LEFT JOIN: store_id is NOT NULL with a foreign key, so this is one row in
+  // practice - but a product page must still render its price if the store row
+  // is somehow unavailable, with a null name rather than a missing offer.
+  'LEFT JOIN store s ON s.id = o.store_id',
   'WHERE o.product_id = $1',
   '  AND o.currency = $2',
   '  AND ' + CATALOG_OFFER_ELIGIBILITY_SQL,
@@ -745,14 +778,27 @@ const CATALOG_SPEC_SQL_BY_CATEGORY = Object.freeze({
   CASE: 'SELECT to_jsonb(s) - ' + CATALOG_SPEC_STRIP_COLUMNS + ' AS specs FROM case_spec s WHERE s.product_id = $1 LIMIT 1',
   COOLER: 'SELECT to_jsonb(s) - ' + CATALOG_SPEC_STRIP_COLUMNS + ' AS specs FROM cooler_spec s WHERE s.product_id = $1 LIMIT 1',
   /**
-   * $2 is the variant the CHEAPEST eligible offer belongs to, so the spec shown
-   * is the thing priced. NULL (no offer, or a variant-less offer) falls back to
-   * the product's lowest-id variant, deterministically - a product with two GPU
-   * variants exists in the live catalog (measured 2026-10-17: 21 GPU products,
-   * 22 variants), so "whichever row came back" is not good enough here.
+   * $2 is the CURRENCY (contract v1.11). The statement selects the variant the
+   * CHEAPEST eligible offer belongs to, itself, so the spec shown is the thing
+   * priced and the read no longer waits for the offers statement. When there is
+   * no offer, or the offer has no variant, it falls back to the product's
+   * lowest-id variant, deterministically - a product with two GPU variants
+   * exists in the live catalog (measured 2026-10-17: 21 GPU products, 22
+   * variants), so "whichever row came back" is not good enough here.
    */
   GPU: 'SELECT to_jsonb(s) - ' + CATALOG_SPEC_STRIP_COLUMNS + ' AS specs FROM gpu_board_spec s'
-    + ' WHERE s.product_variant_id = COALESCE($2::uuid,'
+    // $2 is the currency; the statement finds the variant of the CHEAPEST
+    // eligible offer ITSELF (the same total order SELECT_CATALOG_OFFERS_SQL
+    // uses), so the spec read no longer depends on the offers result and the
+    // two reads can run together. An offer whose variant is NULL is still
+    // SELECTED: COALESCE then falls back to the lowest-id variant, exactly as
+    // the old sequential read did. Filtering null variants here would skip that
+    // offer and could serve a MORE EXPENSIVE offer's spec for valid data.
+    + ' WHERE s.product_variant_id = COALESCE('
+    + ' (SELECT o.product_variant_id FROM store_offer o'
+    + '  WHERE o.product_id = $1 AND o.currency = $2'
+    + '    AND ' + CATALOG_OFFER_ELIGIBILITY_SQL
+    + '  ORDER BY (o.ingestion_record_id IS NULL) ASC, o.price ASC, o.id ASC LIMIT 1),'
     + ' (SELECT v.id FROM product_variant v WHERE v.product_id = $1 ORDER BY v.id ASC LIMIT 1))'
     + ' LIMIT 1',
 });
@@ -792,9 +838,6 @@ async function readCatalogProduct(db, key) {
   }
   const product = identityRows[0];
 
-  const offerResult = await db.query(SELECT_CATALOG_OFFERS_SQL, [product.id, key.currency]);
-  const offers = offerResult && Array.isArray(offerResult.rows) ? offerResult.rows : [];
-
   const specSql = CATALOG_SPEC_SQL_BY_CATEGORY[product.category];
   if (specSql === undefined) {
     // Unreachable by construction: the identity statement's CASE and this map
@@ -802,10 +845,19 @@ async function readCatalogProduct(db, key) {
     // a silently empty spec block.
     throw new Error('no catalog spec statement for derived category ' + String(product.category));
   }
+
+  // The category names the spec table, but not the offers. The GPU statement
+  // now finds its own variant, so BOTH reads depend only on the identity row:
+  // they run together, which is one round trip fewer than the old sequence
+  // (identity -> offers -> spec). Same rows, same presenter, same bytes.
   const specParams = product.category === 'GPU'
-    ? [product.id, offers.length > 0 ? offers[0].product_variant_id : null]
+    ? [product.id, key.currency]
     : [product.id];
-  const specResult = await db.query(specSql, specParams);
+  const [offerResult, specResult] = await Promise.all([
+    db.query(SELECT_CATALOG_OFFERS_SQL, [product.id, key.currency]),
+    db.query(specSql, specParams),
+  ]);
+  const offers = offerResult && Array.isArray(offerResult.rows) ? offerResult.rows : [];
   const specRows = specResult && Array.isArray(specResult.rows) ? specResult.rows : [];
 
   return {
@@ -1075,6 +1127,24 @@ async function selectPresets(db, key) {
 }
 
 /**
+ * The most recent previous catalog version with presets for one (use case,
+ * currency), or null when no other version has any (contract v1.12, R-27).
+ *
+ * @param {object} db pool or client exposing query(sql, params)
+ * @param {object} key { useCase, currency, catalogVersion } the CURRENT version
+ * @returns {Promise<string|null>} a 32-hex catalog version
+ */
+async function selectPreviousPresetVersion(db, key) {
+  const result = await db.query(SELECT_LATEST_PRESET_VERSION_SQL, [
+    key.useCase,
+    key.currency,
+    key.catalogVersion,
+  ]);
+  const row = result && Array.isArray(result.rows) ? result.rows[0] : null;
+  return row && typeof row.catalog_version === 'string' ? row.catalog_version : null;
+}
+
+/**
  * The exact key's pass id, or null - the SKIP that makes a second generator run
  * write nothing. Exact on all four key parts; a partial match is no match.
  *
@@ -1189,6 +1259,8 @@ module.exports = {
   SELECT_BUILD_FOR_SWAP_SQL,
   SELECT_REUSABLE_QUERY_SQL,
   SELECT_PRESETS_SQL,
+  SELECT_LATEST_PRESET_VERSION_SQL,
+  selectPreviousPresetVersion,
   FIND_PRESET_QUERY_ID_SQL,
   UPSERT_PRESET_SQL,
   DELETE_PRESETS_SQL,

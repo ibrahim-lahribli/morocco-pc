@@ -10,7 +10,7 @@ all of them.
 | Package | Responsibility | May import |
 |---|---|---|
 | `recommendation-core/` (step 4B: harness, plus the pure candidates, compatibility, filtering, assembly, ranking, retention, scoring, explanation and offers/as-of modules moved) | pure recommendation logic: selection, filtering, assembly, scoring, retention, ranking, explanation | relative paths inside itself, and nothing else |
-| `recommendation-runtime/` (step 5: harness, eight loaders, five persistence modules, eight orchestrator modules, and the three legacy composite seams) | SQL, loaders, persistence and orchestration over an injected `pg`-compatible handle | core's public entry points, and `database-guard` in tests |
+| `recommendation-runtime/` (step 5: harness, eight loaders, five persistence modules, eight orchestrator modules) | SQL, loaders, persistence and orchestration over an injected `pg`-compatible handle | core's public entry points, and `database-guard` in tests |
 | `database-guard/` (implemented, step 3a) | the write-target guard: normalised-host comparison, target descriptors, direct-host derivation | nothing at all |
 
 `database-guard` is implemented (step 3a), and `recommendation-core` carries its boundary harness (step 4B
@@ -39,11 +39,11 @@ the map through Node's resolver from outside the repository, including that `./p
 `src` paths and the composite seams are unreachable. Every old path in `src/recommendation/**` was an
 identity shim until step 6d deleted them.
 
-One owner-approved deviation: `src/{candidates,filtering,scoring}/index.js` are the legacy mixed
+One owner-approved deviation, now closed: `src/{candidates,filtering,scoring}/index.js` were the legacy mixed
 barrels relocated into this package (unpublished, not in `exports`), because the byte-identical
-orchestrator's `require('../candidates')` and the tests' patch seam both need one object at both depths.
+orchestrator's `require('../candidates')` and the tests' patch seam both needed one object at both depths.
 `docs/MIXED_BARRELS.md` §5 states the RFC requirement and the alternatives; the repository owner
-approved **Option A** on 2026-11-26 (RFC §21.4) as an unpublished, temporary, step-6-scoped exception under six conditions, so step 6 must **delete** the three composites. Step 6c discharged that (PR #87): the three composite files and
+approved **Option A** on 2026-11-26 (RFC §21.4) as an unpublished, temporary, step-6-scoped exception under six conditions, and step 6 had to delete the three composites. Step 6c discharged that (PR #87): the three composite files and
 their old-path shims are deleted, and the lifecycle gate reads MIGRATED with 0 problems. The physical split
 into core modules is complete.
 
@@ -59,8 +59,9 @@ into core modules is complete.
   their own bootstrap (`apps/api/src/server.js`, a script's entry point).
 - **Guard messages are fixed strings.** Never include a URL, host, credential, or connection string —
   in an error, a log line or a test failure message.
-- **Consumers import by relative path** (`../packages/database-guard/src`) until the API package
-  migration (step 6) adds `file:` dependencies. Do not add an npm workspace to shorten the path.
+- **Consumers import the guard by package specifier** (`@morocco-pc/database-guard`). `apps/api` and
+  `apps/offer-ingestion` declare it as a `file:` dependency in their own manifests. Do not add an npm
+  workspace.
 - **The API's pool test stays in the API.** `apps/api/test/unit/db-guard.test.js` validates
   `resolvePoolConfig`, `STATEMENT_TIMEOUT_MS` and `APPLICATION_NAME`; moving it here would import `pg`
   into a package that must stay independent of it.

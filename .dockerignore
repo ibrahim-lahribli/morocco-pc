@@ -21,7 +21,6 @@ scripts
 contract
 test
 render.yaml
-fly.toml
 apps/api/test
 *.md
 .gitignore

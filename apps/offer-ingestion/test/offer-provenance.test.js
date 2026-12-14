@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * scripts/lib/offer-provenance.test.js - the pure half of
+ * apps/offer-ingestion/test/offer-provenance.test.js - the pure half of
  * `check-offer-provenance.js`.
  *
  * What only a unit test can pin: that each missing piece of provenance gets its
@@ -20,7 +20,7 @@ const {
   classifyOffer,
   evaluateProvenance,
   hostOf,
-} = require('./offer-provenance');
+} = require('../gates/offer-provenance');
 
 const AS_OF = new Date('2026-10-23T12:00:00Z');
 

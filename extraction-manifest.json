@@ -478,6 +478,67 @@
           "approval_ref": "RFC §21.4 Option A (owner decision 2026-11-26), condition 5; docs/OPEN_POINTS.md R-33"
         }
       ]
+    },
+    {
+      "id": "offer-ingestion-a",
+      "description": "RFC 12.3 PR A: the eight offer-ingestion modules (the public barrel, listing parse/validate, identity matching, provenance-class promotion, the dry-run plan, the apply layer, the runner and the manual adapter) and their five suites moved out of src/recommendation/ingestion/ into apps/offer-ingestion/src/ with their relative layout intact. Every require inside them is a sibling specifier or a Node builtin, so each one resolves unchanged from the destination and nothing here is a rewrite. No characterization fixture is recorded: the move changes no byte, and behaviour is pinned by the five suites that moved with it (7 listings + 9 matching + 18 plan + 5 promotion + 8 manual tests) plus the CLI dry-run suite scripts/lib/ingest-offers-cli.test.js, all of which run in CI. The CLI (scripts/ingest-offers.js) and the three offer gates stay in scripts/ until PR B.",
+      "baseline_sha": "e070472b1241f9c46d451db343815eb882eb62af",
+      "identity_policy": "byte-identical",
+      "characterization": null,
+      "modules": [
+        {
+          "source": "src/recommendation/ingestion/index.js",
+          "destination": "apps/offer-ingestion/src/index.js"
+        },
+        {
+          "source": "src/recommendation/ingestion/listings.js",
+          "destination": "apps/offer-ingestion/src/listings.js"
+        },
+        {
+          "source": "src/recommendation/ingestion/matching.js",
+          "destination": "apps/offer-ingestion/src/matching.js"
+        },
+        {
+          "source": "src/recommendation/ingestion/promotion.js",
+          "destination": "apps/offer-ingestion/src/promotion.js"
+        },
+        {
+          "source": "src/recommendation/ingestion/plan.js",
+          "destination": "apps/offer-ingestion/src/plan.js"
+        },
+        {
+          "source": "src/recommendation/ingestion/apply.js",
+          "destination": "apps/offer-ingestion/src/apply.js"
+        },
+        {
+          "source": "src/recommendation/ingestion/run.js",
+          "destination": "apps/offer-ingestion/src/run.js"
+        },
+        {
+          "source": "src/recommendation/ingestion/adapters/manual.js",
+          "destination": "apps/offer-ingestion/src/adapters/manual.js"
+        },
+        {
+          "source": "src/recommendation/ingestion/listings.test.js",
+          "destination": "apps/offer-ingestion/src/listings.test.js"
+        },
+        {
+          "source": "src/recommendation/ingestion/matching.test.js",
+          "destination": "apps/offer-ingestion/src/matching.test.js"
+        },
+        {
+          "source": "src/recommendation/ingestion/plan.test.js",
+          "destination": "apps/offer-ingestion/src/plan.test.js"
+        },
+        {
+          "source": "src/recommendation/ingestion/promotion.test.js",
+          "destination": "apps/offer-ingestion/src/promotion.test.js"
+        },
+        {
+          "source": "src/recommendation/ingestion/adapters/manual.test.js",
+          "destination": "apps/offer-ingestion/src/adapters/manual.test.js"
+        }
+      ]
     }
   ]
 }

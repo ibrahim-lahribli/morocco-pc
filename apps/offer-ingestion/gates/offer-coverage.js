@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * scripts/lib/offer-coverage.js — per-role offer coverage: the pure half of
+ * apps/offer-ingestion/gates/offer-coverage.js — per-role offer coverage: the pure half of
  * `check-offer-coverage.js` (no DB, no clock, no I/O).
  *
  * WHAT IT ANSWERS. "Can a build be assembled for this role TODAY?" is not the

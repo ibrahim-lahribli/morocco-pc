@@ -295,7 +295,7 @@ function buildApp(options) {
         // ascending order with their provenance, and a summary whose change
         // fields are null until there are two points (Decision 51). No existing
         // field or path changed. Pinned byte-for-byte by
-        // contract/openapi-1.10.0.json.
+        // contract/openapi-1.12.0.json.
         // 1.7.0 (2026-10-24): input effects (Decision 52) - two ADDITIVE fields,
         // no path or existing field changed: `inputs_applied` on
         // GET /v1/meta/options names the inputs the ACTIVE model reads at all
@@ -320,6 +320,18 @@ function buildApp(options) {
         // no way to address the thing a route prices or swaps, and the swap
         // preview requires the variant for role GPU. No path and no existing
         // field changed.
+        // 1.11.0 (2026-12-11): the frontend-readiness fields - no new path, six
+        // ADDITIVE response changes: catalog offers gain `store_name`,
+        // `product_url` and `seller_name`, the catalog list and detail gain
+        // `image_url`, each recommendation build gains `strategy_label` (the
+        // French label of the unchanged `strategy_key`), the response gains
+        // `not_included`, and presets gain `budget_stops`. Every new property is
+        // declared OPTIONAL so a v1.10 client keeps working; the four public
+        // reads also serve Cache-Control and a weak ETag, and answer
+        // If-None-Match (including '*') with 304 and no body; all four
+        // operations declare that 304 and its two headers. The product detail
+        // now reads its offers and spec in one parallel round trip, with
+        // identical bytes.
         // 1.10.0 (2026-10-26): the swap COMMIT (Decision 56) - ONE new path,
         // POST /v1/recommendations/{id}/builds/{rank}/swap, plus TWO changes to
         // the build object: `swapped` (the committed replacement, or null) and
@@ -329,7 +341,14 @@ function buildApp(options) {
         // describes the parts it no longer carries. Nothing is edited: a commit
         // APPENDS a derived build, so rank, strategy_key, the dedupe key and the
         // presets keep describing the pass.
-        version: '1.10.0',
+        // 1.12.0 (2026-12-11): R-27 option A - GET /v1/presets serves the most
+        // recent previous shelf, marked `stale: true`, when the current catalog
+        // version has no presets. ONE ADDITIVE response property (`stale`,
+        // optional); `catalog_version` now names the shelf actually returned.
+        // A stale answer uses a shorter max-age (10s, fresh stays 30s) and its
+        // own weak ETag. No new path, no field removed or renamed, and a digest
+        // failure still answers 503 CATALOG_VERSION_UNAVAILABLE.
+        version: '1.12.0',
       },
     },
   });

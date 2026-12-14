@@ -1,7 +1,8 @@
 'use strict';
 
 /**
- * scripts/check-offer-provenance.js - does each price have a RETAILER behind it?
+ * apps/offer-ingestion/gates/check-offer-provenance.js - does each price have a
+ * RETAILER behind it?
  *
  * READ-ONLY: one SELECT over `store_offer` JOIN `store`, one over
  * `price_history`, no writes at all, so it needs no TEST_DATABASE_URL guard (the
@@ -29,12 +30,12 @@
  *                 is named with the class that identifies the repair.
  *
  * Classification rules and the verdict logic live in the pure, unit-tested
- * `scripts/lib/offer-provenance.js`; this file owns the I/O and the printing.
+ * `gates/offer-provenance.js`; this file owns the I/O and the printing.
  *
  * Usage:
- *   node scripts/check-offer-provenance.js
- *   node scripts/check-offer-provenance.js --target=env:TARGET_DATABASE_URL
- *   node scripts/check-offer-provenance.js --max-examples=10
+ *   node apps/offer-ingestion/gates/check-offer-provenance.js
+ *   node apps/offer-ingestion/gates/check-offer-provenance.js --target=env:TARGET_DATABASE_URL
+ *   node apps/offer-ingestion/gates/check-offer-provenance.js --max-examples=10
  *
  * `--target` takes a VARIABLE NAME (`env:NAME`), never a URL: the connection
  * string carries a password, and this report is meant to be pasted into notes.
@@ -48,12 +49,12 @@
 require('dotenv').config();
 const { Client } = require('pg');
 
-const { evaluateProvenance, PROVENANCE_CLASSES } = require('./lib/offer-provenance');
+const { evaluateProvenance, PROVENANCE_CLASSES } = require('./offer-provenance');
 
 const DEFAULT_TARGET_ENV = 'DATABASE_URL';
 
 const USAGE = [
-  'usage: node scripts/check-offer-provenance.js [--target=env:NAME] [--max-examples=N]',
+  'usage: node apps/offer-ingestion/gates/check-offer-provenance.js [--target=env:NAME] [--max-examples=N]',
   '',
   '  --target=env:NAME    environment variable holding the connection string',
   '                       (default env:' + DEFAULT_TARGET_ENV + ')',

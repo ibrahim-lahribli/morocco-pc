@@ -560,7 +560,7 @@ test('a symlink destination is rejected even when its blob matches the source fi
   assert.equal(/source src\/target\.js/.test(result.stderr), false, 'the valid side must not be reported');
 });
 
-test('the real manifest still verifies every batch (21/21, 7/7, 4/4, 5/5, 5/5, 5/5, 1/1, 4/4, 2/2, 3/3, 5/5 and 8/8)', () => {
+test('the real manifest still verifies every batch (21/21, 7/7, 4/4, 5/5, 5/5, 5/5, 1/1, 4/4, 2/2, 3/3, 5/5, 8/8 and 13/13)', () => {
   const result = run([]);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /## batch step-4b-pr2/);
@@ -622,7 +622,15 @@ test('the real manifest still verifies every batch (21/21, 7/7, 4/4, 5/5, 5/5, 5
   // then manifest record commit), so those four are certified by their edit pair
   // instead of by blob identity; the other four stay byte-identical.
   assert.ok(result.stdout.includes("blob-identical in 'step-5-w3-orchestrator': 4 / 8 (+ 4 recorded edit(s))"), result.stdout);
-  assert.ok(result.stdout.includes('blob-identical: 66 / 70'), result.stdout);
+  // RFC 12.3 PR A appended a thirteenth batch: the eight offer-ingestion modules
+  // and their five suites, moved out of the legacy tree into apps/offer-ingestion.
+  // It is the first batch that declares NO characterization fixture (null), so
+  // the fixture list below does not grow; its behaviour is pinned by the suites
+  // that moved with it.
+  assert.match(result.stdout, /## batch offer-ingestion-a/);
+  assert.match(result.stdout, /baseline: e070472b1241f9c46d451db343815eb882eb62af/);
+  assert.match(result.stdout, /blob-identical in 'offer-ingestion-a': 13 \/ 13/);
+  assert.ok(result.stdout.includes('blob-identical: 79 / 83'), result.stdout);
   assert.match(
     result.stdout,
     /characterization verified for: step-4b-pr2, step-4b-pr3, step-4b-pr4, step-4b-pr5, step-4b-pr6, step-4b-pr7/

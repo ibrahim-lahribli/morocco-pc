@@ -11,7 +11,7 @@ const {
   parseIngestArgs,
   resolveIngestTarget,
   targetLine,
-} = require('./ingest-args');
+} = require('../src/ingest-args');
 
 const SHARED = 'postgres://u:p@ep-shared-1.eu-central-1.aws.neon.tech/neondb?sslmode=require';
 const SHARED_POOLED = 'postgres://u:p@ep-shared-1-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require';

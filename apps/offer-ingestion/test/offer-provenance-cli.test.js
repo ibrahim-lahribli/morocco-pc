@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * scripts/lib/offer-provenance-cli.test.js - the CLI half of
+ * apps/offer-ingestion/test/offer-provenance-cli.test.js - the CLI half of
  * `check-offer-provenance.js`: argument handling, the exit codes, and the exact
  * wording of the INCONCLUSIVE verdict.
  *
@@ -15,10 +15,10 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const { formatReport, parseArgs, USAGE } = require('../check-offer-provenance');
-const { evaluateProvenance } = require('./offer-provenance');
+const { formatReport, parseArgs, USAGE } = require('../gates/check-offer-provenance');
+const { evaluateProvenance } = require('../gates/offer-provenance');
 
-const REPO_ROOT = path.join(__dirname, '..', '..');
+const REPO_ROOT = path.join(__dirname, '..', '..', '..');
 const AS_OF = new Date('2026-10-23T12:00:00Z');
 
 /** A clean env: dotenv is not read here, so DATABASE_URL must not leak in. */
@@ -28,7 +28,7 @@ function isolatedEnv(overrides) {
 }
 
 function run(args, env) {
-  return spawnSync(process.execPath, ['scripts/check-offer-provenance.js'].concat(args), {
+  return spawnSync(process.execPath, ['apps/offer-ingestion/gates/check-offer-provenance.js'].concat(args), {
     cwd: REPO_ROOT,
     encoding: 'utf8',
     env: isolatedEnv(env),
@@ -52,7 +52,7 @@ test('the default target is DATABASE_URL and the equals form is mandatory', () =
 test('CLI: --help and an unknown flag exit 2', () => {
   const help = run(['--help']);
   assert.equal(help.status, 2);
-  assert.match(help.stdout + help.stderr, /usage: node scripts\/check-offer-provenance\.js/);
+  assert.match(help.stdout + help.stderr, /usage: node apps\/offer-ingestion\/gates\/check-offer-provenance\.js/);
 
   const unknown = run(['--nope']);
   assert.equal(unknown.status, 2);

@@ -1,8 +1,10 @@
 # AGENTS.md — offer ingestion
 
-Scope: offer ingestion as it exists today — `src/recommendation/ingestion/**` and the offer scripts in
-`scripts/`. The design is `PIPELINE_DESIGN.md` beside this file (F8 / OG-06). There is no
-`apps/offer-ingestion/` package yet; do not create one as part of a documentation task.
+Scope: `apps/offer-ingestion/**` — the eight modules and their five suites (RFC §12.3 PR A moved them
+there byte-identically) plus, since PR B, the CLI (`bin/ingest-offers.js`), the three gates
+(`gates/`) and the suites that used to live in `scripts/lib/`. Nothing offer-ingestion remains under
+`scripts/`, and no script may reach into the app (`.dependency-cruiser.js`). The design is
+`PIPELINE_DESIGN.md` beside this file (F8 / OG-06).
 
 ## Non-negotiables
 
@@ -20,9 +22,9 @@ Scope: offer ingestion as it exists today — `src/recommendation/ingestion/**` 
 ## Commands
 
 ```bash
-node scripts/check-offer-provenance.js          # read-only: does each price have a retailer behind it?
-node scripts/check-offer-freshness.js --fail-days=14   # equals form is mandatory
-node scripts/ingest-offers.js --dry-run         # validate an import file without writing
+node apps/offer-ingestion/gates/check-offer-provenance.js --target=env:DATABASE_URL   # read-only: does each price have a retailer behind it?
+node apps/offer-ingestion/gates/check-offer-freshness.js --fail-days=14   # equals form is mandatory
+node apps/offer-ingestion/bin/ingest-offers.js --dry-run                  # validate an import file without writing
 ```
 
 `check-offer-provenance.js` answers **INCONCLUSIVE** (exit 0) when no non-seed offer exists — never

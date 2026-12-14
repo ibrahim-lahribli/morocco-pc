@@ -7,11 +7,13 @@ raw parameterized SQL; the Fastify API is a thin layer over the engine. A new Ne
 but is not in the tree (V1 was removed 2026-12-04; see `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`).
 
 **Status:** the engine and the API are implemented and tested; the catalogue is seed data, so no price
-is verified and no offer carries retailer provenance. One Render origin exists: the private-beta host
-(`https://morocco-pc-api-eu.onrender.com`, EU database as `morocco_pc_api`, pinned to
-`launch-v2@2.4.0`). The Render demo service that fronted the shared dev database was suspended on
-2026-11-06 and its deletion is pending (R-05, `docs/OPEN_POINTS.md`). It is not a production
-deployment.
+is verified and no offer carries retailer provenance. The repo intent is one Render origin: the
+private-beta host `https://morocco-pc-api-eu.onrender.com` (EU database as `morocco_pc_api`), with
+`render.yaml` pinning `SCORING_MODEL_PIN: launch-v2@2.5.0` and seed 029 supplying the row. What that
+host currently runs, the deployed pin, the EU `scoring_model` rows and the EU ledger are **not
+verifiable from the repo; owner to verify** (the checks are in `CONTEXT.md` §3). The Render demo
+service that fronted the shared dev database was suspended on 2026-11-06 and its deletion is pending
+(R-05, `docs/OPEN_POINTS.md`). It is not a production deployment.
 
 This file is the way in. It is not a contract and not a status page: current state is `CONTEXT.md`,
 open work is `docs/OPEN_POINTS.md`, and every implementation question has one owner document linked
@@ -21,26 +23,21 @@ below.
 
 ```bash
 npm install
-npm run test:unit        # engine suite, no database needed (778 on master)
+npm run test:unit        # engine suite, no database needed (725)
 npm run test:core        # extracted pure core, no database needed (697 tests: 695 pass / 2 skipped on Windows)
-npm run test:runtime     # runtime package harness, no database needed (307 on master)
-npm run test:scripts     # gate/CLI suites (970)
-npm run test:api         # HTTP contract suites, DB-free (193)
+npm run test:runtime     # runtime package harness, no database needed (284)
+npm run test:scripts     # gate/CLI suites (937)
+npm run test:api         # HTTP contract suites, DB-free (222)
 npm run test:db          # connectivity + table listing
 npm run start:api        # TEST branch, or API_ALLOW_SHARED=1
 ```
 
-Every figure above is measured, and the two columns are different commits. **The audited code baseline** is
-`a74539ab550041dd7b23cf0287587484fde30d70` (the commit that merged PR #72's head as PR #75; subsequent commits have been documentation-only): `test:unit`
-778 / 778, `test:scripts` 970 / 970, `test:core` 697 (695 pass / 2 skipped), `test:api`
-193 / 193, `test:database-guard` 15 / 15, `test:runtime` 307 / 307 — measured by
-CI run 46181413782 on that exact commit, DB-free, hermetic run PASS. **W3 branch**
-figures were measured at `caa236fe063f2a570606f06babcf45973159f718` (2026-11-25): `test:unit` 774,
-`test:scripts` 970, `test:core` 697, `test:runtime` 205, `test:api` 193, `test:database-guard` 15. PR
-#72's later commits (`b0252e0` and the Revision-18 fix-up) are documentation and comment-only — no
-test or module changed — so the branch figures stay attached to `caa236f`. PR #72 merged on 2026-11-27 and PR #75 re-merged its head on 2026-11-28, so the branch column is
-the pre-merge measurement, not the merged tree. On a Windows checkout `test:core` reports 695 pass / 2 skipped (both
-skip cases need file symlinks); CI on Node 22 reports 697 / 697.
+Every figure above is measured. They come from `ci` run **49081691280** on `master` = `bfcc7b3` (2026-12-13, Linux, Node 22):
+`test:unit` **725 / 725**, `test:scripts` **937 / 937**, `test:core` **697 / 697**, `test:runtime`
+**284 / 284**, `test:api` **222 / 222**, `test:database-guard` **15 / 15**, and the hermetic run
+**697 / 697**. On a Windows checkout `test:core` reports 695 pass / 2 skipped and `test:runtime`
+283 pass / 1 skip (the skip cases need file symlinks); CI on Node 22 reports the full pass.
+`CONTEXT.md` §5 keeps the earlier measurements as dated history.
 
 `DATABASE_URL` (shared dev), `TEST_DATABASE_URL` (an isolated Neon branch) and
 `TARGET_DATABASE_URL` (EU) come from `.env`, which is never committed and never printed. Nothing

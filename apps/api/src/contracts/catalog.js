@@ -57,6 +57,14 @@
  *    Both fields are ADDITIVE - no existing field or path changed - and together
  *    they are what lets S24's swap control name a component at all (Decision 55
  *    item 2 requires a `product_variant_id` for a GPU swap).
+ *
+ * 5. A PRODUCT PAGE CAN NAME THE SHOP (contract v1.11). Each offer gains
+ *    `store_name`, `product_url` and `seller_name` from columns that already
+ *    existed (migration 009, and 017's reuse of `product_url` as the source
+ *    URL), and the list row and the detail gain `image_url` from migration 020.
+ *    All are nullable because every source column is nullable, and all are
+ *    OPTIONAL in the schema so the change stays ADDITIVE: a new required
+ *    response property would be a promise a client never agreed to.
  */
 
 const { Type } = require('@sinclair/typebox');
@@ -100,6 +108,14 @@ const CatalogProductSchema = Type.Object({
    * emptiness is the data.
    */
   variants: Type.Array(CatalogVariantSchema),
+  /**
+   * `product.image_url`, or null when none is recorded (contract v1.11). The
+   * column is nullable and seed data may leave it empty, so null is the honest
+   * value: no image is not the same as an image at an empty address. OPTIONAL
+   * in the schema so this additive field does not become a new required
+   * response property.
+   */
+  image_url: Type.Optional(Type.Union([Type.String(), Type.Null()])),
 }, { additionalProperties: false, $id: 'CatalogProduct' });
 
 const CatalogListResponseSchema = Type.Object({
@@ -125,11 +141,25 @@ const CatalogProductParamsSchema = Type.Object({
   slug: Type.String({ minLength: 1, maxLength: 200 }),
 }, { additionalProperties: false, $id: 'CatalogProductParams' });
 
-/** One priced offer of the product, cheapest first in the served list. */
+/**
+ * One priced offer of the product, cheapest first in the served list.
+ *
+ * Contract v1.11 adds the three fields a product page needs to link to the
+ * shop and name the seller: `store_name` (`store.name`), `product_url`
+ * (`store_offer.product_url`, migration 017 reuses it as the source URL) and
+ * `seller_name` (`store_offer.seller_name`). All three columns are nullable, so
+ * all three are nullable here - an absent link or seller is UNKNOWN, never an
+ * empty string invented by the API. They are OPTIONAL in the schema for the
+ * same reason as `image_url`: an additive response property must not become a
+ * new REQUIRED one.
+ */
 const CatalogOfferSchema = Type.Object({
   price: Type.Number(),
   currency: Type.String(),
   offer_class: Type.String(),
+  store_name: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  product_url: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  seller_name: Type.Optional(Type.Union([Type.String(), Type.Null()])),
 }, { additionalProperties: false, $id: 'CatalogOffer' });
 
 const CatalogProductDetailSchema = Type.Object({
@@ -146,6 +176,8 @@ const CatalogProductDetailSchema = Type.Object({
    */
   price_status: Type.Union([Type.Literal('indicative'), Type.Literal('verified'), Type.Null()]),
   disclaimer: Type.String(),
+  /** `product.image_url`, or null (contract v1.11); optional in the schema. */
+  image_url: Type.Optional(Type.Union([Type.String(), Type.Null()])),
 }, { additionalProperties: false, $id: 'CatalogProductDetail' });
 
 /**

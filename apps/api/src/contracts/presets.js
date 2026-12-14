@@ -36,6 +36,34 @@
  * the scoring model (Decision 37), so the schema cannot know them - and an
  * empty list is never the answer for a use case the model does not declare
  * (Decision 36 item 3).
+ *
+ * CONTRACT v1.11 adds `budget_stops`: the distinct budget values of this ribbon,
+ * ascending, derived from the rows already selected. It lives here rather than
+ * on GET /v1/meta/options because this response is scoped to ONE use case and
+ * currency - the pair a preset budget belongs to - while meta/options is a
+ * global vocabulary with no use-case dimension. A landing page needs no second
+ * request to know where its ribbon starts and ends.
+ *
+ * CONTRACT v1.12 adds `stale` (R-27, option A). When the current catalog version
+ * has no preset rows, the route serves the most recent previous version's shelf
+ * for the same use case and currency, and `stale: true` says so. Then
+ * `catalog_version` identifies the catalog version represented by the returned
+ * shelf: the current digest when fresh, or the superseded version when stale.
+ *
+ * NO SEPARATE CURRENT-VERSION FIELD IS ADDED, and the reason is need, not
+ * secrecy. `catalog_version` names the shelf THIS response serves: when the
+ * shelf is fresh that value IS the live catalog digest, and when it is stale it
+ * names the superseded version the rows came from (`stale` says which case it
+ * is). What this route never does is report the live digest ALONGSIDE the
+ * digest of the shelf it returned - that pairing is the only thing a
+ * `current_catalog_version` field could add. The route accepts exactly two
+ * query parameters, `use_case` and `currency`, so a client never sends the live
+ * digest and nothing it can do depends on reading it next to the returned one:
+ * no consumer needs the field today. If one later does, it is additive - the
+ * same OPTIONAL form `stale` and `budget_stops` took - not a fit for this change.
+ *
+ * `stale` is OPTIONAL in the document: the handler
+ * always emits it, but a new REQUIRED response property would be BREAKING.
  */
 
 const { Type } = require('@sinclair/typebox');
@@ -67,6 +95,22 @@ const PresetsResponseSchema = Type.Object({
   catalog_version: Type.String(),
   generated_at: Type.Union([Type.String(), Type.Null()]),
   presets: Type.Array(PresetSchema),
+  /**
+   * The budget values this use case offers, ascending (contract v1.11).
+   *
+   * Derived from the SAME rows as `presets` - it invents no budget and changes
+   * neither generation nor storage. An empty shelf is `[]`, never null: the
+   * shape is the array and the emptiness is the data. OPTIONAL in the schema
+   * so the additive field does not become a new required response property.
+   */
+  budget_stops: Type.Optional(Type.Array(Type.Number())),
+  /**
+   * True when the shelf comes from a superseded catalog version (contract
+   * v1.12, R-27). Its own ETag and a shorter max-age follow this flag, and a
+   * fresh shelf states `false` rather than omitting the field. OPTIONAL so the
+   * additive field does not become a new required response property.
+   */
+  stale: Type.Optional(Type.Boolean()),
 }, { additionalProperties: false, $id: 'PresetsResponse' });
 
 const PresetsQuerySchema = Type.Object({

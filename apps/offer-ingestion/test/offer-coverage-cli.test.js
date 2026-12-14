@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * scripts/lib/offer-coverage-cli.test.js - the CLI half of
+ * apps/offer-ingestion/test/offer-coverage-cli.test.js - the CLI half of
  * `check-offer-coverage.js`: argument handling and the exit codes.
  *
  * No database is touched: every spawned case below fails or finishes BEFORE a
@@ -14,10 +14,10 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const { USAGE, parseArgs } = require('../check-offer-coverage');
-const { VERDICTS, exitCodeFor } = require('./offer-coverage');
+const { USAGE, parseArgs } = require('../gates/check-offer-coverage');
+const { VERDICTS, exitCodeFor } = require('../gates/offer-coverage');
 
-const REPO_ROOT = path.join(__dirname, '..', '..');
+const REPO_ROOT = path.join(__dirname, '..', '..', '..');
 
 /** A clean env: dotenv is not read here, so DATABASE_URL must not leak in. */
 function isolatedEnv(overrides) {
@@ -26,7 +26,7 @@ function isolatedEnv(overrides) {
 }
 
 function run(args, env) {
-  return spawnSync(process.execPath, ['scripts/check-offer-coverage.js'].concat(args), {
+  return spawnSync(process.execPath, ['apps/offer-ingestion/gates/check-offer-coverage.js'].concat(args), {
     cwd: REPO_ROOT,
     encoding: 'utf8',
     env: isolatedEnv(env),
@@ -69,7 +69,7 @@ test('the equals form is mandatory and values are validated', () => {
 test('CLI: --help and an unknown flag exit 2', () => {
   const help = run(['--help']);
   assert.equal(help.status, 2);
-  assert.match(help.stdout + help.stderr, /usage: node scripts\/check-offer-coverage\.js/);
+  assert.match(help.stdout + help.stderr, /usage: node apps\/offer-ingestion\/gates\/check-offer-coverage\.js/);
 
   const unknown = run(['--nope']);
   assert.equal(unknown.status, 2);

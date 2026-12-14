@@ -1,6 +1,6 @@
 name: api-image
 
-# The API image is what Render/Fly actually run: apps/api/Dockerfile with the repository
+# The API image is what Render actually runs: apps/api/Dockerfile with the repository
 # root as context. Nothing in ci.yml builds it. Since step 6b the image is installed from
 # apps/api's OWN manifest: the API imports the three @morocco-pc packages by name, npm
 # links them into apps/api/node_modules from file:../../packages/<name>, and the image
@@ -12,37 +12,49 @@ name: api-image
 # engine gates in ci.yml. The workflow file is its own trigger so an edit to the gate runs
 # the gate.
 
+# THE TRIGGERS ARE THE IMAGE'S INPUTS PLUS THE CONTRACT (review fix, 2026-12-13).
+# apps/api/Dockerfile installs from apps/api/package-lock.json and copies the
+# three package directories, so the root package.json/package-lock.json,
+# render.yaml and src/recommendation/** are NOT image inputs: a change to them no
+# longer rebuilds. `packages/**` replaces the three enumerated package paths - a
+# package the Dockerfile starts copying must trigger this job without a second
+# edit here. `.dockerignore` changes the build CONTEXT and the workflow file is
+# its own trigger, so an edit to the gate runs the gate.
+#
+# `contract/**` is KEPT on purpose even though `.dockerignore` excludes it: the
+# image does not read it, but the contract is the API's published interface, and
+# scripts/lib/ci-workflow.test.js pins the trigger.
+#
+# KEPT ON PURPOSE, though it is mounted rather than copied:
+# `scripts/lib/core-approved-interface.js` is the module the container gate runs
+# read-only from the workspace. It is not an image input, but it IS an input to
+# this job's verdict, so a change to it must run the job.
 on:
   push:
     paths:
       - "apps/api/Dockerfile"
       - ".dockerignore"
       - "apps/api/**"
-      - "src/recommendation/**"
-      - "packages/recommendation-core/**"
-      - "packages/database-guard/**"
-      - "packages/recommendation-runtime/**"
+      - "packages/**"
+      - "contract/**"
       - "scripts/lib/core-approved-interface.js"
-      - "package.json"
-      - "package-lock.json"
-      - "render.yaml"
-      - "fly.toml"
       - ".github/workflows/api-image.yml"
   pull_request:
     paths:
       - "apps/api/Dockerfile"
       - ".dockerignore"
       - "apps/api/**"
-      - "src/recommendation/**"
-      - "packages/recommendation-core/**"
-      - "packages/database-guard/**"
-      - "packages/recommendation-runtime/**"
+      - "packages/**"
+      - "contract/**"
       - "scripts/lib/core-approved-interface.js"
-      - "package.json"
-      - "package-lock.json"
-      - "render.yaml"
-      - "fly.toml"
       - ".github/workflows/api-image.yml"
+  # CI DIET (2026-12-12): the image build is the most expensive job in the
+  # repository, so it no longer runs on a doc-only push. The path filters above
+  # answer "did anything that ships change"; this schedule answers "does the
+  # image still build at all" once a day, which a path filter cannot. `paths`
+  # does not apply to a scheduled run, so the nightly build always runs.
+  schedule:
+    - cron: "43 3 * * *"
   workflow_dispatch:
 
 permissions:

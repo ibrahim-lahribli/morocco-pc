@@ -5,15 +5,37 @@ specified by **Decision 36**, and owns **no engine logic**: every route calls th
 engine through its public barrels and reads or writes Layer 4 rows through one
 repository module.
 
-Status at 2026-11-28: **implemented, shipping contract v1.10.0, and running against the TEST branch.** The
+Status at 2026-12-13: **implemented, shipping contract v1.12.0, and running against the TEST branch.** The
 DB-free suite runs on every push/PR; the DB-backed suite runs in CI and in the recurring nightly job, and was
-last measured on the ephemeral job of CI run `46181413782` at the audited code baseline `a74539a` (2026-11-28): `test:api:db`
-answered **20 passed / 0 failed** against an ephemeral Postgres built from migrations 001-023 plus seeds. The
-earlier record — 2026-10-18, `9 passed` on dispatch runs 39119596060 and 39120485573 — is kept as that dated
-measurement. Both
+last measured on the `DB-backed API tests` step of the `recurring-gates` job in dispatch run `49170098048`
+(2026-12-13T22:04Z, head `03480b3a`, ref `fix/recurring-gates-full-history` — a PR branch, not `master`):
+`test:api:db` answered **20 passed / 0 failed** against the TEST branch. That STEP succeeded; the JOB was
+red on its offer-freshness data gate (a pre-existing `Cannot find module '@morocco-pc/database-guard'` gap,
+recorded in CONTEXT.md §5 and docs/OPEN_POINTS.md R-40 as of 2026-12-13), which says nothing about the DB
+suite. The previous record — 2026-11-28, **20 passed / 0 failed** on the ephemeral job of CI run
+`46181413782` at the audited code baseline `a74539a`, against an ephemeral Postgres built from migrations
+001-023 plus seeds — and the earlier 2026-10-18 record (`9 passed` on dispatch runs 39119596060 and
+39120485573) are kept as those dated measurements. Both
 databases now carry the schema it reads (019 + 020; shared applied 2026-10-15), while
 the write-safety default still points the API at the isolated branch - see *Database
 target*.
+
+**Contract v1.12 (2026-12-11): preset stale fallback (R-27 option A).** Purely additive:
+no new path, no removed or renamed field. When `GET /v1/presets` finds no presets at the CURRENT
+catalog version, it serves the most recent PREVIOUS version's shelf for the same use case and
+currency, with `stale: true`, instead of an empty list. `catalog_version` then names the shelf
+actually returned. The flag is declared OPTIONAL, so a v1.11 client keeps working. A stale answer
+uses a shorter `max-age` (10 s; fresh stays 30 s) and its own weak `ETag`. A digest failure still
+answers `503 CATALOG_VERSION_UNAVAILABLE` - it is never turned into a stale answer.
+
+**Contract v1.11 (2026-12-11): frontend readiness.** Purely additive: no new path, no removed
+or renamed field. Catalog offers gain `store_name`, `product_url` and `seller_name`; the catalog list
+and detail gain `image_url`; every recommendation build gains `strategy_label` (the French label of
+the UNCHANGED `strategy_key`); the recommendation response gains `not_included`; the presets response
+gains `budget_stops`. Every new property is declared OPTIONAL in the document, so a v1.10 client keeps
+working, and the four public reads also serve `Cache-Control` and a weak `ETag` and answer `If-None-Match` (including `*`) with `304 Not Modified` and no body, declared on all four
+operations. The product detail now reads
+its offers and spec in one parallel round trip and serves the same bytes for the fields it already had.
 
 **Contract v1.9 (2026-10-25):** v1.1 (2026-10-14) surfaced the persisted pass
 facts - `budget_floor`, `engine_version` and each build's `strategy_key` became
@@ -132,7 +154,7 @@ node scripts/check-openapi-compatibility.js --base=origin/master   # ADDITIVE pa
 
 ### Where the committed contract lives
 
-The authoritative document is **`contract/openapi-1.10.0.json`**, named
+The authoritative document is **`contract/openapi-1.12.0.json`**, named
 `openapi-<major>.<minor>.<patch>.json` after its own `info.version`. Step 3b moved
 it out of `apps/api/test/unit/`: it is the API's published interface, not a test
 fixture, and both the API snapshot test and V1's type generator read this one
@@ -188,6 +210,12 @@ Deliberate consequences worth knowing before editing the contract:
   property to an OPEN response object stays ADDITIVE: a new key is a new field,
   not a new value of an existing field, and an open-object client must already
   tolerate unknown keys.
+
+> **OWNER DECISION (2026-12-11, ibrahim-lahribli): approve changing the OpenAPI compatibility gate so that adding an optional (non-required) property to a closed RESPONSE object is classified ADDITIVE. Request objects, required properties, removals, renames, type changes and enum narrowing remain BREAKING.**
+
+This decision supersedes the closed-response half of the bullet above. A client must ignore
+unknown response keys. The classifier is `scripts/lib/openapi-compat.js` and its tests are
+`scripts/lib/openapi-compat.test.js`.
 - **Path Item parameters are inherited by every operation.** An operation-level
   parameter with the same `name`+`in` overrides the inherited one; the
   classifier compares each operation's effective parameters. Removing,
@@ -636,7 +664,7 @@ All routes are under `/v1` and speak JSON.
 | GET | `/v1/recommendations/:id` | 120/min | Read a persisted recommendation |
 | GET | `/v1/recommendations/:id/builds/:rank/swap-preview` | 30/min | Preview ONE component swap against a persisted build, read-only (contract v1.8, Decision 55) |
 | POST | `/v1/recommendations/:id/builds/:rank/swap` | 30/min | Commit ONE swap: appends a derived build, never edits the pass (contract v1.10, Decision 56) |
-| GET | `/v1/presets` | 120/min | Generated landing-page presets for one use case and currency (current catalog version) |
+| GET | `/v1/presets` | 120/min | Landing-page presets for one use case and currency; the current shelf, or the most recent previous one marked stale (contract v1.12, R-27) |
 | GET | `/v1/catalog/products` | 120/min | Paginated ACTIVE catalogue, keyset-ordered by `slug` (contract v1.5; rows carry `id` + `variants` since v1.9) |
 | GET | `/v1/catalog/products/:slug` | 120/min | One product: spec row, eligible offers, provenance, disclaimer |
 | GET | `/v1/catalog/products/:slug/price-history` | 120/min | The recorded observations behind one product's price, oldest first (contract v1.6) |
@@ -943,6 +971,7 @@ The read-only landing-page ribbon (Platform P1 Sprint 6 / Decision 48):
 ```json
 {
   "catalog_version": "9f0c5a1b2d3e4f5061728394a5b6c7d8",
+  "stale": false,
   "generated_at": "2026-10-16T09:00:00.000Z",
   "presets": [
     {
@@ -958,10 +987,19 @@ The read-only landing-page ribbon (Platform P1 Sprint 6 / Decision 48):
 - A preset is a **pointer**, not a copy: `recommendation_id` is an ordinary
   recommendation id, and `GET /v1/recommendations/:id` answers it through the
   same read path as a POST reply — so the ribbon and the pass cannot disagree.
-- Only rows of the **current catalog version** are served, cheapest budget
-  first. `catalog_version` is the version the route itself computed; rows of a
-  superseded version are invisible, so a price update can never answer with the
-  builds it invalidated.
+- Rows are served cheapest budget first, and one answer never mixes two catalog
+  versions. `catalog_version` names the shelf actually returned.
+- **Stale fallback (contract v1.12, R-27 option A):** when the current catalog
+  version has no presets, the route serves the most recent PREVIOUS version that
+  has rows for the SAME `use_case` and `currency`, with `stale: true`. "Most
+  recent" is the newest `generated_at`; equal times break on the HIGHER
+  `catalog_version`, so the choice is deterministic. When no previous shelf
+  exists, the answer is the empty list (today's behaviour) with `stale: false`.
+  `stale` is `false` for the current shelf and `true` for a previous one; the
+  handler always sends it, and the document declares it OPTIONAL.
+- A stale answer sends `Cache-Control: public, max-age=10,
+  stale-while-revalidate=120` (fresh: `max-age=30`) and a weak `ETag` of its own,
+  because the body differs. `304` still has no body.
 - `generated_at` is the newest generation time among the rows returned, and
   `null` for an empty list. **200 with an empty list is a valid answer**
   ("nothing generated for this catalog yet"), never a 404.
@@ -974,7 +1012,8 @@ The read-only landing-page ribbon (Platform P1 Sprint 6 / Decision 48):
 - **503** when there is no active scoring model, the model declares no usable
   use-case vocabulary, or the catalog version could not be computed — without a
   version nothing can be selected, and an empty list would be indistinguishable
-  from "nothing generated".
+  from "nothing generated". A digest failure is NEVER answered with a stale
+  shelf: there is no version to look one up by.
 - Presets are generated by `node scripts/generate-presets.js --commit`
   (TEST-branch write target only), idempotent per key: a second run for the same
   catalog version runs no pass and writes nothing.
@@ -1113,7 +1152,7 @@ observation MOMENT, oldest first.
   "may this offer be recommended now", and pruning history by it would rewrite the past.
 - **Nothing else changed.** v1.6 adds this one path - no field on the existing paths gained,
   lost or changed type - and the served document is pinned byte-for-byte by
-  `contract/openapi-1.10.0.json` (the one contract in the tree).
+  `contract/openapi-1.12.0.json` (the one contract in the tree).
 
 ## Response shape
 
@@ -1414,7 +1453,13 @@ for every GET), the CORS preflight wildcard and `/v1/docs/json` itself, and fail
 when any other route has no matching `paths` entry, no JSON response schema, or
 omits its `429`/`500` response. The exemption list is asserted to match real
 routes, so it cannot go stale. The snapshot pins the bytes; this gate pins
-completeness. Adding a route without documenting it is now a red suite.
+completeness. Adding a route without documenting it is now a red suite. The
+`GET /v1/docs/json` exemption is stated with its reason at
+`apps/api/test/unit/openapi-coverage.test.js:59` (the `exemptionReason` branch,
+lines 59-61): the route "serves the OpenAPI document itself, which is hidden
+from its own spec" — the document cannot list itself. R-39
+(`docs/OPEN_POINTS.md`) tracks the owner decision on publishing the path; the
+exemption is the mechanically asserted interim state.
 
 ## Observability
 
@@ -1462,9 +1507,12 @@ profile id is captured before the query is deleted).
   run 39120485573 answered `9 passed / 0 failed` on a GitHub runner, and dispatch run 39207745723
   on `master` completed with every `recurring-gates` step PASS. What remains OPEN is the opposite
   direction: no CI run exercises a DEPLOYED origin — but the EU host has been exercised BY HAND on 2026-11-02
-  (`https://morocco-pc-api-eu.onrender.com`, `engine_version: "d2de4fb"`, pinned to `launch-v2@2.4.0`,
-  one committed pass). The demo origin that used to be exercised alongside it was suspended on
-  2026-11-06 (R-05). CI still proves neither: it holds no host credential.
+  (`https://morocco-pc-api-eu.onrender.com`, `engine_version: "d2de4fb"`, then pinned to `launch-v2@2.4.0`,
+  one committed pass). That is dated evidence: `render.yaml` now intends `launch-v2@2.5.0` (seed 029), and
+  what the service runs today, its deployed pin, the EU `scoring_model` rows and the EU ledger are **not
+  verifiable from the repo — owner to verify** (`CONTEXT.md` §3). The demo origin that used to be
+  exercised alongside it was suspended on 2026-11-06 (R-05). CI still proves neither: it holds no host
+  credential.
 - **CI pins Node 22 with no matrix.** The API suites were verified locally on
   Node 22 and on the default Node 24; only 22 runs in CI.
 - **No pagination on `builds`.** The engine persists at most

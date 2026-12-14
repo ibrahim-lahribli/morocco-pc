@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * scripts/lib/offer-coverage.test.js - the pure half of
+ * apps/offer-ingestion/test/offer-coverage.test.js - the pure half of
  * `check-offer-coverage.js`: verdicts, thresholds, INCONCLUSIVE, and the wording
  * of the report.
  *
@@ -19,7 +19,7 @@ const {
   buildCoverage,
   formatReport,
   reasonOf,
-} = require('./offer-coverage');
+} = require('../gates/offer-coverage');
 
 const AS_OF = new Date('2026-11-08T12:00:00Z');
 

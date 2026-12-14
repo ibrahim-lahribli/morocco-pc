@@ -248,14 +248,27 @@ test('a GPU product with two variants serves the spec of the variant its cheapes
     assert.equal(status, 200);
     assert.ok(body.offers.length > 0, 'the two-variant product is priced');
 
-    // The expected spec is built from the DATABASE, independently of the served
-    // statement: the variant the cheapest offer names, with the same identity
-    // columns stripped.
+    // The expected spec is built from the DATABASE, from the RULES the contract
+    // states: eligible only (in stock, positive price, checked within 30 days or
+    // seed-waived), then VERIFIED before SEED, then cheapest, then id; and the
+    // product's lowest-id variant when the priced offer names none. Mirroring
+    // the rules (not the statement) is what lets this comparison catch a wrong
+    // statement. Without the fallback this expectation would crash on a
+    // null-variant cheapest offer.
+    //
+    // SCOPE OF THE EVIDENCE: this fixture proves the variant/price coherence on
+    // whatever rows the branch holds. It does NOT prove that the executed query
+    // reaches the null-variant-cheapest branch unless that product happens to
+    // have such an offer; the unit suite pins the statement's text, not its
+    // execution. The SKIP above stays visible when the fixture is absent.
     const variantId = (await pool.query(
-      'SELECT o.product_variant_id'
-      + ' FROM store_offer o'
-      + " WHERE o.product_id = $1 AND o.currency = 'MAD' AND o.price > 0 AND o.availability <> 'OUT_OF_STOCK'"
-      + ' ORDER BY (o.ingestion_record_id IS NULL) ASC, o.price ASC, o.id ASC LIMIT 1',
+      'SELECT COALESCE('
+      + ' (SELECT o.product_variant_id FROM store_offer o'
+      + "   WHERE o.product_id = $1 AND o.currency = 'MAD' AND o.price > 0 AND o.availability <> 'OUT_OF_STOCK'"
+      + "     AND (o.last_checked_at >= CURRENT_TIMESTAMP - INTERVAL '30 days' OR o.ingestion_record_id IS NULL)"
+      + '   ORDER BY (o.ingestion_record_id IS NULL) ASC, o.price ASC, o.id ASC LIMIT 1),'
+      + ' (SELECT v.id FROM product_variant v WHERE v.product_id = $1 ORDER BY v.id ASC LIMIT 1)'
+      + ' ) AS product_variant_id',
       [multi.id]
     )).rows[0].product_variant_id;
 

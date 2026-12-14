@@ -31,8 +31,14 @@ steps, not prerequisites for OG-54.
 **A row may be closed as a DECISION** ("not now", with the reason recorded). It may never be closed
 as DONE without the evidence its step names.
 
-**Current state (2026-12-04, owner verification):** no Fly app named `morocco-pc-api` exists; `fly.toml`
-is retained pending the B6 hosting decision (RFC §29). This checklist applies only if Fly is chosen.
+**Superseded path (2026-12-07).** Fly was never used and no Fly app named `morocco-pc-api` ever existed
+(owner verification 2026-12-04); after that verification, `fly.toml` was deleted on 2026-12-07. API
+hosting is **Render recommended, owner decision pending**, declared by `render.yaml` — the operative
+deploy path is `deploy-eu-colocation.md` §12, and the release
+order is `release-in-two-stages.md`. The Fly commands below are the original plan, retained as history;
+do not follow them. Whatever the host, acceptance must include a model-route smoke test, because a
+`launch-v2@2.5.0` pin without seed 029 answers `503 SCORING_MODEL_UNAVAILABLE` on the model routes while
+`/v1/health` still answers `200`.
 
 ## 0. Record the starting state (read-only, about two minutes)
 
@@ -60,7 +66,7 @@ DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config scripts/check-deployed-role.js 
   --target=env:EU_DATABASE_URL
 
 # No retailer evidence anywhere: expected RESULT: INCONCLUSIVE.
-DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config scripts/check-offer-provenance.js \
+DOTENV_CONFIG_PATH=.env.eu node -r dotenv/config apps/offer-ingestion/gates/check-offer-provenance.js \
   --target=env:EU_DATABASE_URL
 ```
 
@@ -166,7 +172,7 @@ If the answer is **"align shared"**:
       pass references is KEPT by 017, and the parity gate would then name it).
 - [ ] `node scripts/check-target-parity.js --a=env:DATABASE_URL --b=env:EU_DATABASE_URL` →
       `scoring-model-pins` MATCH. Explain any other DIFF it names rather than waving it through.
-- [ ] `node scripts/check-offer-freshness.js --fail-days=14` on shared (the seed run re-stamps the
+- [ ] `npm run check:offer-freshness -- --fail-days=14` on shared (the seed run re-stamps the
       offer window) → record the new first-expiry date; it is a 30-day obligation, not a one-off.
 - [ ] Record the apply (restore point id, sha, the two-row result) and close item (2).
 
@@ -177,7 +183,7 @@ not comparable to a branch figure), and close item (2) as a decision. Do not clo
 
 - [ ] Obtain a real retailer export (the hard part, and the reason this item is last), then follow
       `docs/ingestion/recipes/import-offers.md` "Refresh the catalog".
-- [ ] `node scripts/check-offer-provenance.js` → `RESULT: PASS`. The path was exercised end to end
+- [ ] `npm run check:offer-provenance` → `RESULT: PASS`. The path was exercised end to end
       on 2026-10-23 on a temporary fixture: `SKU_EXACT` match, `PASS` with 1 verified offer, then
       the fixture deleted in FK order with residue asserted 0.
 - [ ] Note for the reader: a NEW offer's first observation lives on `store_offer.fetched_at`;

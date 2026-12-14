@@ -37,9 +37,9 @@
  * Deliberately absent, and staying in the runtime tree:
  *   loadScoringModel / SELECT_SCORING_MODEL_SQL          (executes SQL)
  *   loadComponentAssessments / SELECT_COMPONENT_ASSESSMENTS_SQL (executes SQL)
- * A core import must never pull in SQL, so the runtime barrel
- * (src/recommendation/scoring/index.js) keeps composing them with these
- * modules; test/surface.test.js states this boundary executably.
+ * A core import must never pull in SQL, so the runtime package keeps
+ * composing them with these modules; test/surface.test.js states this
+ * boundary executably.
  *
  * Explicit non-responsibilities: no database access, no I/O, no clock reads
  * (`nowMs` is injected), no ranking or tie-breaking (owned by the retention

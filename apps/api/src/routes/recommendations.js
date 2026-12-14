@@ -92,6 +92,7 @@ const inputs = require('../inputs');
 const meta = require('../meta');
 const {
   DISCLAIMER,
+  NOT_INCLUDED,
   CreateRecommendationBodySchema,
   RecommendationParamsSchema,
   RecommendationResponseSchema,
@@ -220,6 +221,43 @@ function parseFloor(value) {
 }
 
 /**
+ * The French label of each strategy key (contract v1.11).
+ *
+ * ONE table, so a label cannot drift between two call sites. The key itself is
+ * never translated: `strategy_key` stays the engine's vocabulary, and this is
+ * presentation for a reader. An unknown or null key maps to null - the API does
+ * not invent a label for an archetype it does not know.
+ *
+ * What each strategy really does (packages/recommendation-core/src/ranking/
+ * select-archetypes.js):
+ *   BALANCED     highest build_score overall.
+ *   PERFORMANCE  highest build_score among builds spending at least 85% of the
+ *                budget (PERFORMANCE_FLOOR = 0.85).
+ *   VALUE        best build_score per MAD (score / total_price).
+ */
+const STRATEGY_LABELS = Object.freeze({
+  BALANCED: 'Équilibrée',
+  PERFORMANCE: 'Haut de gamme',
+  VALUE: 'Meilleur rapport qualité/prix',
+});
+
+/**
+ * The label for one persisted strategy key, or null when it is unknown.
+ *
+ * Unknown covers a null column (a pre-019 row), an unrecognized string (a future
+ * archetype) and an absent row value. It is a lookup, not a guess.
+ *
+ * @param {unknown} key the persisted `strategy_key`
+ * @returns {string|null}
+ */
+function strategyLabel(key) {
+  if (typeof key !== 'string') {
+    return null;
+  }
+  return Object.prototype.hasOwnProperty.call(STRATEGY_LABELS, key) ? STRATEGY_LABELS[key] : null;
+}
+
+/**
  * Group the flattened rows into builds, preserving the statement's ORDER BY.
  * A build_candidate with no component rows still appears (its `components` is
  * empty) because the candidate row is the unit of existence.
@@ -337,6 +375,8 @@ function presentRecommendationResult(source) {
       swapped: build.swapped,
       price_status: priceStatusFor(build.components),
       components: build.components,
+      // Contract v1.11: presentation of strategy_key, which stays unchanged.
+      strategy_label: strategyLabel(build.strategy_key),
     };
   });
 
@@ -376,6 +416,8 @@ function presentRecommendationResult(source) {
     disclaimer: DISCLAIMER,
     served_by: { engine_version: deployVersion },
     builds,
+    // Contract v1.11: ONE constant, served by both verbs.
+    not_included: NOT_INCLUDED.slice(),
   };
 }
 
@@ -1070,6 +1112,8 @@ module.exports = {
   presentSwapPreview,
   presentSwapCommit,
   groupBuilds,
+  strategyLabel,
+  STRATEGY_LABELS,
   parseFloor,
   priceStatusFor,
   toNumberOrNull,

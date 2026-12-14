@@ -37,6 +37,10 @@ jobs:
       - name: Install apps/api (step 6b package specifiers)
         run: cd apps/api && npm ci
       - run: npm run test:unit
+      # The offer-ingestion suites are NOT here. RFC 12.3 PR B moved them into
+      # the `ingestion` job, which installs the application from its own
+      # lockfile - the claim is that it works without the root install, and a
+      # step in this job could not prove that.
       - run: npm run test:scripts
       # Layer boundaries (dependency-cruiser): the API reaches the engine only
       # through engine.js, the engine never reads the schema, the pure core has
@@ -72,6 +76,73 @@ jobs:
       # `composite-lifecycle-scanner.js`, `recording-client.js`).
       - name: Runtime package harness (step 5)
         run: npm run test:runtime
+      # --- CI DIET (2026-12-12): WHERE THE EXTRACTION EVIDENCE RUNS ----------
+      # The six L2 characterization replays and the seven ownership audits below
+      # read GIT HISTORY and the committed extraction fixtures. They cannot
+      # change unless the extraction surface does, so on a push/PR they now run
+      # only when one of those paths is in the change, and they run
+      # UNCONDITIONALLY in recurring-gates (nightly or dispatch).
+      #
+      # WHY THE FILTER IS ON STEPS AND NOT ON THE JOB. A job-level `paths:`
+      # filter reports a SKIPPED check, and a skipped check is not a pass. A
+      # skipped step reports the job green, so the signal stays true. That is
+      # load-bearing here: ruleset 26943876 protects `master` and REQUIRES the
+      # `unit-and-docs` and `ephemeral-eval` checks, with "require branches to be
+      # up to date" on (measured 2026-12-13 via
+      # `GET /repos/{owner}/{repo}/rules/branches/master`; the classic protection
+      # endpoint is empty, which is why it looks unprotected). A skipped JOB
+      # would be an unfinished required check; a skipped STEP leaves the job
+      # green, so the merge gate cannot hang.
+      #
+      # THE FAIL-SAFE DIRECTION IS "RUN". No usable base, an empty diff, a
+      # detached HEAD or a git error all answer run=true. A gate that skips
+      # itself when it cannot tell what changed is worse than a gate that runs
+      # for nothing.
+      #
+      # WHAT IS NOT FILTERED: verify:extraction (provenance), check:contract,
+      # the OpenAPI compatibility gate, lint:boundaries, verify:docs and every
+      # test suite keep running on every push, unconditionally.
+      - name: Scope the extraction evidence to this change
+        id: extraction-scope
+        run: |
+          set -eu
+          emit() {
+            echo "run=$1" >> "$GITHUB_OUTPUT"
+            echo "extraction evidence: run=$1 ($2)"
+          }
+          # The paths that can move this evidence: the moved trees, the fixtures
+          # the replays read, the two CLIs and their libraries, the manifest, and
+          # this workflow with its own pinning test (so a change to the gate
+          # always runs the gate).
+          scope='^(packages/|src/|apps/offer-ingestion/|fixtures/|extraction-manifest\.json|scripts/characterize-|scripts/verify-pr2-provenance\.js|scripts/audit-pr2-test-ownership\.js|scripts/lib/extraction-manifest\.js|scripts/lib/test-ownership-|scripts/lib/ci-workflow\.test\.js|\.github/workflows/)'
+          event="${{ github.event_name }}"
+          base=""
+          if [ "$event" = "pull_request" ]; then
+            # Cumulative: the whole PR against its base, not the last push.
+            base="${{ github.event.pull_request.base.sha }}"
+          elif [ "$event" = "push" ] && [ "${{ github.ref }}" = "refs/heads/master" ]; then
+            # The previous master head, which is the change this push adds.
+            base="${{ github.event.before }}"
+          elif [ "$event" = "push" ]; then
+            # A branch push: the whole branch against its merge base, because a
+            # later push that touches only docs must not widen the skip.
+            base=$(git merge-base origin/master HEAD 2>/dev/null || echo "")
+          fi
+          case "$base" in
+            ""|"0000000000000000000000000000000000000000") emit true "no usable base"; exit 0;;
+          esac
+          if ! changed=$(git diff --name-only "$base" HEAD 2>/dev/null); then
+            emit true "git diff failed"; exit 0
+          fi
+          if [ -z "$changed" ]; then
+            emit true "empty diff"
+            exit 0
+          fi
+          if printf '%s\n' "$changed" | grep -qE "$scope"; then
+            emit true "an extraction path changed"
+          else
+            emit false "no extraction path changed"
+          fi
       # --- Step 4B extraction evidence (PR 3) -------------------------------
       # Three guarantees that used to live only in a review write-up are gates
       # now. All three are READ-ONLY and DB-free; they read Git history, which is
@@ -84,30 +155,37 @@ jobs:
       #   * ownership - every moved/stayed/split test file keeps its test and
       #           assertion counts, and an added test is never counted as moved.
       # Separate NAMED steps: a red run names the guarantee that broke instead of
-      # pointing at one opaque "verify" step.
+      # pointing at one opaque "verify" step. The L2 and ownership steps are
+      # scoped by the step above; the L3 provenance step is NOT.
       - name: Extraction characterization (L2, frozen fixture)
+        if: steps.extraction-scope.outputs.run == 'true'
         run: npm run check:characterization
       # Step 4B PR 3's own fixture. `check:characterization` above is wired to
       # the PR 2 document only, so a second batch needs its own entry or its
       # behaviour is not checked anywhere.
       - name: Extraction characterization (L2, assembly fixture)
+        if: steps.extraction-scope.outputs.run == 'true'
         run: npm run check:characterization:pr3
       # Step 4B PR 4's own fixture: the ranking stage. Same reason as the
       # assembly step above - one entry per batch, or the batch is unchecked.
       - name: Extraction characterization (L2, ranking fixture)
+        if: steps.extraction-scope.outputs.run == 'true'
         run: npm run check:characterization:pr4
       # Step 4B PR 5's own fixture: the retention stage. One entry per batch, or
       # the batch is unchecked.
       - name: Extraction characterization (L2, retention fixture)
+        if: steps.extraction-scope.outputs.run == 'true'
         run: npm run check:characterization:pr5
       # Step 4B PR 6's own fixture: the scoring stage. One entry per batch, or
       # the batch is unchecked.
       - name: Extraction characterization (L2, scoring fixture)
+        if: steps.extraction-scope.outputs.run == 'true'
         run: npm run check:characterization:pr6
       # Step 4B PR 7's own fixture: the explanation / offers-as-of batch. One
       # entry per batch, or the batch is unchecked. The script and fixture land
       # with that batch, so this step requires it to merge first.
       - name: Extraction characterization (L2, explanation fixture)
+        if: steps.extraction-scope.outputs.run == 'true'
         run: npm run check:characterization:pr7
       - name: Extraction provenance (L3, manifest baseline)
         run: npm run verify:extraction
@@ -115,35 +193,48 @@ jobs:
       # immutable evidence, so it is pinned here as well as in the manifest rather
       # than inherited from whatever the manifest happens to say.
       - name: Extraction test ownership (immutable PR2 baseline)
+        if: steps.extraction-scope.outputs.run == 'true'
         run: npm run verify:ownership -- --base=afccc671dae5abe6df80ad56dfcbc231d7947c7a
       # The assembly batch's own immutable baseline. The inventory is shared,
       # but the before-counts are read from the commit THAT batch moved from -
       # inheriting PR 2's baseline would measure the wrong revision and prove
       # nothing about the Engine 3 move.
       - name: Extraction test ownership (assembly baseline)
+        if: steps.extraction-scope.outputs.run == 'true'
         run: npm run verify:ownership -- --inventory=pr3 --base=de659adaaf4bbde4b2e1673aae08314d07af000e
       # The ranking batch's own immutable baseline. Its fixture was captured at
       # 07dfd22, so the before-counts are read from that commit: the PR 2 and
       # PR 3 baselines predate the modules this batch moved.
       - name: Extraction test ownership (ranking baseline)
+        if: steps.extraction-scope.outputs.run == 'true'
         run: npm run verify:ownership -- --inventory=pr4 --base=07dfd22be7170ede689da1a1637cfab1645cb209
       # The retention batch's own immutable baseline: the direct parent of its
       # capture commit. The earlier three baselines predate the modules this
       # batch moved, so they cannot supply its before-counts.
       - name: Extraction test ownership (retention baseline)
+        if: steps.extraction-scope.outputs.run == 'true'
         run: npm run verify:ownership -- --inventory=pr5 --base=0f439e0400c6814d0a21d4ab527c462aef0f5639
       # The scoring batch's own immutable baseline: the direct parent of its
       # capture commit. The earlier four baselines predate the modules this
       # batch moved (and the retain.test.js row that moved with them), so they
       # cannot supply its before-counts.
       - name: Extraction test ownership (scoring baseline)
+        if: steps.extraction-scope.outputs.run == 'true'
         run: npm run verify:ownership -- --inventory=pr6 --base=1a9d8cfbe2b7f3a3f7a1a17e80919575d52c326e
       # The explanation batch's own immutable baseline (the direct parent of its
       # capture commit). The earlier baselines predate the modules this batch
       # moved, so they cannot supply its before-counts. Requires that batch to
       # merge first: the pr7 inventory arrives with it.
       - name: Extraction test ownership (explanation baseline)
+        if: steps.extraction-scope.outputs.run == 'true'
         run: npm run verify:ownership -- --inventory=pr7 --base=268371300a2c70cc32a819f072b63f0b29d3b83d
+      # The offer-ingestion batch has its own inventory and its own immutable
+      # baseline (RFC 12.3 PR A). Its five rows are tagged `offer-ingestion-a`,
+      # so PR 2 keeps measuring its own 19 files; this batch is measured against
+      # the commit it moved from, never another batch baseline.
+      - name: Extraction test ownership (offer-ingestion baseline)
+        if: steps.extraction-scope.outputs.run == 'true'
+        run: npm run verify:ownership -- --inventory=ingest --base=e070472b1241f9c46d451db343815eb882eb62af
       # DB-free API contract/route tests (fastify.inject + stubs; no database).
       - run: npm run test:api
       # Contract ownership: exactly ONE versioned contract in contract/, and no
@@ -192,6 +283,31 @@ jobs:
             exit 0
           fi
           node scripts/check-deferred-rules.js
+
+  # RFC 12.3 PR B: offer ingestion is an APPLICATION with its own manifest and
+  # lockfile, so its suites install from `apps/offer-ingestion` and not from the
+  # root `node_modules`. Running them inside unit-and-docs would prove only that
+  # they work beside the root install, which is not the claim; the app must
+  # resolve `pg`, `dotenv` and `@morocco-pc/database-guard` by itself. DB-free.
+  #
+  # The three data-quality gates are NOT here: freshness and provenance need the
+  # shared database secrets, so they stay in recurring-gates where they already
+  # run, and coverage is out of CI by owner choice (R-30).
+  ingestion:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install apps/offer-ingestion
+        run: cd apps/offer-ingestion && npm ci
+      - name: Offer ingestion suites (application)
+        run: cd apps/offer-ingestion && npm test
+      # No boundary-lint step here: depcruise is a ROOT install's tool, and
+      # installing the root in this job would hide the claim it exists to
+      # prove. unit-and-docs runs `npm run lint:boundaries` against this tree.
 
   # Golden scenario harness on a THROWAWAY Postgres (Task 4b). The harness
   # (scripts/eval-scenarios.js) refuses to run while any unmarked
@@ -315,7 +431,13 @@ jobs:
       group: recurring-gates
       cancel-in-progress: false
     steps:
+      # Full history: the seven ownership audits below diff against immutable
+      # baseline SHAs a depth-1 clone does not contain — dispatch run
+      # 49081738031 (2026-12-13) failed all seven with "--base=<sha> is not a
+      # commit in this repository" on the default shallow checkout.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -333,16 +455,84 @@ jobs:
       - id: api-deps
         name: Install apps/api (step 6b package specifiers)
         run: cd apps/api && npm ci
+      # The offer-freshness gate requires @morocco-pc/database-guard by PACKAGE
+      # SPECIFIER (apps/offer-ingestion/src/target-digest.js:23, a file:
+      # dependency), resolvable only from the app's own node_modules - the same
+      # install the ingestion job does. Runs 49008213145 (2026-12-12) and
+      # 49170098048 (2026-12-13) failed that gate with MODULE_NOT_FOUND without it.
+      - id: oi-deps
+        name: Install apps/offer-ingestion (offer gate package specifiers)
+        run: cd apps/offer-ingestion && npm ci
+      # --- THE EXTRACTION EVIDENCE, UNCONDITIONALLY (CI diet, 2026-12-12) ----
+      # These are the SAME thirteen named steps unit-and-docs runs, with the same
+      # commands and the same immutable baselines, and here they carry NO path
+      # filter: a nightly or a dispatch always runs every one of them.
+      #
+      # THEY SIT BEFORE THE DATA GATES ON PURPOSE. A step without `if: always()`
+      # is SKIPPED once an earlier step fails, and this job is currently red at
+      # offer freshness (2026-12-12 nightly, run 49008213145: step 7 failed and
+      # steps 8-11 were skipped). Placed after it, a red data gate would hide the
+      # extraction evidence instead of being one more reading of the same run.
+      #
+      # AND EACH CARRIES `if: ${{ !cancelled() }}`, so a failure in the secret
+      # assertion or in either install cannot skip them either - placement alone
+      # would only cover the data gates. The thirteen are DB-free and
+      # dependency-free by construction (node builtins plus in-repo packages), so
+      # they hold up when the installs do not. `always()` is deliberately NOT
+      # used here: in this job it is reserved for steps that NEED the installs
+      # (see the DB suite below), and ci-workflow.test.js keeps that split honest.
+      - name: Extraction characterization (L2, frozen fixture)
+        if: ${{ !cancelled() }}
+        run: npm run check:characterization
+      - name: Extraction characterization (L2, assembly fixture)
+        if: ${{ !cancelled() }}
+        run: npm run check:characterization:pr3
+      - name: Extraction characterization (L2, ranking fixture)
+        if: ${{ !cancelled() }}
+        run: npm run check:characterization:pr4
+      - name: Extraction characterization (L2, retention fixture)
+        if: ${{ !cancelled() }}
+        run: npm run check:characterization:pr5
+      - name: Extraction characterization (L2, scoring fixture)
+        if: ${{ !cancelled() }}
+        run: npm run check:characterization:pr6
+      - name: Extraction characterization (L2, explanation fixture)
+        if: ${{ !cancelled() }}
+        run: npm run check:characterization:pr7
+      - name: Extraction test ownership (immutable PR2 baseline)
+        if: ${{ !cancelled() }}
+        run: npm run verify:ownership -- --base=afccc671dae5abe6df80ad56dfcbc231d7947c7a
+      - name: Extraction test ownership (assembly baseline)
+        if: ${{ !cancelled() }}
+        run: npm run verify:ownership -- --inventory=pr3 --base=de659adaaf4bbde4b2e1673aae08314d07af000e
+      - name: Extraction test ownership (ranking baseline)
+        if: ${{ !cancelled() }}
+        run: npm run verify:ownership -- --inventory=pr4 --base=07dfd22be7170ede689da1a1637cfab1645cb209
+      - name: Extraction test ownership (retention baseline)
+        if: ${{ !cancelled() }}
+        run: npm run verify:ownership -- --inventory=pr5 --base=0f439e0400c6814d0a21d4ab527c462aef0f5639
+      - name: Extraction test ownership (scoring baseline)
+        if: ${{ !cancelled() }}
+        run: npm run verify:ownership -- --inventory=pr6 --base=1a9d8cfbe2b7f3a3f7a1a17e80919575d52c326e
+      - name: Extraction test ownership (explanation baseline)
+        if: ${{ !cancelled() }}
+        run: npm run verify:ownership -- --inventory=pr7 --base=268371300a2c70cc32a819f072b63f0b29d3b83d
+      - name: Extraction test ownership (offer-ingestion baseline)
+        if: ${{ !cancelled() }}
+        run: npm run verify:ownership -- --inventory=ingest --base=e070472b1241f9c46d451db343815eb882eb62af
+      # --- END OF THE MOVED EVIDENCE ---------------------------------------
       # --fail-days=14, NOT the default 7 and NOT the space-separated form: the
       # script parses --fail-days=N and rejects "--fail-days 14" with exit 2. A
       # nightly job on a 7-day threshold would only page someone a week before the
       # cliff, too late to re-stamp offers.
-      - run: node scripts/check-offer-freshness.js --fail-days=14
+      - run: node apps/offer-ingestion/gates/check-offer-freshness.js --target=env:DATABASE_URL --fail-days=14
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Is there a RETAILER behind each price? INCONCLUSIVE (no non-seed offer
       # exists) exits 0 on purpose; only an unprovenanced non-seed offer fails.
-      - run: node scripts/check-offer-provenance.js
+      - run: node apps/offer-ingestion/gates/check-offer-provenance.js --target=env:DATABASE_URL
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Does every ACTIVE product still carry the identity the API serves and
@@ -351,13 +541,16 @@ jobs:
       # (HANDOFF_2026-11-01). RED here means catalogue DATA: the repair is a seed,
       # not a code change.
       - run: node scripts/check-catalog-identity.js
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Read-only, and the only place this rule would otherwise run.
       - run: node scripts/check-deferred-rules.js
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       - run: node scripts/verify-migrations-replay.js --test-db
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
