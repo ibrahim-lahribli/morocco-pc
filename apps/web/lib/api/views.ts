@@ -178,11 +178,20 @@ export function compatibilityOf(
   };
 }
 
-export function sumPrices(components: BuildComponentView[]): number {
-  return components.reduce(
-    (sum, component) => sum + (component.price ?? 0),
-    0,
-  );
+/**
+ * Rule D: a null price is "Prix indisponible" and leaves every sum alone. A
+ * group where no component carries a price has no total at all, so it returns
+ * null instead of a misleading 0.
+ */
+export function sumPrices(components: BuildComponentView[]): number | null {
+  let sum = 0;
+  let priced = false;
+  for (const component of components) {
+    if (typeof component.price !== "number") continue;
+    sum += component.price;
+    priced = true;
+  }
+  return priced ? sum : null;
 }
 
 export function budgetStopsOf(values: unknown): {

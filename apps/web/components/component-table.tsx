@@ -1,5 +1,6 @@
 import { ComponentGlyph } from "./component-glyph";
 import { formatMad } from "@/lib/format";
+import { COPY } from "@/lib/constants";
 import { sumPrices, type BuildView } from "@/lib/api/views";
 
 /**
@@ -32,7 +33,11 @@ export function ComponentTable({ build }: { build: BuildView }) {
                 data-testid="group-total"
                 className="text-[11.5px] font-semibold tabular-nums text-ink"
               >
-                {formatMad(subtotal)} MAD
+                {subtotal === null ? (
+                  COPY.priceUnavailable
+                ) : (
+                  `${formatMad(subtotal)} MAD`
+                )}
               </p>
             </div>
 
