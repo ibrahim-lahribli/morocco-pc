@@ -127,7 +127,7 @@ The tab header shipped through a **temporary dev-only A/B switcher** (`dev-tabs-
 `lib/api/views.ts` maps a response to what the screens render, and nothing else in the app derives a total:
 
 - Builds are identified by `strategy_key` only, in the fixed order BALANCED, PERFORMANCE, VALUE. A null or unknown key sorts last with a neutral label, no badge and no delta.
-- The delta is against BALANCED and may be negative (the live evidence is PERFORMANCE 7 876 against BALANCED 7 977, so −101 MAD).
+- The delta is against BALANCED and may be negative. The negative case is a committed fixture, not a live response: `test/fixtures/recommendation-two.json` carries PERFORMANCE 7 876 against BALANCED 7 977 (−101 MAD), pinned by `test/api-views.test.mjs:54`. The live POST below produced positive deltas only.
 - Component rows come from `components[]`; the count is `components.length`; the nine engine roles split into Performances (CPU, GPU, RAM, SSD_BOOT, SSD_SECONDARY) and Plateforme & boîtier (MOTHERBOARD, PSU, CASE, CPU_COOLER), with an unknown-role fallback.
 - A null `total_price` or `price_used` reads "Prix indisponible" and is left out of every sum. A null `budget_amount` omits both the share and the remainder.
 - `not_included[]` fills the "Non inclus" chips; `generated_at` is formatted in French and omitted when null; the API's own `disclaimer` is printed.
@@ -157,9 +157,9 @@ Tokens remain final; failures are reported, not hidden.
 
 `npm run verify` = TypeScript + unit tests + colour-literal gate + contract drift gate + Playwright e2e.
 
-- **Unit tests** (`npm run test:unit`): token maths and colour pairs, the token gate's own failure modes, and every response mapping rule in §7 including 0/1/2 builds, the negative delta, the null strategy key, null prices and every compatibility branch.
+- **Unit tests** (`npm run test:unit`, 26): token maths and colour pairs, the token gate's own failure modes, every response mapping rule in §7 including 0/1/2 builds, the negative delta, the null strategy key, null prices and every compatibility branch, and the proxy's allowlist plus base-URL refusals.
 - **Contract drift** (`npm run check:api-types`): regenerates `lib/api/schema.d.ts` from `../../contract/openapi-1.12.0.json` and compares, normalising CRLF. A deliberate edit fails the gate.
-- **Playwright** (`npm run verify`): 35 fixture-mocked gates across `frame`, `step1`, `step2`, `step3`. No test reaches the live API. They cover URL-carried state, the preset/GET path, the POST error states (422, 429, 503), 0/1/2 builds, PASS vs UNKNOWN, the share route and the `/c/[id]` view.
+- **Playwright** (`npm run verify`): 39 gates — 36 fixture-mocked across `frame`, `step1`, `step2`, `step3`, plus 3 in `proxy.spec.ts` that call the built server's route handler directly. No test reaches the live API. They cover URL-carried state, the preset/GET path, the POST error states (422, 429, 503), 0/1/2 builds, PASS vs UNKNOWN, the share route and the `/c/[id]` view.
 - **CI:** `.github/workflows/web.yml` runs install, typecheck, unit tests, token gate, drift gate and build on `apps/web/**` and `contract/**` only. No secrets, no database, no live API.
 - Evidence screenshots in `docs/evidence/` predate this integration; they are historical S1–S6 evidence, not a picture of the API-backed screens.
 
@@ -185,7 +185,8 @@ Step 3 now honours the selected tab: `?strategy=` names the build the step rende
 9. **Step 1 shows no "Dès X MAD" price**: the API has no per-use-case floor, so that line is gone. It was not reviewed in a browser.
 10. **No browser visual review**: the API-backed screens are gated by asserted text and layout, not by a person looking at them. Screenshots in `docs/evidence/` are older still.
 11. **Deviation from the plan's commit split**: scope items 4 and 5 (URL state and step 3) shipped in one commit, `d0b402d`, because they share files. Splitting them would rewrite a pushed commit.
-12. **`npm run test:scripts` is BLOCKED locally**: 690 tests passed and none failed, then the run stalled on this Windows box. CI ran the same suite and passed (run `49193949048`), so this is a local tooling limit, not a test result.
+12. **`npm run test:scripts` is BLOCKED locally**: 690 tests passed and none failed, then the run stalled on this Windows box. CI ran the same suite and passed, so this is a local tooling limit, not a test result. Cite a run together with the head it ran: `ci` run `49193949048` was the earlier head `037852c`, and the head the follow-up commits pushed is `0adc036` (`ci` run `49195806166`, `web` run `49195806243`).
+13. **The proxy never forwarded a request until `b244ec1`**: `app/v1/[...path]/route.ts` matched the catch-all's own param against the contract-shaped allowlist, but `app/v1/[...path]` excludes the `/v1` prefix from that param — so every contract path was refused `404 NOT_FOUND` before the base URL was even read. The handler has existed since `d0b402d`. `e2e/proxy.spec.ts` caught it because it is the only suite that reaches the handler: the other specs fulfil `/v1/**` in the browser through `e2e/api-mock.ts`, so the 36 gates green before it proved the components and their mappings, not the transport. Consequence for the evidence above: the live POST in §7 went to the EU origin directly, so its numbers stand, but the app-side path to the API was unproven until these gates existed.
 
 ## 12. How to run
 
