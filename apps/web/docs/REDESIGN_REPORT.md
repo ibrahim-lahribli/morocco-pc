@@ -136,6 +136,8 @@ The tab header shipped through a **temporary dev-only A/B switcher** (`dev-tabs-
 
 The mapping is pinned by `test/api-views.test.mjs` against committed fixtures: two builds, one build, zero builds, a negative delta, a null strategy key and a non-PASS status.
 
+**Live evidence (2026-12-14, one POST, `3d611e98-f20f-4b61-9006-f712b8a805a3`):** `POST /v1/recommendations` with `{budget_amount: 10000, currency: "MAD", use_case: "GAMING"}` answered 201 with three builds: PERFORMANCE 9 998 (rank 1), BALANCED 9 899 (rank 2), VALUE 9 928 (rank 3), all `UNKNOWN`, eight components each, `served_by.engine_version: a1f76e7`. The UI therefore renders BALANCED first, then PERFORMANCE (+99 MAD) and VALUE (+29 MAD).
+
 ## 8. Accessibility decisions (tokens untouched)
 
 Three measured contrast failures were fixed by changing the **usage**, never a token:
@@ -170,8 +172,8 @@ Step 3 now honours the selected tab: `?strategy=` names the build the step rende
 ## 11. Open points / known limits
 
 1. **Direct browser calls stay blocked**: the same-origin proxy is the working path. `ALLOWED_ORIGINS` on the API is unset, so a future direct call needs the deployed origin, `http://localhost:3300` and `http://127.0.0.1:3400` added there.
-2. **Only one live POST was spent**, at the integration pass; the zero-build, 422, 429 and 503 states are proven from committed fixtures, not live responses.
-3. **No live build carried a null `strategy_key`**, and no VALUE or CONDITIONAL build was observed live; those branches are fixture-proven.
+2. **Only one live POST was spent**, `3d611e98-f20f-4b61-9006-f712b8a805a3` (see §7); the zero-build, 422, 429 and 503 states are proven from committed fixtures, not live responses.
+3. **No live build carried a null `strategy_key`** and no CONDITIONAL status was observed; the VALUE build and the UNKNOWN status were observed in the live POST. The null-key and CONDITIONAL branches are fixture-proven.
 4. **Not deployed**: hosting is still the deferred decision, so the share route and the proxy base URL are configured per environment (`NEXT_PUBLIC_API_BASE_URL`).
 5. **Screenshots stale**: `docs/evidence/` predates the API integration.
 6. **A11y coverage partial**: axe on the rewritten steps is limited; no Lighthouse/perf budget.
