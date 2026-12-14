@@ -136,6 +136,9 @@ The tab header shipped through a **temporary dev-only A/B switcher** (`dev-tabs-
 
 The mapping is pinned by `test/api-views.test.mjs` against committed fixtures: two builds, one build, zero builds, a negative delta, a null strategy key and a non-PASS status.
 
+- **POST fields the UI does not collect:** `currency` is the only one. The UI always sends `"MAD"`, the sole live value. `resolution` and `priority` are optional, so the request omits them.
+- **Component keys:** a component carries exactly `role`, `product_id`, `name`, `slug`, `variant`, `price_used`, `offer_class` and `store_offer_id`. The response has no `store_name`, `product_url` or `image_url`, so no shop link and no product image is rendered.
+
 **Live evidence (2026-12-14, one POST, `3d611e98-f20f-4b61-9006-f712b8a805a3`):** `POST /v1/recommendations` with `{budget_amount: 10000, currency: "MAD", use_case: "GAMING"}` answered 201 with three builds: PERFORMANCE 9 998 (rank 1), BALANCED 9 899 (rank 2), VALUE 9 928 (rank 3), all `UNKNOWN`, eight components each, `served_by.engine_version: a1f76e7`. The UI therefore renders BALANCED first, then PERFORMANCE (+99 MAD) and VALUE (+29 MAD).
 
 ## 8. Accessibility decisions (tokens untouched)
@@ -177,6 +180,12 @@ Step 3 now honours the selected tab: `?strategy=` names the build the step rende
 4. **Not deployed**: hosting is still the deferred decision, so the share route and the proxy base URL are configured per environment (`NEXT_PUBLIC_API_BASE_URL`).
 5. **Screenshots stale**: `docs/evidence/` predates the API integration.
 6. **A11y coverage partial**: axe on the rewritten steps is limited; no Lighthouse/perf budget.
+7. **One rate-limit bucket for every user**: the proxy forwards no client IP and `TRUST_PROXY` is off upstream, so every visitor shares the API's 30/min POST bucket. A real deployment needs a forwarded-IP decision before launch.
+8. **The base-URL fallback hides a missing variable**: `lib/api/base-url.ts` falls back to `http://127.0.0.1:3000`, so a missing `NEXT_PUBLIC_API_BASE_URL` silently targets localhost. Fail loudly before deployment.
+9. **Step 1 shows no "Dès X MAD" price**: the API has no per-use-case floor, so that line is gone. It was not reviewed in a browser.
+10. **No browser visual review**: the API-backed screens are gated by asserted text and layout, not by a person looking at them. Screenshots in `docs/evidence/` are older still.
+11. **Deviation from the plan's commit split**: scope items 4 and 5 (URL state and step 3) shipped in one commit, `d0b402d`, because they share files. Splitting them would rewrite a pushed commit.
+12. **`npm run test:scripts` is BLOCKED locally**: 690 tests passed and none failed, then the run stalled on this Windows box. CI ran the same suite and passed (run `49193949048`), so this is a local tooling limit, not a test result.
 
 ## 12. How to run
 
