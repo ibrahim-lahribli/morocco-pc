@@ -18,7 +18,12 @@ export function fixture(name: string) {
 export async function mockApi(
   page: Page,
   options: {
-    recommendation?: "recommendation-two" | "recommendation-one" | "recommendation-empty" | "recommendation-unknown";
+    recommendation?:
+      | "recommendation-two"
+      | "recommendation-nine"
+      | "recommendation-one"
+      | "recommendation-empty"
+      | "recommendation-unknown";
     presets?: string;
     meta?: string;
     post?: (route: Route) => Promise<void> | void;

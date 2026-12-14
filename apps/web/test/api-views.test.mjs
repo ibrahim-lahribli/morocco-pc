@@ -107,6 +107,23 @@ test("rule B: the count is components.length, never a fixed 8", () => {
   assert.equal(short[0].groups.length, 1);
 });
 
+test("rule B: nine components keep the split and the sums honest", () => {
+  const nine = normalizeBuilds(fixture("recommendation-nine").builds)[0];
+  assert.equal(nine.count, 9);
+  assert.deepEqual(
+    nine.groups.map((group) => group.components.length),
+    [5, 4],
+  );
+  assert.equal(
+    nine.groups[0].components.filter((item) => item.role === "SSD_SECONDARY")
+      .length,
+    1,
+  );
+  assert.equal(sumPrices(nine.groups[0].components), 5567);
+  assert.equal(sumPrices(nine.groups[1].components), 2820);
+  assert.equal(nine.total, 8387);
+});
+
 test("rule B: a null price is unavailable and leaves the sums alone", () => {
   const view = normalizeBuilds([
     {
@@ -123,6 +140,12 @@ test("rule B: a null price is unavailable and leaves the sums alone", () => {
   assert.equal(view.total, null);
   assert.equal(view.components[0].price, null);
   assert.equal(sumPrices(view.components), 500);
+  assert.equal(
+    sumPrices([{ role: "CPU", label: "Processeur", name: "A", price: null }]),
+    null,
+    "a group with no price has no total, never 0",
+  );
+  assert.equal(sumPrices([]), null);
   assert.deepEqual(budgetFigures(10000, null), { share: null, remaining: null });
 });
 

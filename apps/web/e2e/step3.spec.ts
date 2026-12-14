@@ -48,6 +48,18 @@ test.describe("step 3", () => {
     );
   });
 
+  test("the count follows components.length, not a fixed 8", async ({
+    page,
+  }) => {
+    await mockApi(page, { recommendation: "recommendation-nine" });
+    await page.goto(`/etape/3?rec=${RECOMMENDATION_ID}&strategy=BALANCED`);
+    await expect(page.getByTestId("component-row")).toHaveCount(9);
+    await expect(page.getByText("9 éléments")).toBeVisible();
+    await expect(page.getByTestId("compatibility-note")).toContainText(
+      "Contrôle effectué sur les 9 composants.",
+    );
+  });
+
   test("UNKNOWN is a warning panel that names the status", async ({ page }) => {
     const note = page.getByTestId("compatibility-note");
     await expect(note).toContainText("Compatibilité à vérifier");

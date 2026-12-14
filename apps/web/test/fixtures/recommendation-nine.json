@@ -1,0 +1,124 @@
+{
+  "id": "22222222-2222-4222-8222-222222222222",
+  "budget_amount": 10000,
+  "currency": "MAD",
+  "use_case": "GAMING",
+  "generated_at": "2026-12-14T10:00:00.000Z",
+  "budget_floor": null,
+  "engine_version": "fixture-1",
+  "catalog_version": "fixture-catalog",
+  "reused": false,
+  "reason": null,
+  "disclaimer": "Prix indicatifs, non actualisés.",
+  "input_effects": [],
+  "served_by": {
+    "engine_version": "fixture-1"
+  },
+  "builds": [
+    {
+      "rank": 1,
+      "engine_version": "fixture-1",
+      "strategy_key": "BALANCED",
+      "strategy_label": "Équilibrée",
+      "total_price": 8387,
+      "build_score": 0.8,
+      "compatibility_status": "PASS",
+      "explanation": null,
+      "swapped": null,
+      "price_status": "indicative",
+      "components": [
+        {
+          "role": "CPU",
+          "product_id": "p-cpu",
+          "name": "AMD Ryzen 5 5600",
+          "slug": "amd-ryzen-5-5600",
+          "variant": null,
+          "price_used": 1290,
+          "offer_class": "NEW",
+          "store_offer_id": "o-cpu"
+        },
+        {
+          "role": "GPU",
+          "product_id": "p-gpu",
+          "name": "MSI GeForce RTX 4060 Ventus 2X 8G",
+          "slug": "msi-rtx-4060-ventus",
+          "variant": null,
+          "price_used": 2657,
+          "offer_class": "NEW",
+          "store_offer_id": "o-gpu"
+        },
+        {
+          "role": "RAM",
+          "product_id": "p-ram",
+          "name": "Corsair Vengeance LPX 16 Go DDR4-3200",
+          "slug": "corsair-vengeance-16",
+          "variant": null,
+          "price_used": 520,
+          "offer_class": "NEW",
+          "store_offer_id": "o-ram"
+        },
+        {
+          "role": "SSD_BOOT",
+          "product_id": "p-ssd",
+          "name": "Kingston NV2 1 To NVMe",
+          "slug": "kingston-nv2-1to",
+          "variant": null,
+          "price_used": 690,
+          "offer_class": "NEW",
+          "store_offer_id": "o-ssd"
+        },
+        {
+          "role": "SSD_SECONDARY",
+          "product_id": "p-ssd-2",
+          "name": "Crucial BX500 480 Go SATA",
+          "slug": "crucial-bx500-480",
+          "variant": null,
+          "price_used": 410,
+          "offer_class": "NEW",
+          "store_offer_id": "o-ssd-2"
+        },
+        {
+          "role": "MOTHERBOARD",
+          "product_id": "p-mb",
+          "name": "MSI B550M PRO-VDH WiFi",
+          "slug": "msi-b550m",
+          "variant": null,
+          "price_used": 1150,
+          "offer_class": "NEW",
+          "store_offer_id": "o-mb"
+        },
+        {
+          "role": "PSU",
+          "product_id": "p-psu",
+          "name": "Corsair CX650",
+          "slug": "corsair-cx650",
+          "variant": null,
+          "price_used": 690,
+          "offer_class": "NEW",
+          "store_offer_id": "o-psu"
+        },
+        {
+          "role": "CASE",
+          "product_id": "p-case",
+          "name": "Deepcool CC560",
+          "slug": "deepcool-cc560",
+          "variant": null,
+          "price_used": 590,
+          "offer_class": "NEW",
+          "store_offer_id": "o-case"
+        },
+        {
+          "role": "CPU_COOLER",
+          "product_id": "p-cooler",
+          "name": "Deepcool AK400",
+          "slug": "deepcool-ak400",
+          "variant": null,
+          "price_used": 390,
+          "offer_class": "NEW",
+          "store_offer_id": "o-cooler"
+        }
+      ]
+    }
+  ],
+  "not_included": ["Windows", "Montage", "Livraison", "Écran", "Clavier et souris"]
+}
