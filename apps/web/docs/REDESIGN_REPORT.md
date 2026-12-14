@@ -22,7 +22,7 @@ It is a presentation layer over the API: builds, components, prices, totals, the
 - **Own package and lockfile** (`apps/web/package.json`, `apps/web/package-lock.json`). No root `package.json`, workflow or config file was changed.
 - **No authentication anywhere** (matches the rest of the tree).
 - **Static shells, client data:** `generateStaticParams` + `dynamicParams = false` for `/etape/[step]`; only steps 1/2/3 exist. Each shell is statically generated and the data screens fetch client-side (needed for debounce, retry and the 429 countdown). `useSearchParams()` sits inside a `<Suspense>` boundary. `/c/[id]` is the public, read-only share route.
-- **Same-origin proxy:** `app/v1/[...path]/route.ts` forwards only the contract's ten paths to `NEXT_PUBLIC_API_BASE_URL`, and returns the upstream status with `Content-Type`, `Retry-After` and `X-Request-Id`. `lib/api/base-url.ts` is imported by the proxy only, so the origin never enters a client bundle.
+- **Same-origin proxy:** `app/v1/[...path]/route.ts` forwards only the contract's ten paths to `NEXT_PUBLIC_API_BASE_URL`, and returns the upstream status with `Content-Type`, `Retry-After` and `X-Request-Id`. `lib/api/base-url.ts` is imported by the proxy only, so the origin never enters a client bundle. The catch-all sits under `app/v1/`, so its `path` param excludes that prefix and the handler re-adds it before the allowlist check and the upstream URL — without it every contract path is refused (§11 item 13).
 - **Two ports:** dev server on **3300**, Playwright/e2e server on **3400** (build dir `.next-e2e`, `reuseExistingServer: false`). Never redirect a running dev server's output into the project tree (`scratch/…` included): `next dev` watches every file, so each log line recompiles, each recompile logs, and an open page reload-loops. Write logs to a path outside the repo.
 - **Shared header** with a 3-step progress indicator (labelled stepper ≥1024 px, three bars on mobile).
 
@@ -181,7 +181,7 @@ Step 3 now honours the selected tab: `?strategy=` names the build the step rende
 5. **Screenshots stale**: `docs/evidence/` predates the API integration.
 6. **A11y coverage partial**: axe on the rewritten steps is limited; no Lighthouse/perf budget.
 7. **One rate-limit bucket for every user**: the proxy forwards no client IP and `TRUST_PROXY` is off upstream, so every visitor shares the API's 30/min POST bucket. A real deployment needs a forwarded-IP decision before launch.
-8. **The base-URL fallback hides a missing variable**: `lib/api/base-url.ts` falls back to `http://127.0.0.1:3000`, so a missing `NEXT_PUBLIC_API_BASE_URL` silently targets localhost. Fail loudly before deployment.
+8. **The base URL is read when the server is built or started, not when it is deployed**: `lib/api/base-url.ts` has no default — an absent or blank `NEXT_PUBLIC_API_BASE_URL` makes the proxy answer every request `503 API_BASE_URL_NOT_SET` naming the variable, instead of the earlier silent fallback to `http://127.0.0.1:3000`. Next inlines `NEXT_PUBLIC_*` at build/start time, so the variable must already be set then, and a value that appears only in the deploy environment does nothing. `apps/web/.env.example` states this; `test/proxy.test.mjs` pins the unset/empty/whitespace cases and `e2e/proxy.spec.ts` pins the 503 body.
 9. **Step 1 shows no "Dès X MAD" price**: the API has no per-use-case floor, so that line is gone. It was not reviewed in a browser.
 10. **No browser visual review**: the API-backed screens are gated by asserted text and layout, not by a person looking at them. Screenshots in `docs/evidence/` are older still.
 11. **Deviation from the plan's commit split**: scope items 4 and 5 (URL state and step 3) shipped in one commit, `d0b402d`, because they share files. Splitting them would rewrite a pushed commit.
@@ -192,13 +192,29 @@ Step 3 now honours the selected tab: `?strategy=` names the build the step rende
 ```bash
 cd apps/web
 npm install
-NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:3000 npx next dev -p 3300
-npm run verify                 # tsc + unit + token gate + drift gate + e2e
-npm run check:api-types        # drift gate only
-npm run gen:api-types          # regenerate lib/api/schema.d.ts
+cp .env.example .env.local         # .env.local is gitignored; .env.example is never read
+npm run dev                        # next dev -p 3300
+npm run verify                     # typecheck + unit + token gate + drift gate + e2e
+npm run check:api-types            # drift gate only
+npm run gen:api-types              # regenerate lib/api/schema.d.ts
 ```
 
-Playwright runs on port 3400 against `.next-e2e` with `reuseExistingServer: false`.
+Set `NEXT_PUBLIC_API_BASE_URL` in `.env.local` to the origin the proxy should forward to:
+`http://127.0.0.1:3000` for a local `apps/api`, or the EU service recorded in `CONTEXT.md`. The
+variable has no default in the code — with it unset, every `/v1/**` request returns
+`503 API_BASE_URL_NOT_SET`, so a misconfigured run is named rather than aimed at a host nobody
+started. Restart the server after editing the file, because Next inlines `NEXT_PUBLIC_*` when it
+builds or starts. Nothing under `.env*` is committed.
+
+Without the local API, point the variable at the EU origin, and remember the free plan sleeps
+after ~15 idle minutes: the first request answers `503 UPSTREAM_UNAVAILABLE` and a retry after the
+wake succeeds. The live API also needs this origin in its `ALLOWED_ORIGINS` only for direct
+browser calls; the proxy path is server-to-server (§11 item 1).
+
+Dev server port **3300**, Playwright server port **3400**. The e2e run builds into its own
+`.next-e2e` directory with `reuseExistingServer: false`, and pins
+`NEXT_PUBLIC_API_BASE_URL=""` so the proxy-refusal gate is deterministic whatever the developer's
+shell exports.
 
 ---
 
