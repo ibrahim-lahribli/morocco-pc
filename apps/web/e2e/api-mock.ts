@@ -20,6 +20,7 @@ export async function mockApi(
   options: {
     recommendation?:
       | "recommendation-two"
+      | "recommendation-three"
       | "recommendation-nine"
       | "recommendation-one"
       | "recommendation-empty"

@@ -45,3 +45,15 @@ jobs:
         run: npm run check:api-types
       - name: Build
         run: npm run build
+      # The browser suite needs no service: playwright.config.ts starts its own
+      # server from a fresh .next-e2e build with API_BASE_URL empty, and
+      # e2e/api-mock.ts answers every /v1/** call the pages make.
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: npx playwright test
