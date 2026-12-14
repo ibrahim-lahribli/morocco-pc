@@ -1,7 +1,7 @@
-# Morocco-PC Frontend Redesign — `apps/web-imp`
+# Morocco-PC Frontend Redesign — `apps/web`
 
 **Report date:** 2026-12-07
-**Scope:** the new frontend built from scratch under `apps/web-imp/` (the Morocco-PC 3-step configurator). It does not touch, read, reuse or delete `apps/web` or `apps/web-v2`, which another agent owns.
+**Scope:** the new frontend built from scratch under `apps/web/` (the Morocco-PC 3-step configurator). It does not touch, read, reuse or delete `apps/web` or `apps/web-v2`, which another agent owns.
 **Status:** Sprints S1–S5 are complete and reviewed, plus one redesign pass on step 2 (S6, committed 2026-12-10). The 3-step flow runs end to end. No deployment.
 
 ---
@@ -19,7 +19,7 @@ It is a presentation layer only: components, prices and totals are fixtures deri
 ## 2. Stack and conventions
 
 - **Next.js 15.5** App Router, React 19, TypeScript strict, Tailwind v4 with `@theme` tokens.
-- **Own package and lockfile** (`apps/web-imp/package.json`, `apps/web-imp/package-lock.json`). No root `package.json`, workflow or config file was changed.
+- **Own package and lockfile** (`apps/web/package.json`, `apps/web/package-lock.json`). No root `package.json`, workflow or config file was changed.
 - **No authentication anywhere** (matches the rest of the tree).
 - **Static generation:** `generateStaticParams` + `dynamicParams = false` for `/etape/[step]`; only steps 1/2/3 exist.
 - **Two ports:** dev server on **3300**, Playwright/e2e server on **3400** (build dir `.next-e2e`, `reuseExistingServer: false`). Never redirect a running dev server's output into the project tree (`scratch/…` included): `next dev` watches every file, so each log line recompiles, each recompile logs, and an open page reload-loops. Write logs to a path outside the repo.
@@ -34,7 +34,7 @@ The reference of record is the **mobile** design image for any ambiguous size/st
 ## 4. Architecture / file map
 
 ```
-apps/web-imp/
+apps/web/
 ├── app/
 │   ├── globals.css              # the only file allowed to hold colour literals
 │   ├── layout.tsx
@@ -162,7 +162,7 @@ Tokens remain final; failures are reported, not hidden.
 1. **No cross-step state** (biggest gap): step 2 always shows "Jeux vidéo" + 10 000 MAD; step 3 always shows the same build.
 2. **No backend integration**: pure frontend with fixtures; `apps/api` is never called.
 3. **No auth / no user data**; share URL and WhatsApp text are fixtures.
-4. **Not deployed**, no CI for `web-imp`; committed on `apps/web-imp`, not merged to `master`.
+4. **Not deployed**, no CI for `web`; committed on `apps/web`, not merged to `master`.
 5. **S5 evidence screenshots stale** (predate review edits).
 6. **A11y coverage partial**: axe only at 390 px; no Lighthouse/perf budget.
 7. **Share actions partial**: copy + print real; WhatsApp uses hardcoded text.
@@ -171,7 +171,7 @@ Tokens remain final; failures are reported, not hidden.
 ## 12. How to run
 
 ```bash
-cd apps/web-imp
+cd apps/web
 npm install
 npx next dev -p 3300          # http://127.0.0.1:3300/etape/1
 npm run verify                 # tsc + token tests + token gate + e2e
@@ -181,4 +181,4 @@ Playwright runs on port 3400 against `.next-e2e` with `reuseExistingServer: fals
 
 ---
 
-*Generated as part of the apps/web-imp redesign work. Tokens are final and were never adjusted to make a check pass.*
+*Generated as part of the apps/web redesign work. Tokens are final and were never adjusted to make a check pass.*
