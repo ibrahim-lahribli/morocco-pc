@@ -15,6 +15,17 @@ export const STRATEGY_LABELS: Record<StrategyKey, string> = {
   VALUE: "Meilleur rapport qualité/prix",
 };
 
+/**
+ * The bottom bar's compact names, keyed by strategy_key. The bar has ~140px at
+ * 360px where the tabs do not, so VALUE is shortened here and nowhere else:
+ * tabs, cards and step 3 keep STRATEGY_LABELS.
+ */
+export const STRATEGY_SHORT_LABELS: Record<StrategyKey, string> = {
+  BALANCED: "Équilibrée",
+  PERFORMANCE: "Haut de gamme",
+  VALUE: "Qualité/prix",
+};
+
 export const STRATEGY_DESCRIPTIONS: Record<StrategyKey, string> = {
   BALANCED: "Le meilleur score global.",
   PERFORMANCE:

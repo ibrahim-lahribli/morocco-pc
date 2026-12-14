@@ -15,6 +15,7 @@ import {
   ROLE_LABELS,
   STRATEGY_LABELS,
   STRATEGY_ORDER,
+  STRATEGY_SHORT_LABELS,
   type StrategyKey,
 } from "../constants.ts";
 
@@ -48,6 +49,8 @@ export interface ComponentGroupView {
 export interface BuildView {
   key: string | null;
   label: string;
+  /** The bottom bar's name: STRATEGY_SHORT_LABELS by key, else `label`. */
+  shortLabel: string;
   description: string;
   recommended: boolean;
   total: number | null;
@@ -114,6 +117,9 @@ export function normalizeBuilds(builds: ApiBuild[]): BuildView[] {
       key,
       label: known
         ? (build.strategy_label ?? STRATEGY_LABELS[key])
+        : (build.strategy_label ?? NEUTRAL_STRATEGY_LABEL),
+      shortLabel: known
+        ? STRATEGY_SHORT_LABELS[key]
         : (build.strategy_label ?? NEUTRAL_STRATEGY_LABEL),
       description: known
         ? STRATEGY_DESCRIPTIONS_FOR[key]

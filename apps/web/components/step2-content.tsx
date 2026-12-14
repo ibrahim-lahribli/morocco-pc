@@ -255,7 +255,8 @@ export function Step2Content() {
       <ActionBar
         back={{ href: "/etape/1", label: "Besoin" }}
         label="Votre choix"
-        value={build?.label ?? "—"}
+        value={build?.shortLabel ?? "—"}
+        valueWide={build?.label}
         amount={build?.total ?? undefined}
         nextHref={nextHref}
         nextLabel="Voir ma configuration"
