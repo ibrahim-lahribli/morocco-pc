@@ -1,28 +1,21 @@
-import { BUDGET_LAST_INDEX, BUDGET_STOPS } from "@/lib/budget";
 import { formatMad } from "@/lib/format";
 
 /**
- * The budget slider.
- *
- * A native `<input type="range">` carries the behaviour — drag, ←/→, Home/End,
- * and the semantics — so nothing is re-implemented for the keyboard. The track,
- * the aqua fill and the tick marks are drawn behind it and are decorative; the
- * thumb is styled in `globals.css`.
- *
- * The value is an index into `BUDGET_STOPS`, which is what makes the six stops
- * equally spaced like the design; `aria-valuetext` reports the amount in MAD so
- * assistive technology hears "10 000 MAD" rather than "2".
+ * The budget slider. A native `<input type="range">` carries the behaviour —
+ * drag, ←/→, Home/End, and the semantics — and the value is an index into the
+ * stops the API serves. `aria-valuetext` reports the MAD amount.
  */
 export function BudgetSlider({
+  stops,
   index,
   onChange,
 }: {
+  stops: number[];
   index: number;
   onChange: (index: number) => void;
 }) {
-  // One element paints track and fill: the split sits at the same fraction the
-  // native thumb uses, so no width arithmetic duplicated the thumb's 20 px.
-  const percent = (index / BUDGET_LAST_INDEX) * 100;
+  const last = Math.max(stops.length - 1, 1);
+  const percent = (index / last) * 100;
 
   return (
     <div>
@@ -38,7 +31,7 @@ export function BudgetSlider({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-2.5 top-1/2 flex -translate-y-1/2 justify-between"
         >
-          {BUDGET_STOPS.map((stop) => (
+          {stops.map((stop) => (
             <span key={stop} className="size-1.5 rounded-full bg-navy/20" />
           ))}
         </span>
@@ -46,29 +39,29 @@ export function BudgetSlider({
         <input
           type="range"
           min={0}
-          max={BUDGET_LAST_INDEX}
+          max={last}
           step={1}
           value={index}
           onChange={(event) => onChange(Number(event.target.value))}
           aria-label="Budget des composants"
-          aria-valuetext={`${formatMad(BUDGET_STOPS[index])} MAD`}
+          aria-valuetext={`${formatMad(stops[index] ?? stops[0])} MAD`}
           className="budget-slider absolute inset-0 h-full w-full cursor-pointer"
         />
       </div>
 
       <div className="relative mt-2.5 h-4">
-        {BUDGET_STOPS.map((stop, position) => (
+        {stops.map((stop, position) => (
           <span
             key={stop}
             className={[
               "absolute top-0 text-[11.5px] tabular-nums text-ink-muted",
               position === 0
                 ? ""
-                : position === BUDGET_LAST_INDEX
+                : position === last
                   ? "-translate-x-full"
                   : "-translate-x-1/2",
             ].join(" ")}
-            style={{ insetInlineStart: `${(position / BUDGET_LAST_INDEX) * 100}%` }}
+            style={{ insetInlineStart: `${(position / last) * 100}%` }}
           >
             {formatMad(stop)}
           </span>

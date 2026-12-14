@@ -1,45 +1,31 @@
 import { ComponentGlyph } from "./component-glyph";
 import { formatMad } from "@/lib/format";
-import {
-  COMPONENT_GROUPS,
-  COMPONENT_COUNT,
-  PROPOSAL_TOTAL,
-  sumPrices,
-} from "@/lib/proposal";
+import { sumPrices, type BuildView } from "@/lib/api/views";
 
 /**
- * The step-3 component table: the eight rows, grouped, subtotalled per group
- * and totalled once at the foot.
- *
- * Every amount is derived from the rows above it (`sumPrices`), so a group
- * header cannot claim a subtotal the rows do not add up to.
- *
- * The rows stack the label over the name below 1024 and put them side by side
- * above it, where the design gives the label its own narrow column.
+ * The step-3 component table: every component the API returned, grouped by
+ * engine role, subtotalled per group and totalled once at the foot. The count
+ * is `components.length`, and a null price reads "Prix indisponible" and is
+ * left out of every sum.
  */
-export function ComponentTable() {
+export function ComponentTable({ build }: { build: BuildView }) {
   return (
     <div className="overflow-hidden rounded-[16px] border border-surface-2 bg-card">
       <div className="flex items-baseline justify-between gap-3 px-4 py-3.5 lg:px-5">
         <h2 className="text-[14.5px] font-bold text-ink lg:text-[15px]">
           Composants
         </h2>
-        <p className="text-[11.5px] text-ink-muted">{COMPONENT_COUNT} éléments</p>
+        <p className="text-[11.5px] text-ink-muted">{build.count} éléments</p>
       </div>
 
-      {COMPONENT_GROUPS.map((group, index) => {
+      {build.groups.map((group, index) => {
         const headingId = `component-group-${index}`;
         const subtotal = sumPrices(group.components);
 
         return (
           <section key={group.title} aria-labelledby={headingId}>
-            {/* `text-ink`, not the muted role the design paints: measured
-                4.27:1 on this surface, under the small-text floor. */}
             <div className="flex items-baseline justify-between gap-3 bg-surface-2 px-4 py-2 lg:px-5">
-              <h3
-                id={headingId}
-                className="text-[11.5px] font-semibold text-ink"
-              >
+              <h3 id={headingId} className="text-[11.5px] font-semibold text-ink">
                 {group.title}
               </h3>
               <p
@@ -53,7 +39,7 @@ export function ComponentTable() {
             <ul>
               {group.components.map((component) => (
                 <li
-                  key={component.kind}
+                  key={component.role}
                   data-testid="component-row"
                   className="flex items-center gap-3 border-t border-surface-2 px-4 py-2.5 lg:px-5 lg:py-3"
                 >
@@ -61,7 +47,7 @@ export function ComponentTable() {
                     aria-hidden="true"
                     className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-2 text-ink"
                   >
-                    <ComponentGlyph kind={component.kind} className="size-4" />
+                    <ComponentGlyph role={component.role} className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[10.5px] text-ink-muted lg:inline-block lg:w-32 lg:align-middle">
@@ -75,10 +61,16 @@ export function ComponentTable() {
                     data-testid="component-price"
                     className="shrink-0 text-[12.5px] font-bold tabular-nums text-ink"
                   >
-                    {formatMad(component.price)}{" "}
-                    <span className="text-[10.5px] font-normal text-ink-muted">
-                      MAD
-                    </span>
+                    {component.price === null ? (
+                      "Prix indisponible"
+                    ) : (
+                      <>
+                        {formatMad(component.price)}{" "}
+                        <span className="text-[10.5px] font-normal text-ink-muted">
+                          MAD
+                        </span>
+                      </>
+                    )}
                   </span>
                 </li>
               ))}
@@ -93,10 +85,16 @@ export function ComponentTable() {
           data-testid="table-total"
           className="text-[13px] font-bold tabular-nums text-ink-inverse"
         >
-          {formatMad(PROPOSAL_TOTAL)}{" "}
-          <span className="text-[10.5px] font-normal text-ink-inverse-muted">
-            MAD
-          </span>
+          {build.total === null ? (
+            "Prix indisponible"
+          ) : (
+            <>
+              {formatMad(build.total)}{" "}
+              <span className="text-[10.5px] font-normal text-ink-inverse-muted">
+                MAD
+              </span>
+            </>
+          )}
         </p>
       </div>
     </div>

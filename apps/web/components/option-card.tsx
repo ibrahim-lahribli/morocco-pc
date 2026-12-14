@@ -1,36 +1,41 @@
 import { CheckGlyph } from "./glyphs";
 import { UsageIllustration } from "./usage-illustration";
-import { formatMad } from "@/lib/format";
 import type { Usage } from "@/lib/usages";
 
 /**
  * One usage card. The whole card is the label of a native radio, so the touch
  * target is the full surface and arrow keys work without custom handling.
  *
- * Layout follows the mobile reference — a square media tile beside the text —
- * and only the geometry changes at 1024, where the tile becomes a band across
- * the top and the "Sélectionnée" pill appears over it. Selection is drawn as a
- * border plus an inset ring of the same total width, so selecting a card never
- * nudges the ones below it.
+ * `disabled` is set when /v1/meta/options does not serve this use case: the
+ * card stays visible, because removing it would move the other two, and says
+ * why it cannot be chosen.
  */
 export function OptionCard({
   usage,
   name,
   checked,
+  disabled,
   onSelect,
 }: {
   usage: Usage;
   name: string;
   checked: boolean;
+  disabled?: boolean;
   onSelect: () => void;
 }) {
   return (
-    <label className="group relative block h-full cursor-pointer">
+    <label
+      className={[
+        "group relative block h-full",
+        disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+      ].join(" ")}
+    >
       <input
         type="radio"
         name={name}
         value={usage.id}
         checked={checked}
+        disabled={disabled}
         onChange={onSelect}
         className="peer sr-only"
       />
@@ -50,7 +55,7 @@ export function OptionCard({
           <span className="flex size-[92px] items-center justify-center overflow-hidden rounded-[12px] bg-teal-deep lg:h-[104px] lg:w-full">
             <UsageIllustration kind={usage.id} />
           </span>
-          {checked ? (
+          {checked && !disabled ? (
             <span className="absolute end-2.5 top-2.5 hidden items-center gap-1 rounded-full bg-coral px-2.5 py-1 text-[11px] font-semibold text-navy lg:inline-flex">
               <CheckGlyph className="size-3" />
               Sélectionnée
@@ -67,12 +72,12 @@ export function OptionCard({
               aria-hidden="true"
               className={[
                 "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
-                checked
+                checked && !disabled
                   ? "border-coral bg-coral text-navy"
                   : "border-ink-muted/40",
               ].join(" ")}
             >
-              {checked ? <CheckGlyph className="size-3" /> : null}
+              {checked && !disabled ? <CheckGlyph className="size-3" /> : null}
             </span>
           </span>
 
@@ -86,13 +91,11 @@ export function OptionCard({
             {usage.description}
           </span>
 
-          <span className="mt-2.5 block text-[12.5px] text-ink-muted lg:mt-auto lg:pt-4 lg:text-[14px]">
-            Dès{" "}
-            <span className="text-[16px] font-bold text-ink lg:text-[18px]">
-              {formatMad(usage.priceFrom)}
-            </span>{" "}
-            MAD
-          </span>
+          {disabled ? (
+            <span className="mt-2.5 block text-[12px] font-medium text-ink-muted">
+              Indisponible pour le moment.
+            </span>
+          ) : null}
         </span>
       </span>
     </label>

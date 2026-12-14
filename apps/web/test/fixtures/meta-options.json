@@ -1,0 +1,15 @@
+{
+  "use_cases": [
+    { "value": "GAMING", "label": "Jeux vidéo" },
+    { "value": "OFFICE", "label": "Bureautique" },
+    { "value": "WORKSTATION", "label": "Travail intensif" }
+  ],
+  "currencies": [{ "value": "MAD", "label": "Dirham marocain" }],
+  "resolutions": [
+    { "value": "1080p", "label": "1080p" },
+    { "value": "1440p", "label": "1440p" },
+    { "value": "2160p", "label": "2160p" }
+  ],
+  "priorities": [{ "value": 1, "label": "1" }],
+  "inputs_applied": []
+}

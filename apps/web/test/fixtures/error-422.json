@@ -1,0 +1,7 @@
+{
+  "error": "VALIDATION_ERROR",
+  "message": "Le budget doit être supérieur à 0.",
+  "details": [
+    { "field": "budget_amount", "message": "Doit être strictement positif." }
+  ]
+}

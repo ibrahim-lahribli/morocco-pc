@@ -1,34 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { EyeGlyph, LinkGlyph, PrinterGlyph, ShareGlyph, WhatsAppGlyph } from "./glyphs";
-import { SHARE_URL } from "@/lib/configuration";
+import { shareUrl } from "@/lib/configuration";
 import { formatMad } from "@/lib/format";
-import { PROPOSAL_TOTAL } from "@/lib/proposal";
 
 /**
- * The step-3 share panel.
- *
- * Three real actions rather than three buttons: WhatsApp opens a prefilled
- * share, "Copier le lien" writes the public URL to the clipboard and says so,
- * and "Imprimer / PDF" calls the browser's own print flow. The URL is shown
- * without its scheme exactly as the design prints it, but the clipboard and the
- * share text carry the full one.
+ * The step-3 share panel. The link is the public `/c/<id>` route this app
+ * serves; the absolute form is built in the browser, where the origin exists.
  */
-
-const WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(
-  `Ma configuration Morocco-PC à ${formatMad(PROPOSAL_TOTAL)} MAD — ${SHARE_URL}`,
-)}`;
-
-export function SharePanel() {
+export function SharePanel({
+  id,
+  total,
+}: {
+  id: string;
+  total: number | null;
+}) {
   const [copied, setCopied] = useState(false);
+  const [url, setUrl] = useState(`/c/${id}`);
+
+  useEffect(() => {
+    setUrl(shareUrl(id));
+  }, [id]);
+
+  const amount = total === null ? "" : ` à ${formatMad(total)} MAD`;
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(
+    `Ma configuration Morocco-PC${amount} — ${url}`,
+  )}`;
 
   async function copyLink() {
-    await navigator.clipboard.writeText(SHARE_URL);
+    await navigator.clipboard.writeText(url);
     setCopied(true);
-    // Back to the button's own wording, so it still reads as an action once the
-    // confirmation has been seen — "Lien copié" forever would be a dead label.
     setTimeout(() => setCopied(false), 2000);
   }
 
@@ -43,7 +46,7 @@ export function SharePanel() {
       </p>
 
       <a
-        href={WHATSAPP_HREF}
+        href={whatsapp}
         target="_blank"
         rel="noreferrer"
         data-testid="share-whatsapp"
@@ -83,7 +86,7 @@ export function SharePanel() {
         data-testid="share-url"
         className="mt-1.5 flex items-center justify-between gap-2 rounded-[8px] bg-navy px-2.5 py-2 text-[11.5px] text-ink-inverse-muted"
       >
-        <span className="truncate">{SHARE_URL.replace(/^https:\/\//, "")}</span>
+        <span className="truncate">{url.replace(/^https?:\/\//, "")}</span>
         <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-aqua" />
       </p>
     </div>

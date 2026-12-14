@@ -4,47 +4,37 @@ import { useRef, type KeyboardEvent, type ReactNode } from "react";
 
 import { StarGlyph } from "./glyphs";
 import { formatMad } from "@/lib/format";
-import { CHOICE_ORDER, CHOICES, type ChoiceId } from "@/lib/proposal";
+import { signedDelta, type BuildView } from "@/lib/api/views";
 
 /**
- * The step-2 build picker: one tab per configuration, and the selected build in
- * the panel below.
+ * The step-2 build picker: one tab per build the API returned, in the fixed
+ * BALANCED, PERFORMANCE, VALUE order, with an unknown key last.
  *
- * A real `tablist`/`tab`/`tabpanel` rather than the radio group it replaces. The
- * deliverable is one strip whose selection swaps one panel's content, which is
- * what tabs mean; a hidden radio inside a `role="tab"` button would give the
- * accessibility tree two disagreeing semantics. Step 1 keeps its radio group —
- * there the options are a form choice, not a view switch.
- *
- * The third line keys off `recommended`, never off the selected state: tab 1
- * always says "Recommandée" and tabs 2-3 always say what they cost more. Keying
- * it off the selection would label Graphismes "Recommandée" the moment it is
- * picked — false, and a change to the accessible name of the element the
- * keyboard is sitting on.
- *
- * Activation is automatic: an arrow both moves focus and selects, because the
- * panels are cheap and nothing is lazy.
+ * The badge belongs to BALANCED, never to the selection. The delta is against
+ * BALANCED and may be negative; a build with no key and no delta shows neither.
  */
 const PANEL_ID = "build-panel";
 const HEADING_ID = "build-choice-heading";
 
-const tabId = (id: ChoiceId) => `build-tab-${id}`;
+const tabId = (index: number) => `build-tab-${index}`;
 
 export function BuildTabs({
+  builds,
   selected,
   onSelect,
   className,
   children,
 }: {
-  selected: ChoiceId;
-  onSelect: (id: ChoiceId) => void;
+  builds: BuildView[];
+  selected: number;
+  onSelect: (index: number) => void;
   className?: string;
   children: ReactNode;
 }) {
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const last = CHOICE_ORDER.length - 1;
+    const last = builds.length - 1;
     let next: number;
 
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
@@ -60,8 +50,26 @@ export function BuildTabs({
     }
 
     event.preventDefault();
-    onSelect(CHOICE_ORDER[next]);
+    onSelect(next);
     tabs.current[next]?.focus();
+  }
+
+  if (builds.length < 2) {
+    return (
+      <div className={className}>
+        <h2 id={HEADING_ID} className="sr-only">
+          Votre configuration
+        </h2>
+        <div
+          id={PANEL_ID}
+          role="tabpanel"
+          aria-labelledby={HEADING_ID}
+          data-testid="build-panel"
+        >
+          {children}
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -74,46 +82,40 @@ export function BuildTabs({
         data-testid="build-tabs"
         role="tablist"
         aria-labelledby={HEADING_ID}
-        className="build-tabs grid grid-cols-3 rounded-tile border border-surface-2 bg-page"
+        className="build-tabs grid"
+        style={{ gridTemplateColumns: `repeat(${builds.length}, minmax(0, 1fr))` }}
       >
-        {CHOICE_ORDER.map((id, index) => {
-          const choice = CHOICES[id];
-          const active = id === selected;
+        {builds.map((build, index) => {
+          const active = index === selected;
+          const delta = build.key === null ? null : signedDelta(build.delta);
 
           return (
             <button
-              key={id}
+              key={`${build.key ?? "neutral"}-${index}`}
               ref={(node) => {
                 tabs.current[index] = node;
               }}
               type="button"
               role="tab"
-              id={tabId(id)}
-              data-choice={id}
+              id={tabId(index)}
+              data-strategy={build.key ?? "neutral"}
               data-testid="build-tab"
               aria-selected={active}
               aria-controls={PANEL_ID}
               tabIndex={active ? 0 : -1}
-              onClick={() => onSelect(id)}
+              onClick={() => onSelect(index)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={[
                 "build-tab flex min-w-0 flex-col items-center gap-0.5 px-2.5 py-2 text-center",
-                // Weight as well as colour: the strip has to say which tab is
-                // selected with the colour taken out, and a fill alone is not
-                // enough once the two variants are compared. Colour and the
-                // transition belong to `.build-tab` in `app/globals.css` —
-                // Tailwind's utilities layer would outrank it either way.
                 active ? "font-bold" : "font-medium",
               ].join(" ")}
             >
-              <span className="text-[11.5px] leading-tight">
-                {choice.tab}
-              </span>
+              <span className="text-[11.5px] leading-tight">{build.label}</span>
               <span
                 data-testid="build-tab-total"
                 className="text-[13.5px] font-bold leading-tight tabular-nums"
               >
-                {formatMad(choice.total)}
+                {build.total === null ? "—" : formatMad(build.total)}
                 <span
                   className={[
                     "text-[10.5px] font-medium",
@@ -126,18 +128,20 @@ export function BuildTabs({
                 </span>
               </span>
 
-              {choice.recommended ? (
+              {build.recommended ? (
                 <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold leading-tight text-teal">
                   <StarGlyph className="size-3 shrink-0" />
                   Recommandée
                 </span>
-              ) : (
+              ) : delta ? (
                 <span
                   data-testid="delta"
                   className="text-[10.5px] font-semibold leading-tight tabular-nums"
                 >
-                  +{formatMad(choice.delta)} MAD
+                  {delta}
                 </span>
+              ) : (
+                <span className="text-[10.5px] leading-tight">&nbsp;</span>
               )}
             </button>
           );

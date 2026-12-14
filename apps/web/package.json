@@ -12,6 +12,9 @@
     "typecheck": "tsc --noEmit",
     "check:tokens": "node scripts/check-tokens.mjs",
     "test": "playwright test",
+    "test:unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/*.test.mjs",
+    "gen:api-types": "node scripts/check-api-types.mjs --write",
+    "check:api-types": "node scripts/check-api-types.mjs",
     "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
@@ -26,6 +29,7 @@
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "openapi-typescript": "7.10.1",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.7.0"
   }

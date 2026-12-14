@@ -1,16 +1,15 @@
 import type { ReactNode } from "react";
 
-import type { ExcludedKind } from "@/lib/configuration";
-
 /**
- * One line icon per excluded item. Decorative: the chip's label always sits
- * next to it, so each glyph is `aria-hidden`.
+ * One line icon per excluded item, plus a neutral fallback for a label the
+ * interface does not know. Decorative: the chip's label always sits next to
+ * it, so each glyph is `aria-hidden`.
  */
 export function ExcludedGlyph({
   kind,
   className,
 }: {
-  kind: ExcludedKind;
+  kind: string;
   className?: string;
 }) {
   return (
@@ -25,12 +24,12 @@ export function ExcludedGlyph({
       aria-hidden="true"
       focusable="false"
     >
-      {SHAPES[kind]}
+      {SHAPES[kind] ?? SHAPES.other}
     </svg>
   );
 }
 
-const SHAPES: Record<ExcludedKind, ReactNode> = {
+const SHAPES: Record<string, ReactNode> = {
   windows: (
     <>
       <rect x="2.4" y="2.8" width="5.1" height="4.6" rx="0.6" />
@@ -63,6 +62,13 @@ const SHAPES: Record<ExcludedKind, ReactNode> = {
     <>
       <rect x="1.6" y="5.4" width="12.8" height="6.2" rx="1.2" />
       <path d="M4.2 7.6h.9M6.6 7.6h.9M9 7.6h.9M11.4 7.6h.9M5.4 9.8h5.2" />
+    </>
+  ),
+  other: (
+    <>
+      <circle cx="8" cy="8" r="5.6" />
+      <path d="M8 7.2v3.2" />
+      <circle cx="8" cy="5" r="0.7" fill="currentColor" />
     </>
   ),
 };

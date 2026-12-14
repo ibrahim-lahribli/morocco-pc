@@ -1,16 +1,38 @@
 import type { ReactNode } from "react";
 
-import type { ComponentKind } from "@/lib/proposal";
+/** The nine engine roles, plus the unknown-role fallback. */
+type ComponentKind =
+  | "cpu"
+  | "gpu"
+  | "ram"
+  | "ssd"
+  | "motherboard"
+  | "psu"
+  | "case"
+  | "cooler"
+  | "other";
+
+const ROLE_KIND: Record<string, ComponentKind> = {
+  CPU: "cpu",
+  GPU: "gpu",
+  RAM: "ram",
+  SSD_BOOT: "ssd",
+  SSD_SECONDARY: "ssd",
+  MOTHERBOARD: "motherboard",
+  PSU: "psu",
+  CASE: "case",
+  CPU_COOLER: "cooler",
+};
 
 /**
- * One line icon per component kind. Decorative: the component's label and name
+ * One line icon per component role. Decorative: the component's label and name
  * always sit next to it, so every glyph is `aria-hidden`.
  */
 export function ComponentGlyph({
-  kind,
+  role,
   className,
 }: {
-  kind: ComponentKind;
+  role: string;
   className?: string;
 }) {
   return (
@@ -25,7 +47,7 @@ export function ComponentGlyph({
       aria-hidden="true"
       focusable="false"
     >
-      {SHAPES[kind]}
+      {SHAPES[ROLE_KIND[role] ?? "other"]}
     </svg>
   );
 }
@@ -84,6 +106,12 @@ const SHAPES: Record<ComponentKind, ReactNode> = {
       <circle cx="8" cy="8" r="3.2" />
       <circle cx="8" cy="8" r="0.8" />
       <path d="M8 2.4v2.4M8 11.2v2.4M2.4 8h2.4M11.2 8h2.4" />
+    </>
+  ),
+  other: (
+    <>
+      <rect x="2.6" y="2.6" width="10.8" height="10.8" rx="1.4" />
+      <path d="M8 5.4v5.2M5.4 8h5.2" />
     </>
   ),
 };

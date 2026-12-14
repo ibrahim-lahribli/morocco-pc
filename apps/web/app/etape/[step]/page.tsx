@@ -1,6 +1,6 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
-import { ConfigurationHero } from "@/components/configuration-hero";
 import { Hero } from "@/components/hero";
 import { SiteHeader } from "@/components/site-header";
 import { Step1Content } from "@/components/step1-content";
@@ -16,7 +16,6 @@ export const dynamicParams = false;
 
 function parseStep(value: string): StepId {
   const parsed = Number(value);
-  // `notFound()` returns never, so this also narrows the type.
   if (!isStepId(parsed)) notFound();
   return parsed;
 }
@@ -34,18 +33,20 @@ export default async function StepPage({
       <SiteHeader current={meta.id} />
       <main
         id="main"
-        // Only the steps that render a fixed action bar reserve its height: step
-        // 3 ends the flow and has no bar, so reserving it would leave a dead gap.
         className={meta.id === 1 || meta.id === 2 ? "has-action-bar" : undefined}
       >
-        {meta.id === 3 ? (
-          <ConfigurationHero meta={meta} />
-        ) : (
-          <Hero meta={meta} />
-        )}
+        {meta.id !== 3 && <Hero meta={meta} />}
         {meta.id === 1 && <Step1Content />}
-        {meta.id === 2 && <Step2Content />}
-        {meta.id === 3 && <Step3Content />}
+        {meta.id === 2 && (
+          <Suspense fallback={<p className="container-imp py-8">Chargement…</p>}>
+            <Step2Content />
+          </Suspense>
+        )}
+        {meta.id === 3 && (
+          <Suspense fallback={<p className="container-imp py-8">Chargement…</p>}>
+            <Step3Content />
+          </Suspense>
+        )}
       </main>
     </>
   );

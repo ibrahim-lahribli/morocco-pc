@@ -1,8 +1,8 @@
 # Morocco-PC Frontend Redesign — `apps/web`
 
 **Report date:** 2026-12-07
-**Scope:** the new frontend built from scratch under `apps/web/` (the Morocco-PC 3-step configurator). It does not touch, read, reuse or delete `apps/web` or `apps/web-v2`, which another agent owns.
-**Status:** Sprints S1–S5 are complete and reviewed, plus one redesign pass on step 2 (S6, committed 2026-12-10). The 3-step flow runs end to end. No deployment.
+**Scope:** the Morocco-PC 3-step configurator, moved from `apps/web-imp` to `apps/web` and wired to contract 1.12.0.
+**Status:** Sprints S1–S6 are complete and reviewed. The 3-step flow is backed by the live API through a same-origin proxy; there is no deployment and no database contact from the app.
 
 ---
 
@@ -14,14 +14,15 @@ A mobile-first, French-language 3-step PC-build configurator for the Moroccan ma
 2. `/etape/2` — "Votre budget" — set a budget, then pick one of three builds from a tabbed header.
 3. `/etape/3` — "Votre configuration" — final summary, component table, share.
 
-It is a presentation layer only: components, prices and totals are fixtures derived once in `lib/`, not fetched from an API. Cross-step state is not wired yet (see §9).
+It is a presentation layer over the API: builds, components, prices, totals, the budget ladder and the compatibility status all come from `apps/api` through the same-origin `/v1/[...path]` proxy. Cross-step state lives in the URL (`?use_case=`, `?rec=&strategy=`). The only remaining fixtures are committed test inputs under `test/fixtures/`, never imported by app code.
 
 ## 2. Stack and conventions
 
 - **Next.js 15.5** App Router, React 19, TypeScript strict, Tailwind v4 with `@theme` tokens.
 - **Own package and lockfile** (`apps/web/package.json`, `apps/web/package-lock.json`). No root `package.json`, workflow or config file was changed.
 - **No authentication anywhere** (matches the rest of the tree).
-- **Static generation:** `generateStaticParams` + `dynamicParams = false` for `/etape/[step]`; only steps 1/2/3 exist.
+- **Static shells, client data:** `generateStaticParams` + `dynamicParams = false` for `/etape/[step]`; only steps 1/2/3 exist. Each shell is statically generated and the data screens fetch client-side (needed for debounce, retry and the 429 countdown). `useSearchParams()` sits inside a `<Suspense>` boundary. `/c/[id]` is the public, read-only share route.
+- **Same-origin proxy:** `app/v1/[...path]/route.ts` forwards only the contract's ten paths to `NEXT_PUBLIC_API_BASE_URL`, and returns the upstream status with `Content-Type`, `Retry-After` and `X-Request-Id`. `lib/api/base-url.ts` is imported by the proxy only, so the origin never enters a client bundle.
 - **Two ports:** dev server on **3300**, Playwright/e2e server on **3400** (build dir `.next-e2e`, `reuseExistingServer: false`). Never redirect a running dev server's output into the project tree (`scratch/…` included): `next dev` watches every file, so each log line recompiles, each recompile logs, and an open page reload-loops. Write logs to a path outside the repo.
 - **Shared header** with a 3-step progress indicator (labelled stepper ≥1024 px, three bars on mobile).
 
@@ -38,19 +39,26 @@ apps/web/
 ├── app/
 │   ├── globals.css              # the only file allowed to hold colour literals
 │   ├── layout.tsx
-│   └── etape/[step]/page.tsx    # renders hero + step content; has-action-bar only for 1|2
-├── components/                   # 27 components (see §5)
+│   ├── etape/[step]/page.tsx    # static shells; data screens suspended
+│   ├── c/[id]/page.tsx          # public share route
+│   └── v1/[...path]/route.ts    # same-origin API proxy
+├── components/                   # frame, step and state components
 ├── lib/
 │   ├── format.ts                # formatMad (U+00A0 separators)
-│   ├── budget.ts                # 6 stops, default index 2
-│   ├── usages.ts
-│   ├── steps.ts
-│   ├── proposal.ts              # one set of priced rows; the three builds derive from it
-│   └── configuration.ts         # step-3 fixtures (date, share URL, excluded items)
-├── e2e/                         # frame, step1, step2, step3 specs
-├── test/                        # token + build-derivation unit tests
-├── scripts/                     # check-tokens.mjs, verify.mjs
-├── docs/evidence/s1..s5/        # 10 screenshots (390 + 1440 per sprint)
+│   ├── constants.ts             # strategy labels, role labels, usage map, copy
+│   ├── usages.ts, steps.ts
+│   ├── configuration.ts         # share route and generated-at formatting
+│   └── api/
+│       ├── base-url.ts          # the only reader of NEXT_PUBLIC_API_BASE_URL
+│       ├── paths.ts             # the ten-path allowlist
+│       ├── schema.d.ts          # generated from contract/openapi-1.12.0.json
+│       ├── client.ts            # typed wrappers
+│       ├── errors.ts            # one failure union
+│       └── views.ts             # pure response -> screen mapping
+├── e2e/                         # fixture-mocked Playwright specs
+├── test/                        # unit tests + committed API fixtures
+├── scripts/                     # check-tokens, check-api-types, verify
+├── docs/evidence/               # sprint screenshots
 └── playwright.config.ts
 ```
 
@@ -115,18 +123,18 @@ The tab header shipped through a **temporary dev-only A/B switcher** (`dev-tabs-
 
 **Owner decisions taken in this pass:** the mock's coral delta is 2.14:1 on the strip, so inactive tabs keep `text-ink-muted` (≈4.7:1) and selection never depends on colour alone (weight + fill + ring). Step 3 still shows the recommended build whatever tab is selected — out of scope by ruling, not by oversight.
 
-## 7. Derived numbers (single source of truth)
-`lib/proposal.ts` holds the eight component rows once, and the substitutions that make the other two builds. Everything else is derived:
+## 7. Response mapping (contract 1.12.0)
+`lib/api/views.ts` maps a response to what the screens render, and nothing else in the app derives a total:
 
-- Build total = sum of rows = **8 910 MAD**.
-- Budget share = total / opening stop (10 000) = **89 %**.
-- Graphics share = GPU row (3 590) / total = **40 %**.
-- Group subtotals: Performances **6 090**, Plateforme & boîtier **2 820**.
-- Remaining budget = **1 090**.
-- Tab deltas = each build's derived total minus 8 910: **+730** and **+770**. They are no longer stored: `buildFor` merges the priced substitutions into the rows, the total is their sum, and the delta is that sum minus the recommended build's — so a price edit cannot leave a badge disagreeing with its own rows. `test/build-invariants.test.mjs` asserts all of it for the three builds.
-- Step 3 fixtures: `CONFIGURED_ON` "1 décembre 2026", `SHARE_URL` `https://morocco-pc.ma/c/K7Q2-XM4R`, 5 excluded items.
+- Builds are identified by `strategy_key` only, in the fixed order BALANCED, PERFORMANCE, VALUE. A null or unknown key sorts last with a neutral label, no badge and no delta.
+- The delta is against BALANCED and may be negative (the live evidence is PERFORMANCE 7 876 against BALANCED 7 977, so −101 MAD).
+- Component rows come from `components[]`; the count is `components.length`; the nine engine roles split into Performances (CPU, GPU, RAM, SSD_BOOT, SSD_SECONDARY) and Plateforme & boîtier (MOTHERBOARD, PSU, CASE, CPU_COOLER), with an unknown-role fallback.
+- A null `total_price` or `price_used` reads "Prix indisponible" and is left out of every sum. A null `budget_amount` omits both the share and the remainder.
+- `not_included[]` fills the "Non inclus" chips; `generated_at` is formatted in French and omitted when null; the API's own `disclaimer` is printed.
+- The budget ladder is `budget_stops`; an empty list falls back to a local ladder with a visible note.
+- PASS renders "Aucune incompatibilité détectée"; every other value (FAIL, UNKNOWN, CONDITIONAL, an unknown string, null) renders its own warning that names the value.
 
-Step 2 and step 3 therefore cannot disagree about a price; tests assert the relationships rather than repeating fixtures.
+The mapping is pinned by `test/api-views.test.mjs` against committed fixtures: two builds, one build, zero builds, a negative delta, a null strategy key and a non-PASS status.
 
 ## 8. Accessibility decisions (tokens untouched)
 
@@ -142,12 +150,13 @@ Tokens remain final; failures are reported, not hidden.
 
 ## 9. Gates and verification
 
-`npm run verify` = TypeScript + unit tests (13: token maths, colour pairs, build derivation) + colour-literal gate (36 files) + Playwright e2e.
+`npm run verify` = TypeScript + unit tests + colour-literal gate + contract drift gate + Playwright e2e.
 
-- **69 e2e gates** across `frame`, `step1`, `step2`, `step3` specs, all green by default — the 5 temporary `dev-tabs` gates left with the A/B control when the owner picked variant A.
-- Coverage: pre-hydration HTML, no overflow at 360/390/768/1024/1440, keyboard-only operation, clipboard, every derived figure, the action bar at 360 (no truncated name, never taller than its reservation), the strip's selected/hover/press/focus states and its 4 px inter-tab gap, the stepper's pointer states, axe with no critical/serious at 390 on all three steps.
-- Mutation harness: 5 mutants killed across S4/S5 reviews; files restored byte-identical.
-- Evidence: `docs/evidence/s1..s5/step{N}-{390,1440}.png` (10 files) plus `docs/evidence/s6/` (the strip's three states and the stepper's two at 390 and 1440, 14 files).
+- **Unit tests** (`npm run test:unit`): token maths and colour pairs, the token gate's own failure modes, and every response mapping rule in §7 including 0/1/2 builds, the negative delta, the null strategy key, null prices and every compatibility branch.
+- **Contract drift** (`npm run check:api-types`): regenerates `lib/api/schema.d.ts` from `../../contract/openapi-1.12.0.json` and compares, normalising CRLF. A deliberate edit fails the gate.
+- **Playwright** (`npm run verify`): 35 fixture-mocked gates across `frame`, `step1`, `step2`, `step3`. No test reaches the live API. They cover URL-carried state, the preset/GET path, the POST error states (422, 429, 503), 0/1/2 builds, PASS vs UNKNOWN, the share route and the `/c/[id]` view.
+- **CI:** `.github/workflows/web.yml` runs install, typecheck, unit tests, token gate, drift gate and build on `apps/web/**` and `contract/**` only. No secrets, no database, no live API.
+- Evidence screenshots in `docs/evidence/` predate this integration; they are historical S1–S6 evidence, not a picture of the API-backed screens.
 
 ## 10. Deliberately excluded (by plan)
 
@@ -155,26 +164,27 @@ Tokens remain final; failures are reported, not hidden.
 - UX Pilot watermark.
 - Mobile sticky WhatsApp CTA on step 3 (duplicate of the share panel).
 - Footer's second "Refaire" link (note shown once).
-- Step 3 honouring the selected tab (owner ruling, S6): the chosen build's name and price reach the action bar, but `/etape/3` still renders the recommended build.
+
+Step 3 now honours the selected tab: `?strategy=` names the build the step renders, which supersedes the S6 fixture-era ruling recorded above.
 
 ## 11. Open points / known limits
 
-1. **No cross-step state** (biggest gap): step 2 always shows "Jeux vidéo" + 10 000 MAD; step 3 always shows the same build.
-2. **No backend integration**: pure frontend with fixtures; `apps/api` is never called.
-3. **No auth / no user data**; share URL and WhatsApp text are fixtures.
-4. **Not deployed**, no CI for `web`; committed on `apps/web`, not merged to `master`.
-5. **S5 evidence screenshots stale** (predate review edits).
-6. **A11y coverage partial**: axe only at 390 px; no Lighthouse/perf budget.
-7. **Share actions partial**: copy + print real; WhatsApp uses hardcoded text.
-8. **Next sprint undecided** — S6 is complete; the flow is done.
+1. **Direct browser calls stay blocked**: the same-origin proxy is the working path. `ALLOWED_ORIGINS` on the API is unset, so a future direct call needs the deployed origin, `http://localhost:3300` and `http://127.0.0.1:3400` added there.
+2. **Only one live POST was spent**, at the integration pass; the zero-build, 422, 429 and 503 states are proven from committed fixtures, not live responses.
+3. **No live build carried a null `strategy_key`**, and no VALUE or CONDITIONAL build was observed live; those branches are fixture-proven.
+4. **Not deployed**: hosting is still the deferred decision, so the share route and the proxy base URL are configured per environment (`NEXT_PUBLIC_API_BASE_URL`).
+5. **Screenshots stale**: `docs/evidence/` predates the API integration.
+6. **A11y coverage partial**: axe on the rewritten steps is limited; no Lighthouse/perf budget.
 
 ## 12. How to run
 
 ```bash
 cd apps/web
 npm install
-npx next dev -p 3300          # http://127.0.0.1:3300/etape/1
-npm run verify                 # tsc + token tests + token gate + e2e
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:3000 npx next dev -p 3300
+npm run verify                 # tsc + unit + token gate + drift gate + e2e
+npm run check:api-types        # drift gate only
+npm run gen:api-types          # regenerate lib/api/schema.d.ts
 ```
 
 Playwright runs on port 3400 against `.next-e2e` with `reuseExistingServer: false`.
