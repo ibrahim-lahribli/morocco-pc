@@ -217,6 +217,49 @@ Dev server port **3300**, Playwright server port **3400**. The e2e run builds in
 `NEXT_PUBLIC_API_BASE_URL=""` so the proxy-refusal gate is deterministic whatever the developer's
 shell exports.
 
+## 13. Rule and state evidence
+
+Counts measured on 2026-12-14 against the code at head `6ababae`: **26 unit tests, 39 Playwright
+gates**, 0 failures. The commits after it change documentation only, so the counts hold for the
+branch head. Each line is the assertion that proves the requirement, not a description of intent.
+
+| Requirement | Proven by |
+|---|---|
+| A — three builds identified by `strategy_key`, BALANCED first | `test/api-views.test.mjs:28` |
+| A — the three mandated French one-liners, verbatim | `test/api-views.test.mjs:37` |
+| A — delta against BALANCED, negative rendered with U+2212 | `test/api-views.test.mjs:54` (fixture; §7, §11 item 3) |
+| A — null/unknown key sorts last: neutral label, no badge, no delta | `test/api-views.test.mjs:61` |
+| B — the nine engine roles split into Performances / Plateforme & boîtier | `test/api-views.test.mjs:83` |
+| B — the count is `components.length`, never a fixed "8" | `test/api-views.test.mjs:96`, `e2e/step3.spec.ts:51` |
+| B — nine components keep the split and the sums honest | `test/api-views.test.mjs:110` (`recommendation-nine.json`) |
+| B — null price reads "Prix indisponible" and leaves every sum | `test/api-views.test.mjs:127` |
+| B — step 1 serves the three use-case values the API accepts | `test/api-views.test.mjs:182` |
+| C — ladder from `/v1/presets`, with a fallback that never crashes | `test/api-views.test.mjs:164`, `e2e/step2.spec.ts:14` |
+| C — a preset is selected by its exact amount | `test/api-views.test.mjs:173` |
+| C — tabs, hero card and forward link follow the served builds | `e2e/step2.spec.ts:21,33` |
+| D — PASS reassures; FAIL / UNKNOWN / CONDITIONAL / unknown string / null warn and name themselves | `test/api-views.test.mjs:152`, `e2e/step2.spec.ts:54`, `e2e/step3.spec.ts:63` |
+| D — 422 inline field errors, 429 countdown from `Retry-After`, 503 one state | `test/api-views.test.mjs:194`, `e2e/step2.spec.ts:90,114,135` |
+| D — 0, 1 and 2 builds each render their own state | `test/api-views.test.mjs:74`, `e2e/step2.spec.ts:65,78`, `e2e/step3.spec.ts:90` |
+| D — share route by UUID from the id alone; missing id asks instead of fetching; no build errors | `e2e/step3.spec.ts:105,98,137` |
+| Proxy — ten contract paths, no empty/smuggling segment, no guessed origin, named 503 | `test/proxy.test.mjs:21,28,36,43,58`, `e2e/proxy.spec.ts:11,19,27` |
+
+Two PROVE answers that are code facts rather than assertions: the UI collects every POST field
+except `currency` (always `"MAD"`; `resolution` and `priority` are optional and omitted), and the
+1.12.0 component object carries no `store_name`, `product_url` or `image_url`, so no shop link and
+no product image is rendered (§7).
+
+**Not gated** — these are implemented but unproven by a test, and are reported as such rather than
+counted as covered:
+
+- The **debounce** (`components/step2-content.tsx:156`, 400 ms, bypassed when the amount is a preset)
+  has no assertion about timing; `e2e/step2.spec.ts:14` only proves the final ladder.
+- The **network** failure kind (`lib/api/errors.ts:106`, thrown by `lib/api/client.ts:44,57` when
+  `fetch` itself rejects) is never produced by a suite, and the alert's `Référence : <request_id>`
+  line (`components/api-alert.tsx:86-88`) is asserted nowhere — `test/api-views.test.mjs:200` pins
+  only its absence on a 422 without a request id.
+- The **30/min** ceiling is the API's, not the app's; the client enforces no local counter, so the
+  429 countdown state is the app's only defence against it.
+
 ---
 
 *Generated as part of the apps/web redesign work. Tokens are final and were never adjusted to make a check pass.*
