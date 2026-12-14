@@ -34,6 +34,23 @@ test("rule A: builds are ordered by strategy_key, BALANCED first", () => {
   assert.equal(two[1].recommended, false);
 });
 
+test("rule A: each strategy carries its mandated one-liner", () => {
+  const descriptions = Object.fromEntries(
+    [...two, ...unknown]
+      .filter((build) => build.key !== null)
+      .map((build) => [build.key, build.description]),
+  );
+  assert.equal(descriptions.BALANCED, "Le meilleur score global.");
+  assert.equal(
+    descriptions.PERFORMANCE,
+    "Le meilleur score parmi les configurations qui utilisent au moins 85 % du budget.",
+  );
+  assert.equal(
+    descriptions.VALUE,
+    "Le meilleur score par dirham dépensé.",
+  );
+});
+
 test("rule A: the delta is against BALANCED and may be negative", () => {
   const performance = two.find((build) => build.key === "PERFORMANCE");
   assert.equal(performance.delta, -101);

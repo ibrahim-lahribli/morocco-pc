@@ -16,9 +16,10 @@ export const STRATEGY_LABELS: Record<StrategyKey, string> = {
 };
 
 export const STRATEGY_DESCRIPTIONS: Record<StrategyKey, string> = {
-  BALANCED: "Le bon équilibre entre performances et budget.",
-  PERFORMANCE: "Priorité aux performances pour les usages exigeants.",
-  VALUE: "Le meilleur prix pour l'usage choisi.",
+  BALANCED: "Le meilleur score global.",
+  PERFORMANCE:
+    "Le meilleur score parmi les configurations qui utilisent au moins 85 % du budget.",
+  VALUE: "Le meilleur score par dirham dépensé.",
 };
 
 export const NEUTRAL_STRATEGY_LABEL = "Configuration proposée";
