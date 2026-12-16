@@ -6,13 +6,13 @@ import { useSearchParams } from "next/navigation";
 
 import { ApiAlert } from "./api-alert";
 import { CompatibilityNote } from "./compatibility-note";
-import { ComponentTable } from "./component-table";
+import { ComponentComposition } from "./component-composition";
 import { ConfigurationHero } from "./configuration-hero";
 import { ExcludedCard } from "./excluded-card";
-import { SharePanel } from "./share-panel";
-import { StepBody } from "./step-body";
 import { RefreshGlyph } from "./glyphs";
-import { SummaryCard } from "./summary-card";
+import { ShareBar } from "./share-bar";
+import { ShareSheet } from "./share-sheet";
+import { StepBody } from "./step-body";
 import { getRecommendation, type Recommendation } from "@/lib/api/client";
 import { ApiError, type ApiFailure } from "@/lib/api/errors";
 import { buildForKey, normalizeBuilds } from "@/lib/api/views";
@@ -35,6 +35,7 @@ export function Step3Content({ shareId }: { shareId?: string }) {
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     if (!id) {
@@ -73,6 +74,7 @@ export function Step3Content({ shareId }: { shareId?: string }) {
     typeof data?.budget_amount === "number" ? data.budget_amount : null;
   const usage =
     USAGE_LIST.find((item) => item.useCase === data?.use_case) ?? null;
+  const usageLabel = usage?.title ?? data?.use_case ?? null;
 
   return (
     <>
@@ -80,9 +82,8 @@ export function Step3Content({ shareId }: { shareId?: string }) {
         meta={STEPS[3]}
         build={build}
         budget={budget}
-        useCaseLabel={usage?.title ?? data?.use_case ?? null}
+        useCaseLabel={usageLabel}
         generatedAt={formatGeneratedAt(data?.generated_at ?? null)}
-        disclaimer={data?.disclaimer ?? "Prix indicatifs."}
       />
 
       <StepBody>
@@ -124,40 +125,54 @@ export function Step3Content({ shareId }: { shareId?: string }) {
             </p>
           </div>
         ) : (
-          <div className="lg:mt-9 lg:grid lg:grid-cols-[712fr_344fr] lg:items-start lg:gap-6">
-            <div className="flex flex-col gap-4">
-              <SummaryCard build={build} budget={budget} />
-              <ComponentTable build={build} />
+          <div className="mx-auto flex max-w-[760px] flex-col gap-3 pt-1 lg:gap-4 lg:pt-2">
+            <ComponentComposition build={build} />
 
-              <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[269fr_419fr] lg:gap-5">
-                <CompatibilityNote
-                  status={build.compatibility}
-                  count={build.count}
-                />
-                <ExcludedCard items={data?.not_included ?? []} />
-              </div>
-            </div>
+            <CompatibilityNote
+              status={build.compatibility}
+              count={build.count}
+            />
 
-            <div className="mt-4 flex flex-col gap-3 lg:mt-0">
-              <SharePanel id={data?.id ?? id} total={build.total} />
+            <ExcludedCard items={data?.not_included ?? []} />
 
-              <Link
-                href="/etape/2"
-                data-testid="retry-link"
-                className="flex h-12 items-center justify-center gap-2 rounded-[12px] text-[12.5px] font-semibold text-ink lg:h-[46px] lg:border lg:border-surface-2 lg:bg-card"
-              >
-                <RefreshGlyph className="size-4 text-ink-muted" />
-                Refaire avec un autre budget
-              </Link>
-            </div>
+            <Link
+              href="/etape/2"
+              data-testid="retry-link"
+              className="flex h-11 items-center justify-center gap-2 rounded-[12px] border border-surface-2 bg-card px-4 text-[12.5px] font-semibold text-ink"
+            >
+              <RefreshGlyph className="size-4 text-ink-muted" />
+              Refaire avec un autre budget
+            </Link>
           </div>
         )}
 
-        <p className="mt-6 border-t border-border/70 pt-4 text-[11px] leading-[1.5] text-ink-muted lg:mt-8 lg:text-end">
+        <p
+          data-testid="pricing-disclaimer"
+          className="mt-5 border-t border-border/70 pt-3 text-[11px] leading-[1.5] text-ink-muted lg:mt-6 lg:text-end"
+        >
+          {data?.disclaimer ? `${data.disclaimer} ` : ""}
           Prix indicatifs en MAD, hors livraison, susceptibles d&apos;évoluer. Le
           budget couvre uniquement les composants du PC.
         </p>
       </StepBody>
+
+      {build ? (
+        <>
+          <ShareBar
+            total={build.total}
+            open={shareOpen}
+            onShare={() => setShareOpen(true)}
+          />
+          <ShareSheet
+            open={shareOpen}
+            onClose={() => setShareOpen(false)}
+            id={data?.id ?? id ?? ""}
+            total={build.total}
+            usageLabel={usageLabel}
+            budget={budget}
+          />
+        </>
+      ) : null}
     </>
   );
 }

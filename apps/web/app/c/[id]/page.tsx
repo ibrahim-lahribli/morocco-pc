@@ -18,7 +18,7 @@ export default async function SharedConfigurationPage({
   return (
     <>
       <SiteHeader current={3} />
-      <main id="main">
+      <main id="main" className="has-action-bar">
         <Suspense fallback={<p className="container-imp py-8">Chargement…</p>}>
           <Step3Content shareId={id} />
         </Suspense>

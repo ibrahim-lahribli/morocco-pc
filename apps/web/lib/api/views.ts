@@ -247,7 +247,13 @@ export function budgetFigures(
   budget: number | null | undefined,
   total: number | null,
 ): BudgetFigures {
-  if (typeof budget !== "number" || total === null) {
+  if (
+    typeof budget !== "number" ||
+    !Number.isFinite(budget) ||
+    budget <= 0 ||
+    typeof total !== "number" ||
+    !Number.isFinite(total)
+  ) {
     return { share: null, remaining: null };
   }
   return {

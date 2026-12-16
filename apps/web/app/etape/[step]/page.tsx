@@ -33,7 +33,7 @@ export default async function StepPage({
       <SiteHeader current={meta.id} />
       <main
         id="main"
-        className={meta.id === 1 || meta.id === 2 ? "has-action-bar" : undefined}
+        className="has-action-bar"
       >
         {meta.id !== 3 && <Hero meta={meta} />}
         {meta.id === 1 && <Step1Content />}

@@ -14,6 +14,7 @@ import {
 } from "../lib/api/views.ts";
 import { failureFromResponse } from "../lib/api/errors.ts";
 import { USAGE_TO_USE_CASE } from "../lib/constants.ts";
+import { sharePath, shareUrl, whatsappShareUrl } from "../lib/configuration.ts";
 
 const fixture = (name) =>
   JSON.parse(
@@ -159,6 +160,31 @@ test("rule D: PASS reassures; every other status warns and names itself", () => 
     assert.equal(state.tone, "warning", `${status}`);
     assert.match(state.detail, new RegExp(status ?? "inconnu"));
   }
+});
+
+test("rule B: budget figures guard zero and over-budget values", () => {
+  assert.deepEqual(budgetFigures(0, 5000), { share: null, remaining: null });
+  assert.deepEqual(budgetFigures(-100, 5000), { share: null, remaining: null });
+  assert.deepEqual(budgetFigures(10000, 10000), {
+    share: 100,
+    remaining: 0,
+  });
+  assert.deepEqual(budgetFigures(10000, 12500), {
+    share: 125,
+    remaining: -2500,
+  });
+});
+
+test("share helpers encode the public route and guard a missing link", () => {
+  assert.equal(sharePath("abc"), "/c/abc");
+  assert.equal(sharePath("a/b"), "/c/a%2Fb");
+  assert.equal(shareUrl(""), null);
+  assert.equal(shareUrl("abc"), "/c/abc");
+  const message = "Total 1 000 MAD — https://example.test/c/abc";
+  const wa = whatsappShareUrl("https://example.test/c/abc", message);
+  assert.ok(wa?.startsWith("https://wa.me/?text="));
+  assert.equal(new URL(wa ?? "").searchParams.get("text"), message);
+  assert.equal(whatsappShareUrl(null, message), null);
 });
 
 test("rule C: stops come from the API, with a fallback that never crashes", () => {
