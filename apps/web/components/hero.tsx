@@ -1,0 +1,36 @@
+import { HeroSymbol } from "./hero-symbol";
+import type { StepMeta } from "@/lib/steps";
+
+/**
+ * The shared dark hero. It takes the step's own metadata object rather than
+ * three loose strings, so a caller cannot pass a question from one step and a
+ * subtitle from another.
+ *
+ * The symbol is anchored to this section's top inline-end corner and cropped by
+ * its own overflow — the design. `e2e/frame.spec.ts` asserts the circle's
+ * painted box from 320 px up.
+ */
+export function Hero({ meta }: { meta: StepMeta }) {
+  return (
+    <section
+      data-testid="hero"
+      className="on-dark relative isolate overflow-hidden bg-navy"
+    >
+      <HeroSymbol />
+
+      <div className="container-imp relative pb-2.5 pt-5 lg:pb-28 lg:pt-14">
+        <p className="text-[12px] font-semibold tracking-[0.01em] text-aqua">
+          Étape {meta.id} sur 3
+        </p>
+        <h1 className="mt-1 max-w-[19ch] text-[clamp(27px,7.7vw,40px)] font-bold leading-[1.12] tracking-[-0.02em] text-ink-inverse lg:mt-1.5 lg:leading-[1.18]">
+          {meta.question}
+        </h1>
+        {meta.subtitle ? (
+          <p className="mt-1.5 max-w-[52ch] text-[13px] leading-[1.45] text-ink-inverse-muted lg:mt-3 lg:text-[14px]">
+            {meta.subtitle}
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}

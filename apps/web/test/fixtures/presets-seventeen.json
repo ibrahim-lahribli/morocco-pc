@@ -1,0 +1,17 @@
+{
+  "catalog_version": "fixture-catalog",
+  "generated_at": "2026-12-14T10:00:00.000Z",
+  "budget_stops": [
+    8000, 10000, 12000, 14000, 16000, 18000, 20000, 22000, 24000, 26000, 28000,
+    30000, 32000, 34000, 36000, 38000, 40000
+  ],
+  "presets": [
+    {
+      "budget_amount": 10000,
+      "recommendation_id": "22222222-2222-4222-8222-222222222222",
+      "build_score": 0.82,
+      "price_status": "indicative"
+    }
+  ],
+  "stale": false
+}

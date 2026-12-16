@@ -1,0 +1,32 @@
+{
+  "id": "22222222-2222-4222-8222-222222222222",
+  "budget_amount": 10000,
+  "currency": "MAD",
+  "use_case": "GAMING",
+  "generated_at": "2026-12-14T10:00:00.000Z",
+  "budget_floor": {
+    "cheapest_total": 8200,
+    "currency": "MAD",
+    "budget_amount": 5000,
+    "within_budget": false,
+    "cheapest_by_role": {},
+    "missing_roles": []
+  },
+  "engine_version": "fixture-1",
+  "catalog_version": "fixture-catalog",
+  "reused": false,
+  "reason": null,
+  "disclaimer": "Prix indicatifs, non actualisés.",
+  "input_effects": [],
+  "served_by": {
+    "engine_version": "fixture-1"
+  },
+  "builds": [],
+  "not_included": [
+    "Windows",
+    "Montage",
+    "Livraison",
+    "Écran",
+    "Clavier et souris"
+  ]
+}

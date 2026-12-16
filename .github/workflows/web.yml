@@ -1,0 +1,59 @@
+name: web
+
+# A separate workflow is required: ci.yml carries no `paths:` filter, so only a
+# dedicated file can trigger on the frontend and the contract alone.
+on:
+  push:
+    paths:
+      - "apps/web/**"
+      - "contract/**"
+      - ".github/workflows/web.yml"
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - "contract/**"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Design tokens
+        run: npm run check:tokens
+      # Contract drift: regenerate from contract/openapi-1.12.0.json and compare
+      # with the committed lib/api/schema.d.ts.
+      - name: Contract types
+        run: npm run check:api-types
+      - name: Build
+        run: npm run build
+      # The browser suite needs no service: playwright.config.ts starts its own
+      # server from a fresh .next-e2e build with API_BASE_URL empty, and
+      # e2e/api-mock.ts answers every /v1/** call the pages make.
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: npx playwright test
