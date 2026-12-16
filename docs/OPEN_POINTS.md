@@ -4,7 +4,7 @@
 today, what would close it, and who owns it. Evidence lives in `docs/OPEN_GAPS.md` (the detailed
 register, kept as the audit trail) and in the decision log; this file is the entry point and the
 summary. It was compiled from the 2026-11-02 status review (R-01 … R-22) plus the points recorded since
-(R-23 … R-43).
+(R-23 … R-46).
 
 **Reading the status column.** `OPEN` = nothing has closed it. `ACCEPTED` = a decision deliberately
 takes the cost (name it when you touch the area). `BLOCKED-OWNER` = an agent cannot move it.
@@ -74,6 +74,12 @@ row is neither plain `OPEN` nor `CLOSED`. Severity: **blocker** (release cannot 
 | R-42 | **Unexplained TEST activity on 2026-11-29.** Between 02:38Z and 02:54Z the TEST branch's compute time rose 78 s and its network transfer 570 bytes while `updated_at` was unchanged; no cause was identified. Nothing suggests the acceptance run wrote to TEST (it targeted a separate branch), but the movement is unexplained and is recorded so no TEST-state claim depends on that window. | ops | low | UNKNOWN | Identify a cause (a scheduled job, monitoring, or another operator) before citing TEST state measured inside that window | owner |
 
 | R-43 | **DECIDED 2026-11-29 (owner, option B).** Agent-run acceptance is permitted under the per-run authorization and Target Verification Block protocol in AGENTS.md and runbook §1.1, for acceptance branches only. `--confirm-shared` stays operator-only. Step 5 deviation D1 stays as the historical record of the exception made before this rule. Re-open if any run lacks the authorization line or the verification block, or touches a forbidden host. | testing + ops | medium | **DECIDED 2026-11-29** | — (re-open if any run lacks the authorization line or the verification block, or touches a forbidden host) | owner |
+
+| R-44 | **Source: independent architecture audit, 2026-12-16, UNVERIFIED by execution.** **Production phase.** `packages/recommendation-runtime/src/core-entry.js:22` requires core by relative path `../../recommendation-core`, while `packages/recommendation-runtime/package.json` declares no dependency on it; `packages/recommendation-runtime/test/boundary.test.js:125` forbids declaring any dependency. R-35 records why E1 (declaring `recommendation-core` as a `file:` dependency of the runtime) was dropped: that boundary test asserts the runtime declares no dependencies of any kind. | architecture | medium | OPEN | Decide and enforce one dependency direction for runtime→core (declare a dependency and amend the boundary rule, or keep the relative path and document why it is safe), without weakening the boundary gate | engine |
+
+| R-45 | **Source: independent architecture audit, 2026-12-16, UNVERIFIED by execution.** **Production phase.** Model-pin parsing and scoring-model SQL are duplicated across `apps/api` (`apps/api/src/scoring-model-pin.js`, `apps/api/src/repository.js`), `scripts/lib` (`scripts/lib/model-pin.js`, `scripts/lib/og01-catalog.js`) and the runtime (`packages/recommendation-runtime/src/scoring/load-scoring-model.js`). | API + engine | medium | OPEN | Extract one shared pin parser and scoring-model query and make the API, scripts and runtime consume it | API + engine |
+
+| R-46 | **Source: independent architecture audit, 2026-12-16, UNVERIFIED by execution.** **Production phase.** API route helpers (`priceStatusFor`, `fieldError`, `toIsoOrNull`) are duplicated per route (`apps/api/src/routes/catalog.js`, `presets.js`, `recommendations.js`), and the preset write SQL (`UPSERT_PRESET_SQL` / `upsertPreset` in `apps/api/src/repository.js`) is used by the CLI script `scripts/generate-presets.js`. | API | low | OPEN | Move the shared route helpers to one module and move the preset write SQL out of the API repository (or give the CLI a package-owned writer) | API |
 
 ## Measured 2026-11-08 (Decision 65 validation pass)
 
