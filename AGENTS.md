@@ -13,11 +13,10 @@ builds, scores them, ranks them, picks a diverse top set, explains them and pers
 The engine is a Node.js library plus a PostgreSQL schema. Its stages are separable into pure logic
 and SQL-executing loaders/persistence (the architecture RFC §6.2 records that 15 non-ingestion
 modules execute SQL). One thin layer sits on it and owns no
-engine logic: `apps/api/` (Fastify, the HTTP contract, the connection pool). The V1 Next.js frontend
-was removed on 2026-12-04; it is archived at the annotated tag `archive/web-v1-final`, and the new
-frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`. Its consumer-side contract-drift
-gate and the `contract/**` CI trigger left with it and must be re-introduced by the new frontend
-(brief §5). There is no authentication anywhere in the tree.
+engine logic: `apps/api/` (Fastify, the HTTP contract, the connection pool). The frontend is
+`apps/web/` (own manifest and lockfile, `.github/workflows/web.yml`, contract-drift gate; see
+`apps/web/docs/`). V1 was removed on 2026-12-04 and is archived at the annotated tag
+`archive/web-v1-final`. There is no authentication anywhere in the tree.
 Offer ingestion's eight modules and their five suites live in `apps/offer-ingestion/src/` (RFC §12.3
 PR A, manifest batch `offer-ingestion-a`); its CLI (`bin/`) and the three offer gates (`gates/`)
 live in the app, and nothing under `scripts/` reaches it (RFC §12.3 PR B).
@@ -126,7 +125,7 @@ picking a side.
 | `database/seeds/` | idempotent DML-only seed data |
 | `src/recommendation/` | the engine, one directory per pipeline stage |
 | `apps/api/` | the HTTP API (Fastify, TypeBox contracts, SQL repository, Dockerfile) |
-| `apps/` | `api/` and `offer-ingestion/`; the V1 frontend was removed 2026-12-04 (archived at tag `archive/web-v1-final`), and the new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` |
+| `apps/` | `api/`, `offer-ingestion/` and `web/` (the frontend: own manifest and lockfile, `.github/workflows/web.yml`, contract-drift gate; see `apps/web/docs/`) |
 | `scripts/` | CLIs: migrations, seeds, schema checks, gates, measurements |
 
 ## 5. Hard rules (global)
@@ -195,9 +194,7 @@ Read the owning file before changing that layer:
 | `node scripts/run-migrations.js --check` | pending migrations |
 | `npm run check:whitespace` | whitespace errors against a base ref (`git diff --check`); a blank-at-EOF finding is exempt ONLY for a manifest-proven byte-identical extraction destination |
 
-There is no build or typecheck at the repository root; `lint:boundaries` is the only lint gate — do not invent another. The removed V1
-frontend was the only package with its own build; a new frontend will bring its own (see
-`docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`).
+There is no build or typecheck at the repository root; `lint:boundaries` is the only root lint gate — do not invent another. `apps/web/` owns its own typecheck and build (see `apps/web/docs/`).
 
 ## 8. Documentation commands
 

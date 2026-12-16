@@ -136,7 +136,7 @@ role; the owner procedure is `docs/database/recipes/provision-the-api-role.md`.
 ## What it is not
 
 - **No authentication or accounts.** There is no signup, no session, no API key.
-- **No frontend.** `apps/api/` serves JSON only.
+- **No UI in this package.** `apps/api/` serves JSON only; the frontend is `apps/web/` (see `apps/web/docs/`).
 - **No caching, queues, or background jobs.** A POST runs one synchronous pass.
 - **No write access to the shared database by default.** See *Database target*.
 - **No engine changes.** Nothing under `src/recommendation/` was modified to add
@@ -157,7 +157,7 @@ node scripts/check-openapi-compatibility.js --base=origin/master   # ADDITIVE pa
 The authoritative document is **`contract/openapi-1.12.0.json`**, named
 `openapi-<major>.<minor>.<patch>.json` after its own `info.version`. Step 3b moved
 it out of `apps/api/test/unit/`: it is the API's published interface, not a test
-fixture, and both the API snapshot test and V1's type generator read this one
+fixture, and both the API snapshot test and `apps/web`'s type generator read this one
 path. Two gates hold it in place, with separate jobs:
 
 | Gate | Question it answers |
@@ -169,10 +169,11 @@ path. Two gates hold it in place, with separate jobs:
 The compatibility baseline is a **Git ref**, never a second committed file. An
 unapproved breaking change fails CI; an approved one needs both `--allow-breaking`
 and a reviewed `--approval-note="<who approved it and why>"`, which is printed with
-the verdict. There is no in-tree frontend consumer: the V1 one was removed 2026-12-04 (archived at
-tag `archive/web-v1-final`), so the consumer-side contract-drift gate and the `contract/**` CI trigger
-left with it and must be re-introduced by the new frontend
-(`docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` §5). V2 was archived off-repo and was never on `master`.
+the verdict. The in-tree frontend consumer is `apps/web/` (PR #103, merge `59a8b22`): its
+`check:api-types` contract-drift gate reads `contract/openapi-1.12.0.json`, and
+`.github/workflows/web.yml` triggers on `apps/web/**` and `contract/**` (see `apps/web/docs/`).
+V1 was removed 2026-12-04 (archived at tag `archive/web-v1-final`); V2 was archived off-repo and was
+never on `master`.
 
 ### Compatibility is directional
 

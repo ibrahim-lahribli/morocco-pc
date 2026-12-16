@@ -438,9 +438,9 @@ POST/GET pair, the swap preview and the append-only swap commit. POST and GET sh
 they cannot disagree about a persisted field. Rate limits are per-IP and `TRUST_PROXY` names the
 trusted proxy (default off). Writes are deduped by a catalog-aware key. See `docs/api/CONTRACT.md`.
 
-The V1 `apps/web` Next.js app was removed on 2026-12-04 and is archived at the annotated tag
-`archive/web-v1-final`; the new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`
-and is not in the tree yet.
+The frontend is `apps/web/` (Next.js; own manifest and lockfile, `.github/workflows/web.yml`,
+contract-drift gate; see `apps/web/docs/`). V1 was removed on 2026-12-04 and is archived at the
+annotated tag `archive/web-v1-final`.
 
 Offer ingestion's eight modules and their five suites live in `apps/offer-ingestion/src/` (extracted by
 PR #93), and RFC 12.3 PR B moved the CLI to `apps/offer-ingestion/bin/ingest-offers.js` and the three
