@@ -1,3 +1,5 @@
+Superseded by: docs/OPEN_POINTS.md on 2026-12-16 (completed Step 5 acceptance runbook).
+
 # Step 5 database acceptance — the operator runbook
 
 Covers the database-backed half of the Step 5 acceptance review: §19.3's "DB-backed suite on the isolated

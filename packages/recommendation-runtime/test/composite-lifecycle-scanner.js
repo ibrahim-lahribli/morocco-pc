@@ -6,7 +6,7 @@
 // WHY THIS IS ITS OWN FILE, AND WHY IT TAKES DATA RATHER THAN A TREE.
 // The owner approved the three composite barrels as an unpublished, step-6-scoped
 // exception with one condition no test executed: step 6 must DELETE them once the
-// orchestrator's specifiers are rewritten (docs/MIXED_BARRELS.md §5.4, condition
+// orchestrator's specifiers are rewritten (packages/recommendation-runtime/docs/MIXED_BARRELS.md §5.4, condition
 // 5). A test that only asserts today's directory listing can never enforce that:
 // the removal branch would be dead code nobody has ever run, and a half-finished
 // migration would look exactly like a passing one.

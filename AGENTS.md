@@ -69,7 +69,7 @@ isolated TEST-branch database suite (UNKNOWN, not run) — are not closed. B1, B
 3. [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) — what is still open (R-01 … R-43). This is the ONLY
    answer to "what is left"; never reconstruct a backlog from a dated report.
 4. [`docs/ROADMAP.md`](docs/ROADMAP.md) — the programme and sprint ledger.
-5. [`docs/engine/ARCHITECTURE.md`](docs/engine/ARCHITECTURE.md) — the engine contract (pipeline,
+5. [`packages/recommendation-core/docs/ARCHITECTURE.md`](packages/recommendation-core/docs/ARCHITECTURE.md) — the core contract (pipeline,
    HARD/SOFT rules, compatibility policy, scoring, budget, known gaps).
 6. [`docs/RECOMMENDATION_ENGINE_DECISIONS.md`](docs/RECOMMENDATION_ENGINE_DECISIONS.md) — Decisions
    1-65. Every entry opens with a `Status:` line, so `grep -n "^Status:"` answers "is X decided, and
@@ -87,11 +87,11 @@ isolated TEST-branch database suite (UNKNOWN, not run) — are not closed. B1, B
 |---|---|
 | What the system actually does | `database/migrations/*.sql` and the code with its tests |
 | Why engine behavior is the way it is | `docs/RECOMMENDATION_ENGINE_DECISIONS.md` |
-| Engine design and policy | `docs/engine/ARCHITECTURE.md` |
+| Engine design and policy | `packages/recommendation-core/docs/ARCHITECTURE.md` |
 | Loader, snapshot and transaction contract | `packages/recommendation-runtime/docs/LOADERS_AND_TRANSACTIONS.md` |
 | The published HTTP contract | `contract/openapi-<major>.<minor>.<patch>.json` |
-| The HTTP surface | `docs/api/CONTRACT.md` + `apps/api/src/` module headers |
-| Ingestion design | `docs/ingestion/PIPELINE_DESIGN.md` |
+| The HTTP surface | `apps/api/docs/CONTRACT.md` (normative), `apps/api/docs/OPERATIONS.md` (operations) + `apps/api/src/` module headers |
+| Ingestion design | `apps/offer-ingestion/docs/PIPELINE_DESIGN.md` |
 | What exists / current status | `CONTEXT.md` |
 | What is still open | `docs/OPEN_POINTS.md` (evidence: `docs/OPEN_GAPS.md`) |
 | How to run and operate things | `DEVELOPMENT_NOTES.md` |
@@ -113,19 +113,19 @@ picking a side.
 | `docs/ROADMAP.md` | programme, sprint ledger, owner-gated backlog |
 | `docs/GLOSSARY.md`, `docs/TEST_MAP.md` | load-bearing vocabulary; which test pins which contract |
 | `docs/RECOMMENDATION_ENGINE_DECISIONS.md` | append-only decision log (Decisions 1-65) |
-| `docs/engine/` | pure engine contract, engine recipes, engine agent instructions |
+| `packages/recommendation-core/` | pure engine: `README.md`, `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/MODULES.md`, `docs/TESTING.md`, `docs/recipes/` |
+| `packages/recommendation-runtime/` | loaders, orchestrator and persistence: `README.md`, `AGENTS.md`, `docs/*` |
+| `packages/database-guard/` | write-target guard: `README.md`, `src/index.js`, `test/` |
 | `docs/development/` | the extraction workflow (`extraction-workflow.md`): the evidence a future module move must produce, and what each gate proves |
-| `docs/api/` | the HTTP contract (`CONTRACT.md`) |
-| `docs/ingestion/` | ingestion design, recipes, agent instructions |
-| `docs/database/` | migration, seed and role recipes |
+| `docs/api/`, `docs/engine/`, `docs/ingestion/`, `docs/database/` | pointer stubs to the layer-owned docs; see the redirect table in `docs/README.md` |
 | `docs/RECIPES/` | deployment, release and documentation-governance recipes |
 | `docs/decisions/`, `docs/briefs/`, `docs/architecture/`, `docs/archive/` | templates, epic briefs, the RFC, superseded documents |
 | `docs/DECISION_INDEX.md`, `docs/SCHEMA_REFERENCE.md`, `docs/DATA_STATE.md` | GENERATED — never hand-edit |
 | `extraction-manifest.json` | versioned extraction provenance (schema: `scripts/lib/extraction-manifest.js`): one batch per extraction PR, each with its immutable baseline SHA, source/destination pairs, identity policy and optional characterization record (fixture, capture command, capture-commit subject, and any `capture_paths` the capture commit may add - each proven absent at the baseline) |
 | `database/migrations/` | authoritative schema, `001`–`023` |
 | `database/seeds/` | idempotent DML-only seed data |
-| `src/recommendation/` | the engine, one directory per pipeline stage |
-| `apps/api/` | the HTTP API (Fastify, TypeBox contracts, SQL repository, Dockerfile) |
+| `src/recommendation/` | legacy stage `*.test.js` files only after step 6d; pure implementation lives in `packages/recommendation-core/src/` |
+| `apps/api/` | the HTTP API (Fastify, TypeBox contracts, SQL repository, Dockerfile): `README.md`, `AGENTS.md`, `docs/CONTRACT.md`, `docs/OPERATIONS.md` |
 | `apps/` | `api/` and `offer-ingestion/`; the V1 frontend was removed 2026-12-04 (archived at tag `archive/web-v1-final`), and the new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` |
 | `scripts/` | CLIs: migrations, seeds, schema checks, gates, measurements |
 
@@ -141,8 +141,10 @@ picking a side.
   agent; use the variable names only.
 - **Generated documents stay generated.** `docs/DECISION_INDEX.md`, `docs/SCHEMA_REFERENCE.md` and
   `docs/DATA_STATE.md` are written only by `npm run gen:decisions` / `npm run gen:schema`.
-- **Preserve line endings.** Root `AGENTS.md` and `CLAUDE.md` are LF; `CONTEXT.md`,
-  `DEVELOPMENT_NOTES.md`, `docs/**` and `database/**` are CRLF. Match the file you edit.
+- **Preserve line endings.** Follow `.gitattributes`: root `AGENTS.md`, `CLAUDE.md`, `README.md`,
+  package/app READMEs and package/app docs are LF; `CONTEXT.md`, `DEVELOPMENT_NOTES.md`, `docs/**`,
+  `database/**`, `apps/offer-ingestion/docs/**` and `packages/recommendation-core/docs/ARCHITECTURE.md`
+  are CRLF. Match the file you edit.
 - **Shared checkout.** Stage explicit paths (`git commit -- <paths>`), re-read `git status`/`git log`
   before relying on a row id or file state, and never rewrite another agent's commit.
 - **`PASS | FAIL | UNKNOWN | CONDITIONAL` is load-bearing.** NULL is UNKNOWN; UNKNOWN is never PASS
@@ -165,10 +167,12 @@ Read the owning file before changing that layer:
 
 | Layer | Agent instructions | Authoritative document |
 |---|---|---|
-| Engine (pure stages) | [`docs/engine/AGENTS.md`](docs/engine/AGENTS.md) | `docs/engine/ARCHITECTURE.md` |
-| API | [`apps/api/AGENTS.md`](apps/api/AGENTS.md) | `docs/api/CONTRACT.md` |
+| Core (pure stages) | [`packages/recommendation-core/AGENTS.md`](packages/recommendation-core/AGENTS.md) | `packages/recommendation-core/docs/ARCHITECTURE.md` |
+| Runtime (loaders, orchestrator, persistence) | [`packages/recommendation-runtime/AGENTS.md`](packages/recommendation-runtime/AGENTS.md) | `packages/recommendation-runtime/docs/LOADERS_AND_TRANSACTIONS.md`, `ORCHESTRATOR_ENTRY_POINTS.md` |
+| Database guard | [`packages/database-guard/README.md`](packages/database-guard/README.md) (no `AGENTS.md`) | `packages/database-guard/README.md` + `src/index.js` |
+| API | [`apps/api/AGENTS.md`](apps/api/AGENTS.md) | `apps/api/docs/CONTRACT.md` + `apps/api/docs/OPERATIONS.md` |
 | Database (schema, seeds, role) | [`database/AGENTS.md`](database/AGENTS.md) | `database/migrations/` |
-| Offer ingestion | [`docs/ingestion/AGENTS.md`](docs/ingestion/AGENTS.md) | `docs/ingestion/PIPELINE_DESIGN.md` |
+| Offer ingestion | [`apps/offer-ingestion/AGENTS.md`](apps/offer-ingestion/AGENTS.md) | `apps/offer-ingestion/docs/PIPELINE_DESIGN.md` |
 
 ## 7. Verification
 
@@ -186,7 +190,8 @@ Read the owning file before changing that layer:
 | `npm run check:contract` | one versioned `contract/openapi-*.json`; fails on any second copy |
 | `node scripts/check-openapi-compatibility.js --base=origin/master` | contract compatibility against a Git ref (ADDITIVE passes, unapproved BREAKING fails) |
 | `npm run test:api:db` | HTTP end-to-end against the TEST branch (nightly; writes) |
-| `npm run verify:docs` | doc-claim gates; `--offline` for a DB-free run, `--live` adds read-only DB checks |
+| `npm run verify:docs` | doc-claim gates plus link and ownership checks; `--offline` for a DB-free run, `--live` adds read-only DB checks |
+| `npm run check:doc-links` | active-doc Markdown link resolution and `docs/ownership.json` coverage (DB-free) |
 | `npm run check:characterization` | the PR 2 characterization fixture still reproduces the pre-move behaviour (`--check` never writes); `check:characterization:pr3` … `:pr7` run the same check for later batches |
 | `npm run verify:extraction` | manifest-driven extraction provenance: every declared move is blob-identical to its batch baseline (L3) and each characterized batch's fixture predates its move (L2); a recorded post-extraction edit is proven from its two commits (edit, then manifest record) in `docs/development/extraction-workflow.md` §3.13 |
 | `npm run verify:ownership` | test-ownership audit against the PR 2 baseline; `--base=<git-ref>` selects another revision explicitly |
@@ -206,6 +211,7 @@ frontend was the only package with its own build; a new frontend will bring its 
 | `npm run gen:decisions` | regenerate `docs/DECISION_INDEX.md` |
 | `npm run gen:schema` | regenerate `docs/SCHEMA_REFERENCE.md` + `docs/DATA_STATE.md` (needs `DATABASE_URL`) |
 | `npm run verify:docs` | verify fact-shaped doc claims against the tree (offline) or the DB (`--live`) |
+| `npm run check:doc-links` | verify active-doc links resolve and every active doc has an owner in `docs/ownership.json` |
 
 Adding a Decision N+1 breaks `verify-docs` by design (it asserts the heading/`Status:` counts and the
 "Decisions 1-N" range in this file). Bump the counts in `scripts/verify-docs.js` and the range here in
@@ -231,5 +237,8 @@ These are the traps that have cost the most time; detail and evidence live in
   mid-comment, and a seed carrying its own `BEGIN`/`COMMIT` cannot be rollback-rehearsed by wrapping
   it in an outer transaction. See `database/AGENTS.md`.
 - **Old documentation paths.** `docs/ARCHITECTURE.md`, `docs/API.md` and `docs/PIPELINE_DESIGN.md`
-  moved on 2026-11-11; citations of the old paths in the append-only decision log,
-  `DEVELOPMENT_NOTES.md` and `docs/archive/**` are historical and deliberately left as written.
+  moved on 2026-11-11; on 2026-12-16 layer docs moved beside their owners (engine/core,
+  runtime, API, ingestion, database) with pointer stubs and a permanent redirect table in
+  [`docs/README.md`](docs/README.md). Citations of the old paths in the append-only decision log,
+  `DEVELOPMENT_NOTES.md`, `docs/OPEN_GAPS.md` evidence and `docs/archive/**` are historical and
+  deliberately left as written.

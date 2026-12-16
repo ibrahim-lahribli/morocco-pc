@@ -6,7 +6,7 @@
 -- re-observed price cannot be UPDATE'd safely -- seed 002 documents that the
 -- only sound move today is to INSERT a second offer. That is the OG-06 defect.
 --
--- Design: docs/PIPELINE_DESIGN.md sections 2 and 4 (Checkpoint 2, approved
+-- Design: apps/offer-ingestion/docs/PIPELINE_DESIGN.md sections 2 and 4 (Checkpoint 2, approved
 -- 2026-10-06). Two index scopes so real offers and legacy seed rows never
 -- collide:
 --

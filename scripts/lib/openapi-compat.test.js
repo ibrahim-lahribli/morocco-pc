@@ -497,7 +497,7 @@ test('composition changes are ordered deterministically', () => {
 // Every case below is a change that used to be classified by its structure
 // alone. The expected verdict follows the direction: a request must keep
 // accepting what it accepted, a response must keep guaranteeing what it
-// guaranteed. `docs/api/CONTRACT.md` documents the policy these tests pin.
+// guaranteed. `apps/api/docs/CONTRACT.md` documents the policy these tests pin.
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));

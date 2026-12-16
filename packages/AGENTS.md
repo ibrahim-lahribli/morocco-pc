@@ -42,29 +42,20 @@ identity shim until step 6d deleted them.
 One owner-approved deviation, now closed: `src/{candidates,filtering,scoring}/index.js` were the legacy mixed
 barrels relocated into this package (unpublished, not in `exports`), because the byte-identical
 orchestrator's `require('../candidates')` and the tests' patch seam both needed one object at both depths.
-`docs/MIXED_BARRELS.md` §5 states the RFC requirement and the alternatives; the repository owner
+`packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5 states the RFC requirement and the alternatives; the repository owner
 approved **Option A** on 2026-11-26 (RFC §21.4) as an unpublished, temporary, step-6-scoped exception under six conditions, and step 6 had to delete the three composites. Step 6c discharged that (PR #87): the three composite files and
 their old-path shims are deleted, and the lifecycle gate reads MIGRATED with 0 problems. The physical split
-into core modules is complete.
+into core modules is complete. Layer docs live with each package: `recommendation-core/README.md`,
+`recommendation-core/AGENTS.md` and `recommendation-core/docs/`; `recommendation-runtime/README.md`,
+`recommendation-runtime/AGENTS.md` and `recommendation-runtime/docs/`; `database-guard/README.md`.
 
 ## database-guard: non-negotiables
 
-- **Seven exports and no others:** `CONNECTION_TIMEOUT_MILLIS`, `normalizeHost`, `resolveTestDbUrl`,
-  `getWriteTestDbUrl`, `describeTarget`, `toDirectUrl`, `normalizeTarget`. The package test asserts the
-  list, so adding an export is a deliberate contract change.
-- **Zero third-party runtime dependencies.** The package must not require `pg`, `dotenv`, `fs`, or any
-  API/engine module. Its test scans the source for `require(...)` and fails on any hit.
-- **The guard never loads `.env`.** `getWriteTestDbUrl(env)` takes the environment it is given and
-  falls back to `process.env` only when called with no argument; the API and each CLI load `.env` in
-  their own bootstrap (`apps/api/src/server.js`, a script's entry point).
-- **Guard messages are fixed strings.** Never include a URL, host, credential, or connection string —
-  in an error, a log line or a test failure message.
-- **Consumers import the guard by package specifier** (`@morocco-pc/database-guard`). `apps/api` and
-  `apps/offer-ingestion` declare it as a `file:` dependency in their own manifests. Do not add an npm
-  workspace.
-- **The API's pool test stays in the API.** `apps/api/test/unit/db-guard.test.js` validates
-  `resolvePoolConfig`, `STATEMENT_TIMEOUT_MS` and `APPLICATION_NAME`; moving it here would import `pg`
-  into a package that must stay independent of it.
+The guard's contract, fail-closed rules, dependents and tests live in
+[`database-guard/README.md`](database-guard/README.md). The hard rules that apply across packages:
+seven exports and no others; zero third-party runtime dependencies; never loads `.env`; fixed
+messages that never include a URL, host, credential or connection string; consumers import it by
+package specifier (`@morocco-pc/database-guard`); and the API's pool test stays in the API.
 
 ## Commands
 

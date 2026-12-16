@@ -1,3 +1,5 @@
+Superseded by: docs/OPEN_POINTS.md on 2026-12-16 (historical Step 5 acceptance record; its step-6 status note is superseded by R-35 and completed steps 6c/6d).
+
 # Step 5 runtime surface acceptance — the §11.5 record
 
 Covers the remaining half of R-34: a written acceptance review of the §11.5 implementation surface, with the

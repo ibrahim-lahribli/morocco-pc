@@ -20,6 +20,9 @@ ingestion modules and their five suites moved here in PR A.
 | `gates/check-offer-coverage.js` | read-only: does each build role have eligible VERIFIED offers? |
 | `gates/offer-*.js` | the pure classification and verdict logic each gate prints |
 | `test/` | the CLI and gate suites that left `scripts/lib/` in PR B |
+| `AGENTS.md` | working rules, commands and traps |
+| `docs/PIPELINE_DESIGN.md` | design record for the ingestion pipeline (F8 / OG-06) |
+| `docs/recipes/import-offers.md` | operator recipe for importing and refreshing offers |
 
 ## Safety rules (unchanged by the move)
 
@@ -61,7 +64,8 @@ npm test
 `--fail-days=14` is the equals form on purpose; `--fail-days 14` is a usage
 error (exit 2). The release procedure that uses these commands is
 `docs/RECIPES/release-in-two-stages.md`; the operator recipe is
-`docs/ingestion/recipes/import-offers.md`.
+[`docs/recipes/import-offers.md`](docs/recipes/import-offers.md). The system documentation index is
+[`docs/README.md`](../../docs/README.md).
 
 ## Dependency boundary
 

@@ -1,11 +1,12 @@
 # Recommendation runtime — the three mixed-barrel splits
 
-Status: CURRENT for the publication split (RFC §11.2, §11.5) and for the W3 relocation recorded in §5.
-`packages/recommendation-runtime/src/loaders/` exists (step 5 W1) and is a published subpath. The three
-composites `src/{candidates,filtering,scoring}/index.js` are the legacy mixed barrels relocated, NOT a
-publication: **the repository owner approved them on 2026-11-26 as a temporary, step-6-scoped exception
-(Option A) that step 6 must delete** (§5.4). The general RFC boundary rule is unchanged — one scoped
-exception, not a relaxation of the Core/Runtime separation.
+Status: HISTORICAL for the mixed-barrel relocation; CURRENT for the resulting split. The three
+composites `src/{candidates,filtering,scoring}/index.js` and their old-path shims were DELETED by step
+6c (R-33 CLOSED 2026-12-02), and step 6d deleted the remaining old-path shims (R-35 CLOSED
+2026-12-04). The lifecycle gate reports **MIGRATED with 0 problems** (§5.4.2). The record below is
+kept because the owner decision and its six conditions are the history of the split; no exception
+remains in the tree. The general RFC boundary rule is unchanged: core publishes pure names, runtime
+publishes database-facing names.
 
 ## What a publication split is
 
@@ -33,16 +34,15 @@ vocabulary it exports.
 
 `offers/index.js` and `query/index.js` are runtime-only and need no split.
 
-## The old barrels stay composite until step 6
+## The old barrels stayed composite until step 6 (historical)
 
-`src/recommendation/{candidates,filtering,scoring}/index.js` keep their current **public shape** — the
-published names and, for `scoring`, the published key order. They keep working because each required
-file's old path becomes a **shim** — the implementation exists once, in a package, and the old path is
-a short re-export. **Step 5 W3 changed where the composite is IMPLEMENTED**: the object now lives at
-`packages/recommendation-runtime/src/{candidates,filtering,scoring}/index.js`, and the old path is an
+`src/recommendation/{candidates,filtering,scoring}/index.js` kept their **public shape** — the
+published names and, for `scoring`, the published key order — while step 6 was pending. Step 5 W3
+changed where the composite was IMPLEMENTED: the object lived at
+`packages/recommendation-runtime/src/{candidates,filtering,scoring}/index.js`, and the old path was an
 identity shim to it, because the byte-identical orchestrator's `require('../candidates')` (and
-`../filtering`, `../scoring`) must resolve to the same object at both depths. §5 records that
-relocation as an open question. What is preserved, with no caller edit:
+`../filtering`, `../scoring`) had to resolve to the same object at both depths. §5 records that
+relocation and its resolution. This is the historical state; the composites and shims are gone.
 
 - `apps/api/src/engine.js` and `apps/api/test/unit/import-boundary.test.js`, which name the six
   `src/recommendation/*` barrels;
@@ -61,28 +61,22 @@ shape of the old tree before the API has moved, and would break the pinned owner
 1. **One owner per name.** Core publishes the pure names, runtime publishes the runtime names; the
    two surfaces do not overlap. `packages/recommendation-core/test/surface.test.js` asserts the
    runtime names are absent from core; `packages/recommendation-runtime/test/surface.test.js`
-   asserts no runtime public name is a core name.
+   asserts no runtime public name is a core name. After step 6c/6d the repository satisfies this rule
+   without exception.
 2. **No runtime module re-exports a core name — RFC §6.4 requires the split, RFC §9.3 is how a
-   forbidden import is caught — and the three composites of §5 are a scoped, OWNER-APPROVED exception
-   to that rule, not compliance with it.** The rule is not narrowed here to a "published" surface: it
-   applies to every module in this package and stays authoritative as written. On the published surface the rule holds and is enforced — `loaders`, `orchestrator` and
-   `persistence` are each proved free of core names by `test/loaders-surface.test.js`,
-   `test/orchestrator-index.test.js` and `test/persistence-surface.test.js`. The relocated composites
-   violate it: they re-export core names beside this package's SQL members. That they are unpublished —
-   absent from `package.json` `exports`, from `src/index.js` and from `test/export-surface.json`, so the
-   package name cannot reach them (`scripts/lib/runtime-package-exports.test.js` proves
-   `ERR_PACKAGE_PATH_NOT_EXPORTED`) — is one of the approval CONDITIONS, not the justification. The
-   exception covers exactly those three files, expires with step 6, and settles no precedent (§5.4,
-   condition 6).
-3. **The old barrel's test is not touched.** `src/recommendation/filtering/index.test.js` is the
-   pinned `SPLIT_FACTS.runtimeBarrel` row in `scripts/audit-pr2-test-ownership.js` (7 assertions).
-   It follows the old barrel and is step 6 material.
-4. **SQL stays visible.** A loader keeps its query in its own module, and the SQL constants stay
-   public at the old stage barrels (`scoring/index.js` still publishes `SELECT_SCORING_MODEL_SQL`,
-   for example); they never appear at the pure core surface. The published `loaders` namespace is
-   the RFC §11.5 eight-function table and deliberately carries none of them, because that approved
-   table lists functions only. This corrects the earlier wording of this rule, which had the
-   namespace carrying the constants.
+   forbidden import is caught.** The three composites of §5 were a scoped, OWNER-APPROVED temporary
+   exception, deleted by step 6c (§5.4.2); the rule is now enforced across the tree. `loaders`,
+   `orchestrator` and `persistence` are each proved free of core names by
+   `test/loaders-surface.test.js`, `test/orchestrator-index.test.js` and
+   `test/persistence-surface.test.js`, and the lifecycle gate proves no core-spreading runtime barrel
+   survives at any depth. No exception settles precedent (§5.4, condition 6).
+3. **The old barrel's test was step-6 material (historical).** `src/recommendation/filtering/index.test.js`
+   was the pinned `SPLIT_FACTS.runtimeBarrel` row in `scripts/audit-pr2-test-ownership.js`; step 6c
+   rewrote `test/namespace-barrels.test.js` and removed the composite tests with the composites.
+4. **SQL stays private to its owning module.** A loader keeps its query in its own module; the
+   published `loaders` namespace is the RFC §11.5 eight-function table and deliberately carries none
+   of the SQL constants or vocabulary. Until step 6c the constants stayed public at the old stage
+   barrels; they are now private to their module files (see §5.4.2).
 
 ## 5. Step 5 W3 — the relocation, and the owner decision it needs
 
@@ -127,9 +121,9 @@ Compatibility consequences of A: none for any caller (identity shims, same objec
 same SQL). Of B: the patch seam, plus a manifest `edits[]` record. Of C: the API's six barrel imports
 and the `engine-layout` gate. Of D: none, and no progress.
 
-### 5.4 The owner decision — Option A APPROVED (2026-11-26)
+### 5.4 The owner decision — Option A APPROVED (2026-11-26), since deleted
 
-**Status: APPROVED by the repository owner on 2026-11-26 as a TEMPORARY, STEP-6-SCOPED EXCEPTION.**
+**Status: HISTORICAL. Approved 2026-11-26 as a temporary, step-6-scoped exception; discharged by step 6c (2026-12-02) and the old-path shims deleted by step 6d (2026-12-04). The lifecycle gate now reports MIGRATED with 0 problems; see §5.4.2.**
 This section no longer asks for a decision; it records one. The same approval is recorded in RFC §21.4
 (Revision 19) and in `docs/OPEN_POINTS.md` R-33 (F1).
 
@@ -194,8 +188,8 @@ third**:
 The MIGRATED branch is driven by synthetic trees inside the same suite, so the check that must block a
 future merge is exercised today rather than for the first time on the day it matters.
 
-**How the question in this document closes:** step 6 deletes the three files and their old-path shims,
-every consumer migrates, and `npm run test:runtime` runs green in MIGRATED state. Nothing else is owed.
+**How the question in this document closed:** step 6 deleted the three files and their old-path shims,
+every consumer migrated, and `npm run test:runtime` runs green in MIGRATED state. Nothing else is owed.
 
 #### 5.4.2 Resolution - step 6c deleted them (2026-12-01)
 

@@ -1,7 +1,7 @@
 'use strict';
 
 // packages/recommendation-runtime/test/transaction-ownership.test.js — the
-// transaction contract from docs/ORCHESTRATOR_ENTRY_POINTS.md, checked against
+// transaction contract from packages/recommendation-runtime/docs/ORCHESTRATOR_ENTRY_POINTS.md, checked against
 // the source instead of trusted to prose.
 //
 // Step 5 preserves transaction ownership exactly; this test is what "preserve"
@@ -95,12 +95,12 @@ function assertOwnership(name, source) {
   assert.deepEqual(
     KEYWORD_ORDER.filter((keyword) => actual.keywords.has(keyword)),
     expectedKeywords(name),
-    name + ': the transaction keywords in the source disagree with docs/ORCHESTRATOR_ENTRY_POINTS.md'
+    name + ': the transaction keywords in the source disagree with packages/recommendation-runtime/docs/ORCHESTRATOR_ENTRY_POINTS.md'
   );
   assert.equal(
     actual.readOnlyBegin,
     EXPECTED[name].readOnlyBegin,
-    name + ': the BEGIN form disagrees with docs/ORCHESTRATOR_ENTRY_POINTS.md'
+    name + ': the BEGIN form disagrees with packages/recommendation-runtime/docs/ORCHESTRATOR_ENTRY_POINTS.md'
   );
 }
 
@@ -109,7 +109,7 @@ describe('transaction ownership: the documented contract', () => {
 
   it('names every entry point', () => {
     for (const entry of ENTRY_POINTS) {
-      assert.ok(doc.includes(entry), 'docs/ORCHESTRATOR_ENTRY_POINTS.md must name ' + entry);
+      assert.ok(doc.includes(entry), 'packages/recommendation-runtime/docs/ORCHESTRATOR_ENTRY_POINTS.md must name ' + entry);
     }
   });
 
@@ -117,7 +117,7 @@ describe('transaction ownership: the documented contract', () => {
     for (const name of Object.keys(EXPECTED)) {
       assert.ok(
         doc.includes('orchestrator/' + name),
-        'docs/ORCHESTRATOR_ENTRY_POINTS.md must name orchestrator/' + name
+        'packages/recommendation-runtime/docs/ORCHESTRATOR_ENTRY_POINTS.md must name orchestrator/' + name
       );
     }
   });

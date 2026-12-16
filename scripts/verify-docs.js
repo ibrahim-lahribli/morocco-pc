@@ -304,7 +304,7 @@ const decisions = (function checkDecisions() {
 // on purpose and DEVELOPMENT_NOTES records what was believed then. Pure half:
 // scripts/lib/enforcement-claims.js, tested by `npm run test:scripts`.
 (function checkEnforcementClaims() {
-  const rel = 'docs/engine/ARCHITECTURE.md';
+  const rel = 'packages/recommendation-core/docs/ARCHITECTURE.md';
   const hasModule = (modulePath) => fs.existsSync(path.join(ROOT, modulePath));
   let found;
   let missing;
@@ -342,7 +342,38 @@ const decisions = (function checkDecisions() {
   }
 })();
 
-// 10. Live read-only structural checks (--live only).
+// 10. Active-document links and ownership map: every Markdown link in an
+// active document must resolve, and every active Markdown document must be
+// listed in docs/ownership.json with a known owner. Historical documents
+// (archive, decision log, DEVELOPMENT_NOTES, OPEN_GAPS, golden-cited briefs)
+// are excluded from link checking because their old-path citations are kept as
+// written; test fixtures and the frontend tree are out of scope.
+// Pure halves: scripts/lib/doc-links.js, tested by `npm run test:scripts`.
+(function checkDocLinksAndOwnership() {
+  let lib;
+  try {
+    lib = require(path.join(ROOT, 'scripts', 'lib', 'doc-links'));
+  } catch (err) {
+    fail('doc-links', 'could not load scripts/lib/doc-links.js: ' + err.message);
+    return;
+  }
+  const links = lib.checkLinks(ROOT);
+  if (links.broken.length === 0) {
+    pass('doc-links', links.files + ' active files, ' + links.links + ' links resolved');
+  } else {
+    for (const item of links.broken) {
+      fail('doc-links', item.file + ':' + item.line + ' -> ' + item.target + ' (' + item.resolved + ')');
+    }
+  }
+  const ownership = lib.checkOwnership(ROOT);
+  if (ownership.problems.length === 0) {
+    pass('doc-ownership', ownership.documents + ' docs listed, ' + ownership.checked + ' active docs covered');
+  } else {
+    for (const problem of ownership.problems) fail('doc-ownership', problem);
+  }
+})();
+
+// 11. Live read-only structural checks (--live only).
 //
 // Includes the schema-digest freshness gate for the generated docs: the DB's
 // structure (tables, columns, enums) is hashed and compared against a digest

@@ -1,3 +1,5 @@
+Superseded by: docs/README.md on 2026-12-16 (dated separation audit record).
+
 # Separation audit — `master` at `a74539a` (2026-11-28)
 
 **Status:** dated audit record, read-only. **Not** an architecture decision, not a new source of truth. Its correction plan (§9) was **applied on 2026-11-28**; §9.1 records each item's status and the gate result.

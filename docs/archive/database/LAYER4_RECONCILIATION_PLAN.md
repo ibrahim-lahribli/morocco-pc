@@ -1,3 +1,5 @@
+Superseded by: database/AGENTS.md on 2026-12-16 (historical ledger for migration 011).
+
 # Layer 4 Reconciliation Plan
 
 Status: **IMPLEMENTED 2026-09-12 — migration `011_reconcile_layer4.sql` created, committed, and applied to the live database.**

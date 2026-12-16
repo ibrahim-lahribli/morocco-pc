@@ -13,12 +13,12 @@
 //
 // `filterCandidatesForRecommendation` is infrastructure composition owned at
 // orchestrator/ (RFC §11.2), not SQL; it is published here because §11.5 places
-// it under `./loaders`. See docs/MIXED_BARRELS.md.
+// it under `./loaders`. See packages/recommendation-runtime/docs/MIXED_BARRELS.md.
 //
 // The SQL constants and vocabulary the loader modules also export
 // (`SELECT_*_SQL`, `REQUIRED_ROLES`, `CONTEXT_COMPAT_KEYS`, `CATALOG_*`) are
 // deliberately absent: the §11.5 table lists functions only. Until step 6c they
-// stayed public at the old stage barrels (docs/MIXED_BARRELS.md rule 4); those
+// stayed public at the old stage barrels (packages/recommendation-runtime/docs/MIXED_BARRELS.md rule 4); those
 // barrels are deleted, so they are now private to their owning module files.
 //
 // This file exists so the root namespace and the `./loaders` subpath are the
