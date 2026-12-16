@@ -93,8 +93,10 @@ sleeps harder, needs self-management with a reclamation risk, or is a time-limit
    `us-central` (**not** Frankfurt — see the measured list below), and a Sandbox team may hold
    exactly one free project, which a new account has already used on `Default`.
 2. Create a service from the GitHub repository (`master`). Build type: **Dockerfile**.
-   Dockerfile path `apps/api/Dockerfile`, build context `/` (repository root — the API imports
-   the engine from `src/recommendation/`, so a narrower context cannot build).
+   Dockerfile path `apps/api/Dockerfile`, build context `/` (repository root — the build context
+   must include `apps/api` and `packages/*` because `apps/api/package.json` declares `file:`
+   dependencies on `packages/recommendation-core`, `packages/recommendation-runtime` and
+   `packages/database-guard`).
 3. Port: `3000`, protocol HTTP (it is auto-detected from `EXPOSE 3000`; confirm it).
 4. Compute plan: `nf-compute-50` (0.5 vCPU / 1 GB) — the smallest, and the one that fits the credit.
 5. Health check: HTTP, path `/v1/health`, port `3000`.

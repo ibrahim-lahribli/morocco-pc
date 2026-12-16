@@ -1,3 +1,5 @@
+> **HISTORICAL — valid as of the tree it cites; superseded by step 6.**
+
 # Step 5 runtime surface acceptance — the §11.5 record
 
 Covers the remaining half of R-34: a written acceptance review of the §11.5 implementation surface, with the
