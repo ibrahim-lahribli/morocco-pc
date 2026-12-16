@@ -1,4 +1,4 @@
-import { Motif } from "./motif";
+import { HeroSymbol } from "./hero-symbol";
 import type { StepMeta } from "@/lib/steps";
 
 /**
@@ -6,9 +6,9 @@ import type { StepMeta } from "@/lib/steps";
  * three loose strings, so a caller cannot pass a question from one step and a
  * subtitle from another.
  *
- * The motif is anchored to the inline end and cropped by this section's own
- * overflow — intentional for the outer diamonds, never for the clay circle.
- * `e2e/frame.spec.ts` asserts the circle's painted box from 360 px up.
+ * The symbol is anchored to this section's top inline-end corner and cropped by
+ * its own overflow — the design. `e2e/frame.spec.ts` asserts the circle's
+ * painted box from 320 px up.
  */
 export function Hero({ meta }: { meta: StepMeta }) {
   return (
@@ -16,7 +16,7 @@ export function Hero({ meta }: { meta: StepMeta }) {
       data-testid="hero"
       className="on-dark relative isolate overflow-hidden bg-navy"
     >
-      <Motif className="pointer-events-none absolute top-1/2 -z-10 size-[340px] -translate-y-1/2 end-[-95px] lg:size-[560px] lg:end-[-100px]" />
+      <HeroSymbol />
 
       <div className="container-imp relative pb-2.5 pt-5 lg:pb-28 lg:pt-14">
         <p className="text-[12px] font-semibold tracking-[0.01em] text-aqua">

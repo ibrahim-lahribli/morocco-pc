@@ -1,7 +1,15 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const WIDTHS = [360, 390, 768, 1024, 1440];
+import { mockApi, RECOMMENDATION_ID } from "./api-mock";
+
+const WIDTHS = [320, 360, 390, 430, 768, 1024, 1440];
+
+const STEP_URLS = [
+  "/etape/1",
+  "/etape/2?use_case=GAMING",
+  `/etape/3?rec=${RECOMMENDATION_ID}&strategy=PERFORMANCE`,
+];
 
 test.describe("S1 frame", () => {
   test("server HTML carries the semantic contract before JS", async ({
@@ -37,7 +45,7 @@ test.describe("S1 frame", () => {
   });
 
   for (const width of WIDTHS) {
-    test(`no overflow and motif anchored at ${width}px`, async ({ page }) => {
+    test(`no overflow and symbol anchored at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/etape/1");
 
@@ -53,19 +61,54 @@ test.describe("S1 frame", () => {
       );
 
       const hero = await page.getByTestId("hero").boundingBox();
-      const anchor = await page.getByTestId("motif-anchor").boundingBox();
+      const anchor = await page
+        .getByTestId("hero-symbol-anchor")
+        .boundingBox();
       expect(hero).not.toBeNull();
       expect(anchor).not.toBeNull();
       if (!hero || !anchor) return;
 
       // The hero is full-bleed, so being inside it is also being inside the
-      // viewport. The clay circle must never be cropped at any width.
+      // viewport. The circle must never be cropped at any width.
       expect(anchor.x, `circle clipped at ${width}px`).toBeGreaterThanOrEqual(
         hero.x,
       );
       expect(anchor.x + anchor.width).toBeLessThanOrEqual(hero.x + hero.width);
       expect(anchor.y).toBeGreaterThanOrEqual(hero.y);
       expect(anchor.y + anchor.height).toBeLessThanOrEqual(hero.y + hero.height);
+    });
+  }
+
+  for (const width of [390, 1440]) {
+    test(`the symbol sits at the same place on every step at ${width}px`, async ({
+      page,
+    }) => {
+      await mockApi(page);
+      await page.setViewportSize({ width, height: 900 });
+
+      const placements: number[][] = [];
+      for (const url of STEP_URLS) {
+        await page.goto(url);
+        const hero = await page.getByTestId("hero").boundingBox();
+        const symbol = await page
+          .getByTestId("hero-symbol-anchor")
+          .locator("xpath=..")
+          .boundingBox();
+        expect(hero, `no hero on ${url}`).not.toBeNull();
+        expect(symbol, `no symbol on ${url}`).not.toBeNull();
+        if (!hero || !symbol) continue;
+
+        placements.push([
+          symbol.x - hero.x,
+          symbol.y - hero.y,
+          symbol.width,
+          symbol.height,
+        ]);
+      }
+
+      expect(placements).toHaveLength(STEP_URLS.length);
+      expect(placements[1], "step 2 differs from step 1").toEqual(placements[0]);
+      expect(placements[2], "step 3 differs from step 1").toEqual(placements[0]);
     });
   }
 
