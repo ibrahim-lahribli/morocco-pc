@@ -24,7 +24,7 @@ The repo intent is ledger **23**; the ledger of any live database (shared, TEST 
 verifiable from the repo — the owner checks each with `node scripts/run-migrations.js --check` and
 reads `schema_migrations`.
 
-## 2. The engine (pure JS; `packages/recommendation-core/src/`, with stage tests under `src/recommendation/`)
+## 2. The engine (`packages/recommendation-core/src/` for pure logic, `packages/recommendation-runtime/src/` for loaders, persistence and orchestrator; stage tests under `src/recommendation/`)
 
 No DB access, no clock, no randomness inside a stage; loaders and the orchestrator are the only
 impure edges. One pass, in order:

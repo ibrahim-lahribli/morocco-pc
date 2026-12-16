@@ -53,11 +53,9 @@ Node's real resolver from a throwaway consumer. The three legacy composite seam 
 (`src/{candidates,filtering,scoring}/index.js`) were the **owner-approved temporary exception** (Option A,
 2026-11-26; RFC §21.4, `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5); step 6c discharged it
 (PR #87) and they are gone.
-**Remaining work**: `apps/api/src/engine.js` imported `src/recommendation/**` directly until step 6b and now imports the engine and the guard by package specifier (PR #83), and the Step 5 acceptance items — the Step 5
-acceptance review of the §11.5 surface (A2 approved that interface as written on 2026-11-11; `master` now
-implements it, so no further owner ratification of the interface is pending), runtime characterization and
-provenance (`verify:extraction` 83 moves in 13 batches, 79 blob-identical plus 4 recorded edits, and `check:characterization` pr2-pr7 OK on the merged head), and the
-isolated TEST-branch database suite (UNKNOWN, not run) — are not closed. B1, B3-B7 remain open (B2 is superseded, B8 retired); B6/B7 wait on the hosting decision. Do not start the extraction from a documentation task.
+**Current state**: `apps/api/src/engine.js` imports the engine and the guard by package specifier (PR #83). The Step 5 acceptance review is settled (A2 approved the §11.5 surface as written on 2026-11-11; `master` implements it), and runtime characterization and provenance pass (`verify:extraction` 83 moves in 13 batches, 79 blob-identical plus 4 recorded edits; `check:characterization` pr2-pr7 OK on the merged head).
+
+**Open items**: the isolated TEST-branch database suite is UNKNOWN (not run); B1 and B3-B7 remain open (B2 is superseded, B8 retired; B6/B7 wait on the hosting decision). See [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) for the register. Do not start the extraction from a documentation task.
 
 ## 2. Read order
 
@@ -123,7 +121,7 @@ picking a side.
 | `extraction-manifest.json` | versioned extraction provenance (schema: `scripts/lib/extraction-manifest.js`): one batch per extraction PR, each with its immutable baseline SHA, source/destination pairs, identity policy and optional characterization record (fixture, capture command, capture-commit subject, and any `capture_paths` the capture commit may add - each proven absent at the baseline) |
 | `database/migrations/` | authoritative schema, `001`–`023` |
 | `database/seeds/` | idempotent DML-only seed data |
-| `src/recommendation/` | the engine, one directory per pipeline stage |
+| `src/recommendation/` | legacy stage test files only; the engine lives in `packages/recommendation-core/` (pure logic) and `packages/recommendation-runtime/` (loaders, persistence, orchestrator) |
 | `apps/api/` | the HTTP API (Fastify, TypeBox contracts, SQL repository, Dockerfile) |
 | `apps/` | `api/`, `offer-ingestion/` and `web/` (the frontend: own manifest and lockfile, `.github/workflows/web.yml`, contract-drift gate; see `apps/web/docs/`) |
 | `scripts/` | CLIs: migrations, seeds, schema checks, gates, measurements |
