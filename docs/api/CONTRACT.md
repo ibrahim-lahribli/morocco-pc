@@ -139,8 +139,10 @@ role; the owner procedure is `docs/database/recipes/provision-the-api-role.md`.
 - **No UI in this package.** `apps/api/` serves JSON only; the frontend is `apps/web/` (see `apps/web/docs/`).
 - **No caching, queues, or background jobs.** A POST runs one synchronous pass.
 - **No write access to the shared database by default.** See *Database target*.
-- **No engine changes.** Nothing under `src/recommendation/` was modified to add
-  this API (Decision 36 records that explicitly).
+- **No engine logic in `apps/api/`.** The API consumes the engine through the packages
+  (`@morocco-pc/recommendation-runtime` and `@morocco-pc/recommendation-core`);
+  `apps/api/src/engine.js` is the only API module allowed to import them (Decision 36 records
+  the original no-engine-change boundary).
 
 ## Running it
 
@@ -1313,8 +1315,8 @@ labels** (the product is the Moroccan market).
 | `inputs_applied` | NOT an option list: the subset of `use_case` / `resolution` / `priority` the ACTIVE model gives a reader at all. `resolution` is omitted when the model declares neither a GPU spend target nor a `resolution_profiles` floor, so a form can stop asking it. Advisory only — an omitted input is still accepted. |
 
 The option list and the POST validator read ONE array, derived in one place:
-`apps/api/src/engine.js` calls the scoring barrel's `listUseCases` (the API's
-only permitted engine import), and `apps/api/src/meta.js` turns those values
+`apps/api/src/engine.js` is the only API module allowed to import engine packages,
+and it imports `listUseCases` from `@morocco-pc/recommendation-core/scoring`; `apps/api/src/meta.js` turns those values
 into French-labelled options and validates POST against them. A value POST
 accepts is therefore always advertised, and vice versa. Both directions are
 pinned by `apps/api/test/unit/meta-consistency.test.js` (unit) and

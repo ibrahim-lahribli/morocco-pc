@@ -16,7 +16,7 @@ requires reading four documents that disagree with each other.
 **Sources consolidated** (each remains authoritative in its own domain; this
 file is a *register*, not a source of truth — see `AGENTS.md` §9):
 
-1. `docs/ARCHITECTURE.md` §16 (gap table) and §18 "Future / non-blocking"
+1. `docs/engine/ARCHITECTURE.md` §16 (gap table) and §18 "Future / non-blocking"
 2. `database/seeds/002_catalog_expansion.sql` header decisions D1–D8
 3. `docs/archive/DOCUMENTATION_AUDIT_2026-09-28.md` findings D1–D12 and recommendations A1–A12
 4. Cross-reference only, NOT duplicated: `docs/archive/PROJECT_STATUS_REVIEW_2026-09-28.md` registers K1–K16 / U1–U13

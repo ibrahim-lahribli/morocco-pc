@@ -42,7 +42,7 @@ identity shim until step 6d deleted them.
 One owner-approved deviation, now closed: `src/{candidates,filtering,scoring}/index.js` were the legacy mixed
 barrels relocated into this package (unpublished, not in `exports`), because the byte-identical
 orchestrator's `require('../candidates')` and the tests' patch seam both needed one object at both depths.
-`docs/MIXED_BARRELS.md` §5 states the RFC requirement and the alternatives; the repository owner
+`packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5 states the RFC requirement and the alternatives; the repository owner
 approved **Option A** on 2026-11-26 (RFC §21.4) as an unpublished, temporary, step-6-scoped exception under six conditions, and step 6 had to delete the three composites. Step 6c discharged that (PR #87): the three composite files and
 their old-path shims are deleted, and the lifecycle gate reads MIGRATED with 0 problems. The physical split
 into core modules is complete.
