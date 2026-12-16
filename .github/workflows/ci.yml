@@ -110,11 +110,13 @@ jobs:
             echo "run=$1" >> "$GITHUB_OUTPUT"
             echo "extraction evidence: run=$1 ($2)"
           }
-          # The paths that can move this evidence: the moved trees, the fixtures
-          # the replays read, the two CLIs and their libraries, the manifest, and
-          # this workflow with its own pinning test (so a change to the gate
-          # always runs the gate).
-          scope='^(packages/|src/|apps/offer-ingestion/|fixtures/|extraction-manifest\.json|scripts/characterize-|scripts/verify-pr2-provenance\.js|scripts/audit-pr2-test-ownership\.js|scripts/lib/extraction-manifest\.js|scripts/lib/test-ownership-|scripts/lib/ci-workflow\.test\.js|\.github/workflows/)'
+          # The paths that can move this evidence: the moved source/test trees
+          # and package manifests, the fixtures the replays read, the two CLIs
+          # and their libraries, the manifest, and this workflow with its own
+          # pinning test (so a change to the gate always runs the gate). Docs
+          # beside those trees (README/AGENTS/docs) are deliberately outside the
+          # scope: a documentation-only change does not run the evidence.
+          scope='^(packages/[^/]+/(src|test)/|packages/[^/]+/package(-lock)?\.json|src/|apps/offer-ingestion/(bin|gates|src|test)/|apps/offer-ingestion/package(-lock)?\.json|fixtures/|extraction-manifest\.json|scripts/characterize-|scripts/verify-pr2-provenance\.js|scripts/audit-pr2-test-ownership\.js|scripts/lib/extraction-manifest\.js|scripts/lib/test-ownership-|scripts/lib/ci-workflow\.test\.js|\.github/workflows/)'
           event="${{ github.event_name }}"
           base=""
           if [ "$event" = "pull_request" ]; then
@@ -248,6 +250,8 @@ jobs:
       - name: OpenAPI compatibility (Git-ref baseline)
         run: node scripts/check-openapi-compatibility.js --base=origin/master
       - run: node scripts/gen-decision-index.js --check
+      - name: Documentation links and ownership
+        run: npm run check:doc-links
       - run: node scripts/verify-docs.js --offline
       # R-21 (2026-11-03): the catalogue-identity gate ran nightly only, which is
       # precisely how R-07 - 13 ACTIVE products with no slug/display_name on shared,
