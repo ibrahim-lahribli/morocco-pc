@@ -25,19 +25,19 @@ below.
 ```bash
 npm install
 npm run test:unit        # engine suite, no database needed (725)
-npm run test:core        # extracted pure core, no database needed (697 tests: 695 pass / 2 skipped on Windows)
+npm run test:core        # extracted pure core, no database needed (697)
 npm run test:runtime     # runtime package harness, no database needed (284)
-npm run test:scripts     # gate/CLI suites (937)
+npm run test:scripts     # gate/CLI suites (940)
 npm run test:api         # HTTP contract suites, DB-free (222)
 npm run test:db          # connectivity + table listing
 npm run start:api        # TEST branch, or API_ALLOW_SHARED=1
 ```
 
-Every figure above is measured. They come from `ci` run **49081691280** on `master` = `bfcc7b3` (2026-12-13, Linux, Node 22):
-`test:unit` **725 / 725**, `test:scripts` **937 / 937**, `test:core` **697 / 697**, `test:runtime`
+Every figure above is measured, **as of `59a8b22`, run `49829737832`** (`ci`, `master`, 2026-12-16, Linux, Node 22):
+`test:unit` **725 / 725**, `test:scripts` **940 / 940**, `test:core` **697 / 697**, `test:runtime`
 **284 / 284**, `test:api` **222 / 222**, `test:database-guard` **15 / 15**, and the hermetic run
-**697 / 697**. On a Windows checkout `test:core` reports 695 pass / 2 skipped and `test:runtime`
-283 pass / 1 skip (the skip cases need file symlinks); CI on Node 22 reports the full pass.
+**697 / 697**. On a Windows checkout the symlink-dependent cases in `test:core` and `test:runtime`
+are skipped; CI on Node 22 reports the full pass.
 `CONTEXT.md` §5 keeps the earlier measurements as dated history.
 
 `DATABASE_URL` (shared dev), `TEST_DATABASE_URL` (an isolated Neon branch) and
