@@ -38,6 +38,16 @@
       "kind": "agent-instructions"
     },
     {
+      "path": "API_CONTRACT_CASES.md",
+      "owner": "api",
+      "kind": "reference"
+    },
+    {
+      "path": "BUG_REPORT.md",
+      "owner": "api",
+      "kind": "reference"
+    },
+    {
       "path": "CLAUDE.md",
       "owner": "cross-layer",
       "kind": "agent-instructions"
