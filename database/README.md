@@ -27,11 +27,13 @@ ledger: [`docs/archive/database/LAYER4_RECONCILIATION_PLAN.md`](../docs/archive/
 2. **Layer 2 — knowledge/assessment:** benchmarks, `component_assessment`, versioned
    `scoring_model` rows (`name`, `version`, `configuration`, `is_active`).
 3. **Layer 3 — market:** `store`, `store_offer`, `price_history`, plus offer provenance
-   (`listing_identifier`, `offer_class`) from migration 017/018.
+   fields added to `store_offer` by migration 017 (`listing_identifier`, `fetched_at`,
+   `ingestion_record_id`) and to `price_history` (`ingestion_record_id`).
 4. **Layer 4 — recommendations:** `recommendation_profile`, `recommendation_query`,
    `build_candidate`, `build_component`, `recommendation_result`, `build_rejection`,
    `recommendation_swap` (migration 023), plus pass facts (`budget_floor`, `engine_version`,
-   `strategy_key`).
+   `strategy_key`) and the migration 018 `build_component` snapshot columns (`offer_class`,
+   `store_offer_id`).
 
 Migrations 019–023 add pass facts, product identity/media, `catalog_version`, presets and
 committed swaps. Always use the ledger runner; never reset, drop, truncate or restore the shared

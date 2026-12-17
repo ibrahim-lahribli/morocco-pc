@@ -65,7 +65,7 @@
 -- Until the same apply lands on the SHARED target from a recorded restore point,
 -- `node scripts/verify-migrations-replay.js` reports this table as fresh-only
 -- drift against the shared reference BY DESIGN, and `npm run gen:schema` (which
--- reads DATABASE_URL) will not list it - see database/recipes/add-a-migration.md,
+-- reads DATABASE_URL) will not list it - see docs/RECIPES/add-a-migration.md,
 -- "A TEST-first migration reports drift against the SHARED reference". Clear it
 -- by landing the shared apply, never by weakening the gate.
 --

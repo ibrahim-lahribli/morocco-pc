@@ -9,7 +9,7 @@
 --   image_licence_note  the source/licence note the roadmap asks for
 --
 -- Why `name` is NOT touched: the seeds join on `p.name = v.name`
--- (database/seeds/00*.sql) and apps/offer-ingestion/docs/PIPELINE_DESIGN.md section 7 retires seed rows via
+-- (database/seeds/00*.sql) and PIPELINE_DESIGN section 7 retires seed rows via
 -- `name LIKE 'Seed %'`. Rewriting `name` would break both. display_name is the
 -- user-facing field, while `name` stays the ingestion key.
 --

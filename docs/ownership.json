@@ -238,17 +238,17 @@
     {
       "path": "docs/database/recipes/add-a-migration.md",
       "owner": "cross-layer",
-      "kind": "recipe"
+      "kind": "redirect-stub"
     },
     {
       "path": "docs/database/recipes/add-a-seed.md",
       "owner": "cross-layer",
-      "kind": "recipe"
+      "kind": "redirect-stub"
     },
     {
       "path": "docs/database/recipes/provision-the-api-role.md",
       "owner": "cross-layer",
-      "kind": "recipe"
+      "kind": "redirect-stub"
     },
     {
       "path": "docs/decisions/TEMPLATE.md",
@@ -263,7 +263,7 @@
     {
       "path": "docs/engine/AGENTS.md",
       "owner": "cross-layer",
-      "kind": "agent-instructions"
+      "kind": "redirect-stub"
     },
     {
       "path": "docs/engine/ARCHITECTURE.md",
@@ -273,22 +273,22 @@
     {
       "path": "docs/engine/recipes/add-a-pair-evaluator.md",
       "owner": "cross-layer",
-      "kind": "recipe"
+      "kind": "redirect-stub"
     },
     {
       "path": "docs/engine/recipes/add-a-pipeline-stage.md",
       "owner": "cross-layer",
-      "kind": "recipe"
+      "kind": "redirect-stub"
     },
     {
       "path": "docs/engine/recipes/add-a-scoring-model-version.md",
       "owner": "cross-layer",
-      "kind": "recipe"
+      "kind": "redirect-stub"
     },
     {
       "path": "docs/ingestion/AGENTS.md",
       "owner": "cross-layer",
-      "kind": "agent-instructions"
+      "kind": "redirect-stub"
     },
     {
       "path": "docs/ingestion/PIPELINE_DESIGN.md",
@@ -298,7 +298,7 @@
     {
       "path": "docs/ingestion/recipes/import-offers.md",
       "owner": "cross-layer",
-      "kind": "recipe"
+      "kind": "redirect-stub"
     },
     {
       "path": "packages/AGENTS.md",

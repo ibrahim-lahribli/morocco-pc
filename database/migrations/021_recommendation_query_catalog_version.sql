@@ -67,7 +67,7 @@
 -- Applied TEST-first (the API only ever runs against the branch). Until the same
 -- apply lands on the SHARED target from a recorded restore point,
 -- `node scripts/verify-migrations-replay.js` reports drift against the shared
--- reference by design - see database/recipes/add-a-migration.md, "A TEST-first
+-- reference by design - see docs/RECIPES/add-a-migration.md, "A TEST-first
 -- migration reports drift against the SHARED reference". Clear it by landing the
 -- shared apply, never by weakening the gate.
 -- ===========================================================================
