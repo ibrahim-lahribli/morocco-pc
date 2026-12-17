@@ -26,18 +26,16 @@
 //                        fails the gate, because Decision 35's beta waiver
 //                        (`allow_unverified_seed_offers`) is what lets runs
 //                        continue over a stale seed catalog.
-//   VERIFIED             a non-seed offer the caller marks verified
-//                        (`offer_class === 'VERIFIED'`).
-//   UNVERIFIED           a non-seed offer the caller marks unverified
+//   VERIFIED             a non-seed offer that passes the shared six-condition
+//                        classifier and price-history traceability check in
+//                        `gates/offer-verified.js`.
+//   UNVERIFIED           a non-seed offer explicitly marked unverified
 //                        (`offer_class === 'SEED_UNVERIFIED'`, Decision 35's own
 //                        vocabulary).
-//   NON_SEED_UNVERIFIED  a non-seed offer whose provenance is otherwise
-//                        unrecorded - the LIVE case today, because `store_offer`
-//                        has NO `offer_class` column (that vocabulary lives on
-//                        `build_component`, migration 018). The gate therefore
-//                        treats every ingested offer as NON_SEED_UNVERIFIED until
-//                        a class is recorded, which is exactly the class whose
-//                        staleness the old gate could not see.
+//   NON_SEED_UNVERIFIED  any other non-seed offer that fails the shared
+//                        VERIFIED definition. It is still evaluated by age, which
+//                        is exactly the class whose staleness the old gate could
+//                        not see.
 //
 // All three non-seed classes fail alike; the distinction is diagnostic. If a
 // future migration adds `offer_class` (or a join supplies it), the finer classes
@@ -59,6 +57,10 @@
 // the same rows + options always produce the same verdict. The script passes
 // `new Date()`. It never mutates its inputs, and `failing`/`warnings` are sorted
 // by id (code-unit, never `localeCompare`) so the output is deterministic.
+
+'use strict';
+
+const { isOfferVerified } = require('./offer-verified');
 
 /** Decision 7's Stage 1 window: `last_checked_at >= NOW() - INTERVAL '30 days'`. */
 const FRESHNESS_WINDOW_DAYS = 30;
@@ -92,24 +94,23 @@ function isSeedOffer(row) {
 
 /**
  * Classify an offer's provenance (see the header). Total: every input maps to
- * one of the four classes, and an unrecognized `offer_class` is
- * NON_SEED_UNVERIFIED rather than "verified" - an unknown provenance is never
- * advertised as verified (the same fail-safe direction Decision 36 item 4 uses).
+ * one of the four classes. The shared six-condition classifier is the only
+ * source of VERIFIED; an `offer_class` label alone cannot promote a row.
  *
- * @param {object} row a `store_offer` row (or row-like fixture); reads
- *        `ingestion_record_id` and the optional `offer_class`
+ * @param {object} row a `store_offer` row (or row-like fixture)
+ * @param {{asOf?: Date, history?: object[]}} [options]
  * @returns {'SEED'|'VERIFIED'|'UNVERIFIED'|'NON_SEED_UNVERIFIED'}
  */
-function classifyOffer(row) {
+function classifyOffer(row, options) {
   if (isSeedOffer(row)) {
     return CLASSIFICATIONS.SEED;
   }
-  const declared = row.offer_class;
-  if (declared === 'VERIFIED') {
-    return CLASSIFICATIONS.VERIFIED;
-  }
-  if (declared === 'SEED_UNVERIFIED') {
+  const opts = options || {};
+  if (row.offer_class === 'SEED_UNVERIFIED') {
     return CLASSIFICATIONS.UNVERIFIED;
+  }
+  if (isOfferVerified(row, opts.history, { asOf: opts.asOf })) {
+    return CLASSIFICATIONS.VERIFIED;
   }
   return CLASSIFICATIONS.NON_SEED_UNVERIFIED;
 }
@@ -147,10 +148,12 @@ function compareById(a, b) {
  * enters `failing`; its staleness is reported through `counts`/`seedFirstExpiry`
  * so the script can print the informational line unchanged.
  *
- * @param {Array<object>} rows `store_offer` rows (id, last_checked_at,
- *        fetched_at, ingestion_record_id, optional offer_class)
- * @param {{failDays?: number, asOf: Date|string}} options `asOf` is REQUIRED (the
- *        function is pure: it never reads the clock)
+ * @param {Array<object>} rows `store_offer` rows with the classifier fields
+ *        (id, last_checked_at, fetched_at, ingestion_record_id,
+ *        listing_identifier, product_url, seller_name, store_website_url,
+ *        optional offer_class)
+ * @param {{failDays?: number, asOf: Date|string, history?: object[]}} options
+ *        `asOf` is REQUIRED (the function is pure: it never reads the clock)
  * @returns {{
  *   failing: Array<object>, warnings: Array<object>,
  *   firstExpiry: Date|null, seedFirstExpiry: Date|null,
@@ -194,7 +197,7 @@ function evaluateFreshness(rows, options) {
     // Null-safe: a missing row reads as a seed with no timestamp, so the loop is
     // total over its input the way classifyOffer is.
     const source = row === null || row === undefined ? {} : row;
-    const classification = classifyOffer(source);
+    const classification = classifyOffer(source, { asOf, history: opts.history });
     const isSeed = classification === CLASSIFICATIONS.SEED;
     const id = source.id === undefined || source.id === null ? null : String(source.id);
     const observedAt = toDate(isSeed ? source.last_checked_at : source.fetched_at);

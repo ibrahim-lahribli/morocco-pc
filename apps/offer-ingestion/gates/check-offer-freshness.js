@@ -108,12 +108,24 @@ for (const arg of ARGS) {
 }
 
 // Rows, not an aggregate: the classification and the decision are the pure
-// helper's job now, so the gate reads the columns that helper consumes and does
-// the arithmetic in JS (the same reasoning the other guards use to keep ONE owner
-// for a rule). `offer_class` is deliberately not selected -- store_offer has no
-// such column (it lives on build_component, migration 018), so every live non-seed
-// row classifies as NON_SEED_UNVERIFIED and is still evaluated by age.
-const OFFERS_SQL = 'SELECT id, last_checked_at, fetched_at, ingestion_record_id FROM store_offer';
+// helper's job now, so the gate reads the columns the shared VERIFIED classifier
+// consumes and does the arithmetic in JS (the same reasoning the other guards
+// use to keep ONE owner for a rule). `offer_class` is deliberately not selected
+// -- store_offer has no such column (it lives on build_component, migration 018).
+const OFFERS_SQL = [
+  'SELECT o.id, o.last_checked_at, o.fetched_at, o.ingestion_record_id,',
+  '       o.listing_identifier, o.product_url, o.seller_name,',
+  '       s.website_url AS store_website_url',
+  '  FROM store_offer o',
+  '  JOIN store s ON s.id = o.store_id',
+  ' ORDER BY o.id ASC',
+].join('\n');
+
+const HISTORY_SQL = [
+  'SELECT store_offer_id, observed_at, ingestion_record_id',
+  '  FROM price_history',
+  ' ORDER BY observed_at ASC',
+].join('\n');
 
 /** Days from `asOf` to a Date, or null. */
 function daysFrom(asOf, target) {
@@ -145,8 +157,9 @@ async function main() {
   try {
     await client.connect();
     const rows = (await client.query(OFFERS_SQL)).rows;
+    const history = (await client.query(HISTORY_SQL)).rows;
     const asOf = new Date();
-    const view = evaluateFreshness(rows, { failDays, asOf });
+    const view = evaluateFreshness(rows, { failDays, asOf, history });
     const counts = view.counts;
 
     // Checked range over every row's last_checked_at (unchanged meaning).
@@ -163,7 +176,7 @@ async function main() {
     // today's data, so no extra line is printed.
     let nonVerifiedNonSeed = 0;
     for (const row of rows) {
-      const cls = classifyOffer(row);
+      const cls = classifyOffer(row, { asOf, history });
       if (cls === CLASSIFICATIONS.SEED || cls === CLASSIFICATIONS.VERIFIED) continue;
       nonVerifiedNonSeed += 1;
     }
@@ -174,7 +187,7 @@ async function main() {
     console.log('OG-30 offer-freshness gate (read-only, ' + label + '; Decision 35 classes)');
     console.log('Offers: total ' + counts.total);
     console.log(
-      '  VERIFIED        (ingestion_record_id NOT NULL): fresh ' +
+      '  NON-SEED        (ingestion_record_id NOT NULL): fresh ' +
         counts.nonSeedFresh +
         ' | expired ' +
         counts.nonSeedExpired
@@ -187,10 +200,10 @@ async function main() {
     );
     console.log('Checked range: ' + (oldest === null ? 'n/a' : oldest) + ' ... ' + (newest === null ? 'n/a' : newest));
     if (view.firstExpiry === null) {
-      console.log('First VERIFIED expiry: n/a (no verified offers yet)');
+      console.log('First non-seed expiry: n/a (no non-seed offers yet)');
     } else {
       console.log(
-        'First VERIFIED expiry: ' + view.firstExpiry + ' (' + firstVerifiedDays.toFixed(1) + ' days)'
+        'First non-seed expiry:  ' + view.firstExpiry + ' (' + firstVerifiedDays.toFixed(1) + ' days)'
       );
     }
     if (view.seedFirstExpiry !== null) {
@@ -217,18 +230,18 @@ async function main() {
       console.log(
         'RESULT: FAIL - ' +
           counts.nonSeedExpired +
-          ' VERIFIED offer(s) already fail the Stage 1 30-day predicate'
+          ' non-seed offer(s) already fail the Stage 1 30-day predicate'
       );
       exitCode = 1;
     } else if (counts.nonSeedTotal > 0 && firstVerifiedDays !== null && firstVerifiedDays <= failDays) {
       console.log(
-        'RESULT: FAIL - first VERIFIED offer expires within ' + failDays + ' days; refresh the source before then'
+        'RESULT: FAIL - first non-seed offer expires within ' + failDays + ' days; refresh the source before then'
       );
       exitCode = 1;
     } else if (counts.nonSeedTotal === 0) {
       // Not a PASS: there is no verified offer whose freshness could be asserted.
       console.log(
-        'RESULT: INCONCLUSIVE - no VERIFIED offer exists, so nothing here is fresh or stale. The ' +
+        'RESULT: INCONCLUSIVE - no non-seed offer exists, so nothing here is fresh or stale. The ' +
           counts.seedTotal +
           ' SEED/UNVERIFIED offer(s) must not be presented as recently verified.'
       );
@@ -238,10 +251,10 @@ async function main() {
       );
     } else {
       console.log(
-        'RESULT: PASS - no expired VERIFIED offers and first VERIFIED expiry beyond ' + failDays + ' days'
+        'RESULT: PASS - no expired non-seed offers and first non-seed expiry beyond ' + failDays + ' days'
       );
       if (firstVerifiedDays !== null && firstVerifiedDays <= warnDays) {
-        console.log('WARN - first VERIFIED expiry within ' + warnDays + ' days; schedule a source refresh');
+        console.log('WARN - first non-seed expiry within ' + warnDays + ' days; schedule a source refresh');
       }
     }
 

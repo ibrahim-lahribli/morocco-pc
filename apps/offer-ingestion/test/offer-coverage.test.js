@@ -27,8 +27,23 @@ function product(id, role) {
   return { product_id: id, role };
 }
 
+function provenanceFields(id) {
+  return {
+    id,
+    ingestion_record_id: '11111111-1111-4111-8111-111111111111',
+    listing_identifier: 'LIST-' + id,
+    product_url: 'https://www.realstore.ma/p/' + id,
+    seller_name: 'Real Store',
+    store_website_url: 'https://www.realstore.ma/',
+    fetched_at: new Date(AS_OF.getTime() - 60 * 60 * 1000).toISOString(),
+  };
+}
+
 function offer(productId, role, storeId) {
-  return { product_id: productId, role, store_id: storeId };
+  return Object.assign(
+    provenanceFields(productId + '|' + role + '|' + storeId),
+    { product_id: productId, role, store_id: storeId }
+  );
 }
 
 /** 5 products + 2 stores in every role: the default thresholds, met exactly. */
@@ -46,7 +61,7 @@ function fullCatalog() {
 
 test('every role at both thresholds is PASS, and the catalog verdict is PASS', () => {
   const catalog = fullCatalog();
-  const report = buildCoverage({
+  const report = buildCoverage({ asOf: AS_OF,
     products: catalog.products,
     offers: catalog.offers,
     minProducts: 5,
@@ -69,7 +84,7 @@ test('a role below the product threshold FAILs and names the shortfall', () => {
   // Drop two GPU products' offers: 3 covered < 5 required.
   const offers = catalog.offers.filter((row) => row.role !== 'GPU' || row.product_id === 'GPU-p0'
     || row.product_id === 'GPU-p1' || row.product_id === 'GPU-p2');
-  const report = buildCoverage({
+  const report = buildCoverage({ asOf: AS_OF,
     products: catalog.products,
     offers,
     minProducts: 5,
@@ -91,7 +106,7 @@ test('products met but one store FAILs the store threshold alone', () => {
   const offers = catalog.offers.map((row) => (
     row.role === 'CPU' ? { ...row, store_id: 'only-store' } : row
   ));
-  const report = buildCoverage({
+  const report = buildCoverage({ asOf: AS_OF,
     products: catalog.products,
     offers,
     minProducts: 5,
@@ -109,7 +124,7 @@ test('products met but one store FAILs the store threshold alone', () => {
 
 test('zero VERIFIED offers anywhere is INCONCLUSIVE, never PASS and never FAIL', () => {
   const catalog = fullCatalog();
-  const report = buildCoverage({
+  const report = buildCoverage({ asOf: AS_OF,
     products: catalog.products,
     offers: [],
     verifiedOffersAnywhere: 0,
@@ -133,7 +148,7 @@ test('zero VERIFIED offers anywhere is INCONCLUSIVE, never PASS and never FAIL',
 test('a FAIL report lists the failing roles and the roles reachable only through seeds', () => {
   const catalog = fullCatalog();
   const offers = catalog.offers.filter((row) => row.role !== 'CASE');
-  const report = buildCoverage({
+  const report = buildCoverage({ asOf: AS_OF,
     products: catalog.products,
     offers,
     minProducts: 5,
@@ -150,7 +165,7 @@ test('a FAIL report lists the failing roles and the roles reachable only through
 });
 
 test('duplicate offer rows count once per product and once per store', () => {
-  const report = buildCoverage({
+  const report = buildCoverage({ asOf: AS_OF,
     products: [product('p1', 'RAM'), product('p2', 'RAM')],
     offers: [
       offer('p1', 'RAM', 's1'),
@@ -170,7 +185,7 @@ test('duplicate offer rows count once per product and once per store', () => {
 });
 
 test('a role with no ACTIVE product at all says so', () => {
-  const report = buildCoverage({
+  const report = buildCoverage({ asOf: AS_OF,
     products: [product('p1', 'PSU')],
     offers: [offer('p1', 'PSU', 's1')],
     minProducts: 1,
@@ -184,7 +199,7 @@ test('a role with no ACTIVE product at all says so', () => {
 });
 
 test('unknown roles and malformed rows are ignored rather than counted', () => {
-  const report = buildCoverage({
+  const report = buildCoverage({ asOf: AS_OF,
     products: [product('p1', 'CPU'), null, { product_id: 'p2', role: 'STORAGE' }],
     offers: [offer('p1', 'CPU', 's1'), offer(null, 'CPU', 's1'), { role: 'CPU', store_id: 's9' }],
     minProducts: 1,
@@ -211,11 +226,14 @@ function gpuProduct(productId, variantId) {
 }
 
 function variantOffer(productId, variantId, role, storeId) {
-  return { product_id: productId, product_variant_id: variantId, role, store_id: storeId };
+  return Object.assign(
+    provenanceFields(productId + '|' + variantId + '|' + role + '|' + storeId),
+    { product_id: productId, product_variant_id: variantId, role, store_id: storeId }
+  );
 }
 
 function gpuReport(offers, products) {
-  return buildCoverage({
+  return buildCoverage({ asOf: AS_OF,
     products: products || [gpuProduct('gpu-1', 'v1')],
     offers,
     minProducts: 1,
@@ -260,7 +278,7 @@ test('two GPU variants are two candidate identities, each counted on its own off
 });
 
 test('a variant-keyed offer on a non-GPU product is never counted as coverage', () => {
-  const report = buildCoverage({
+  const report = buildCoverage({ asOf: AS_OF,
     products: [{ product_id: 'cpu-1', product_variant_id: null, role: 'CPU' }],
     offers: [variantOffer('cpu-1', 'v1', 'CPU', 's1')],
     minProducts: 1,
@@ -274,7 +292,7 @@ test('a variant-keyed offer on a non-GPU product is never counted as coverage', 
 });
 
 test('a product-keyed offer on a non-GPU product counts', () => {
-  const report = buildCoverage({
+  const report = buildCoverage({ asOf: AS_OF,
     products: [{ product_id: 'cpu-1', product_variant_id: null, role: 'CPU' }],
     offers: [variantOffer('cpu-1', null, 'CPU', 's1')],
     minProducts: 1,
@@ -286,9 +304,56 @@ test('a product-keyed offer on a non-GPU product counts', () => {
   assert.equal(cpu.verdict, VERDICTS.PASS);
 });
 
+test('each of the six provenance conditions blocks coverage when it fails', () => {
+  const cases = [
+    ['missing ingestion record', { ingestion_record_id: null }],
+    ['missing listing identifier', { listing_identifier: null }],
+    ['missing product URL', { product_url: null }],
+    ['malformed product URL', { product_url: 'realstore.ma/p/1' }],
+    ['missing seller name', { seller_name: '   ' }],
+    ['host mismatch', { store_website_url: 'https://otherstore.ma/' }],
+    ['missing fetched_at', { fetched_at: null }],
+    ['future fetched_at', { fetched_at: '2026-11-09T12:00:00Z' }],
+  ];
+  for (const [label, override] of cases) {
+    const row = offer('p1', 'RAM', 's1');
+    Object.assign(row, override);
+    const report = buildCoverage({
+      asOf: AS_OF,
+      products: [product('p1', 'RAM')],
+      offers: [row],
+      minProducts: 1,
+      minStores: 1,
+      verifiedOffersAnywhere: 1,
+    });
+    const ram = report.roles.find((role) => role.role === 'RAM');
+    assert.equal(ram.covered_products, 0, label + ' must not count as covered');
+    assert.equal(report.eligible_offers, 0, label + ' must not count as eligible');
+  }
+});
+
+test('an offer with an untraceable price-history row is not counted as covered', () => {
+  const row = offer('p1', 'RAM', 's1');
+  const report = buildCoverage({
+    asOf: AS_OF,
+    products: [product('p1', 'RAM')],
+    offers: [row],
+    history: [{ store_offer_id: row.id, observed_at: AS_OF.toISOString(), ingestion_record_id: null }],
+    minProducts: 1,
+    minStores: 1,
+    verifiedOffersAnywhere: 1,
+  });
+  assert.equal(report.roles.find((role) => role.role === 'RAM').covered_products, 0);
+  assert.equal(report.eligible_offers, 0);
+});
+
+test('coverage requires asOf so the classifier can reject future observations', () => {
+  assert.throws(() => buildCoverage({ products: [], offers: [] }), /requires asOf/);
+});
+
 test('a non-integer threshold is refused instead of silently coerced', () => {
-  assert.throws(() => buildCoverage({ products: [], offers: [], minProducts: 1.5, minStores: 2 }),
+  assert.throws(() => buildCoverage({ asOf: AS_OF, products: [], offers: [], minProducts: 1.5, minStores: 2 }),
     /minProducts must be a non-negative integer/);
-  assert.throws(() => buildCoverage({ products: [], offers: [], minProducts: 1, minStores: -1 }),
+  assert.throws(() => buildCoverage({ asOf: AS_OF, products: [], offers: [], minProducts: 1, minStores: -1 }),
     /minStores must be a non-negative integer/);
 });

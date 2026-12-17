@@ -44,12 +44,16 @@ function seedRow(id, ageDays) {
   return { id, ingestion_record_id: null, last_checked_at: daysAgo(ageDays) };
 }
 
-/** A non-seed row: an ingestion record is present, so its age comes from fetched_at. */
+/** A non-seed row with all six provenance conditions, so age is the only variable. */
 function nonSeedRow(id, ageDays, extra) {
   return Object.assign({
     id,
     ingestion_record_id: INGESTED,
     fetched_at: ageDays === null ? null : daysAgo(ageDays),
+    listing_identifier: 'LIST-' + id,
+    product_url: 'https://www.realstore.ma/p/' + id,
+    seller_name: 'Real Store',
+    store_website_url: 'https://www.realstore.ma/',
   }, extra || {});
 }
 
@@ -59,10 +63,11 @@ test('classifyOffer: the four classes, and an unknown class is never VERIFIED', 
   assert.equal(classifyOffer({}), 'SEED', 'a row missing every field reads as a seed, not as verified');
   assert.equal(classifyOffer(undefined), 'SEED', 'the classifier is total');
 
-  assert.equal(classifyOffer(nonSeedRow('a', 1, { offer_class: 'VERIFIED' })), 'VERIFIED');
-  assert.equal(classifyOffer(nonSeedRow('b', 1, { offer_class: 'SEED_UNVERIFIED' })), 'UNVERIFIED');
-  assert.equal(classifyOffer(nonSeedRow('c', 1)), 'NON_SEED_UNVERIFIED', 'an unrecorded class is not assumed verified');
-  assert.equal(classifyOffer(nonSeedRow('d', 1, { offer_class: 'REVIEWED' })), 'NON_SEED_UNVERIFIED', 'an unknown class is not verified');
+  assert.equal(classifyOffer(nonSeedRow('a', 1, { offer_class: 'VERIFIED' }), { asOf: AS_OF }), 'VERIFIED');
+  assert.equal(classifyOffer(nonSeedRow('b', 1, { offer_class: 'SEED_UNVERIFIED' }), { asOf: AS_OF }), 'UNVERIFIED');
+  assert.equal(classifyOffer(nonSeedRow('c', 1), { asOf: AS_OF }), 'VERIFIED', 'all six conditions make the row VERIFIED');
+  assert.equal(classifyOffer(nonSeedRow('d', 1, { offer_class: 'VERIFIED', listing_identifier: null }), { asOf: AS_OF }), 'NON_SEED_UNVERIFIED', 'an offer_class label alone is not verified');
+  assert.equal(classifyOffer(nonSeedRow('e', 1, { offer_class: 'REVIEWED', seller_name: null }), { asOf: AS_OF }), 'NON_SEED_UNVERIFIED', 'an unknown class with missing provenance is not verified');
   assert.equal(isSeedOffer(seedRow('s', 1)), true);
   assert.equal(isSeedOffer(nonSeedRow('n', 1)), false);
 });
@@ -95,7 +100,7 @@ test('5.1: a STALE non-seed offer fails for every non-seed class', () => {
   const cases = [
     ['u', { offer_class: 'SEED_UNVERIFIED' }, 'UNVERIFIED'],
     ['v', { offer_class: 'VERIFIED' }, 'VERIFIED'],
-    ['n', {}, 'NON_SEED_UNVERIFIED'],
+    ['n', { listing_identifier: null }, 'NON_SEED_UNVERIFIED'],
   ];
   for (const [id, extra, expectedClass] of cases) {
     const view = evaluateFreshness([nonSeedRow(id, 40, extra)], { failDays: 14, asOf: AS_OF });
@@ -170,6 +175,44 @@ test('evaluateFreshness is PURE and total: it validates its inputs and never rea
   // DEFAULT_FAIL_DAYS applies when failDays is omitted (7, not 14).
   assert.equal(DEFAULT_FAIL_DAYS, 7);
   assert.equal(evaluateFreshness([nonSeedRow('d', 30 - 5)], { asOf: AS_OF }).failing.length, 1, '5 days out fails at the default 7');
+});
+
+test('each of the six provenance conditions blocks the VERIFIED label', () => {
+  const cases = [
+    ['missing ingestion record', { ingestion_record_id: null }],
+    ['missing listing identifier', { listing_identifier: null }],
+    ['missing product URL', { product_url: null }],
+    ['malformed product URL', { product_url: 'realstore.ma/p/1' }],
+    ['missing seller name', { seller_name: '' }],
+    ['host mismatch', { store_website_url: 'https://otherstore.ma/' }],
+    ['missing fetched_at', { fetched_at: null }],
+    ['future fetched_at', { fetched_at: '2026-10-18T00:00:00.000Z' }],
+  ];
+  for (const [label, override] of cases) {
+    const row = nonSeedRow('bad', 40, override);
+    assert.notEqual(classifyOffer(row, { asOf: AS_OF }), 'VERIFIED', label + ' must not classify as VERIFIED');
+    if (label === 'missing ingestion record') {
+      assert.equal(classifyOffer(row, { asOf: AS_OF }), 'SEED');
+    } else {
+      const view = evaluateFreshness([row], { failDays: 14, asOf: AS_OF });
+      for (const item of [...view.failing, ...view.warnings]) {
+        assert.notEqual(item.classification, 'VERIFIED', label + ' must not be labelled VERIFIED');
+      }
+      if (label === 'missing listing identifier') {
+        assert.equal(view.failing.length, 1, 'a stale non-verified row still fails by age');
+        assert.equal(view.failing[0].reason, 'EXPIRED');
+      }
+    }
+  }
+});
+
+test('an untraceable price-history row blocks the VERIFIED label without changing age rules', () => {
+  const row = nonSeedRow('history-bad', 1);
+  const history = [{ store_offer_id: row.id, observed_at: AS_OF.toISOString(), ingestion_record_id: null }];
+  assert.notEqual(classifyOffer(row, { asOf: AS_OF, history }), 'VERIFIED');
+  const view = evaluateFreshness([row], { failDays: 14, asOf: AS_OF, history });
+  assert.equal(view.counts.nonSeedFresh, 1, 'age rules are unchanged');
+  assert.equal(view.failing.length, 0);
 });
 
 test('5.6: the CLI space form exits 2 with the usage text and no stack trace', () => {
