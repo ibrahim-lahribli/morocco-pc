@@ -58,7 +58,7 @@ row counts, never a permanent claim.
 | `recommendation_swap` | 0 |
 | `retailer_listing_alias` | 0 |
 | `schema_migrations` | 23 |
-| `scoring_model` | 7 |
+| `scoring_model` | 8 |
 | `socket` | 3 |
 | `spec_provenance` | 0 |
 | `ssd_spec` | 17 |
@@ -70,7 +70,7 @@ row counts, never a permanent claim.
 | Layer | Tables | Rows |
 |---|---|---|
 | 1 — Catalog/Hardware | 7 | 260 |
-| 2 — Performance/Assessment | 5 | 330 |
+| 2 — Performance/Assessment | 5 | 331 |
 | 3 — Market | 3 | 230 |
 | 4 — Recommendation | 5 | 183 |
 
@@ -78,7 +78,7 @@ row counts, never a permanent claim.
 
 - Products: 113 (24 variants)
 - Assessed products: 112 of 113 (319 assessment rows) — the rest score the flat no-evidence baseline (OG-01)
-- Offers: 114 (checked 2026-11-01 00:52:11.013254+00 … 2026-11-01 00:52:13.649048+00)
+- Offers: 114 (checked 2027-03-01 00:00:00+00 … 2027-03-01 00:00:00+00)
 - GPU variants with NULL width_slots/height_mm: 7 (OG-07)
 - PSUs with NULL connector_12vhpwr: 2 (OG-08)
 - Layer 4 emptiness: 183 rows present
