@@ -35,6 +35,7 @@
     "verify:replay": "node scripts/verify-migrations-replay.js --test-db",
     "verify:pi1": "node scripts/verify-pool-independence.js",
     "check:contract": "node scripts/check-openapi-contract.js",
+    "export:openapi": "node apps/api/scripts/export-openapi.js",
     "eval:scenarios": "node scripts/eval-scenarios.js",
     "test:loaders:ephemeral": "node --test \"test/golden/loaders.test.js\"",
     "start:api": "node apps/api/src/server.js",
