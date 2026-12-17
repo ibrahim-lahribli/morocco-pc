@@ -108,6 +108,11 @@
       "kind": "agent-instructions"
     },
     {
+      "path": "database/LAYER4_RECONCILIATION_PLAN.md",
+      "owner": "database",
+      "kind": "redirect-stub"
+    },
+    {
       "path": "database/README.md",
       "owner": "database",
       "kind": "index"
@@ -170,6 +175,16 @@
       "kind": "recipe"
     },
     {
+      "path": "docs/RECIPES/step-5-database-acceptance.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/RECIPES/step-5-runtime-surface-acceptance.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
       "path": "docs/RECIPES/add-an-agent-visible-status-claim.md",
       "owner": "cross-layer",
       "kind": "recipe"
@@ -224,6 +239,11 @@
       "path": "docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md",
       "owner": "cross-layer",
       "kind": "reference"
+    },
+    {
+      "path": "docs/architecture/MASTER_SEPARATION_AUDIT_2026-11-28.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
     },
     {
       "path": "docs/briefs/FRONTEND_RESET_REQUIREMENTS.md",
