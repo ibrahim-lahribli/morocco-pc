@@ -753,6 +753,12 @@ const createRecommendationBodyMinimal = {
   use_case: 'WORKSTATION',
 };
 
+const createRecommendationBodyNoBuild = {
+  budget_amount: 3000,
+  currency: 'MAD',
+  use_case: 'GAMING',
+};
+
 const swapCommitBodyCpu = {
   role: 'CPU',
   product_id: ALT_CPU_PRODUCT_ID,
@@ -907,6 +913,7 @@ module.exports = {
   errorValidationGpuVariant,
   createRecommendationBodyGaming,
   createRecommendationBodyMinimal,
+  createRecommendationBodyNoBuild,
   swapCommitBodyCpu,
   swapCommitBodyGpu,
   errorNotFoundProduct,

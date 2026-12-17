@@ -46,7 +46,7 @@ Non-2xx JSON responses use one envelope: \`{"error": string, "message": string, 
 Known framework-level departures are recorded in \`docs/openapi-findings.md\`: an unknown path and some body-parser failures do not use this envelope.
 
 ## Currency, units and nulls
-- The only currency is **MAD**. All monetary amounts (\`budget_amount\`, \`total_price\`, \`price_used\`, \`from_price\`, \`price\`, \`previous\`, \`next\`, \`delta\`, \`cheapest_total\`, \`cheapest_by_role.*\`, \`builds[].total_price\`, \`budget.total\`, \`latest_price\`, \`min_price\`, \`max_price\`, \`change_amount\`) are **numeric MAD amounts, not cents** (nominally 2 decimals). \`change_pct\` is a percentage number (e.g. \`-5.72\` means -5.72%).
+- The only currency is **MAD**. All monetary amounts (\`budget_amount\`, \`budget_stops[]\`, \`total_price\`, \`price_used\`, \`from_price\`, \`price\`, \`previous\`, \`next\`, \`delta\`, \`cheapest_total\`, \`cheapest_by_role.*\`, \`builds[].total_price\`, \`budget.total\`, \`latest_price\`, \`min_price\`, \`max_price\`, \`change_amount\`) are **numeric MAD amounts, not cents** (nominally 2 decimals); each \`budget_stops[]\` entry is a budget amount in MAD. \`change_pct\` is a percentage number (e.g. \`-5.72\` means -5.72%). Integer counters are plain integers, not monetary amounts: \`observation_count\` is the number of price-history observations and \`unknown_pairwise_count\` is the number of unknown compatibility pairs.
 - \`build_score\` is a 0–100 score (higher is better); \`priority\` is an integer 1–5 (1 price-first, 5 performance-first, 3 neutral/default).
 - \`rank\` is 1-based and contiguous in the served order.
 - Timestamps (\`generated_at\`, \`observed_at\`, \`committed_at\`) are ISO-8601 UTC strings.
@@ -217,7 +217,9 @@ function decorateRequestBody(operation, meta) {
   }
   content.examples = {};
   for (const [name, entry] of Object.entries(meta.examples)) {
-    content.examples[name] = { summary: entry.summary, value: clone(entry.value) };
+    const item = { summary: entry.summary, value: clone(entry.value) };
+    if (entry.description) item.description = entry.description;
+    content.examples[name] = item;
   }
   if (meta.invalidExamples) {
     body['x-invalid-request-examples'] = clone(meta.invalidExamples);
@@ -463,6 +465,11 @@ const OPERATION_META = {
           summary: 'Minimal body: budget_amount, currency and use_case only',
           value: examples.createRecommendationBodyMinimal,
         },
+        validNoBuild: {
+          summary: 'Valid request that produces zero builds (budget below the cheapest floor)',
+          description: 'Produces the 200 response example noBuild: budget_amount 3000 is below cheapest_total 7293.',
+          value: examples.createRecommendationBodyNoBuild,
+        },
       },
       invalidExamples: {
         invalidBudget: {
@@ -494,7 +501,7 @@ const OPERATION_META = {
         description: 'Reused existing pass (reused: true, original id) or a valid zero-build pass.',
         examples: [
           ['reused', 'Equivalent committed pass reused', examples.recommendationReused],
-          ['noBuild', 'Valid pass that produced no builds', examples.recommendationNoBuild],
+          ['noBuild', 'Valid pass that produced no builds', examples.recommendationNoBuild, 'Produced by the validNoBuild request example: budget_amount 3000, currency MAD, use_case GAMING.'],
         ],
       },
       '201': {

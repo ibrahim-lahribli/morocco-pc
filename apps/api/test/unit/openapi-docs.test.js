@@ -110,7 +110,7 @@ test('the committed document is valid OpenAPI 3.x and every JSON example matches
   assert.equal(result.stats.headOperations, 9);
   assert.equal(result.stats.requestBodies, 2);
   assert.equal(result.stats.responses, 98);
-  assert.equal(result.stats.examples, 86);
+  assert.equal(result.stats.examples, 87);
   assert.equal(result.stats.invalidRequestExamples, 7);
 });
 
@@ -272,6 +272,13 @@ test('the document declares no authentication and explains status, ranking and u
     'dynamic',
     'OPTIONS *',
     'HEAD',
+    'budget_stops[]',
+    'budget amount in MAD',
+    'observation_count',
+    'number of price-history observations',
+    'unknown_pairwise_count',
+    'number of unknown compatibility pairs',
+    'not monetary amounts',
   ]) {
     assert.ok(
       document.info.description.includes(snippet),
@@ -284,7 +291,10 @@ test('request and response examples cover success, invalid input and a valid no-
   const document = readCommitted();
   const createRecommendation = document.paths['/v1/recommendations'].post;
   const requestContent = createRecommendation.requestBody.content['application/json'];
-  assert.deepEqual(Object.keys(requestContent.examples).sort(), ['gaming1440p', 'minimalWorkstation']);
+  assert.deepEqual(
+    Object.keys(requestContent.examples).sort(),
+    ['gaming1440p', 'minimalWorkstation', 'validNoBuild']
+  );
 
   for (const name of Object.keys(requestContent.examples)) {
     const value = requestContent.examples[name].value;
@@ -326,6 +336,17 @@ test('request and response examples cover success, invalid input and a valid no-
   assert.equal(reused.examples.noBuild.value.budget_floor.within_budget, false);
   assert.equal(reused.examples.noBuild.value.reason, null);
   assert.equal(created.examples.created.value.builds.length > 0, true);
+
+  const validNoBuild = requestContent.examples.validNoBuild;
+  const noBuildResponse = reused.examples.noBuild.value;
+  assert.deepEqual(validNoBuild.value, {
+    budget_amount: noBuildResponse.budget_amount,
+    currency: noBuildResponse.currency,
+    use_case: noBuildResponse.use_case,
+  });
+  assert.equal(validateValueAgainstSchema(requestContent.schema, validNoBuild.value).valid, true);
+  assert.ok(validNoBuild.description.includes('noBuild'), 'validNoBuild links to noBuild response example');
+  assert.ok(reused.examples.noBuild.description.includes('validNoBuild'), 'noBuild links to validNoBuild request example');
 
   const commit = document.paths['/v1/recommendations/{id}/builds/{rank}/swap'].post;
   const commitContent = commit.requestBody.content['application/json'];
