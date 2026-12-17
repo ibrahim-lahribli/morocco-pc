@@ -125,10 +125,12 @@ async function buildSchemaReference(client) {
   out.push('');
   out.push(GENERATED_BANNER);
   out.push('');
+  const migrationCount = fs.readdirSync(path.join(ROOT, 'database', 'migrations'))
+    .filter((f) => /^\d+_.*\.sql$/.test(f)).length;
   out.push('Column-level truth for every table in the `public` schema, generated from the');
   out.push('live database (`information_schema` / `pg_catalog`). Per `AGENTS.md` section 9,');
   out.push('`database/migrations/*.sql` remains the authoritative source; this file is a');
-  out.push('generated lookup so "does this column exist?" never requires reading 11 SQL files');
+  out.push('generated lookup so "does this column exist?" never requires reading ' + migrationCount + ' SQL files');
   out.push('(the question that produced audit finding D2).');
   out.push('');
 

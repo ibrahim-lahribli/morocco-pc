@@ -5,6 +5,10 @@ Operational knowledge base for `morocco-pc`. Purpose: capture verified workflows
 - `CONTEXT.md` = what the project is and how it is designed.
 - `DEVELOPMENT_NOTES.md` = what has been learned while developing it and how to avoid previous mistakes.
 
+Navigation note (2026-12-16): this file is dated operational history and stays append-only. For
+current layer documentation start at `docs/README.md`; paths and commands cited in dated entries
+are as written at their date and are not rewritten.
+
 ## ENVIRONMENT
 
 - Node.js project. Dependencies: `pg` (PostgreSQL client), `dotenv`. Node's built-in test runner for unit tests. No local PostgreSQL required.

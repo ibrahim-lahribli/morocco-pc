@@ -152,7 +152,7 @@ const CLAIM_BAND = { exact: 0, close: 2 };
  * seed 028's own header) are recorded in scripts/test-orchestrator-full-run.js
  * above its EXPECTED, so the table is not duplicated here.
  *
- * PROVENANCE: docs/RECIPES/step-5-database-acceptance.md §5.1 also requires the
+ * PROVENANCE: docs/archive/acceptance/step-5-database-acceptance.md §5.1 (archived 2026-12-16) also requires the
  * §4.2 measurement from an acceptance branch. That half is OPERATOR-ONLY and
  * still outstanding, so this figure is derived and twice cross-checked, not
  * measured on that branch.

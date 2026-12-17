@@ -1,0 +1,399 @@
+{
+  "schemaVersion": 1,
+  "description": "Ownership map for active repository documentation. Mirrors the layer table in docs/README.md. Paths are repository-relative; generated documents are produced by scripts and must not be hand-edited. Archive, golden fixture and frontend paths are excluded.",
+  "owners": {
+    "cross-layer": {
+      "doc": "docs/README.md",
+      "scope": "root guides, cross-layer registers, shared docs and redirect stubs under docs/"
+    },
+    "core": {
+      "doc": "packages/recommendation-core/README.md",
+      "scope": "packages/recommendation-core/"
+    },
+    "runtime": {
+      "doc": "packages/recommendation-runtime/README.md",
+      "scope": "packages/recommendation-runtime/"
+    },
+    "database-guard": {
+      "doc": "packages/database-guard/README.md",
+      "scope": "packages/database-guard/"
+    },
+    "api": {
+      "doc": "apps/api/README.md",
+      "scope": "apps/api/"
+    },
+    "ingestion": {
+      "doc": "apps/offer-ingestion/README.md",
+      "scope": "apps/offer-ingestion/"
+    },
+    "database": {
+      "doc": "database/README.md",
+      "scope": "database/"
+    }
+  },
+  "documents": [
+    {
+      "path": "AGENTS.md",
+      "owner": "cross-layer",
+      "kind": "agent-instructions"
+    },
+    {
+      "path": "CLAUDE.md",
+      "owner": "cross-layer",
+      "kind": "agent-instructions"
+    },
+    {
+      "path": "CONTEXT.md",
+      "owner": "cross-layer",
+      "kind": "reference"
+    },
+    {
+      "path": "DECISIONS.md",
+      "owner": "cross-layer",
+      "kind": "reference"
+    },
+    {
+      "path": "DEVELOPMENT_NOTES.md",
+      "owner": "cross-layer",
+      "kind": "history"
+    },
+    {
+      "path": "README.md",
+      "owner": "cross-layer",
+      "kind": "index"
+    },
+    {
+      "path": "apps/api/AGENTS.md",
+      "owner": "api",
+      "kind": "agent-instructions"
+    },
+    {
+      "path": "apps/api/README.md",
+      "owner": "api",
+      "kind": "index"
+    },
+    {
+      "path": "apps/api/docs/CONTRACT.md",
+      "owner": "api",
+      "kind": "reference"
+    },
+    {
+      "path": "apps/api/docs/OPERATIONS.md",
+      "owner": "api",
+      "kind": "reference"
+    },
+    {
+      "path": "apps/offer-ingestion/AGENTS.md",
+      "owner": "ingestion",
+      "kind": "agent-instructions"
+    },
+    {
+      "path": "apps/offer-ingestion/README.md",
+      "owner": "ingestion",
+      "kind": "index"
+    },
+    {
+      "path": "apps/offer-ingestion/docs/PIPELINE_DESIGN.md",
+      "owner": "ingestion",
+      "kind": "reference"
+    },
+    {
+      "path": "apps/offer-ingestion/docs/recipes/import-offers.md",
+      "owner": "ingestion",
+      "kind": "recipe"
+    },
+    {
+      "path": "database/AGENTS.md",
+      "owner": "database",
+      "kind": "agent-instructions"
+    },
+    {
+      "path": "database/LAYER4_RECONCILIATION_PLAN.md",
+      "owner": "database",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "database/README.md",
+      "owner": "database",
+      "kind": "index"
+    },
+    {
+      "path": "database/recipes/add-a-migration.md",
+      "owner": "database",
+      "kind": "recipe"
+    },
+    {
+      "path": "database/recipes/add-a-seed.md",
+      "owner": "database",
+      "kind": "recipe"
+    },
+    {
+      "path": "database/recipes/provision-the-api-role.md",
+      "owner": "database",
+      "kind": "recipe"
+    },
+    {
+      "path": "docs/DATA_STATE.md",
+      "owner": "cross-layer",
+      "kind": "generated",
+      "generated": true
+    },
+    {
+      "path": "docs/DECISION_INDEX.md",
+      "owner": "cross-layer",
+      "kind": "generated",
+      "generated": true
+    },
+    {
+      "path": "docs/ENGINE_HYPOTHESIS_REVIEW_2026-10-24.md",
+      "owner": "cross-layer",
+      "kind": "history"
+    },
+    {
+      "path": "docs/GLOSSARY.md",
+      "owner": "cross-layer",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/OPEN_GAPS.md",
+      "owner": "cross-layer",
+      "kind": "register"
+    },
+    {
+      "path": "docs/OPEN_POINTS.md",
+      "owner": "cross-layer",
+      "kind": "register"
+    },
+    {
+      "path": "docs/README.md",
+      "owner": "cross-layer",
+      "kind": "index"
+    },
+    {
+      "path": "docs/RECIPES/README.md",
+      "owner": "cross-layer",
+      "kind": "recipe"
+    },
+    {
+      "path": "docs/RECIPES/step-5-database-acceptance.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/RECIPES/step-5-runtime-surface-acceptance.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/RECIPES/add-an-agent-visible-status-claim.md",
+      "owner": "cross-layer",
+      "kind": "recipe"
+    },
+    {
+      "path": "docs/RECIPES/deploy-eu-colocation.md",
+      "owner": "cross-layer",
+      "kind": "recipe"
+    },
+    {
+      "path": "docs/RECIPES/deploy-free-host.md",
+      "owner": "cross-layer",
+      "kind": "recipe"
+    },
+    {
+      "path": "docs/RECIPES/first-eu-launch.md",
+      "owner": "cross-layer",
+      "kind": "recipe"
+    },
+    {
+      "path": "docs/RECIPES/release-in-two-stages.md",
+      "owner": "cross-layer",
+      "kind": "recipe"
+    },
+    {
+      "path": "docs/RECOMMENDATION_ENGINE_DECISIONS.md",
+      "owner": "cross-layer",
+      "kind": "history"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "owner": "cross-layer",
+      "kind": "programme"
+    },
+    {
+      "path": "docs/SCHEMA_REFERENCE.md",
+      "owner": "cross-layer",
+      "kind": "generated",
+      "generated": true
+    },
+    {
+      "path": "docs/TEST_MAP.md",
+      "owner": "cross-layer",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/api/CONTRACT.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md",
+      "owner": "cross-layer",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/architecture/MASTER_SEPARATION_AUDIT_2026-11-28.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/briefs/FRONTEND_RESET_REQUIREMENTS.md",
+      "owner": "cross-layer",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/briefs/engine.md",
+      "owner": "cross-layer",
+      "kind": "history"
+    },
+    {
+      "path": "docs/database/recipes/add-a-migration.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/database/recipes/add-a-seed.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/database/recipes/provision-the-api-role.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/decisions/TEMPLATE.md",
+      "owner": "cross-layer",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/development/extraction-workflow.md",
+      "owner": "cross-layer",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/engine/AGENTS.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/engine/ARCHITECTURE.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/engine/recipes/add-a-pair-evaluator.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/engine/recipes/add-a-pipeline-stage.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/engine/recipes/add-a-scoring-model-version.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/ingestion/AGENTS.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/ingestion/PIPELINE_DESIGN.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "docs/ingestion/recipes/import-offers.md",
+      "owner": "cross-layer",
+      "kind": "redirect-stub"
+    },
+    {
+      "path": "packages/AGENTS.md",
+      "owner": "cross-layer",
+      "kind": "agent-instructions"
+    },
+    {
+      "path": "packages/database-guard/README.md",
+      "owner": "database-guard",
+      "kind": "index"
+    },
+    {
+      "path": "packages/recommendation-core/AGENTS.md",
+      "owner": "core",
+      "kind": "agent-instructions"
+    },
+    {
+      "path": "packages/recommendation-core/README.md",
+      "owner": "core",
+      "kind": "index"
+    },
+    {
+      "path": "packages/recommendation-core/docs/ARCHITECTURE.md",
+      "owner": "core",
+      "kind": "reference"
+    },
+    {
+      "path": "packages/recommendation-core/docs/MODULES.md",
+      "owner": "core",
+      "kind": "reference"
+    },
+    {
+      "path": "packages/recommendation-core/docs/TESTING.md",
+      "owner": "core",
+      "kind": "reference"
+    },
+    {
+      "path": "packages/recommendation-core/docs/recipes/add-a-pair-evaluator.md",
+      "owner": "core",
+      "kind": "recipe"
+    },
+    {
+      "path": "packages/recommendation-core/docs/recipes/add-a-pipeline-stage.md",
+      "owner": "core",
+      "kind": "recipe"
+    },
+    {
+      "path": "packages/recommendation-core/docs/recipes/add-a-scoring-model-version.md",
+      "owner": "core",
+      "kind": "recipe"
+    },
+    {
+      "path": "packages/recommendation-runtime/AGENTS.md",
+      "owner": "runtime",
+      "kind": "agent-instructions"
+    },
+    {
+      "path": "packages/recommendation-runtime/README.md",
+      "owner": "runtime",
+      "kind": "index"
+    },
+    {
+      "path": "packages/recommendation-runtime/docs/LOADERS_AND_TRANSACTIONS.md",
+      "owner": "runtime",
+      "kind": "reference"
+    },
+    {
+      "path": "packages/recommendation-runtime/docs/MIXED_BARRELS.md",
+      "owner": "runtime",
+      "kind": "reference"
+    },
+    {
+      "path": "packages/recommendation-runtime/docs/ORCHESTRATOR_ENTRY_POINTS.md",
+      "owner": "runtime",
+      "kind": "reference"
+    }
+  ]
+}

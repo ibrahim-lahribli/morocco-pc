@@ -9,7 +9,7 @@
 // (candidates, filtering, scoring); the runtime publishes their database-facing
 // members — the SQL loaders, and, for `filtering`, the infrastructure
 // composition `filterCandidatesForRecommendation` that RFC §11.5 publishes under
-// `./loaders` (see docs/MIXED_BARRELS.md). If the two surfaces overlapped, a
+// `./loaders` (see packages/recommendation-runtime/docs/MIXED_BARRELS.md). If the two surfaces overlapped, a
 // shim or an orchestrator could resolve the wrong implementation without a type
 // error, so the overlap check is executable here rather than left to review.
 //
@@ -45,7 +45,7 @@ describe('runtime namespaces', () => {
     // The three mixed-barrel composites (src/candidates, src/filtering,
     // src/scoring) are the byte-identical-move seam, not a publication: a
     // reader who mistook them for namespaces would expect the runtime to own
-    // the pure members they re-export. See docs/MIXED_BARRELS.md §5.
+    // the pure members they re-export. See packages/recommendation-runtime/docs/MIXED_BARRELS.md §5.
     for (const name of ['candidates', 'filtering', 'scoring', 'offers', 'query', 'loaders', 'orchestrator', 'persistence']) {
       if (APPROVED_NAMESPACES.includes(name)) continue;
       assert.equal(Object.prototype.hasOwnProperty.call(runtime, name), false, name + ' must not be published');
@@ -70,7 +70,7 @@ describe('runtime namespaces', () => {
       overlap,
       [],
       'runtime re-exports names the core already owns: ' + overlap.join(', ') +
-        '. A runtime namespace carries the database-facing members of a split barrel only (docs/MIXED_BARRELS.md).'
+        '. A runtime namespace carries the database-facing members of a split barrel only (packages/recommendation-runtime/docs/MIXED_BARRELS.md).'
     );
   });
 });

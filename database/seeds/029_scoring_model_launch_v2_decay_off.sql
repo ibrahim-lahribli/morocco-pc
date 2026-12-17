@@ -51,7 +51,7 @@
 -- and 2.4.0's committed evidence (A10's per-pin block, the golden scratch runs,
 -- the EU preset shelf) resolves against ITS configuration. Mutating it would
 -- make that evidence describe a different model under the same name. The repo
--- recipe is INSERT a new version (`docs/RECIPES/add-a-scoring-model-version.md`).
+-- recipe is INSERT a new version (`packages/recommendation-core/docs/recipes/add-a-scoring-model-version.md`).
 --
 -- ACTIVATION
 --

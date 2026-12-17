@@ -1,7 +1,7 @@
 'use strict';
 
 // packages/recommendation-runtime/test/composite-lifecycle.test.js — the F1
-// lifecycle gate (owner decision of 2026-11-26, docs/MIXED_BARRELS.md §5.4).
+// lifecycle gate (owner decision of 2026-11-26, packages/recommendation-runtime/docs/MIXED_BARRELS.md §5.4).
 //
 // WHAT IT ENFORCES. The owner approved `src/{candidates,filtering,scoring}/index.js`
 // as an unpublished, step-6-scoped exception to RFC §6.4, under six conditions.

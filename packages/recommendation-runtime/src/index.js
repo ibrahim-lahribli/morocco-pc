@@ -49,7 +49,7 @@
 // the surface is pending). The three composite seam barrels this package carried
 // for the orchestrator's both-depth specifiers are DELETED (step 6c, R-33); the
 // orchestrator reads the pure namespaces through ./core-entry and the SQL ones
-// through ./loaders, and docs/MIXED_BARRELS.md §5.4.2 records the closure. Runtime characterization and provenance are verified
+// through ./loaders, and packages/recommendation-runtime/docs/MIXED_BARRELS.md §5.4.2 records the closure. Runtime characterization and provenance are verified
 // by the manifest batch in extraction-manifest.json, not by this file.
 
 const loaders = require('./loaders');
