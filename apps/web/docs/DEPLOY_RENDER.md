@@ -29,9 +29,11 @@ service by hand in the Render Dashboard from §1. This package is not added to `
 **Node version.** `apps/web/package.json` declares `engines.node: ">=22"`. Render uses that
 range when nothing else is set, but an open-ended range resolves to the latest Node release
 (Render's current default was Node 24 at 2026-12-17), not to 22. CI (`.github/workflows/web.yml`)
-uses Node 22. Pin it either with the service environment variable `NODE_VERSION=22`, or by
-committing a `.node-version` file containing `22` at the repository root. `NODE_VERSION` is a
-platform build setting, not an application variable.
+uses the Node 22 line. Setting the service environment variable `NODE_VERSION=22`, or committing a
+`.node-version` file containing `22` at the repository root, selects the Node 22 major line
+(Render picks the latest 22.x patch), not an exact reproducible version. For a reproducible pin,
+set a full `major.minor.patch` version tested for this app in `NODE_VERSION` or `.node-version`.
+`NODE_VERSION` is a platform build setting, not an application variable.
 
 **Environment variables.**
 - `API_BASE_URL=https://morocco-pc-api-eu.onrender.com` — the live EU API origin (the value in
@@ -56,13 +58,16 @@ every frontend deploy to be manual, like the API (`autoDeployTrigger: off`).
 
 `render.yaml` defines one service today: `morocco-pc-api-eu` (type `web`, runtime `docker`,
 region `frankfurt`, plan `free`, health check `/v1/health`, `autoDeployTrigger: off`, one
-instance). It is a Blueprint for that API only.
+instance). It is already a Blueprint resource.
 
-Adding a second service to the same Blueprint would create a Blueprint-managed web service and
-put the existing API service under Blueprint sync. A later sync from the dashboard could
-re-apply settings to the API service or trigger a redeploy. This PR leaves `render.yaml`
-untouched. Creating the web service by hand from §1 creates no Blueprint link. Moving it into a
-Blueprint later is a separate change with its own review.
+Adding only a new web-service entry to the same Blueprint would add the web service to that
+Blueprint; it would not newly put the API under Blueprint management, and the existing API
+definition in `render.yaml` would remain unchanged. Render's Blueprint sync applies to changed
+resources, but a future sync can still overwrite conflicting manual changes on the API service
+if its live settings have drifted from `render.yaml`. Whether such drift exists cannot be
+determined without inspecting Render, which this task does not do. This PR therefore leaves
+`render.yaml` untouched. Creating the web service by hand from §1 creates no Blueprint link.
+Moving it into a Blueprint later is a separate change with its own review.
 
 ## 3. First deploy (owner, by hand)
 
@@ -78,10 +83,11 @@ Blueprint later is a separate change with its own review.
 
 ## 4. Post-deploy checks
 
-Every command is a read-only GET. Replace `HOST` with the real service origin.
+Every command is a read-only GET. Replace `your-service` in `HOST` with the actual Render service
+name (for example `morocco-pc-web`).
 
 ```bash
-HOST=https://<your-service>.onrender.com
+HOST="https://your-service.onrender.com"
 
 # 1. The step 1 page returns 200.
 curl -s -o /dev/null -w '%{http_code}\n' "$HOST/etape/1"
@@ -172,10 +178,16 @@ yet). Expect up to about one minute for the web service and about one minute mor
 both are asleep.
 
 What the UI shows while waiting:
-- Step 2 (`/etape/2`): the loading card shows `Chargement des configurations…`, and after 10
-  seconds it switches to `Le serveur se réveille. La première réponse peut prendre une trentaine
-  de secondes.` (`COPY.loading` / `COPY.waking` in `lib/constants.ts`, `WAKE_MS` in
-  `components/step2-content.tsx`).
+- Step 2 (`/etape/2`): it first requests `/v1/presets`. For that initial request the loading card
+  stays on `Chargement des configurations…`; the 10-second waking timer is not armed yet. Only
+  after `/v1/presets` finishes does the follow-up effect request the recommendation and start
+  `WAKE_MS` (`components/step2-content.tsx`); after 10 seconds of that request the card switches
+  to `Le serveur se réveille. La première réponse peut prendre une trentaine de secondes.`
+  (`COPY.loading` / `COPY.waking` in `lib/constants.ts`). If `/v1/presets` fails, the presets
+  failure is cleared before paint and the step falls back to the built-in budget ladder for the
+  follow-up `POST /v1/recommendations` (`STATES_AND_ERRORS.md` §3.1, `OPEN_POINTS.md` L1).
+  Because the initial `/v1/presets` call is not covered by the timer, it can be the request that
+  wakes a sleeping API without showing the waking message.
 - Step 3 (`/etape/3`) and a share page (`/c/[id]`): `Chargement des configurations…` while
   loading, then the error alert or the not-found state if the call fails.
 - Step 1 (`/etape/1`): the page paints immediately; its background call to `/v1/meta/options`
@@ -225,6 +237,7 @@ frontend-only. To remove only the temporary noindex, revert commit `9ba397f`.
 |---|---|
 | Clean export `npm ci` + `npm run build` | PASS (2026-12-17) |
 | Production start on `PORT=4319` (clean build) and `PORT=4317` | PASS; `/etape/1` 200, noindex tag in raw HTML |
+| Start wrapper exits on `SIGTERM` and `SIGINT` (`test/start.test.mjs`) | PASS on Node 22.24.0 (Linux); skipped on Windows, where Node does not run JS signal handlers for `process.kill` |
 | `API_BASE_URL` unset (503 `API_BASE_URL_NOT_SET`), stub A and stub B (200) on one build | PASS |
 | `npm run verify` in `apps/web` | PASS (typecheck, unit, tokens, api-types, Playwright) |
 | The exact curl commands in §4 against a real Render URL | **UNVERIFIED** — no Render service was created and no deploy was run |

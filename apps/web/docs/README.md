@@ -6,7 +6,8 @@ an SEO/GEO rule set for it would require.
 
 ## Verification baseline
 
-Every statement in these nine documents was checked against the tree at this commit, on this date.
+Every statement in these eight documents (all except `DEPLOY_RENDER.md`) was checked against the
+tree at this commit, on this date.
 
 | Item | Value |
 |---|---|
@@ -19,6 +20,10 @@ Every statement in these nine documents was checked against the tree at this com
 | Browser tests | 66 pass (`npx playwright test`, part of `npm run verify`) |
 | Production build | exit 0 — 7 static pages generated |
 | Route probe | `npx next start` on ports 3411 and 3412 with `API_BASE_URL=""`; raw HTML and headers read |
+
+`DEPLOY_RENDER.md` was added later and has its own verification point: commit
+`5dc7b6b1dcf3cdabe1d17b11167b265c8d62b4b7` on 2026-12-17. Its local measurements and its
+unverified items are listed in its §11.
 
 `file:line` references in these documents resolve at the commit above. A later commit can move
 them; re-check before relying on one.

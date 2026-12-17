@@ -35,11 +35,30 @@ const child = spawn(
   { stdio: "inherit" },
 );
 
-for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => child.kill(signal));
+const FORWARDED_SIGNALS = ["SIGINT", "SIGTERM"];
+let stopping = false;
+
+function forwardSignal(signal) {
+  if (stopping) return;
+  stopping = true;
+  child.kill(signal);
+}
+
+const signalHandlers = new Map();
+for (const signal of FORWARDED_SIGNALS) {
+  const handler = () => forwardSignal(signal);
+  signalHandlers.set(signal, handler);
+  process.on(signal, handler);
 }
 
 child.on("exit", (code, signal) => {
-  if (signal) process.kill(process.pid, signal);
-  else process.exit(code ?? 1);
+  // Remove our handlers before re-delivering the child's termination signal so
+  // the wrapper takes the default signal action instead of catching its own
+  // re-delivered signal and staying alive.
+  for (const [name, handler] of signalHandlers) process.off(name, handler);
+  if (signal) {
+    process.kill(process.pid, signal);
+  } else {
+    process.exit(code ?? 1);
+  }
 });
