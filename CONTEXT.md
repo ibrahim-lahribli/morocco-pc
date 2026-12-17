@@ -438,7 +438,7 @@ POST/GET pair, the swap preview and the append-only swap commit. POST and GET sh
 they cannot disagree about a persisted field. Rate limits are per-IP and `TRUST_PROXY` names the
 trusted proxy (default off). Writes are deduped by a catalog-aware key. See `docs/api/CONTRACT.md`.
 
-The frontend is `apps/web/` (Next.js; own manifest and lockfile, `.github/workflows/web.yml`,
+The frontend is `apps/web/` (own manifest and lockfile, `.github/workflows/web.yml`,
 contract-drift gate; see `apps/web/docs/`). V1 was removed on 2026-12-04 and is archived at the
 annotated tag `archive/web-v1-final`.
 

@@ -2,9 +2,10 @@
 
 PC build recommendation platform for the Moroccan market. Given a budget, a use case, an optional
 resolution and a priority, it selects compatible components, assembles whole builds, scores and ranks
-them, explains the choice, and stores the pass. Node.js, CommonJS, no build step; PostgreSQL on Neon;
-raw parameterized SQL; the Fastify API is a thin layer over the engine. The frontend is `apps/web/`
-(Next.js; own manifest and lockfile, `.github/workflows/web.yml`, contract-drift gate; see `apps/web/docs/`).
+them, explains the choice, and stores the pass. The engine and API are Node.js (CommonJS) with no
+build step; PostgreSQL on Neon; raw parameterized SQL; the Fastify API is a thin layer over the
+engine. The frontend is `apps/web/` (own manifest and lockfile, `.github/workflows/web.yml`,
+contract-drift gate; see `apps/web/docs/`).
 V1 was removed 2026-12-04 and is archived at tag `archive/web-v1-final`.
 
 **Status:** the engine and the API are implemented and tested; the catalogue is seed data, so no price
