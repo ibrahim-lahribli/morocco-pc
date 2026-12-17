@@ -37,11 +37,11 @@ shared TEST data.
 | G1 | Error envelope for app errors | `{ error, message }`; `details` optional per-field validation; `request_id` on 429/500; no stack, SQL, filesystem path or relation name | `docs/api/CONTRACT.md` §Errors; `apps/api/src/contracts/errors.js`; `apps/api/src/app.js` error handler |
 | G2 | Unexpected server failure | 500 `INTERNAL_ERROR`, generic message and `request_id`; original error captured once with same request id; secret message never echoed | `apps/api/src/app.js:356-406`; `docs/api/CONTRACT.md` §Errors / §Observability |
 | G3 | Body over 10 KB | 413 `PAYLOAD_TOO_LARGE` in app envelope | `apps/api/src/app.js:52-53,364-369`; `docs/api/CONTRACT.md` §Endpoints |
-| G4 | Rate limit (GET, 120/min) | First 120 requests succeed; 121st is 429 `RATE_LIMITED` with `request_id` and numeric `Retry-After` header | `apps/api/src/app.js:20-22`; `docs/api/CONTRACT.md` §The 429 contract; route rate-limit constants |
+| G4 | Rate limit (GET, 120/min; `/v1/docs/json` has its own 120/min limit) | First 120 requests succeed; 121st is 429 `RATE_LIMITED` with `request_id` and numeric `Retry-After` header | `apps/api/src/app.js:20-22`; `apps/api/src/routes/docs.js`; `docs/api/CONTRACT.md` §The 429 contract |
 | G5 | Unknown routes / malformed route shapes | 404 `NOT_FOUND` in app envelope, no default Fastify `statusCode` field | `docs/api/CONTRACT.md` §Errors; BUG-2 pins current defect |
-| G6 | Invalid JSON / empty JSON / missing or unsupported content type | 400 or 415 client error in app envelope, never 500 | `docs/api/CONTRACT.md` §Errors; BUG-1/BUG-3 pin current defects |
+| G6 | Invalid JSON / empty JSON / absent or unsupported content type | 400 or 415 client error in app envelope, never 500 | `docs/api/CONTRACT.md` §Errors; BUG-1/BUG-3 pin current defects |
 | G7 | Path parameters longer than Fastify default limit | Schema-defined behavior (404 for a 101-character slug, 422 for >200-character slug, 404 for long id), in app envelope | `apps/api/src/contracts/catalog.js:140-142`; `apps/api/src/contracts/recommendations.js:200-202`; BUG-4 pins current defect |
-| G8 | Internal leakage guard on every error assertion | Bodies contain no SQL keywords, stack frames, `node_modules`, `.js:<line>`, `/srv/`, `/data/`, `/tmp/` or `relation "` | `docs/api/CONTRACT.md` §Errors; `assertNoInternalLeak` in test file |
+| G8 | Internal leakage guard on every error assertion | Bodies contain no SQL keywords (case-insensitive), stack frames, `node_modules`, `.js:<line>`, `/srv/`, `/data/`, `/tmp/` or `relation "`; a unit test proves lowercase SQL and path/stack leakage are rejected | `docs/api/CONTRACT.md` §Errors; `assertNoInternalLeak` in test file |
 
 ## GET /v1/health
 
@@ -64,6 +64,7 @@ shared TEST data.
 | # | Case | Expected | Source |
 |---|---|---|---|
 | D1 | OpenAPI document request | 200 JSON; `openapi: 3.0.3`, `info.version: 1.12.0`, title `morocco-pc API`; exactly the ten documented API paths; `/v1/docs/json` is hidden; documented methods declare their 200/201/404/409/422/429/500/503 responses | `routes/docs.js`; `contract/openapi-1.12.0.json`; `CONTRACT.md` §Logging and the OpenAPI document |
+| D2 | Request 121 in one minute | 429 `RATE_LIMITED` with `request_id` and numeric `Retry-After`; the route's own 120/min limit applies independently | `routes/docs.js` `DOCS_RATE_LIMIT`; `CONTRACT.md` §The 429 contract |
 
 ## POST /v1/recommendations
 
@@ -81,7 +82,7 @@ shared TEST data.
 | R10 | Unknown extra body field | 422 on field `extra` | `app.js` `ajv.removeAdditional: false`; `CONTRACT.md` §POST /v1/recommendations |
 | R11 | Payload over 10 KB | 413 `PAYLOAD_TOO_LARGE` | `app.js:52-53,364-369`; `CONTRACT.md` §Endpoints |
 | R12 | No active model / null vocabulary | 503 `SCORING_MODEL_UNAVAILABLE` | `app.js:370-375`; `CONTRACT.md` status codes |
-| R13 | Malformed JSON, empty JSON body, missing content type, text/plain JSON | 400/415 app envelope | BUG-1 / BUG-3 todo tests |
+| R13 | Malformed JSON, empty JSON body, absent content type (header omitted), text/plain JSON | 400/415 app envelope | BUG-1 / BUG-3 todo tests |
 | R14 | Unexpected server error | 500 `INTERNAL_ERROR`, sanitized, captured once | `app.js:390-405`; BUG-1 pins parser misclassification |
 
 ## GET /v1/recommendations/:id
@@ -180,14 +181,30 @@ shared TEST data.
 |---|---|---|---|
 | BUG-1 | Malformed JSON `{"budget_amount":` | 400 app error envelope | 500 `INTERNAL_ERROR` |
 | BUG-1 | Empty JSON body with `application/json` | 400 app error envelope | 500 `INTERNAL_ERROR` |
-| BUG-1 | Missing `Content-Type` on JSON body | 415 app error envelope | 500 `INTERNAL_ERROR` |
+| BUG-1 | Absent `Content-Type` on JSON body (header omitted entirely) | 415 app error envelope | 500 `INTERNAL_ERROR` |
 | BUG-2 | Unknown route `GET /v1/does-not-exist` | 404 `NOT_FOUND` app envelope | Fastify default 404 `{message,error,statusCode}` |
 | BUG-2 | Missing rank segment `/builds/swap-preview` | 404 `NOT_FOUND` app envelope | Fastify default 404 `{message,error,statusCode}` |
 | BUG-3 | `Content-Type: text/plain` with JSON body | 415 app error envelope (open question) | 422 `VALIDATION_ERROR` field `""` |
-| BUG-4 | Catalog slug 101 chars / 201 chars / history 101 chars | 404 `NOT_FOUND` / 422 field `slug` / 404 `NOT_FOUND` | 414 `FST_ERR_MAX_PARAM_LENGTH` default Fastify body |
-| BUG-4 | Recommendation id 101 chars | 404 `NOT_FOUND` app envelope | 414 `FST_ERR_MAX_PARAM_LENGTH` default Fastify body |
+| BUG-4 | Catalog slug 101 characters | 404 `NOT_FOUND` app envelope | 414 `FST_ERR_MAX_PARAM_LENGTH` default Fastify body |
+| BUG-4 | Catalog slug 201 characters | 422 `VALIDATION_ERROR` field `slug` | 414 `FST_ERR_MAX_PARAM_LENGTH` default Fastify body |
+| BUG-4 | Price-history slug 101 characters | 404 `NOT_FOUND` app envelope | 414 `FST_ERR_MAX_PARAM_LENGTH` default Fastify body |
+| BUG-4 | Recommendation id 101 characters | 404 `NOT_FOUND` app envelope | 414 `FST_ERR_MAX_PARAM_LENGTH` default Fastify body |
 
 See `BUG_REPORT.md` for request/expected/actual, severity, likely location and open questions.
+
+## Verification results (2026-12-17)
+
+- Contract suite (`node --test --test-concurrency=1 apps/api/test/db/contract.db.test.js`)
+  ran 3 consecutive times against the isolated PostgreSQL cluster: every run exited 0 with
+  `38 tests / 28 pass / 0 fail / 0 skipped / 10 todo`.
+- `npm run test:api:db` ran once against the same isolated cluster: exit 0 with
+  `58 tests / 48 pass / 0 fail / 0 skipped / 10 todo` (`test:api:db: 48 passed, 0 failed`).
+- Content-Type probe: a request with no `Content-Type` header (and one with an explicitly
+  empty `content-type: ''` header) returns 500 `INTERNAL_ERROR`; the captured underlying
+  Fastify error is `FST_ERR_CTP_INVALID_MEDIA_TYPE` with `statusCode: 415`. The existing
+  `text/plain` probe returns 422 `VALIDATION_ERROR` field `""`.
+- CI environment scope: CI ephemeral Postgres job permissions were verified; only a
+  separately provisioned Neon TEST branch remains untested.
 
 ## Verification commands
 

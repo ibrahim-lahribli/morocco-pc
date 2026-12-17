@@ -181,7 +181,7 @@ async function withAllOffersUnavailable(fn) {
 
 function assertNoInternalLeak(body) {
   const text = typeof body === 'string' ? body : JSON.stringify(body);
-  assert.doesNotMatch(text, /\b(SELECT|INSERT|UPDATE|DELETE)\b/, 'error body leaked SQL: ' + text);
+  assert.doesNotMatch(text, /\b(SELECT|INSERT|UPDATE|DELETE)\b/i, 'error body leaked SQL: ' + text);
   assert.doesNotMatch(text, /node_modules|\.js:\d+|\/srv\/|\/data\/|\/tmp\/|\\\\|relation "/, 'error body leaked a path/detail: ' + text);
   assert.doesNotMatch(text, /\bat\s+\w+\s+\(|\bstack\b|\bTypeError\b|\bError:/, 'error body leaked a stack: ' + text);
 }
@@ -830,6 +830,39 @@ test('GET rate limit answers 429 RATE_LIMITED with request_id and Retry-After', 
   }
 });
 
+test('GET /v1/docs/json rate limit answers 429 RATE_LIMITED with request_id and Retry-After', async () => {
+  const app = makeApp();
+  try {
+    const fresh = await app.inject({ method: 'GET', url: '/v1/docs/json' });
+    assert.equal(fresh.statusCode, 200);
+    for (let i = 1; i < 120; i += 1) {
+      const res = await app.inject({ method: 'GET', url: '/v1/docs/json' });
+      assert.equal(res.statusCode, 200, 'request ' + (i + 1) + ' remains under the docs 120/min limit');
+    }
+    const limited = await app.inject({ method: 'GET', url: '/v1/docs/json' });
+    assert.equal(limited.statusCode, 429);
+    assertErrorEnvelope(limited, 'RATE_LIMITED', { status: 429, requestId: true });
+    assert.match(String(limited.headers['retry-after']), /^[0-9]+$/);
+  } finally {
+    await app.close();
+  }
+});
+
+test('assertNoInternalLeak rejects lowercase SQL and stack or path leakage', () => {
+  assert.throws(
+    () => assertNoInternalLeak({ error: 'INTERNAL_ERROR', message: 'select * from secret_table' }),
+    /error body leaked SQL/
+  );
+  assert.throws(
+    () => assertNoInternalLeak({ error: 'INTERNAL_ERROR', message: 'delete from recommendation_query' }),
+    /error body leaked SQL/
+  );
+  assert.throws(
+    () => assertNoInternalLeak({ error: 'INTERNAL_ERROR', message: 'boom at handler (/srv/app/file.js:12)' }),
+    /error body leaked/
+  );
+});
+
 /* -------------------------------------------------------------------------- */
 /* known contract defects (todo until fixed)                                  */
 /* -------------------------------------------------------------------------- */
@@ -876,15 +909,14 @@ test('BUG-1: empty JSON body answers 400 in the app error envelope', {
   }
 });
 
-test('BUG-1: missing content-type on a JSON body answers 415 in the app envelope', {
-  todo: 'BUG-1: missing content-type falls through to 500 INTERNAL_ERROR',
+test('BUG-1: absent content-type on a JSON body answers 415 in the app envelope', {
+  todo: 'BUG-1: absent content-type falls through to 500 INTERNAL_ERROR',
 }, async () => {
   const app = makeApp();
   try {
     const res = await app.inject({
       method: 'POST',
       url: '/v1/recommendations',
-      headers: { 'content-type': '' },
       payload: JSON.stringify({ budget_amount: 9900, currency: 'MAD', use_case: 'GAMING' }),
     });
     assert.equal(res.statusCode, 415);
@@ -954,24 +986,46 @@ test('BUG-2: a missing rank path segment answers 404 with the app NOT_FOUND enve
   }
 });
 
-test('BUG-4: catalog path slugs longer than 100 characters stay in the app error envelope', {
+test('BUG-4: a 101-character catalog slug answers 404 NOT_FOUND, not default 414', {
   todo: 'BUG-4: Fastify maxParamLength rejects long path params with default 414 before the route schema',
 }, async () => {
   const app = makeApp();
   try {
-    const acceptedLength = 'a'.repeat(101);
-    const missing = await app.inject({ method: 'GET', url: '/v1/catalog/products/' + acceptedLength });
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/v1/catalog/products/' + 'a'.repeat(101),
+    });
     assert.equal(missing.statusCode, 404, 'the route schema allows a slug up to 200 characters');
     assertErrorEnvelope(missing, 'NOT_FOUND', { status: 404 });
+  } finally {
+    await app.close();
+  }
+});
 
-    const tooLong = 'a'.repeat(201);
-    const invalid = await app.inject({ method: 'GET', url: '/v1/catalog/products/' + tooLong });
+test('BUG-4: a 201-character catalog slug answers 422 VALIDATION_ERROR, not default 414', {
+  todo: 'BUG-4: Fastify maxParamLength rejects long path params with default 414 before the route schema',
+}, async () => {
+  const app = makeApp();
+  try {
+    const invalid = await app.inject({
+      method: 'GET',
+      url: '/v1/catalog/products/' + 'a'.repeat(201),
+    });
     assert.equal(invalid.statusCode, 422);
     assertValidation(invalid, 'slug');
+  } finally {
+    await app.close();
+  }
+});
 
+test('BUG-4: a 101-character price-history slug answers 404 NOT_FOUND, not default 414', {
+  todo: 'BUG-4: Fastify maxParamLength rejects long path params with default 414 before the route schema',
+}, async () => {
+  const app = makeApp();
+  try {
     const history = await app.inject({
       method: 'GET',
-      url: '/v1/catalog/products/' + acceptedLength + '/price-history',
+      url: '/v1/catalog/products/' + 'a'.repeat(101) + '/price-history',
     });
     assert.equal(history.statusCode, 404);
     assertErrorEnvelope(history, 'NOT_FOUND', { status: 404 });

@@ -11,12 +11,12 @@ behavior, and no application code was changed.
 
 | ID | Severity | Summary | Pinned tests |
 |---|---|---|---|
-| BUG-1 | Medium | Malformed JSON, empty JSON and missing content type fall through to 500 `INTERNAL_ERROR` | 3 todo tests |
+| BUG-1 | Medium | Malformed JSON, empty JSON and absent content type fall through to 500 `INTERNAL_ERROR` | 3 todo tests |
 | BUG-2 | Low | Unknown routes use Fastify's default 404 shape instead of the app `NOT_FOUND` envelope | 2 todo tests |
 | BUG-3 | Low (open question) | `text/plain` JSON body is validated as a non-object and returns 422 instead of 415 | 1 todo test |
-| BUG-4 | Medium | Path parameters over 100 characters are rejected by Fastify with default 414 before route schema validation | 2 todo tests |
+| BUG-4 | Medium | Path parameters over 100 characters are rejected by Fastify with default 414 before route schema validation | 4 todo tests |
 
-## BUG-1: JSON parser and missing content-type errors are reported as 500 INTERNAL_ERROR
+## BUG-1: JSON parser and absent content-type errors are reported as 500 INTERNAL_ERROR
 
 **Severity:** Medium. Client input errors are misclassified as server incidents; they also
 trigger error capture/monitoring noise and return a server-error envelope instead of a
@@ -40,7 +40,7 @@ Content-Type: application/json
 
 ```http
 POST /v1/recommendations
-<no Content-Type header>
+<no Content-Type header; header omitted entirely>
 
 {"budget_amount":9900,"currency":"MAD","use_case":"GAMING"}
 ```
@@ -50,7 +50,7 @@ POST /v1/recommendations
 - Malformed JSON: `400` with the app error envelope (`{ "error": "...", "message": "..." }`,
   no stack/SQL/path leak).
 - Empty JSON body: `400` with the app error envelope.
-- Missing `Content-Type` for a JSON body: `415` with the app error envelope.
+- Absent `Content-Type` for a JSON body: `415` with the app error envelope.
 
 **Actual:**
 
@@ -59,6 +59,11 @@ All three return `500`:
 ```json
 {"error":"INTERNAL_ERROR","message":"Internal server error","request_id":"req-n"}
 ```
+
+The absent-header test omits `headers` entirely and is genuinely header-less. A separate
+probe sending an explicit empty header (`Content-Type: ''`) produced the same 500 response.
+In both cases the captured underlying Fastify error is `FST_ERR_CTP_INVALID_MEDIA_TYPE`
+with `statusCode: 415`.
 
 **Likely location:** `apps/api/src/app.js:356-406` (`app.setErrorHandler`). The handler maps
 Ajv validation, 413, 503 and 429, but does not map Fastify JSON parsing / content-type
@@ -152,11 +157,14 @@ GET /v1/recommendations/<101 'a' characters>
 - Price-history slug of 101 characters: `404 NOT_FOUND`.
 - Recommendation id of 101 characters: `404 NOT_FOUND` (non-UUID ids are documented 404s).
 
-**Actual:** all return `414` with the default Fastify body, for example:
+**Actual:** all four return `414` with the default Fastify body, for example:
 
 ```json
 {"error":"Bad Request","code":"FST_ERR_MAX_PARAM_LENGTH","message":"'/v1/catalog/products/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' is exceeding the max param length","statusCode":414}
 ```
+
+Each request is pinned as an independent `todo` test in `contract.db.test.js`, and each one
+currently fails with an observed `414` before reaching the route schema.
 
 **Likely location:** `apps/api/src/app.js` Fastify construction (no `maxParamLength` option,
 default 100) conflicting with `apps/api/src/contracts/catalog.js:140-142`
@@ -174,6 +182,16 @@ string); alternatively the route contract could explicitly document 414 if that 
    schema already advertises 200-character slugs, so the current 100-character cut-off is an
    undocumented contradiction.
 3. **JSON parse error status (BUG-1):** The todo tests expect `400` for malformed/empty JSON
-   and `415` for missing `Content-Type`; if the service prefers `422` for malformed JSON, the
+   and `415` for absent `Content-Type`; if the service prefers `422` for malformed JSON, the
    status assertion should be aligned with an explicit contract decision, but it should still
    remain a 4xx app envelope rather than `500 INTERNAL_ERROR`.
+
+## Verification (2026-12-17)
+
+- Contract suite (`node --test --test-concurrency=1 apps/api/test/db/contract.db.test.js`)
+  ran 3 consecutive times; each exited 0 with `38 tests / 28 pass / 0 fail / 0 skipped /
+  10 todo`.
+- `npm run test:api:db` ran once; exit 0 with `58 tests / 48 pass / 0 fail / 0 skipped /
+  10 todo` (`test:api:db: 48 passed, 0 failed`).
+- Environment scope: CI ephemeral Postgres job permissions were verified; only a separately
+  provisioned Neon TEST branch remains untested.
