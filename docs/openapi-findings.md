@@ -17,7 +17,7 @@ and example checks.
 2. **Unknown routes do not use the API error envelope.** `GET /v1/nope` returns Fastify's default
    `{"message":"Route GET:/v1/nope not found","error":"Not Found","statusCode":404}`. The standalone
    document documents only registered routes; it does not claim this envelope is universal.
-3. **`413 PAYLOAD_TOO_LARGE` is implemented and listed in `docs/api/CONTRACT.md`, but is absent
+3. **`413 PAYLOAD_TOO_LARGE` is implemented and listed in `apps/api/docs/CONTRACT.md`, but is absent
    from both POST route schemas.** Both POST operations declare their other statuses in their
    Fastify `schema.response`, yet omit `413`, so the served OpenAPI document omits it. The
    standalone document declares `413` with the shared error envelope and an example for both POSTs.
@@ -29,7 +29,7 @@ and example checks.
    changing the served contract.
 5. **`X-Request-Id` is exposed in CORS but never sent by the server.** `apps/api/src/app.js` lists
    `X-Request-Id` in `Access-Control-Expose-Headers` and its comment describes it as the support
-   handle on a 500, and `docs/api/CONTRACT.md` repeats the claim, but no response carries an
+   handle on a 500, and `apps/api/docs/CONTRACT.md` repeats the claim, but no response carries an
    `X-Request-Id` header. Only the `request_id` field in 429/500 JSON bodies exists. The standalone
    document documents `request_id` in the body and does not declare an `X-Request-Id` response
    header.
@@ -106,7 +106,7 @@ findings):
   to the active scoring model and resolutions are checked from model configuration at runtime.
 - "Fixing" the `Type.Null()` OpenAPI rendering artifact on `price_status`, or changing the
   `best_offer` SQL ordering (VERIFIED offers before SEED_UNVERIFIED, then price, then id), which
-  matches `docs/api/CONTRACT.md` and route comments but can differ from a literal "cheapest
+  matches `apps/api/docs/CONTRACT.md` and route comments but can differ from a literal "cheapest
   eligible" reading.
 - Changing the 413/parser error handling (malformed JSON returning 500) or the unknown-route
   envelope, since these are API behaviour changes outside this documentation task.
