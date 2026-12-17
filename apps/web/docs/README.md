@@ -6,7 +6,7 @@ an SEO/GEO rule set for it would require.
 
 ## Verification baseline
 
-Every statement in these eight documents was checked against the tree at this commit, on this date.
+Every statement in these nine documents was checked against the tree at this commit, on this date.
 
 | Item | Value |
 |---|---|
@@ -60,6 +60,7 @@ browser suite starts its own server with `API_BASE_URL=""` and answers every `/v
 | 5 | [AGENT_RULES.md](AGENT_RULES.md) | You are an agent about to change this app — read this before the others |
 | 6 | [OPEN_POINTS.md](OPEN_POINTS.md) | You want the known defects, ranked, with evidence |
 | 7 | [REDESIGN_REPORT.md](REDESIGN_REPORT.md) | You want the 2026-12-07 sprint record — historical, partly superseded |
+| 8 | [DEPLOY_RENDER.md](DEPLOY_RENDER.md) | You are deploying the app to Render, or checking a first deployment |
 
 An agent should read [AGENT_RULES.md](AGENT_RULES.md) first, then the document for the layer it is
 changing.

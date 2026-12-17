@@ -1,0 +1,232 @@
+# Deploying `apps/web` on Render — runbook
+
+First deployment of the frontend as a Render **Web Service (Node)**. The owner creates the
+service by hand in the Render Dashboard from §1. This package is not added to `render.yaml` (see
+§2). Checked against the tree on 2026-12-17; local measurements are in §5 and §9.
+
+## 1. Service settings to enter in Render
+
+| Setting | Value |
+|---|---|
+| Service type | **Web Service** (runtime **Node**, not Docker) |
+| Name | `morocco-pc-web` (any name; the URL becomes `https://<name>.onrender.com`) |
+| Repository / branch | `ibrahim-lahribli/morocco-pc`, branch `master` (after this PR is merged) |
+| Root directory | `apps/web` |
+| Build command | `npm ci && npm run build` |
+| Start command | `npm run start` |
+| Node version | `22` (see below) |
+| Region | **Frankfurt** (the same region as the API service `morocco-pc-api-eu` in `render.yaml` and the Neon project `morocco-pc-eu`) |
+| Instance type | **Free** for the first dev deployment (sleeps after idle, see §7). Paid always-on later. |
+| Health check path | `/etape/1` |
+| Auto-deploy | **After CI Checks Pass** on `master` (recommended, see below) |
+| Environment variables | `API_BASE_URL` only (see below) |
+
+**Start command.** `npm run start` runs `node scripts/start.mjs`. The script reads Render's
+`PORT` variable, falls back to `3300` when `PORT` is unset, and runs
+`next start -H 0.0.0.0 -p <port>`. The old start script hard-coded `-p 3300`, which ignores
+`PORT`.
+
+**Node version.** `apps/web/package.json` declares `engines.node: ">=22"`. Render uses that
+range when nothing else is set, but an open-ended range resolves to the latest Node release
+(Render's current default was Node 24 at 2026-12-17), not to 22. CI (`.github/workflows/web.yml`)
+uses Node 22. Pin it either with the service environment variable `NODE_VERSION=22`, or by
+committing a `.node-version` file containing `22` at the repository root. `NODE_VERSION` is a
+platform build setting, not an application variable.
+
+**Environment variables.**
+- `API_BASE_URL=https://morocco-pc-api-eu.onrender.com` — the live EU API origin (the value in
+  `apps/web/.env.example`). It is the only application environment variable. It is read at
+  request time by `lib/api/base-url.ts`, so changing it needs a restart or redeploy, not a
+  rebuild. There is no `NEXT_PUBLIC_` variable; the browser calls its own origin.
+- Do **not** set `ALLOWED_ORIGINS` on the API for this service. It is not needed: the browser
+  calls `/v1/**` on the web service's own origin, and the Next route handler
+  `app/v1/[...path]/route.ts` calls the API server-to-server. There is no cross-origin browser
+  request.
+
+**Health check path.** `/etape/1` returns 200 from prerendered HTML and does not call the API.
+Do not use `/`: it answers 307 to `/etape/1`, and a 307 is not a healthy 200.
+
+**Auto-deploy.** Recommended: **After CI Checks Pass** on `master`. The web job in
+`.github/workflows/web.yml` runs typecheck, unit tests, the token gate, the contract-drift gate,
+build and the Playwright suite, so only a commit that passes those deploys. The web service holds
+no database credential, so automatic deploys are low risk. Choose **Off** if the owner wants
+every frontend deploy to be manual, like the API (`autoDeployTrigger: off`).
+
+## 2. Why `render.yaml` is not edited
+
+`render.yaml` defines one service today: `morocco-pc-api-eu` (type `web`, runtime `docker`,
+region `frankfurt`, plan `free`, health check `/v1/health`, `autoDeployTrigger: off`, one
+instance). It is a Blueprint for that API only.
+
+Adding a second service to the same Blueprint would create a Blueprint-managed web service and
+put the existing API service under Blueprint sync. A later sync from the dashboard could
+re-apply settings to the API service or trigger a redeploy. This PR leaves `render.yaml`
+untouched. Creating the web service by hand from §1 creates no Blueprint link. Moving it into a
+Blueprint later is a separate change with its own review.
+
+## 3. First deploy (owner, by hand)
+
+1. Render Dashboard → **New** → **Web Service** → connect `ibrahim-lahribli/morocco-pc`.
+2. Set branch `master`, root directory `apps/web`, build command `npm ci && npm run build`, start
+   command `npm run start`, region **Frankfurt**, instance type **Free**.
+3. Add the environment variable `API_BASE_URL` = `https://morocco-pc-api-eu.onrender.com`.
+4. Set the Node version pin (§1), health check path `/etape/1`, and auto-deploy.
+5. Create the service and wait for the first deploy. A clean build ends with
+   `Generating static pages (7/7)` and the route table.
+6. Note the service URL, for example `https://morocco-pc-web.onrender.com`. Use it as `HOST`
+   below.
+
+## 4. Post-deploy checks
+
+Every command is a read-only GET. Replace `HOST` with the real service origin.
+
+```bash
+HOST=https://<your-service>.onrender.com
+
+# 1. The step 1 page returns 200.
+curl -s -o /dev/null -w '%{http_code}\n' "$HOST/etape/1"
+# expected: 200
+
+# 2. The raw HTML carries the temporary noindex tag (no JavaScript).
+curl -s "$HOST/etape/1" | grep -o '<meta name="robots" content="noindex, nofollow"/>'
+# expected: one line, <meta name="robots" content="noindex, nofollow"/>
+
+# 3. The same-origin proxy reaches the API: presets returns 200 with JSON.
+curl -s -o /dev/null -w '%{http_code}\n' "$HOST/v1/presets?use_case=GAMING&currency=MAD"
+# expected: 200
+curl -s "$HOST/v1/presets?use_case=GAMING&currency=MAD" | head -c 200
+# expected: JSON (budget_stops and similar), not an error object.
+# If this is the first request after an idle period, the API may need about a minute to wake.
+
+# 4. One share URL from a known recommendation id (from the 2026-12-14 live POST recorded in
+# docs/REDESIGN_REPORT.md section 7).
+curl -s -o /dev/null -w '%{http_code}\n' "$HOST/c/3d611e98-f20f-4b61-9006-f712b8a805a3"
+# expected: 200. /c/[id] returns 200 for any id, so this proves the route renders; to check the
+# record really exists on the EU API, run the read-only GET below and expect 200:
+curl -s -o /dev/null -w '%{http_code}\n' "$HOST/v1/recommendations/3d611e98-f20f-4b61-9006-f712b8a805a3"
+# expected: 200 if the record is still in the API's database, 404 otherwise. Replace the id with
+# a current one if it is gone.
+
+# 5. An unknown step returns 404.
+curl -s -o /dev/null -w '%{http_code}\n' "$HOST/etape/9"
+# expected: 404
+```
+
+If check 3 returns 503 with `API_BASE_URL_NOT_SET`, the environment variable is missing or blank
+on the service. If it returns 503 with `UPSTREAM_UNAVAILABLE`, the API origin is wrong or
+unreachable.
+
+## 5. Measured build and runtime facts
+
+Measured on 2026-12-17 from a clean export of this branch (`git archive` of `apps/web`, no
+existing `node_modules`):
+
+| Check | Result |
+|---|---|
+| `npm ci` | exit 0 |
+| `npm run build` | exit 0; Next.js 15.5.29; 7 static pages generated; route table lists `/etape/1..3` as SSG, `/c/[id]` and `/v1/[...path]` as dynamic |
+| Build output | `.next/static/media` contains four `.woff2` files for Plus Jakarta Sans (self-hosted by Next at runtime) |
+| Start from the clean build on `PORT=4319` | `http://0.0.0.0:4319`, "Ready in 480ms"; `/etape/1` → 200; raw HTML has the noindex tag; `/etape/9` → 404 |
+| Start on `PORT=4317` | `http://0.0.0.0:4317`; `/etape/1` → 200 |
+
+`API_BASE_URL` is read at request time (measured with one build, unchanged `BUILD_ID`):
+
+| Start value | `/etape/1` | `/v1/presets?use_case=GAMING&currency=MAD` |
+|---|---|---|
+| unset / empty | 200 (app boots) | 503 `{"error":"API_BASE_URL_NOT_SET",...}` |
+| `http://127.0.0.1:9912` (local stub A) | 200 | 200, body from stub A |
+| `http://127.0.0.1:9913` (local stub B) | 200 | 200, body from stub B |
+
+**Google Fonts build dependency.** `app/layout.tsx` uses `next/font/google`
+(`Plus_Jakarta_Sans`). Next's font loader (`next/dist/compiled/@next/font/dist/google`) fetches
+the CSS from `https://fonts.googleapis.com/css2` and the `.woff2` files from Google's font host
+during `next build`, retries three times, and fails the build with
+`Failed to fetch 'Plus_Jakarta_Sans' from Google Fonts.` if the network is unavailable. A clean
+clone build therefore needs outbound HTTPS to Google Fonts. Render builds normally have network
+access, but a Google outage or a restricted build network will fail the build. The font setup is
+not changed in this PR. Mitigation for later: download the `.woff2` files, commit them in
+`apps/web`, and switch to `next/font/local`; that removes the build-time network dependency.
+
+**Port binding on the local Windows machine.** The Freebuff desktop environment injects a Node
+preload that rewrites a `0.0.0.0` bind to `127.0.0.1` (plain `node` shows the same). The start
+script passes `-H 0.0.0.0` to `next start`, and Next logs `http://0.0.0.0:<port>`; a local
+`netstat` cannot prove the public bind here. On Render, `0.0.0.0` is the normal bind.
+
+## 6. Temporary noindex
+
+Commit `9ba397f` ("feat(web): add temporary noindex,nofollow metadata and raw-HTML test") adds
+`robots: { index: false, follow: false }` to the root layout metadata in `app/layout.tsx` and one
+Playwright test, `e2e/noindex.spec.ts`, that checks the raw HTML of `/etape/1` and `/c/<id>`.
+Both routes emit `<meta name="robots" content="noindex, nofollow"/>`. It is **temporary**, until
+the owner decides the indexing and domain questions in `SEO_GEO.md` §6. Revert that commit alone
+when the decision is made.
+
+## 7. Cold starts
+
+Render's Free web service spins down after 15 minutes without inbound traffic and wakes in
+about one minute; Render shows its own loading page to the browser while waking (Render docs,
+checked 2026-12-17). The API service in `render.yaml` is also on the Free plan and sleeps after
+15 idle minutes. When the web service is awake but the API is asleep, the first proxied call
+wakes the API too. **Waking times for this deployment are UNVERIFIED** (no Render service exists
+yet). Expect up to about one minute for the web service and about one minute more for the API if
+both are asleep.
+
+What the UI shows while waiting:
+- Step 2 (`/etape/2`): the loading card shows `Chargement des configurations…`, and after 10
+  seconds it switches to `Le serveur se réveille. La première réponse peut prendre une trentaine
+  de secondes.` (`COPY.loading` / `COPY.waking` in `lib/constants.ts`, `WAKE_MS` in
+  `components/step2-content.tsx`).
+- Step 3 (`/etape/3`) and a share page (`/c/[id]`): `Chargement des configurations…` while
+  loading, then the error alert or the not-found state if the call fails.
+- Step 1 (`/etape/1`): the page paints immediately; its background call to `/v1/meta/options`
+  fails silently and the three usage cards stay selectable (open point L19 in `OPEN_POINTS.md`).
+
+## 8. Rate limit through the proxy
+
+The proxy forwards no client IP, and the API keys its rate-limit buckets on `request.ip`, so
+**all visitors share one API bucket**. For the routes the configurator uses:
+- `POST /v1/recommendations` — 30 per minute
+- `GET /v1/recommendations/{id}` — 120 per minute
+
+The swap routes are also 30 per minute. One busy visitor can exhaust the bucket for everyone.
+**This is accepted for the dev-only deployment.** A 429 on step 2 shows a countdown and keeps
+Retry disabled during it; on step 3 the Retry button stays disabled (open point B2). Fixing the
+shared bucket needs an owner decision on `TRUST_PROXY` or forwarding a client address from the
+proxy (open point B10); it is out of scope here.
+
+## 9. Rollback
+
+- **Rollback to the previous deploy:** Render Dashboard → the web service → **Deploys** →
+  open the previous deploy → **Rollback to this deploy**. Render serves the old build without
+  rebuilding. On the Free plan, rollback is available for the two most recent previous deploys.
+- **Or deploy a previous commit:** **Manual Deploy** → **Deploy a specific commit** → pick the
+  previous commit SHA on the branch.
+
+This service runs no migrations and holds no database credential, so a rollback is
+frontend-only. To remove only the temporary noindex, revert commit `9ba397f`.
+
+## 10. Still missing before a real launch
+
+- Production domain, DNS and TLS on Render (owner decision; `SEO_GEO.md` §6 item 8).
+- `metadataBase` and a canonical URL per route (`SEO_GEO.md` §7 PR 3).
+- Indexing policy decision and removal of the temporary noindex (`SEO_GEO.md` §6 items 1-3, 9-11).
+- `robots.txt` and sitemap only if the decision asks for them (`SEO_GEO.md` §7 PR 4).
+- Rate-limit decision: shared bucket / client IP handling (`OPEN_POINTS.md` B10).
+- Paid always-on plan for the web service and the API, with measured cold-start times.
+- Monitoring: uptime check, error tracking (the API's `SENTRY_DSN` is empty; the web app has no
+  error tracking), and Core Web Vitals measurement (open point L15).
+- `/c/[id]` soft 404 and the French not-found page (open points B1, B3).
+- Arabic/RTL product decision (open point X2).
+- Build dependency on Google Fonts (self-hosting option in §5).
+
+## 11. What was run and what is unverified
+
+| Check | State |
+|---|---|
+| Clean export `npm ci` + `npm run build` | PASS (2026-12-17) |
+| Production start on `PORT=4319` (clean build) and `PORT=4317` | PASS; `/etape/1` 200, noindex tag in raw HTML |
+| `API_BASE_URL` unset (503 `API_BASE_URL_NOT_SET`), stub A and stub B (200) on one build | PASS |
+| `npm run verify` in `apps/web` | PASS (typecheck, unit, tokens, api-types, Playwright) |
+| The exact curl commands in §4 against a real Render URL | **UNVERIFIED** — no Render service was created and no deploy was run |
+| Render cold-start and API-wake times | **UNVERIFIED** |
+| `0.0.0.0` bind observed by `netstat` on this machine | **UNVERIFIED** — local loopback rewriting; Next logs `0.0.0.0` |
