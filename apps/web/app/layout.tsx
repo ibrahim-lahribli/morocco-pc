@@ -12,6 +12,13 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: "Morocco-PC",
+  // TEMPORARY: noindex,nofollow until the owner decides the indexing policy
+  // and domain questions in apps/web/docs/SEO_GEO.md section 6 (owner
+  // decisions). Remove this `robots` block alone when those are decided.
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 /**
