@@ -39,7 +39,7 @@ lockfile, `.github/workflows/web.yml`; docs in `apps/web/docs/`). See
 | Frontend | `apps/web/` | [`../apps/web/docs/README.md`](../apps/web/docs/README.md) | [`../apps/web/docs/AGENT_RULES.md`](../apps/web/docs/AGENT_RULES.md) | [`ARCHITECTURE.md`](../apps/web/docs/ARCHITECTURE.md), [`STATES_AND_ERRORS.md`](../apps/web/docs/STATES_AND_ERRORS.md), [`UI_RULES.md`](../apps/web/docs/UI_RULES.md), [`SEO_GEO.md`](../apps/web/docs/SEO_GEO.md), [`OPEN_POINTS.md`](../apps/web/docs/OPEN_POINTS.md) | — | own typecheck/build; `check:api-types` contract-drift gate | own manifest, lockfile and `.github/workflows/web.yml` |
 
 `docs/ownership.json` is the machine-readable form of this map; `scripts/check-doc-links.js` and
-`npm run verify:docs` fail when an active document is missing from it or its links do not resolve.
+`npm run verify:docs` fail when an active document is missing from it or its links do not resolve. The checker resolves Markdown link targets only: a path written inside a backtick span, an anchor, a reference-style link or a non-Markdown file is not read, and a link to a redirect stub resolves, so a stale backticked citation is not caught.
 Generated documents are marked `generated: true` there and carry the `GENERATED FILE` banner.
 Frontend documents live under `apps/web/docs/` and are intentionally outside `docs/ownership.json`
 and the link checker (the frontend tree is excluded); their index is
