@@ -33,7 +33,7 @@
 -- A scoring model is identified by `name@version`; every golden artifact, gap
 -- row and decision records its pin. Mutating 1.0.0's configuration would make
 -- the same identity mean two different policies and silently invalidate that
--- evidence. The repo's recipe (`docs/RECIPES/add-a-scoring-model-version.md`)
+-- evidence. The repo's recipe (`packages/recommendation-core/docs/recipes/add-a-scoring-model-version.md`)
 -- is explicit: INSERT a new version.
 --
 -- ACTIVATION - 1.0.0 STAYS ACTIVE ON PURPOSE

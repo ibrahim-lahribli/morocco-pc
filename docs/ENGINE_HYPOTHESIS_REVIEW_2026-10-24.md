@@ -1,3 +1,5 @@
+> **Historical status (2026-12-16):** Dated review record cited as approval evidence by the golden approvals. Current engine documentation lives in `packages/recommendation-core/docs/`; preserve the dated record below unchanged.
+
 # Engine hypothesis review (H3) — golden thresholds, E5 and E6 acceptance
 
 **Date:** 2026-10-24

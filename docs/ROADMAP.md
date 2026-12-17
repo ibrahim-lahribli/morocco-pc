@@ -33,7 +33,7 @@ Unchanged from `PLAN_PLATFORM_CONSTRAINTS.md`, and the same rules `AGENTS.md` §
 | DB roles | `morocco_pc_api` is provisioned on shared and EU (self-check 21/21); the last recorded check said the EU host **uses it** (`check-deployed-role.js --target=env:TARGET_DATABASE_URL` PASS). That is dated evidence, not a live result: re-run the check before relying on it. The retired demo origin authenticated as `neondb_owner` (FAIL, session started 2026-11-06T18:12Z) until it was suspended that day |
 | Served scoring model | **Repo intent:** `render.yaml` pins `SCORING_MODEL_PIN: launch-v2@2.5.0` and seed 029 supplies that row; an unpinned database serves the newest ACTIVE row. **Live state is not verifiable from the repo — owner to verify** with `SELECT name, version, is_active FROM scoring_model ORDER BY name, version;` and the service boot line. The last recorded live state (2026-11-06) was `launch-v2@2.4.0` with 52 persisted passes; that is dated evidence, not today's pin |
 | CI | `unit-and-docs` on push/PR (includes the read-only catalogue-identity and deferred-rules gates when the secret exists); `recurring-gates` nightly + dispatch |
-| Tests | **Current (CI run `49056358181` on `bca78c2`, 2026-12-13):** engine **725**, scripts **937**, core **697** (hermetic run PASS), runtime **284**, API **222**, database-guard **15**; `test:api:db` **20** on the ephemeral job. **Historical:** engine 982, scripts 823, core 432 and API 193 were re-measured 2026-11-19 on `master` = `43fd8c8` (Node 24.21.0), and `test:api:db` 17 on TEST — kept as dated measurements, not current figures |
+| Tests | **Latest recorded CI values:** `test:scripts` **940** in run `49175161932` on `a3fc25fe` (2026-12-13); engine **725**, core **697** (hermetic run PASS), runtime **284**, API **222**, database-guard **15** in run `49081691280` on `bfcc7b3` (2026-12-13); `test:api:db` **20** on the ephemeral job. **Historical:** engine 982, scripts 823, core 432 and API 193 were re-measured 2026-11-19 on `master` = `43fd8c8` (Node 24.21.0), and `test:api:db` 17 on TEST — kept as dated measurements, not current figures |
 
 ## 3. Sprint ledger (21 sprints: 16 DONE, 3 PARTIAL, 2 NOT STARTED)
 
@@ -104,7 +104,7 @@ Render `morocco-pc-api-eu` auto-deploy is Off (owner-verified 2026-12-04, matche
 The launch-v2 activation run completed on 2026-10-09: seed 013 applied to the TEST branch, both models
 active, and the pinned v1 golden run byte-identical to its baseline except the model-identity header. The
 reversal steps are historical and are kept only in `docs/archive/briefs/step2-launch-v2-runbook.md`; the
-live procedure for a model activation is `docs/engine/recipes/add-a-scoring-model-version.md`.
+live procedure for a model activation is `packages/recommendation-core/docs/recipes/add-a-scoring-model-version.md`.
 
 ## 8. Where things live
 
@@ -113,8 +113,9 @@ live procedure for a model activation is `docs/engine/recipes/add-a-scoring-mode
 | What is implemented, and which environment is which | [`../CONTEXT.md`](../CONTEXT.md) |
 | What is still open | [`OPEN_POINTS.md`](OPEN_POINTS.md) |
 | Why a rule exists | [`RECOMMENDATION_ENGINE_DECISIONS.md`](RECOMMENDATION_ENGINE_DECISIONS.md) |
-| How the pipeline fits together | [`engine/ARCHITECTURE.md`](engine/ARCHITECTURE.md) |
-| What the HTTP surface promises | [`api/CONTRACT.md`](api/CONTRACT.md) |
+| How the pipeline fits together | [`../packages/recommendation-core/docs/ARCHITECTURE.md`](../packages/recommendation-core/docs/ARCHITECTURE.md) |
+| What the HTTP surface promises | [`../apps/api/docs/CONTRACT.md`](../apps/api/docs/CONTRACT.md) |
+| How the API is deployed and operated | [`../apps/api/docs/OPERATIONS.md`](../apps/api/docs/OPERATIONS.md) |
 | How to run one operation | [`RECIPES/`](RECIPES/) |
 | How to add a decision / migration / seed / model | [`RECIPES/`](RECIPES/) and [`decisions/TEMPLATE.md`](decisions/TEMPLATE.md) |
 | Operational lessons and measured numbers | [`../DEVELOPMENT_NOTES.md`](../DEVELOPMENT_NOTES.md) |

@@ -14,3 +14,18 @@ AGENTS.md text eol=lf
 *.js text eol=lf
 *.yml text eol=lf
 *.json text eol=lf
+
+# Code-adjacent layer documentation: LF by default, with explicit CRLF pins
+# for documents moved at their original CRLF endings.
+/README.md text eol=lf
+database/README.md text eol=lf
+packages/*/README.md text eol=lf
+apps/*/README.md text eol=lf
+packages/*/docs/**/*.md text eol=lf
+apps/*/docs/**/*.md text eol=lf
+packages/recommendation-core/docs/ARCHITECTURE.md text eol=crlf
+apps/offer-ingestion/docs/**/*.md text eol=crlf
+
+# Never mark binary evidence as text: the rules above would otherwise strip CR
+# bytes out of images committed under a docs directory.
+*.png binary

@@ -1,8 +1,6 @@
 # AGENTS.md — database (schema, seeds, ledger, roles)
 
-Scope: `database/migrations/`, `database/seeds/`, `database/migration-applies.jsonl`, and the
-database-facing scripts in `scripts/`. The schema is authoritative here, not in prose; the generated
-mirror is `docs/SCHEMA_REFERENCE.md` (never hand-edit it).
+Scope: `database/migrations/`, `database/seeds/`, `database/migration-applies.jsonl`, `database/recipes/`, and the database-facing scripts in `scripts/`. Start with `README.md`. The schema is authoritative here, not in prose; the generated mirror is `docs/SCHEMA_REFERENCE.md` (never hand-edit it).
 
 ## Non-negotiables
 
@@ -73,5 +71,5 @@ returns a connection **config object** (`{ connectionString, connectionTimeoutMi
 
 ## Recipes
 
-`recipes/add-a-migration.md`, `recipes/add-a-seed.md`, `recipes/provision-the-api-role.md`.
+[`recipes/add-a-migration.md`](recipes/add-a-migration.md), [`recipes/add-a-seed.md`](recipes/add-a-seed.md), [`recipes/provision-the-api-role.md`](recipes/provision-the-api-role.md).
 Deployment and first-launch procedures stay at `docs/RECIPES/`.

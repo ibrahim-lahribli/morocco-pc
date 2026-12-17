@@ -233,7 +233,7 @@ async function main() {
           ' SEED/UNVERIFIED offer(s) must not be presented as recently verified.'
       );
       console.log(
-        '        Refresh from a real retailer source (docs/ingestion/recipes/import-offers.md, "Refresh the catalog"),' +
+        '        Refresh from a real retailer source (apps/offer-ingestion/docs/recipes/import-offers.md, "Refresh the catalog"),' +
           ' then re-run this gate and node apps/offer-ingestion/gates/check-offer-provenance.js.'
       );
     } else {

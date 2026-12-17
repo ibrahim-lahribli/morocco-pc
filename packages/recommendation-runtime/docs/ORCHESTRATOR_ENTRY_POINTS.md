@@ -108,13 +108,12 @@ implementation's source directly.
   `./persistence`) — resolved through Node from outside the repository by
   `scripts/lib/runtime-package-exports.test.js`.
 
-  The three namespaces the orchestrator resolves from both depths keep their runtime composites
-  (`src/candidates/`, `src/filtering/`, `src/scoring/`), each composed from the pure core namespace
-  plus the SQL members and pinned by `test/namespace-barrels.test.js`. Those composites are the
-  legacy mixed barrels RELOCATED, not published namespaces: they are absent from `exports`, from
-  `src/index.js` and from `test/export-surface.json`, and
-  `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5 records the RFC question the relocation
-  raises, its alternatives and the owner decision it requests.
+  The temporary relocated composites (`src/candidates/`, `src/filtering/`, `src/scoring/`) and
+  their old-path shims were deleted by step 6c and step 6d; the orchestrator now requires the pure
+  namespaces through `../core-entry` and the SQL members through `../loaders`.
+  `test/namespace-barrels.test.js` pins that post-deletion surface, and
+  `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5 records the owner decision and the
+  closure.
 - **W3's own prerequisites are NOT closed by the move.** Step 5 remains open until the Step 5
   **acceptance review** of this implementation happens — the §11.5 surface itself was approved as
   written by decision A2 on 2026-11-11, so the interface is not awaiting ratification. Runtime
@@ -125,6 +124,6 @@ implementation's source directly.
 - **Step 4 acceptance belonged to Agent 2.** Agent 2's interface acceptance of step 4
   (recommendation-core) was a prerequisite before W1 could extract any runtime module; W1 has since
   moved the ten modules above.
-- **Docker COPY ownership (review C7) is resolved.** `apps/api/Dockerfile` copies both
-  `packages/recommendation-core` and `packages/recommendation-runtime` (manifest plus `src`), which
-  is what the old-path shims require at run time; W0 did not change the Dockerfile.
+- **Docker COPY ownership (review C7) is resolved.** `apps/api/Dockerfile` copies the API plus the
+  recommendation packages and database-guard (manifest plus `src`); no old-path shims remain after
+  step 6d.

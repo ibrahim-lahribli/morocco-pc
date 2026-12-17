@@ -1,3 +1,5 @@
+> **Historical status (2026-12-16):** This brief is the E0–E8 epic spine cited by `test/golden/scenarios.json`. Its engine-contract statements are superseded by `packages/recommendation-core/docs/ARCHITECTURE.md` and the decision log; keep the file in place for golden provenance and do not update its dated contents.
+
 # Engine brief (authoritative for E0–E8)
 
 You own the recommendation engine only. Read AGENTS.md §§1–9 first, then docs/archive/ENGINE_BEHAVIOR_FINDINGS_2026-10.md. Branch: agent/engine. Neon branch: test-engine (never the shared DB). Decisions 37–44, gaps OG-39–OG-49. Do NOT edit apps/api/, database/migrations/, orchestrator/commit.js, persistence/, filtering/context-loader.js, candidates/loader.js. Need a schema change? Ask the Platform agent via a note in docs/ROADMAP.md.

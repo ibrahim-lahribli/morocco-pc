@@ -1,22 +1,16 @@
 # Extraction workflow — proving a recommendation-module move
 
-Status: the figures below were measured at `master` = `30b459b` (2026-11-17), after PR #33 (`7d5f3b6`) and
-PR #34 (`30b459b`), and they hold unchanged at `master` = `de659ad` (2026-11-17, PR #35). Both are
-historical measurement points, not the current head. **The current head at this revision is `bfcc7b3` (2026-12-13), after steps 4, 5 and 6 and RFC §12.3 PR A/B merged:** PR #36
-merged the step 4B PR 3 assembly batch as `57bca1c`, PR #37 merged the metadata-only package-description
-correction as `07dfd22`, PR #41 merged the step 4B PR 4 ranking batch
-(`step-4b-pr4`, baseline `07dfd22`) as `43fd8c8` on 2026-11-19 (PR #42 merged as `c3186bc` first), and PR #44
-merged the step 4B PR 5 retention batch (`step-4b-pr5`, baseline `0f439e0`) as `1a9d8cf` on 2026-11-19. `master` therefore contains all six core batches this workflow has been used for, the six runtime batches and the offer-ingestion batch — 13 batches, 83 moves, 79 blob-identical plus 4 recorded edits at `bfcc7b3` —
-`step-4b-pr2`, `step-4b-pr3` (7 assembly modules), `step-4b-pr4` (4 ranking modules) and `step-4b-pr5` (5 retention modules) — so the namespaces `candidates`,
-`compatibility`, `filtering`, `assembly`, `ranking` and `retention` are published from `packages/recommendation-core/src/`
-and the identity re-export shims those moves left at their old paths were **deleted by step 6d** (R-35, PR #90), so those stage directories now hold only their test files. A sixth batch, `step-4b-pr6` (the 5 pure scoring modules,
-baseline `1a9d8cf`), is implemented on branch `feat/core-scoring-extraction` and adds a
-seventh namespace, `scoring`; it merged as PR #45 (`0f86f53`), and step 4 closed with PR #49 (`2569647`), which added `explanation` and `offers`, so `master` publishes **nine** namespaces and carries all six core batches. The runtime half merged as step 5 — PR #72 on 2026-11-27, re-merged as PR #75 on 2026-11-28 as `a74539a` — so `packages/recommendation-runtime/src/` holds all 23 runtime modules, and the identity shims its old paths carried were **deleted by step 6d** (R-35, PR #90). The ranking batch was measured on its branch at the implementation commit `64edd94` and was not re-measured after the merge, which moved no byte of it. The retention batch was measured at `0bd7e6f`: `test:unit` **942**, `test:core` **473 tests (471 pass / 2 skipped)**, `verify:extraction` **37 / 37**, ownership `--inventory=pr5` **93 tests / 190 assertions** at that commit (PR 6 later moved its one retained test, so the inventory now reports **40 tests / 123 assertions**). The scoring batch was measured at its branch head: `test:unit` **794**, `test:core` **622 tests (620 pass / 2 skipped)**, `test:scripts` **823**, `verify:extraction` **42 / 42**, ownership `--inventory=pr6` **184 → 184 tests and 402 → 402 assertions** (6 moved, 3 stayed). The assembly batch was measured at its implementation
-snapshot `89b0bb2` (not the branch head: two later commits, `11ca631` and `2c19a87`, changed documentation
-only — `CONTEXT.md` and this file — and neither changed implementation nor the measured counts); those
-figures are carried onto `master` by the merge, which moved no byte of the batch, and were **not**
-re-measured there. PR #37 (`07dfd22`) then changed the `packages/recommendation-core` package description
-without changing implementation. Re-measure before quoting any figure against a later commit.
+Status: current at `master` `bfcc7b3` (2026-12-13), after steps 4, 5 and 6 and RFC §12.3 PR A/B merged.
+The repository holds all 13 extraction batches — six core batches (`step-4b-pr2` through `step-4b-pr7`,
+merged through PR #49 `2569647`), six runtime batches (step 5, PR #72 re-merged as PR #75 `a74539a`)
+and the offer-ingestion batch (`apps/offer-ingestion/`) — 83 moves in total, 79 blob-identical plus
+4 recorded edits at `bfcc7b3`. `packages/recommendation-core/src/` publishes nine namespaces;
+`packages/recommendation-runtime/src/` holds all 23 runtime modules; and the eight ingestion modules,
+CLI and gates live under `apps/offer-ingestion/`. Step 6c deleted the three composite barrels and step
+6d deleted the 57 old-path identity shims (R-35, PR #90), so the legacy `src/recommendation/<stage>/`
+directories hold only their `*.test.js` files. Earlier batch measurements (assembly at `89b0bb2`,
+retention at `0bd7e6f`, scoring at branch head PR #45/#49, ranking at `64edd94`) are dated history;
+re-measure before quoting any figure against a later commit.
 
 Scope: how to plan, capture, move and **prove** a module extraction out of `src/recommendation/` into
 `packages/recommendation-core/`. This document changes no engine behaviour and authorises no move: each

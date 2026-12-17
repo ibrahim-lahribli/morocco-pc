@@ -162,7 +162,7 @@ describe('runtime package exports: private paths are unreachable', () => {
       PACKAGE_NAME + '/src/orchestrator/run',
       PACKAGE_NAME + '/src/persistence/persist-ranked',
       // The three mixed-barrel composites are the byte-identical-move seam, not
-      // a publication (docs/MIXED_BARRELS.md §5). If one ever resolved through
+      // a publication (packages/recommendation-runtime/docs/MIXED_BARRELS.md §5). If one ever resolved through
       // the package name, the runtime would be publishing the pure members it
       // re-exports and the ownership split would be gone.
       PACKAGE_NAME + '/candidates',

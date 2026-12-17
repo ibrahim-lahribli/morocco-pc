@@ -7,7 +7,7 @@
 // orchestrator at BOTH depths, and the only safe answer at the time was one
 // relocated mixed barrel per namespace with the old path as an identity shim.
 // The owner approved that as a TEMPORARY, step-6-scoped exception and made its
-// DELETION a condition (R-33, docs/MIXED_BARRELS.md §5.4). Step 6c discharged
+// DELETION a condition (R-33, packages/recommendation-runtime/docs/MIXED_BARRELS.md §5.4). Step 6c discharged
 // it: the four orchestrator modules now require `../loaders` for the SQL members
 // and reach the pure namespaces through `../core-entry`.
 //

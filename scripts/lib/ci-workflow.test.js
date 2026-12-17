@@ -705,6 +705,17 @@ test('the extraction evidence is path-scoped on push/PR and unconditional nightl
     'apps/api/src/server.js',
     'apps/web/src/app/page.tsx',
     'CONTEXT.md',
+    'packages/recommendation-core/docs/ARCHITECTURE.md',
+    'packages/recommendation-core/README.md',
+    'packages/recommendation-core/AGENTS.md',
+    'packages/recommendation-runtime/docs/ORCHESTRATOR_ENTRY_POINTS.md',
+    'packages/database-guard/README.md',
+    'apps/offer-ingestion/docs/PIPELINE_DESIGN.md',
+    'apps/offer-ingestion/docs/recipes/import-offers.md',
+    'apps/offer-ingestion/README.md',
+    'apps/offer-ingestion/AGENTS.md',
+    'apps/api/README.md',
+    'database/README.md',
   ]) {
     assert.equal(scopeRe.test(untouched), false, 'the scope must not cover: ' + untouched);
   }
@@ -758,6 +769,7 @@ test('the extraction evidence is path-scoped on push/PR and unconditional nightl
     'npm run test:api',
     'npm run check:contract',
     'node scripts/gen-decision-index.js --check',
+    'npm run check:doc-links',
     'node scripts/verify-docs.js --offline',
   ]) {
     assert.ok(pushJob.includes(command), 'unit-and-docs must keep: ' + command);

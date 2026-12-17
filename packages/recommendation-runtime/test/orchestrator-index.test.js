@@ -5,7 +5,7 @@
 //
 // The eight entry points moved into this package with their bytes unchanged, so
 // this file proves the surface: exactly the eight entries of
-// docs/ORCHESTRATOR_ENTRY_POINTS.md in that table's order, and every entry is
+// packages/recommendation-runtime/docs/ORCHESTRATOR_ENTRY_POINTS.md in that table's order, and every entry is
 // the module's own function.
 //
 // `runRecommendationCommit` is deliberately absent: it is internal to

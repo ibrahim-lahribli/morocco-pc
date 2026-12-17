@@ -160,7 +160,7 @@ async function readPassFacts(client, queryId) {
 // and 25 + 87 + 168 = 280 is exactly the pre-023 assessment total, so
 // 280 + 12 + 21 + 6 = 319.
 //
-// PROVENANCE (docs/RECIPES/step-5-database-acceptance.md §5.1). §5.1 asks a
+// PROVENANCE (docs/archive/acceptance/step-5-database-acceptance.md §5.1; archived 2026-12-16). §5.1 asks a
 // reconciling change to carry BOTH the static derivation above AND the §4.2
 // measurement from an acceptance branch, and the two must agree. That
 // measurement is OPERATOR-ONLY and has NOT been run, so Part II stays gated
