@@ -5,7 +5,7 @@ application code, scoring, ranking or migrations.
 
 - Test suite: `apps/api/test/db/contract.db.test.js`
 - Deterministic fixture database: `apps/api/test/helpers/contract-fixture.js`
-- Published contract: `contract/openapi-1.12.0.json` and `docs/api/CONTRACT.md`
+- Published contract: `contract/openapi-1.12.0.json` and `apps/api/docs/CONTRACT.md`
 - Schemas and route behavior: `apps/api/src/contracts/*.js`, `apps/api/src/routes/*.js`,
   `apps/api/src/app.js`, `apps/api/src/cache.js`
 
