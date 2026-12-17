@@ -1,6 +1,6 @@
 # Recommendation runtime — the three mixed-barrel splits
 
-Status: CURRENT for the publication split (RFC §11.2, §11.5) and for the W3 relocation recorded in §5.
+Status: HISTORICAL — the mixed-barrel split is complete (step 6c, PR #87, R-33 closed); the body below records the step-5 state and the owner-approved exception.
 `packages/recommendation-runtime/src/loaders/` exists (step 5 W1) and is a published subpath. The three
 composites `src/{candidates,filtering,scoring}/index.js` are the legacy mixed barrels relocated, NOT a
 publication: **the repository owner approved them on 2026-11-26 as a temporary, step-6-scoped exception

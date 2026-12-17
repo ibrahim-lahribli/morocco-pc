@@ -13,11 +13,10 @@ builds, scores them, ranks them, picks a diverse top set, explains them and pers
 The engine is a Node.js library plus a PostgreSQL schema. Its stages are separable into pure logic
 and SQL-executing loaders/persistence (the architecture RFC §6.2 records that 15 non-ingestion
 modules execute SQL). One thin layer sits on it and owns no
-engine logic: `apps/api/` (Fastify, the HTTP contract, the connection pool). The V1 Next.js frontend
-was removed on 2026-12-04; it is archived at the annotated tag `archive/web-v1-final`, and the new
-frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`. Its consumer-side contract-drift
-gate and the `contract/**` CI trigger left with it and must be re-introduced by the new frontend
-(brief §5). There is no authentication anywhere in the tree.
+engine logic: `apps/api/` (Fastify, the HTTP contract, the connection pool). The frontend is
+`apps/web/` (own manifest and lockfile, `.github/workflows/web.yml`, contract-drift gate; see
+`apps/web/docs/`). V1 was removed on 2026-12-04 and is archived at the annotated tag
+`archive/web-v1-final`. There is no authentication anywhere in the tree.
 Offer ingestion's eight modules and their five suites live in `apps/offer-ingestion/src/` (RFC §12.3
 PR A, manifest batch `offer-ingestion-a`); its CLI (`bin/`) and the three offer gates (`gates/`)
 live in the app, and nothing under `scripts/` reaches it (RFC §12.3 PR B).
@@ -54,11 +53,9 @@ Node's real resolver from a throwaway consumer. The three legacy composite seam 
 (`src/{candidates,filtering,scoring}/index.js`) were the **owner-approved temporary exception** (Option A,
 2026-11-26; RFC §21.4, `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5); step 6c discharged it
 (PR #87) and they are gone.
-**Remaining work**: `apps/api/src/engine.js` imported `src/recommendation/**` directly until step 6b and now imports the engine and the guard by package specifier (PR #83), and the Step 5 acceptance items — the Step 5
-acceptance review of the §11.5 surface (A2 approved that interface as written on 2026-11-11; `master` now
-implements it, so no further owner ratification of the interface is pending), runtime characterization and
-provenance (`verify:extraction` 83 moves in 13 batches, 79 blob-identical plus 4 recorded edits, and `check:characterization` pr2-pr7 OK on the merged head), and the
-isolated TEST-branch database suite (UNKNOWN, not run) — are not closed. B1, B3-B7 remain open (B2 is superseded, B8 retired); B6/B7 wait on the hosting decision. Do not start the extraction from a documentation task.
+**Current state**: `apps/api/src/engine.js` imports the engine and the guard by package specifier (PR #83). The Step 5 acceptance review is settled (A2 approved the §11.5 surface as written on 2026-11-11; `master` implements it), and runtime characterization and provenance pass (`verify:extraction` 83 moves in 13 batches, 79 blob-identical plus 4 recorded edits; `check:characterization` pr2-pr7 OK on the merged head).
+
+**Open items**: the isolated TEST-branch database suite is UNKNOWN (not run); B1 and B3-B7 remain open (B2 is superseded, B8 retired; B6/B7 wait on the hosting decision). See [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) for the register. Do not start the extraction from a documentation task.
 
 ## 2. Read order
 
@@ -66,7 +63,7 @@ isolated TEST-branch database suite (UNKNOWN, not run) — are not closed. B1, B
    changed files since the session started.
 1. [`README.md`](README.md) — one page: what this is, safe quick start, navigation.
 2. [`CONTEXT.md`](CONTEXT.md) — the current state: what exists, which environment is which.
-3. [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) — what is still open (R-01 … R-43). This is the ONLY
+3. [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) — what is still open (R-01 … R-46). This is the ONLY
    answer to "what is left"; never reconstruct a backlog from a dated report.
 4. [`docs/ROADMAP.md`](docs/ROADMAP.md) — the programme and sprint ledger.
 5. [`docs/engine/ARCHITECTURE.md`](docs/engine/ARCHITECTURE.md) — the engine contract (pipeline,
@@ -124,9 +121,9 @@ picking a side.
 | `extraction-manifest.json` | versioned extraction provenance (schema: `scripts/lib/extraction-manifest.js`): one batch per extraction PR, each with its immutable baseline SHA, source/destination pairs, identity policy and optional characterization record (fixture, capture command, capture-commit subject, and any `capture_paths` the capture commit may add - each proven absent at the baseline) |
 | `database/migrations/` | authoritative schema, `001`–`023` |
 | `database/seeds/` | idempotent DML-only seed data |
-| `src/recommendation/` | the engine, one directory per pipeline stage |
+| `src/recommendation/` | legacy stage test files only; the engine lives in `packages/recommendation-core/` (pure logic) and `packages/recommendation-runtime/` (loaders, persistence, orchestrator) |
 | `apps/api/` | the HTTP API (Fastify, TypeBox contracts, SQL repository, Dockerfile) |
-| `apps/` | `api/` and `offer-ingestion/`; the V1 frontend was removed 2026-12-04 (archived at tag `archive/web-v1-final`), and the new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` |
+| `apps/` | `api/`, `offer-ingestion/` and `web/` (the frontend: own manifest and lockfile, `.github/workflows/web.yml`, contract-drift gate; see `apps/web/docs/`) |
 | `scripts/` | CLIs: migrations, seeds, schema checks, gates, measurements |
 
 ## 5. Hard rules (global)
@@ -195,9 +192,7 @@ Read the owning file before changing that layer:
 | `node scripts/run-migrations.js --check` | pending migrations |
 | `npm run check:whitespace` | whitespace errors against a base ref (`git diff --check`); a blank-at-EOF finding is exempt ONLY for a manifest-proven byte-identical extraction destination |
 
-There is no build or typecheck at the repository root; `lint:boundaries` is the only lint gate — do not invent another. The removed V1
-frontend was the only package with its own build; a new frontend will bring its own (see
-`docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`).
+There is no build or typecheck at the repository root; `lint:boundaries` is the only root lint gate — do not invent another. `apps/web/` owns its own typecheck and build (see `apps/web/docs/`).
 
 ## 8. Documentation commands
 
