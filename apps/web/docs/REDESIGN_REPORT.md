@@ -2,8 +2,9 @@
 
 > **HISTORICAL RECORD. Superseded as a description of the current app.**
 >
-> This report was written on **2026-12-07** and last amended on **2026-12-14**. It records the
-> S1–S6 sprints. It is **not** the current state of `apps/web`.
+> This report was written on **2026-12-07**; its original sprint content was last amended on
+> **2026-12-14**. The historical banner, correction table and inline `OUTDATED` notes were added on
+> **2026-12-16**. It records the S1–S6 sprints. It is **not** the current state of `apps/web`.
 >
 > Current truth lives in:
 >

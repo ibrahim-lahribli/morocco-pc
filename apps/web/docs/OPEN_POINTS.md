@@ -1,7 +1,8 @@
 # Open points — `apps/web`
 
-Frontend only. Ranked. Every item carries the evidence it rests on and a suggested fix. Checked at
-`59a8b22008ea77e4ef51a6b82e8c1aca093e3a0b` on 2026-12-16.
+Frontend first. Ranked. Every item carries the evidence it rests on and a suggested fix; the last
+section records two cross-boundary items that affect the frontend but are not fixed in this package.
+Checked at `59a8b22008ea77e4ef51a6b82e8c1aca093e3a0b` on 2026-12-16.
 
 Paths are relative to `apps/web/` unless they start with `apps/`, `contract/`, `.github/` or the
 repository-root `docs/`, which are relative to the repository root.
@@ -113,7 +114,7 @@ lines for six requests.
 with no fallback (`app/etape/[step]/page.tsx:15`). Adding `app/not-found.tsx` is not known to
 remove it. The fix needs its own investigation; do not assume B3 fixes this.
 
-### B10 — The proxy relays no client address
+### B10 — The proxy relays no client address, so every visitor shares the API's rate-limit buckets
 
 **Evidence.** `app/v1/[...path]/route.ts:58-66` forwards only `Accept` and, when there is a body,
 `Content-Type`. No `X-Forwarded-For`, no `X-Real-IP`, no client IP. `apps/api` keys every rate-limit
@@ -123,8 +124,13 @@ the proxy's address (`apps/api/src/app.js:219-226`); `render.yaml:79-80` declare
 `apps/api/test/unit/rate-limit.test.js:135-149` — "trustProxy off (the default) ignores
 X-Forwarded-For: two addresses share one bucket".
 
-**Why it matters.** Every visitor to the deployed frontend shares one rate-limit bucket per route.
-`POST /v1/recommendations` is 30 per minute for the whole internet.
+**Why it matters.** Every visitor to the deployed frontend shares the API's bucket for each route.
+The two buckets the configurator uses have different limits: `POST /v1/recommendations` is **30 per
+minute** and `GET /v1/recommendations/:id` is **120 per minute**
+(`apps/api/src/routes/recommendations.js:108-109,544,679`). The limit is per route, not per visitor
+(`apps/api/src/app.js:20`), so one busy visitor can exhaust either bucket for everyone. The swap
+routes are also 30 per minute (`:115,737,896`), but no app code calls them today; the proxy allowlist
+still names them (`lib/api/paths.ts:20-21`).
 
 **Suggested fix.** This crosses the boundary: either the proxy sends a forwarding header, or the API
 sets `TRUST_PROXY` to the proxy's address. Both are outside `apps/web`'s scope; raise it as an
@@ -289,6 +295,63 @@ nothing calls it.
 
 **Suggested fix.** Use it for a liveness check, or remove it from the allowlist — which also means
 updating the pinned set in `scripts/check-api-types.mjs:63-75`.
+
+### L19 — Step 1's metadata failure is silent
+
+**Evidence.** `components/step1-content.tsx:21-36` catches any failure of `getMetaOptions()` and calls
+`setServed(null)` (`:28-32`), so every usage card stays selectable. There is no alert, no console
+message and no test id. A 2xx whose body lacks `use_cases` throws inside the `.then` (`:26`), so the
+same `.catch` runs and the step degrades to the same state.
+[STATES_AND_ERRORS.md](STATES_AND_ERRORS.md) §2 records both.
+
+**Why it matters.** A permanently broken `/v1/meta/options` is invisible: the step looks healthy and
+the user gets the full three-card choice even when the API no longer offers one of the usages.
+
+**Suggested fix.** Render a non-blocking notice when the metadata call fails, and add an e2e case
+that fails the route and asserts the notice. The three cards may stay selectable; the point is that
+the degradation is visible.
+
+## Cross-boundary and product
+
+These affect what `apps/web` shows, but the fix is not in this package. They are recorded here so the
+frontend documents do not imply the issue is solved or that it is the frontend's fault.
+
+### X1 — Default builds came back with UNKNOWN compatibility (engine/data; status UNKNOWN)
+
+**Evidence.** The one live POST recorded in [REDESIGN_REPORT.md](REDESIGN_REPORT.md) §7
+(2026-12-14, `3d611e98-f20f-4b61-9006-f712b8a805a3`) returned three builds — PERFORMANCE, BALANCED
+and VALUE — all with `compatibility_status: "UNKNOWN"`. The frontend renders UNKNOWN correctly:
+`compatibilityOf` (`lib/api/views.ts:168-185`) produces the warning panel that names the value, and
+`e2e/step3.spec.ts:138-170` gates it.
+
+**Why it matters.** UNKNOWN is a valid engine result, not a UI failure. If the default GAMING path
+always returns UNKNOWN, the configurator can never reassure a user that a build is compatible, and
+the cause is in the engine's compatibility inputs, not in this package.
+
+**Status.** **UNKNOWN.** The observation is a single dated response. No fresh API call was made for
+this documentation, and the current engine/data status is not asserted. Re-check with a new POST
+before treating it as fixed or as still present.
+
+**Suggested fix.** Out of scope here. Investigate the engine's compatibility inputs for the default
+GAMING preset; the frontend already renders every status it can receive.
+
+### X2 — Arabic and RTL are not implemented (product)
+
+**Evidence.** `app/layout.tsx:28` hardcodes `<html lang="fr" dir="ltr">`; the comment at `:17-21`
+says `fr` is the only locale in this phase and `dir` is declared explicitly so a future `ar` locale
+does not have to restructure the shell. There is no `ar` locale, no message catalogue and no
+RTL-specific layout. [SEO_GEO.md](SEO_GEO.md) §4.11 rule 11.6 records the requirement if Arabic is
+added.
+
+**Why it matters.** The Moroccan market is bilingual. If Arabic is a launch requirement, the app
+does not meet it; if it is not, the gap should be an explicit product decision rather than an
+unstated omission.
+
+**Status.** Not implemented. Whether it blocks launch is an owner decision
+([SEO_GEO.md](SEO_GEO.md) §6 item 11).
+
+**Suggested fix.** Decide whether Arabic is in scope. If yes, add an `ar` locale with `dir="rtl"`,
+mirror the layout and gate both directions; if no, record the deferral.
 
 ## Not an open point
 

@@ -239,10 +239,14 @@ not be read.
 
 | # | Rule | Level | Why | Source | Status | How to test |
 |---|---|---|---|---|---|---|
-| 15.1 | Do not create `llms.txt` or any other special machine-readable file for Google Search | SKIP | "You don't need to create new machine readable files, AI text files, markup, or Markdown to appear in Google Search (including its generative AI capabilities), as Google Search itself doesn't use them." | [AI features](https://developers.google.com/search/docs/appearance/ai-features) — 2026-12-16 | CONFIRMED | — |
+| 15.1 | Do not create `llms.txt` or any other special machine-readable file for Google Search | SKIP | "You don't need to create new machine readable files, AI text files, markup, or Markdown to appear in Google Search (including its generative AI capabilities), as Google Search itself doesn't use them." This is a Google-specific statement, not evidence that every AI search provider ignores such files (rule 15.5). | [AI features](https://developers.google.com/search/docs/appearance/ai-features) — 2026-12-16 | CONFIRMED | — |
 | 15.2 | If an `llms.txt` is created anyway, expect no effect on Google Search | note | "Doing so will neither harm nor help your site's visibility or rankings in Google Search, as Google Search ignores them." | [AI features](https://developers.google.com/search/docs/appearance/ai-features) — 2026-12-16 | CONFIRMED | — |
 | 15.3 | Do not chunk content or rewrite it for AI systems | SKIP | Google states neither is needed | [AI features](https://developers.google.com/search/docs/appearance/ai-features) — 2026-12-16 | CONFIRMED | — |
 | 15.4 | Optimising for generative AI search is optimising for the search experience | note | "From Google Search's perspective, optimizing for generative AI search is optimizing for the search experience, and thus still SEO." | [AI features](https://developers.google.com/search/docs/appearance/ai-features) — 2026-12-16 | CONFIRMED | — |
+| 15.5 | Do not add special AI markup for any AI search provider until that provider documents a requirement | SKIP | No provider-neutral markup standard was found. Rule 15.1 is Google Search's statement; the other providers' pages document crawler user agents, not a markup requirement | [Google AI features](https://developers.google.com/search/docs/appearance/ai-features), [OpenAI bots](https://developers.openai.com/api/docs/bots), [Perplexity bots](https://docs.perplexity.ai/guides/bots), [Anthropic bots](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) — 2026-12-16 | **UNPROVEN** — no universal standard was found, so "no provider needs it" is not confirmed | do not implement; re-read the provider's own documentation before adding any markup |
+
+Rule 15.1 is confirmed for Google Search only. Rule 15.5 records the separate, unproven claim that
+no AI search provider needs special markup; it stays SKIP until a provider documents a requirement.
 
 ### 4.16 Crawler fundamentals
 
@@ -284,6 +288,24 @@ These are not decided here. Each one changes what §7 can build.
    Search (rule 15.2).
 7. Whether price markup is ever appropriate, which requires the prices to stop being seed data.
 8. What the production domain is, which `metadataBase`, canonical and sitemap URLs all depend on.
+9. Whether search-engine crawlers may access the site at all — separately from the training-crawler
+   decision in item 5. This covers `Googlebot`, `bingbot` and the vendors' search agents
+   (`OAI-SearchBot`, `PerplexityBot`, `Claude-SearchBot`), not only the training agents.
+10. The URL and locale strategy: whether `/etape/{n}` and `/c/{id}` stay the canonical URLs, and
+    whether any second locale is added. A locale change affects canonical, `hreflang` and sitemap
+    URLs (rules 11.2-11.5).
+11. Whether Arabic is a launch requirement, and if so whether it ships as a full `ar` locale with
+    `dir="rtl"` and a mirrored layout (rule 11.6), or is deferred.
+12. Which render service type the production app uses — a long-running Node server, a
+    serverless/edge target, or a static export. The indexing policy in §5 and the server-rendering
+    work in §7 depend on it.
+13. Which port the deployed app listens on, and whether the platform injects it (`PORT`) or it is
+    fixed. `metadataBase`, canonical URLs and the §8 launch checklist all assume a reachable origin.
+14. The price-freshness policy: how long a price is current, who refreshes it, and whether
+    `generated_at` may ever be presented as a price-verification time (rule 8.7).
+
+Items 9-14 are cross-cutting decisions that the first eight do not cover. They are undecided, like
+items 1-8.
 
 ## 7. Implementation backlog
 

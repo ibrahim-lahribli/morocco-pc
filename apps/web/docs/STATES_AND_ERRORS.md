@@ -80,7 +80,9 @@ Two calls in sequence: `getPresets(useCase, "MAD")` (`step2-content.tsx:77-101`)
 | Presets call failed | any throw | `setFailure`, `setStopsFallback(true)`, `setPresetsReady(true)`, `setLoading(false)` (`:87-97`) — then see §3.1 | **no gate** |
 | Slow first response | 10 s without an answer | The loading card switches from `COPY.loading` to `COPY.waking` (`:110-112`, `:215`) | **no gate** |
 | Refreshing | a new amount, builds already on screen | `build-refreshing` — `Mise à jour…` above the tabs (`:229-236`) | **no gate** |
-| Builds present | 2xx with `builds.length > 0` | Tabs when there are two or more, no strip for one (`:237-249`) | `e2e/step2.spec.ts:21-31,65-76` |
+| Three builds | 2xx with three builds | `build-tabs` with three tabs in the fixed BALANCED, PERFORMANCE, VALUE order (`lib/api/views.ts:148-155`), never the API's `rank`. Index 0 (BALANCED) is selected first; a refetch keeps the previously selected `strategy_key` and falls back to index 0 when that key is gone (`:133-137`). The badge is on BALANCED and each delta is against BALANCED (`components/build-tabs.tsx:131-145`) | `e2e/action-bar.spec.ts:55-92` asserts three tabs and clicks each one |
+| Two builds | 2xx with two builds | The same tab strip with two tabs in the fixed order; index 0 selected | `e2e/step2.spec.ts:21-31` |
+| One build | 2xx with one build | No tab strip: a single `tabpanel` with a visually hidden `Votre configuration` heading (`components/build-tabs.tsx:57-73`) | `e2e/step2.spec.ts:65-76` |
 | Zero builds | 2xx with `builds: []` | `build-empty`: `COPY.noBuilds` + `COPY.raiseBudget` (`:217-226`) | `e2e/step2.spec.ts:78-88` |
 | 422 | validation | `data-kind="validation"`, field errors inline | `e2e/step2.spec.ts:90-112` |
 | 429 | rate limit | `data-kind="rate-limited"`, `Réessayez dans N s`, retry disabled, countdown ticks once per second (`:168-172`) | `e2e/step2.spec.ts:114-133` |
