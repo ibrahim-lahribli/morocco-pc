@@ -5,7 +5,7 @@
 Column-level truth for every table in the `public` schema, generated from the
 live database (`information_schema` / `pg_catalog`). Per `AGENTS.md` section 9,
 `database/migrations/*.sql` remains the authoritative source; this file is a
-generated lookup so "does this column exist?" never requires reading 11 SQL files
+generated lookup so "does this column exist?" never requires reading 23 SQL files
 (the question that produced audit finding D2).
 
 <!-- schema-digest: 4110c1517a14a0ef -->

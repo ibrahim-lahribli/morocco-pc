@@ -123,7 +123,7 @@ WHERE p.name = 'Seed DeepCool AG400'
 -- br-proud-salad-axs4rxib, parent LSN 0/616AA50, created 2026-11-01T00:51:43Z with
 -- no compute. Audit target of the applied database: db:54ff6ea3f6e6.
 --
--- Applied through `npm run seed` (the documented path in docs/RECIPES/add-a-seed.md),
+-- Applied through `npm run seed` (the documented path in database/recipes/add-a-seed.md),
 -- exit 0 on every run. A digest of every catalog table (all *_spec, product,
 -- product_family, store, store_offer, cooler_socket_support, scoring_model) taken
 -- after run 2 and after run 3 is IDENTICAL, which is the idempotency proof - the

@@ -3,11 +3,11 @@
 Status: CURRENT for sections 1, 14 and 15 (moved verbatim), and CURRENT for the ownership section
 below: RFC section 11.5's boundary is now implemented (step 5 W1-W3, merged as PR #72 on 2026-11-27 and re-merged as PR #75 on 2026-11-28 as `a74539a`), so the runtime
 package holds every loader, the five persistence modules and the eight orchestrator modules. This document owns the **database-facing half** of the engine contract. It was split
-out of `docs/engine/ARCHITECTURE.md` on 2026-11-11 (Roadmap Step 2, RFC §16.5). The moved text is
+out of the engine architecture document on 2026-11-11 (Roadmap Step 2, RFC §16.5). The moved text is
 verbatim; section numbers are those of the original document so that existing "section 1/14/15"
 citations in decisions and code comments keep resolving.
 
-The engine half stays in [`../../../docs/engine/ARCHITECTURE.md`](../../../docs/engine/ARCHITECTURE.md).
+The engine half lives in [`../../recommendation-core/docs/ARCHITECTURE.md`](../../recommendation-core/docs/ARCHITECTURE.md).
 It remains a design baseline: the decisions in `docs/RECOMMENDATION_ENGINE_DECISIONS.md` and the code
 are authoritative where they disagree.
 
@@ -31,8 +31,8 @@ The step 5 harness enforces this boundary before any module moves:
 `test/boundary.test.js` statically rejects a pool, an environment read, a deep reach into core and
 any clock read other than `new Date(value)`, and `test/transaction-ownership.test.js` checks each
 orchestrator file against [`ORCHESTRATOR_ENTRY_POINTS.md`](ORCHESTRATOR_ENTRY_POINTS.md). The three
-mixed barrels (`candidates`, `filtering`, `scoring`) are published in two halves - see
-[`MIXED_BARRELS.md`](MIXED_BARRELS.md).
+mixed barrels (`candidates`, `filtering`, `scoring`) were split by publication, and their temporary
+relocated composites were deleted in step 6c/6d - see [`MIXED_BARRELS.md`](MIXED_BARRELS.md).
 
 The filtering pipeline is the exception to the word "loaders": `filterCandidatesForRecommendation`
 is **infrastructure composition** owned at `orchestrator/` (RFC §11.2) and published under
@@ -41,7 +41,7 @@ is **infrastructure composition** owned at `orchestrator/` (RFC §11.2) and publ
 
 Write safety (unchanged): write-capable tests run against `TEST_DATABASE_URL` through
 `packages/database-guard/src/index.js`; a real-database write needs a recorded restore point. See
-`docs/database/recipes/` and the root `AGENTS.md` hard rules.
+`database/recipes/` and the root `AGENTS.md` hard rules.
 
 ---
 

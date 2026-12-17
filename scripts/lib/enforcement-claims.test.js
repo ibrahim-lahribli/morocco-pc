@@ -4,7 +4,7 @@
 // module exists" detector behind `verify-docs` check 9.
 //
 // Uses node:test + node:assert/strict and node:fs for ONE test that scans the
-// real docs/engine/ARCHITECTURE.md; everywhere else the markdown is a parameter
+// real packages/recommendation-core/docs/ARCHITECTURE.md; everywhere else the markdown is a parameter
 // and the module lookup is injected, so no database is ever reached.
 // NOT part of `npm run test:unit` (that glob is `src/**/*.test.js`); it runs in
 // `npm run test:scripts`.
@@ -116,9 +116,9 @@ describe('findStaleEnforcementClaims', () => {
 
   // The other half of the contract: the corrected document itself is clean, so a
   // regression is caught by this suite as well as by verify-docs check 9.
-  it('finds nothing in the real docs/engine/ARCHITECTURE.md', () => {
+  it('finds nothing in the real packages/recommendation-core/docs/ARCHITECTURE.md', () => {
     const root = path.join(__dirname, '..', '..');
-    const doc = fs.readFileSync(path.join(root, 'docs', 'engine', 'ARCHITECTURE.md'), 'utf8');
+    const doc = fs.readFileSync(path.join(root, 'packages', 'recommendation-core', 'docs', 'ARCHITECTURE.md'), 'utf8');
     const found = findStaleEnforcementClaims(doc, {
       hasModule: (rel) => fs.existsSync(path.join(root, rel)),
     });

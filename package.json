@@ -23,6 +23,7 @@
     "gen:decisions": "node scripts/gen-decision-index.js",
     "gen:schema": "node scripts/gen-schema-reference.js",
     "verify:docs": "node scripts/verify-docs.js",
+    "check:doc-links": "node scripts/check-doc-links.js",
     "check:characterization": "node scripts/characterize-pr2.js --check",
     "check:characterization:pr3": "node scripts/characterize-pr3.js --check",
     "check:characterization:pr4": "node scripts/characterize-pr4.js --check",

@@ -24,7 +24,7 @@ The repo intent is ledger **23**; the ledger of any live database (shared, TEST 
 verifiable from the repo — the owner checks each with `node scripts/run-migrations.js --check` and
 reads `schema_migrations`.
 
-## 2. The engine (`packages/recommendation-core/src/` for pure logic, `packages/recommendation-runtime/src/` for loaders, persistence and orchestrator; stage tests under `src/recommendation/`)
+## 2. The engine (`packages/recommendation-core/src/` for pure logic, `packages/recommendation-runtime/src/` for loaders, persistence and orchestrator; legacy stage tests under `src/recommendation/`)
 
 No DB access, no clock, no randomness inside a stage; loaders and the orchestrator are the only
 impure edges. One pass, in order:
@@ -362,7 +362,7 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   §5.3 order, exited 0 and left residue 0 (the Step 5 database-acceptance runbook §10 records four
   deviations). The §11.5 surface
   acceptance review and its characterization/provenance record are **recorded 2026-11-29** on tree `970af61`
-  (`docs/RECIPES/step-5-runtime-surface-acceptance.md`), closing R-34. **Step 6 is executed:** the composites are deleted (R-33 CLOSED 2026-12-02), `apps/api/src/engine.js` imports the engine and the guard by package specifier (step 6b, PR #83), and **6d deleted the 57 old-path identity shims plus `src/recommendation/core-entry.js` (R-35 CLOSED 2026-12-04)** — `test:runtime` 302 → 284, `verify-docs` check 6 rewritten to the post-shim invariant. Nothing is deployed: the image has only been built and booted in CI.
+  (`docs/archive/acceptance/step-5-runtime-surface-acceptance.md`), closing R-34. **Step 6 is executed:** the composites are deleted (R-33 CLOSED 2026-12-02), `apps/api/src/engine.js` imports the engine and the guard by package specifier (step 6b, PR #83), and **6d deleted the 57 old-path identity shims plus `src/recommendation/core-entry.js` (R-35 CLOSED 2026-12-04)** — `test:runtime` 302 → 284, `verify-docs` check 6 rewritten to the post-shim invariant. Nothing is deployed: the image has only been built and booted in CI.
 - **CI boundary gates (2026-11-20).** One contract, `scripts/lib/core-approved-interface.js`, is enforced
   by both sides: `scripts/lib/core-package-surface.test.js` compares the declared `exports` map as a
   whole (a missing, additional or wrongly mapped subpath fails; `./package.json` is rejected by name even
@@ -443,7 +443,8 @@ module that reaches the engine, by package specifier since step 6b, and a test e
 presets, the read-only catalog (keyset paginated, provenance-labelled prices), the recommendation
 POST/GET pair, the swap preview and the append-only swap commit. POST and GET share one read path, so
 they cannot disagree about a persisted field. Rate limits are per-IP and `TRUST_PROXY` names the
-trusted proxy (default off). Writes are deduped by a catalog-aware key. See `docs/api/CONTRACT.md`.
+trusted proxy (default off). Writes are deduped by a catalog-aware key. See `apps/api/docs/CONTRACT.md`
+for the HTTP contract and `apps/api/docs/OPERATIONS.md` for deployment, production mode and the database role.
 
 The frontend is `apps/web/` (own manifest and lockfile, `.github/workflows/web.yml`,
 contract-drift gate; see `apps/web/docs/`). V1 was removed on 2026-12-04 and is archived at the
@@ -466,7 +467,8 @@ suite; the CLI and the three gates run from the app, and no file under `scripts/
 | `npm run start:api` | start the API (TEST branch, or `API_ALLOW_SHARED=1`) |
 | `npm run eval:scenarios -- --model=<name@version>` | the 20-scenario golden matrix |
 | `npm run gen:decisions` / `gen:schema` | regenerate the two generated docs |
-| `npm run verify:docs` (`--live` adds the DB checks) | doc-claim gates |
+| `npm run verify:docs` (`--live` adds the DB checks) | doc-claim gates, links and ownership |
+| `npm run check:doc-links` | active-doc links and `docs/ownership.json` coverage |
 | `npm run verify:replay -- --test-db` | replay every migration into an empty database and diff |
 | `node scripts/run-migrations.js --check` | pending migrations |
 | `check-offer-provenance.js` / `check-offer-freshness.js --fail-days=14` / `check-catalog-identity.js` | data gates |
@@ -479,8 +481,9 @@ Operational detail, gotchas and dated measurements live in `DEVELOPMENT_NOTES.md
 |---|---|
 | What is still open, with class/status/owner | `docs/OPEN_POINTS.md` |
 | Why a rule exists | `docs/RECOMMENDATION_ENGINE_DECISIONS.md` |
-| How the pipeline fits together | `docs/engine/ARCHITECTURE.md` |
-| What the HTTP surface promises | `docs/api/CONTRACT.md` |
+| How the pipeline fits together | `packages/recommendation-core/docs/ARCHITECTURE.md` |
+| What the HTTP surface promises | `apps/api/docs/CONTRACT.md` |
+| How the API is deployed and operated | `apps/api/docs/OPERATIONS.md` |
 | Programme and sprint history | `docs/ROADMAP.md` |
 | How to run one operation | `docs/RECIPES/` |
 | Column-level schema truth | `database/migrations/` then `docs/SCHEMA_REFERENCE.md` |

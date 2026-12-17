@@ -110,11 +110,12 @@ the impure edges, owned by `packages/recommendation-runtime/docs/LOADERS_AND_TRA
 
 | Area | Read | Recipes |
 |---|---|---|
-| Engine (pure logic) | [`docs/engine/ARCHITECTURE.md`](docs/engine/ARCHITECTURE.md) — pipeline, HARD/SOFT policy, compatibility, scoring, budget | [`docs/engine/recipes/`](docs/engine/recipes/) |
-| Runtime (loaders, snapshot, transaction) | [`packages/recommendation-runtime/docs/LOADERS_AND_TRANSACTIONS.md`](packages/recommendation-runtime/docs/LOADERS_AND_TRANSACTIONS.md) | — |
-| HTTP API | [`docs/api/CONTRACT.md`](docs/api/CONTRACT.md), then `apps/api/src/` module headers | [`docs/database/recipes/provision-the-api-role.md`](docs/database/recipes/provision-the-api-role.md) |
-| Offer ingestion | [`docs/ingestion/PIPELINE_DESIGN.md`](docs/ingestion/PIPELINE_DESIGN.md) | [`docs/ingestion/recipes/import-offers.md`](docs/ingestion/recipes/import-offers.md) |
-| Database (schema, migrations, seeds, role) | `database/migrations/*.sql` (the schema), `docs/SCHEMA_REFERENCE.md` (generated mirror) | [`docs/database/recipes/`](docs/database/recipes/) |
+| Engine (pure core) | [`packages/recommendation-core/README.md`](packages/recommendation-core/README.md), [`docs/ARCHITECTURE.md`](packages/recommendation-core/docs/ARCHITECTURE.md) — pipeline, HARD/SOFT policy, compatibility, scoring, budget | [`packages/recommendation-core/docs/recipes/`](packages/recommendation-core/docs/recipes/) |
+| Runtime (loaders, snapshot, transaction, orchestrator) | [`packages/recommendation-runtime/README.md`](packages/recommendation-runtime/README.md), [`docs/LOADERS_AND_TRANSACTIONS.md`](packages/recommendation-runtime/docs/LOADERS_AND_TRANSACTIONS.md), [`docs/ORCHESTRATOR_ENTRY_POINTS.md`](packages/recommendation-runtime/docs/ORCHESTRATOR_ENTRY_POINTS.md) | — |
+| Database guard | [`packages/database-guard/README.md`](packages/database-guard/README.md) | — |
+| HTTP API | [`apps/api/README.md`](apps/api/README.md), [`docs/CONTRACT.md`](apps/api/docs/CONTRACT.md), [`docs/OPERATIONS.md`](apps/api/docs/OPERATIONS.md), then `apps/api/src/` module headers | [`database/recipes/provision-the-api-role.md`](database/recipes/provision-the-api-role.md) |
+| Offer ingestion | [`apps/offer-ingestion/README.md`](apps/offer-ingestion/README.md), [`docs/PIPELINE_DESIGN.md`](apps/offer-ingestion/docs/PIPELINE_DESIGN.md) | [`docs/recipes/import-offers.md`](apps/offer-ingestion/docs/recipes/import-offers.md) |
+| Database (schema, migrations, seeds, role) | [`database/README.md`](database/README.md), `database/migrations/*.sql` (the schema), `docs/SCHEMA_REFERENCE.md` (generated mirror) | [`database/recipes/`](database/recipes/) |
 | Frontend (`apps/web/`) | [`apps/web/docs/`](apps/web/docs/) — own manifest and lockfile, `.github/workflows/web.yml`, contract-drift gate; V1 was removed 2026-12-04 and is archived at tag `archive/web-v1-final` | — |
 | Deployment and first launch | [`docs/RECIPES/`](docs/RECIPES/) | [`deploy-eu-colocation.md`](docs/RECIPES/deploy-eu-colocation.md), [`first-eu-launch.md`](docs/RECIPES/first-eu-launch.md), [`release-in-two-stages.md`](docs/RECIPES/release-in-two-stages.md) |
 
@@ -131,24 +132,22 @@ the impure edges, owned by `packages/recommendation-runtime/docs/LOADERS_AND_TRA
 
 ## Documentation layout
 
+[`docs/README.md`](docs/README.md) is the documentation index: layer ownership map, cross-layer
+references, generated documents, recipe index, old-path redirect table and authoring rules. Each
+layer keeps its README, `AGENTS.md` and docs beside its code:
+
 ```
-README.md            this page: what the project is, safely, and where to read
-AGENTS.md            agent index: read order, precedence, safety rules, links
-CONTEXT.md           current state (not a handoff, not history)
-DEVELOPMENT_NOTES.md dated operational evidence
-docs/
-  OPEN_POINTS.md  OPEN_GAPS.md  ROADMAP.md  GLOSSARY.md  TEST_MAP.md
-  RECOMMENDATION_ENGINE_DECISIONS.md      append-only decision log
-  DECISION_INDEX.md  SCHEMA_REFERENCE.md  DATA_STATE.md    GENERATED (never hand-edit)
-  engine/       ARCHITECTURE.md, recipes/, AGENTS.md
-  api/          CONTRACT.md
-  ingestion/    PIPELINE_DESIGN.md, recipes/, AGENTS.md
-  database/     recipes/
-  RECIPES/      deployment, release and documentation-governance recipes
-  decisions/  briefs/  architecture/  archive/
+packages/recommendation-core/    README.md, AGENTS.md, docs/ (ARCHITECTURE, MODULES, TESTING, recipes/)
+packages/recommendation-runtime/ README.md, AGENTS.md, docs/ (LOADERS_AND_TRANSACTIONS, ORCHESTRATOR_ENTRY_POINTS, MIXED_BARRELS)
+packages/database-guard/         README.md
+apps/api/                        README.md, AGENTS.md, docs/ (CONTRACT, OPERATIONS)
+apps/offer-ingestion/            README.md, AGENTS.md, docs/ (PIPELINE_DESIGN, recipes/)
+database/                        README.md, AGENTS.md, migrations/, seeds/, recipes/
+docs/                            cross-layer registers, decisions, RFC, briefs, recipes, archive; redirect stubs for old paths
 ```
 
-`docs/ARCHITECTURE.md`, `docs/API.md` and `docs/PIPELINE_DESIGN.md` no longer exist at those paths:
-they moved to `docs/engine/ARCHITECTURE.md`, `docs/api/CONTRACT.md` and
-`docs/ingestion/PIPELINE_DESIGN.md` on 2026-11-11. Citations of the old paths in the append-only
-decision log, `DEVELOPMENT_NOTES.md` and `docs/archive/**` are historical and are left as written.
+The 2026-11-11 paths (`docs/ARCHITECTURE.md`, `docs/API.md`, `docs/PIPELINE_DESIGN.md`), the
+2026-11-28/12-05 moves and the 2026-12-16 layer-documentation separation all redirect through the
+table in [`docs/README.md`](docs/README.md#7-old-paths-and-redirects). Citations of the old paths in
+the append-only decision log, `DEVELOPMENT_NOTES.md`, `docs/OPEN_GAPS.md` evidence and
+`docs/archive/**` are historical and are left as written.

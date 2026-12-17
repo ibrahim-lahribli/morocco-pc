@@ -1,6 +1,6 @@
 # AGENTS.md — HTTP API
 
-Scope: `apps/api/**`. The contract is `docs/api/CONTRACT.md` (v1.12.0); the authoritative OpenAPI
+Scope: `apps/api/**`. Start with `README.md`. The normative contract is `docs/CONTRACT.md` (v1.12.0) and operational material (running, DB target/role, deployment, observability, testing, limitations) is in `docs/OPERATIONS.md`; the authoritative OpenAPI
 document is `contract/openapi-1.12.0.json` (byte-compared by the snapshot test since step 3b moved it
 out of this app's test directory). This layer owns the HTTP surface and nothing else: `engine.js` is the
 only module that reaches the engine, by package specifier since step 6b, and a test enforces it.
@@ -16,9 +16,10 @@ only module that reaches the engine, by package specifier since step 6b, and a t
   each frontend. Backward compatibility is a separate gate against a Git ref, not a second file.
 - **Write safety.** `npm run start:api` refuses to start unless the target is provably the TEST branch,
   or `API_ALLOW_SHARED=1` is set explicitly. Never set that flag to make a local run work.
-- **Production credentials.** The deployed service connects as `morocco_pc_api` (column-scoped
-  `SELECT`/`INSERT`, no `UPDATE` anywhere), never the owner role. Environment values are supplied by
-  the host; nothing is committed and nothing is printed.
+- **Production credentials.** The deployed service connects as `morocco_pc_api` (SELECT on public
+  tables, INSERT on the seven Layer 4 tables, DELETE on `build_rejection` only, and three
+  column-scoped UPDATEs with no row-wide UPDATE), never the owner role. Environment values are
+  supplied by the host; nothing is committed and nothing is printed.
 - **Errors and limits are part of the contract.** A 503 means "no active scoring model"; the document
   declares 429/500 on every route and a test fails an undocumented one. `TRUST_PROXY` names the
   trusted proxy (default off) and the default-off case is tested.
@@ -47,4 +48,4 @@ node scripts/check-deployed-role.js               # read-only: does the deployed
   work; measure the band with `scripts/measure-db-roundtrip.js` rather than assuming.
 
 Deployment procedures: `docs/RECIPES/deploy-eu-colocation.md`, `docs/RECIPES/release-in-two-stages.md`.
-Role provisioning: `docs/database/recipes/provision-the-api-role.md`.
+Role provisioning: `database/recipes/provision-the-api-role.md`.
