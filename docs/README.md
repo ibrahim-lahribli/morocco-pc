@@ -8,10 +8,11 @@ source of truth for behaviour.
 
 `morocco-pc` is a PC build recommendation platform for the Moroccan market. Given a budget, a
 use case, an optional resolution and a priority, the engine selects compatible components,
-assembles builds, scores and ranks them, explains the choice and stores the pass. Node.js,
-CommonJS, no build step; PostgreSQL on Neon; raw parameterized SQL; a thin Fastify HTTP API
-over the engine. See [`../README.md`](../README.md) for the overview, quick start and guard
-rails.
+assembles builds, scores and ranks them, explains the choice and stores the pass. The engine
+and API are Node.js (CommonJS) with no build step; PostgreSQL on Neon; raw parameterized SQL;
+a thin Fastify HTTP API over the engine. The frontend is `apps/web/` (own manifest and
+lockfile, `.github/workflows/web.yml`; docs in `apps/web/docs/`). See
+[`../README.md`](../README.md) for the overview, quick start and guard rails.
 
 ## 2. Reading order
 
@@ -35,10 +36,14 @@ rails.
 | HTTP API | `apps/api/` | [`../apps/api/README.md`](../apps/api/README.md) | [`../apps/api/AGENTS.md`](../apps/api/AGENTS.md) | [`../apps/api/docs/CONTRACT.md`](../apps/api/docs/CONTRACT.md), [`../apps/api/docs/OPERATIONS.md`](../apps/api/docs/OPERATIONS.md) | [`../database/recipes/provision-the-api-role.md`](../database/recipes/provision-the-api-role.md) | `test:api`, `test:api:db`, `check:contract` | `contract/openapi-1.12.0.json` (authoritative wire contract, committed) |
 | Offer ingestion | `apps/offer-ingestion/` | [`../apps/offer-ingestion/README.md`](../apps/offer-ingestion/README.md) | [`../apps/offer-ingestion/AGENTS.md`](../apps/offer-ingestion/AGENTS.md) | [`../apps/offer-ingestion/docs/PIPELINE_DESIGN.md`](../apps/offer-ingestion/docs/PIPELINE_DESIGN.md) (historical design record + current status) | [`../apps/offer-ingestion/docs/recipes/import-offers.md`](../apps/offer-ingestion/docs/recipes/import-offers.md) | `test:ingestion`, three offer gates | — |
 | Database | `database/` | [`../database/README.md`](../database/README.md) | [`../database/AGENTS.md`](../database/AGENTS.md) | `database/migrations/*.sql` (the schema) | [`../database/recipes/`](../database/recipes/) | `run-migrations.js`, `verify:replay`, `seed` | `docs/SCHEMA_REFERENCE.md`, `docs/DATA_STATE.md` (generated — do not edit) |
+| Frontend | `apps/web/` | [`../apps/web/docs/README.md`](../apps/web/docs/README.md) | [`../apps/web/docs/AGENT_RULES.md`](../apps/web/docs/AGENT_RULES.md) | [`ARCHITECTURE.md`](../apps/web/docs/ARCHITECTURE.md), [`STATES_AND_ERRORS.md`](../apps/web/docs/STATES_AND_ERRORS.md), [`UI_RULES.md`](../apps/web/docs/UI_RULES.md), [`SEO_GEO.md`](../apps/web/docs/SEO_GEO.md), [`OPEN_POINTS.md`](../apps/web/docs/OPEN_POINTS.md) | — | own typecheck/build; `check:api-types` contract-drift gate | own manifest, lockfile and `.github/workflows/web.yml` |
 
 `docs/ownership.json` is the machine-readable form of this map; `scripts/check-doc-links.js` and
 `npm run verify:docs` fail when an active document is missing from it or its links do not resolve.
 Generated documents are marked `generated: true` there and carry the `GENERATED FILE` banner.
+Frontend documents live under `apps/web/docs/` and are intentionally outside `docs/ownership.json`
+and the link checker (the frontend tree is excluded); their index is
+[`../apps/web/docs/README.md`](../apps/web/docs/README.md).
 
 ## 4. Cross-layer reference documents
 
@@ -46,7 +51,7 @@ Generated documents are marked `generated: true` there and carry the `GENERATED 
 |---|---|
 | [`../CONTEXT.md`](../CONTEXT.md) | current state only: environments, scoring models, measured status, HTTP surface, commands |
 | [`../DEVELOPMENT_NOTES.md`](../DEVELOPMENT_NOTES.md) | dated operational evidence and failure modes (append-only history) |
-| [`OPEN_POINTS.md`](OPEN_POINTS.md) | canonical open-points register (R-01 … R-43) |
+| [`OPEN_POINTS.md`](OPEN_POINTS.md) | canonical open-points register (R-01 … R-46) |
 | [`OPEN_GAPS.md`](OPEN_GAPS.md) | legacy gap-evidence register; shape parsed by `verify-docs` |
 | [`ROADMAP.md`](ROADMAP.md) | programme, sprint ledger, owner-gated backlog |
 | [`GLOSSARY.md`](GLOSSARY.md) | cross-layer vocabulary and identifier conventions |
@@ -55,7 +60,7 @@ Generated documents are marked `generated: true` there and carry the `GENERATED 
 | [`DECISION_INDEX.md`](DECISION_INDEX.md) | generated decision index (do not edit) |
 | [`decisions/TEMPLATE.md`](decisions/TEMPLATE.md) | decision-entry template and placement notes |
 | [`architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md`](architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md) | architecture and separation rationale record |
-| [`briefs/FRONTEND_RESET_REQUIREMENTS.md`](briefs/FRONTEND_RESET_REQUIREMENTS.md) | frontend-reset requirements baseline (not in the tree yet) |
+| [`briefs/FRONTEND_RESET_REQUIREMENTS.md`](briefs/FRONTEND_RESET_REQUIREMENTS.md) | frontend-reset requirements baseline (delivered frontend and docs: [`../apps/web/docs/`](../apps/web/docs/)) |
 | [`briefs/engine.md`](briefs/engine.md) | dated E0–E8 epic brief (golden fixture metadata cites this path; historical) |
 | [`ENGINE_HYPOTHESIS_REVIEW_2026-10-24.md`](ENGINE_HYPOTHESIS_REVIEW_2026-10-24.md) | dated H3 review cited by golden approvals (historical) |
 | [`development/extraction-workflow.md`](development/extraction-workflow.md) | extraction evidence and procedure |
@@ -81,6 +86,8 @@ Three documents are generated; never hand-edit them:
   provision the API role.
 - Offer-ingestion recipe: [`../apps/offer-ingestion/docs/recipes/import-offers.md`](../apps/offer-ingestion/docs/recipes/import-offers.md).
 - Archived acceptance records: [`archive/acceptance/`](archive/acceptance/) (historical).
+- Frontend docs: [`../apps/web/docs/`](../apps/web/docs/) — its own index, architecture, UI rules,
+  states/errors, SEO/GEO, redesign report and frontend open points.
 
 ## 7. Old paths and redirects
 

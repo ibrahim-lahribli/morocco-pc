@@ -1,6 +1,6 @@
 # Recommendation runtime — the three mixed-barrel splits
 
-Status: HISTORICAL for the mixed-barrel relocation; CURRENT for the resulting split. The three
+Status: HISTORICAL — the mixed-barrel split is complete (step 6c, PR #87, R-33 closed); the body below records the step-5 state and the owner-approved exception. The three
 composites `src/{candidates,filtering,scoring}/index.js` and their old-path shims were DELETED by step
 6c (R-33 CLOSED 2026-12-02), and step 6d deleted the remaining old-path shims (R-35 CLOSED
 2026-12-04). The lifecycle gate reports **MIGRATED with 0 problems** (§5.4.2). The record below is

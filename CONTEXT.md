@@ -24,7 +24,7 @@ The repo intent is ledger **23**; the ledger of any live database (shared, TEST 
 verifiable from the repo — the owner checks each with `node scripts/run-migrations.js --check` and
 reads `schema_migrations`.
 
-## 2. The engine (pure core in `packages/recommendation-core/src/`, runtime edges in `packages/recommendation-runtime/src/`; legacy stage tests under `src/recommendation/`)
+## 2. The engine (`packages/recommendation-core/src/` for pure logic, `packages/recommendation-runtime/src/` for loaders, persistence and orchestrator; legacy stage tests under `src/recommendation/`)
 
 No DB access, no clock, no randomness inside a stage; loaders and the orchestrator are the only
 impure edges. One pass, in order:
@@ -305,9 +305,16 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   `test:scripts` is 940/940 in `unit-and-docs`. R-40 is therefore **CLOSED 2026-12-13** in
   `docs/OPEN_POINTS.md`. **Qualification:** the offer freshness and offer provenance verdicts are
   **INCONCLUSIVE**, not freshness passes — 0 VERIFIED offers, 114 SEED offers, first SEED expiry
-  **2026-12-23** — so the freshness gate will start failing after that date unless the seed data is
-  refreshed or real offers arrive; the assessment-age step reports OVERDUE for one row (warning only,
-  never a gate). The nightly-repair bullet above stands as written at its date.
+  **2026-12-23** (superseded 2026-12-17: first SEED expiry is now **2027-03-31** — see the
+  2026-12-17 bullet below; the 2026-12-23 reading stands as of 2026-12-13) — so the freshness gate
+  will start failing after that date unless the seed data is refreshed or real offers arrive; the
+  assessment-age step reports OVERDUE for one row (warning only, never a gate). The nightly-repair
+  bullet above stands as written at its date.
+- **Repo state, 2026-12-17 (seed expiry extension).** Seed `030_seed_offer_freshness_extension.sql`
+  moves `store_offer.last_checked_at` for the 114 SEED offers to `2027-03-01T00:00:00Z`, so the
+  first SEED expiry (`last_checked_at` + 30 days) is now **2027-03-31**; prices, currency,
+  availability, store, URL and `ingestion_record_id` are unchanged and `catalog_version` does not
+  move. This is a dev-stage refresh of seed data, not real market data (R-01 stays open).
 - **Current extraction state:** `packages/recommendation-core/` publishes **nine** namespaces —
   `candidates`, `compatibility`, `filtering`, `assembly`, `ranking` and `retention` (PR #44, `1a9d8cf`),
   `scoring` (PR #45, `0f86f53`), and `explanation` + `offers` (PR #49 merged as `2569647`, PR #50 merged
@@ -439,9 +446,9 @@ they cannot disagree about a persisted field. Rate limits are per-IP and `TRUST_
 trusted proxy (default off). Writes are deduped by a catalog-aware key. See `apps/api/docs/CONTRACT.md`
 for the HTTP contract and `apps/api/docs/OPERATIONS.md` for deployment, production mode and the database role.
 
-The V1 `apps/web` Next.js app was removed on 2026-12-04 and is archived at the annotated tag
-`archive/web-v1-final`; the new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`
-and is not in the tree yet.
+The frontend is `apps/web/` (own manifest and lockfile, `.github/workflows/web.yml`,
+contract-drift gate; see `apps/web/docs/`). V1 was removed on 2026-12-04 and is archived at the
+annotated tag `archive/web-v1-final`.
 
 Offer ingestion's eight modules and their five suites live in `apps/offer-ingestion/src/` (extracted by
 PR #93), and RFC 12.3 PR B moved the CLI to `apps/offer-ingestion/bin/ingest-offers.js` and the three

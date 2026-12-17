@@ -2,9 +2,11 @@
 
 PC build recommendation platform for the Moroccan market. Given a budget, a use case, an optional
 resolution and a priority, it selects compatible components, assembles whole builds, scores and ranks
-them, explains the choice, and stores the pass. Node.js, CommonJS, no build step; PostgreSQL on Neon;
-raw parameterized SQL; the Fastify API is a thin layer over the engine. A new Next.js frontend is planned
-but is not in the tree (V1 was removed 2026-12-04; see `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`).
+them, explains the choice, and stores the pass. The engine and API are Node.js (CommonJS) with no
+build step; PostgreSQL on Neon; raw parameterized SQL; the Fastify API is a thin layer over the
+engine. The frontend is `apps/web/` (own manifest and lockfile, `.github/workflows/web.yml`,
+contract-drift gate; see `apps/web/docs/`).
+V1 was removed 2026-12-04 and is archived at tag `archive/web-v1-final`.
 
 **Status:** the engine and the API are implemented and tested; the catalogue is seed data, so no price
 is verified and no offer carries retailer provenance. The repo intent is one Render origin: the
@@ -24,22 +26,20 @@ below.
 ```bash
 npm install
 npm run test:unit        # engine suite, no database needed (725)
-npm run test:core        # extracted pure core, no database needed (697 tests: 695 pass / 2 skipped on Windows)
+npm run test:core        # extracted pure core, no database needed (697)
 npm run test:runtime     # runtime package harness, no database needed (284)
-npm run test:scripts     # gate/CLI suites (940 in CI run 49175161932)
+npm run test:scripts     # gate/CLI suites (940)
 npm run test:api         # HTTP contract suites, DB-free (222)
 npm run test:db          # connectivity + table listing
 npm run start:api        # TEST branch, or API_ALLOW_SHARED=1
 ```
 
-Every figure above is measured. The latest recorded CI values on `master` are `test:scripts`
-**940 / 940** in run **49175161932** on `a3fc25fe` (2026-12-13, `unit-and-docs`) and
-`test:unit` **725 / 725**, `test:core` **697 / 697**, `test:runtime` **284 / 284**,
-`test:api` **222 / 222**, `test:database-guard` **15 / 15** and the hermetic run
-**697 / 697** in run **49081691280** on `bfcc7b3` (2026-12-13, Linux, Node 22). On a Windows
-checkout `test:core` reports 695 pass / 2 skipped and `test:runtime` 283 pass / 1 skip (the skip
-cases need file symlinks); CI on Node 22 reports the full pass. `CONTEXT.md` §5 keeps the earlier
-measurements as dated history.
+Every figure above is measured, **as of `59a8b22`, run `49829737832`** (`ci`, `master`, 2026-12-16, Linux, Node 22):
+`test:unit` **725 / 725**, `test:scripts` **940 / 940**, `test:core` **697 / 697**, `test:runtime`
+**284 / 284**, `test:api` **222 / 222**, `test:database-guard` **15 / 15**, and the hermetic run
+**697 / 697**. On a Windows checkout the symlink-dependent cases in `test:core` and `test:runtime`
+are skipped; CI on Node 22 reports the full pass.
+`CONTEXT.md` §5 keeps the earlier measurements as dated history.
 
 `DATABASE_URL` (shared dev), `TEST_DATABASE_URL` (an isolated Neon branch) and
 `TARGET_DATABASE_URL` (EU) come from `.env`, which is never committed and never printed. Nothing
@@ -82,7 +82,7 @@ the impure edges, owned by `packages/recommendation-runtime/docs/LOADERS_AND_TRA
 | Question | File |
 |---|---|
 | What exists today, and which environment is which | [`CONTEXT.md`](CONTEXT.md) |
-| What is still open (R-01 … R-43, class/owner) | [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) |
+| What is still open (R-01 … R-46, class/owner) | [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) |
 | Programme, sprint ledger and open backlog | [`docs/ROADMAP.md`](docs/ROADMAP.md) |
 | Vocabulary and the decision-id conventions | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) |
 | Which test pins which contract | [`docs/TEST_MAP.md`](docs/TEST_MAP.md) |
@@ -98,7 +98,7 @@ the impure edges, owned by `packages/recommendation-runtime/docs/LOADERS_AND_TRA
 | HTTP API | [`apps/api/README.md`](apps/api/README.md), [`docs/CONTRACT.md`](apps/api/docs/CONTRACT.md), [`docs/OPERATIONS.md`](apps/api/docs/OPERATIONS.md), then `apps/api/src/` module headers | [`database/recipes/provision-the-api-role.md`](database/recipes/provision-the-api-role.md) |
 | Offer ingestion | [`apps/offer-ingestion/README.md`](apps/offer-ingestion/README.md), [`docs/PIPELINE_DESIGN.md`](apps/offer-ingestion/docs/PIPELINE_DESIGN.md) | [`docs/recipes/import-offers.md`](apps/offer-ingestion/docs/recipes/import-offers.md) |
 | Database (schema, migrations, seeds, role) | [`database/README.md`](database/README.md), `database/migrations/*.sql` (the schema), `docs/SCHEMA_REFERENCE.md` (generated mirror) | [`database/recipes/`](database/recipes/) |
-| New frontend (not in the tree) | [`docs/briefs/FRONTEND_RESET_REQUIREMENTS.md`](docs/briefs/FRONTEND_RESET_REQUIREMENTS.md) — V1 was removed 2026-12-04 and is archived at tag `archive/web-v1-final` | — |
+| Frontend (`apps/web/`) | [`apps/web/docs/`](apps/web/docs/) — own manifest and lockfile, `.github/workflows/web.yml`, contract-drift gate; V1 was removed 2026-12-04 and is archived at tag `archive/web-v1-final` | — |
 | Deployment and first launch | [`docs/RECIPES/`](docs/RECIPES/) | [`deploy-eu-colocation.md`](docs/RECIPES/deploy-eu-colocation.md), [`first-eu-launch.md`](docs/RECIPES/first-eu-launch.md), [`release-in-two-stages.md`](docs/RECIPES/release-in-two-stages.md) |
 
 **Evidence and history**
