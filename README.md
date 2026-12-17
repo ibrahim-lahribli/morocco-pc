@@ -46,6 +46,24 @@ are skipped; CI on Node 22 reports the full pass.
 above writes to the shared database; `start:api` refuses to target it unless `API_ALLOW_SHARED=1` is
 explicit.
 
+## OpenAPI specification
+
+The Fastify HTTP API is documented as OpenAPI 3.0.3 in [`docs/openapi.json`](docs/openapi.json),
+generated from the route schemas with standalone enrichment (operation metadata, examples, error
+envelope, rate-limit/cache headers, HEAD operations, and the hidden `GET /v1/docs/json` route).
+The generated document is validated against the official OpenAPI 3.0.3 JSON Schema as well as the
+structural and example checks.
+
+```bash
+npm run export:openapi   # regenerate docs/openapi.json
+npm run test:api         # validates the document and fails if it is stale
+```
+
+The served document (`GET /v1/docs/json`) remains the byte-pinned contract in
+`contract/openapi-1.12.0.json`; the standalone document adds documentation without changing API
+behaviour. Known bugs, inconsistencies and schemas intentionally not applied to the route
+definitions are listed in [`docs/openapi-findings.md`](docs/openapi-findings.md).
+
 ## What the system is
 
 Four logical layers in one PostgreSQL database, mirrored by the engine modules:

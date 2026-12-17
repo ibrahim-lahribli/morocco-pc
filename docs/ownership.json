@@ -321,6 +321,11 @@
       "kind": "redirect-stub"
     },
     {
+      "path": "docs/openapi-findings.md",
+      "owner": "cross-layer",
+      "kind": "reference"
+    },
+    {
       "path": "packages/AGENTS.md",
       "owner": "cross-layer",
       "kind": "agent-instructions"
