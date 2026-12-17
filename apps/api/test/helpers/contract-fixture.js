@@ -30,9 +30,19 @@ const REMOTE_OVERRIDE_ENV = 'CONTRACT_TEST_ALLOW_REMOTE';
 
 /**
  * The host a connection string targets, without the IPv6 brackets `URL` keeps.
+ *
+ * pg-connection-string lets a `host` query parameter override the URL
+ * hostname, so a URL whose hostname is loopback could still connect elsewhere.
+ * Refuse any such override rather than trusting only the URL hostname.
  */
 function targetHost(connectionString) {
-  return new URL(connectionString).hostname.replace(/^\[|\]$/g, '');
+  const url = new URL(connectionString);
+  for (const key of url.searchParams.keys()) {
+    if (key.toLowerCase() === 'host') {
+      throw new Error('refusing a connection string with a "host" query parameter');
+    }
+  }
+  return url.hostname.replace(/^\[|\]$/g, '');
 }
 
 /**

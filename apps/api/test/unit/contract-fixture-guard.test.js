@@ -78,3 +78,24 @@ test('targetHost strips the IPv6 brackets URL keeps', () => {
   assert.equal(targetHost('postgres://postgres@[::1]:5432/morocco_eval'), '::1');
   assert.equal(targetHost('postgres://postgres@127.0.0.1:5432/morocco_eval'), '127.0.0.1');
 });
+
+test('deceptive host spellings are judged by the parsed host, not a substring match', () => {
+  for (const url of [
+    'postgres://user:pw@localhost.evil.com:5432/morocco_eval',
+    'postgres://user@127.0.0.1.evil.com:5432/morocco_eval',
+    'postgres://localhost@evil.example:5432/morocco_eval',
+  ]) {
+    assert.throws(() => assertLocalTarget(url, {}), /non-loopback host/);
+  }
+});
+
+test('a host query parameter cannot override the URL hostname', () => {
+  for (const url of [
+    'postgres://postgres@localhost:5432/morocco_eval?host=ep-cool-river-12345.eu-central-1.aws.neon.tech',
+    'postgres://postgres@localhost:5432/morocco_eval?%68ost=evil.example',
+    'postgres://postgres@localhost:5432/morocco_eval?HOST=evil.example',
+    'postgres://postgres@localhost:5432/morocco_eval?host=127.0.0.1&host=evil.example',
+  ]) {
+    assert.throws(() => assertLocalTarget(url, {}), /host.*query parameter/);
+  }
+});
