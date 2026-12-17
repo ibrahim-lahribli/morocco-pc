@@ -37,6 +37,8 @@ const ENGINE_VERSION = 'demo-2026-01-15';
 const FICTIONAL_REQUEST_ID = 'req-fictional-example';
 const IMAGE_CPU = 'https://example.invalid/images/fictional-cpu.png';
 const IMAGE_GPU = 'https://example.invalid/images/fictional-gpu.png';
+const META_USE_CASES = Object.freeze(['GAMING', 'WORKSTATION', 'OFFICE']);
+const UNLISTED_USE_CASE = 'VIDEO_EDITING';
 
 const CHEAPEST_BY_ROLE = Object.freeze({
   CPU: 1299,
@@ -489,7 +491,7 @@ const healthDbDown = {
 };
 
 const metaOptions = {
-  use_cases: meta.useCaseOptions(['GAMING', 'WORKSTATION', 'OFFICE']).map((option) => Object.assign({}, option)),
+  use_cases: meta.useCaseOptions(META_USE_CASES).map((option) => Object.assign({}, option)),
   currencies: meta.CURRENCIES.map((option) => Object.assign({}, option)),
   resolutions: meta.RESOLUTIONS.map((option) => Object.assign({}, option)),
   priorities: meta.PRIORITIES.map((option) => Object.assign({}, option)),
@@ -689,7 +691,7 @@ const errorValidationCurrency = {
 const errorValidationUseCase = {
   error: 'VALIDATION_ERROR',
   message: 'Request validation failed',
-  details: [{ field: 'use_case', message: 'use_case must be one of: GAMING, WORKSTATION' }],
+  details: [{ field: 'use_case', message: 'use_case must be one of: ' + META_USE_CASES.join(', ') }],
 };
 
 const errorValidationRank = {
@@ -866,6 +868,8 @@ module.exports = {
   PREVIOUS_CATALOG_VERSION,
   ENGINE_VERSION,
   FICTIONAL_REQUEST_ID,
+  META_USE_CASES,
+  UNLISTED_USE_CASE,
   CACHE_CONTROL,
   CACHE_CONTROL_STALE,
   recommendationCreated,

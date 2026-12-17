@@ -18,13 +18,17 @@
  *      error handler apply to every route, so an undeclared one is an
  *      undocumented behaviour a client cannot see.
  *
- * Three route families are exempt, and each one is a real route this gate would
- * otherwise report: HEAD routes Fastify synthesizes for every GET (not a
- * published operation), the CORS preflight wildcard `OPTIONS *`, and
- * `/v1/docs/json` (the document endpoint cannot document itself - its own
- * `schema.hide` says so). The exemptions are asserted to MATCH something, so a
- * stale exemption cannot silently excuse a route that no longer exists while a
- * new hidden route would still fail.
+ * Three route families are exempt from the SERVED document gate, and each one
+ * is a real route this gate would otherwise report: HEAD routes Fastify
+ * synthesizes for every GET (the served, byte-pinned contract does not include
+ * them; docs/openapi.json represents each as a normal `head` operation, which
+ * the standalone HEAD coverage test below then requires), the CORS preflight
+ * wildcard `OPTIONS *` (recorded in `x-route-inventory`, not a normal OpenAPI
+ * path), and `/v1/docs/json` in the served document (the document endpoint
+ * cannot document itself there; the standalone document includes it). The
+ * exemptions are asserted to MATCH something, so a stale exemption cannot
+ * silently excuse a route that no longer exists while a new hidden route would
+ * still fail.
  *
  * The pure half is proven with synthetic routes: an undocumented route, a route
  * whose responses carry no schema, and a route missing its 429/500 each produce
@@ -34,8 +38,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const stub = require('../helpers/stub');
+
+const STANDALONE_DOC_PATH = path.join(__dirname, '..', '..', '..', '..', 'docs', 'openapi.json');
 
 /** The 429 and 500 every route must declare, with a schema. */
 const REQUIRED_ERROR_RESPONSES = Object.freeze(['429', '500']);
@@ -51,7 +59,7 @@ function openapiPath(url) {
  */
 function exemptionReason(route) {
   if (route.method === 'HEAD') {
-    return 'synthesized by Fastify for every GET route; not a published operation';
+    return 'synthesized by Fastify for every GET route; hidden from the served contract, documented as a head operation in the standalone document';
   }
   if (route.method === 'OPTIONS' && route.url === '*') {
     return 'the @fastify/cors preflight wildcard route; not an API operation';
@@ -243,6 +251,50 @@ test('the document endpoint is still served, and is absent from its own document
     undefined,
     'a docs route inside its own spec would be documented but pointless, and the exemption assumes it is absent'
   );
+  await app.close();
+});
+
+test('the standalone document documents every synthesized HEAD route as a head operation', async () => {
+  const document = JSON.parse(fs.readFileSync(STANDALONE_DOC_PATH, 'utf8'));
+  const app = stub.createTestApp();
+  const routes = [];
+  app.addHook('onRoute', (route) => {
+    if (typeof route.method === 'string') routes.push({ method: route.method, url: route.url });
+  });
+  await app.ready();
+
+  const headRoutes = routes.filter((route) => route.method === 'HEAD');
+  assert.equal(headRoutes.length, 9, 'Fastify registered nine synthesized HEAD routes');
+
+  for (const route of routes) {
+    if (route.method === 'OPTIONS' && route.url === '*') {
+      assert.equal(Object.hasOwn(document.paths, '*'), false, 'OPTIONS * stays out of paths');
+      continue;
+    }
+    const pathKey = openapiPath(route.url);
+    const pathItem = document.paths[pathKey];
+    assert.ok(pathItem, route.method + ' ' + route.url + ' has a standalone paths entry for ' + pathKey);
+    const operation = pathItem[route.method.toLowerCase()];
+    assert.ok(operation, route.method + ' ' + route.url + ' has a standalone operation');
+    if (route.method !== 'HEAD') continue;
+    const get = pathItem.get;
+    assert.ok(get, 'HEAD ' + route.url + ' shares its Path Item with the GET operation');
+    assert.equal(operation.operationId.startsWith('head'), true);
+    assert.deepEqual(operation.tags, get.tags);
+    assert.deepEqual(operation.parameters, get.parameters);
+    assert.equal(operation.requestBody, undefined);
+    assert.deepEqual(Object.keys(operation.responses).sort(), Object.keys(get.responses).sort());
+    for (const [status, response] of Object.entries(operation.responses)) {
+      assert.equal(response.content, undefined, 'HEAD ' + route.url + ' ' + status + ' has no body');
+      assert.deepEqual(response.headers, get.responses[status].headers);
+    }
+  }
+
+  const wildcard = document['x-route-inventory'].wildcardRoutes;
+  assert.equal(wildcard.length, 1);
+  assert.equal(wildcard[0].method, 'OPTIONS');
+  assert.equal(wildcard[0].url, '*');
+  assert.equal(wildcard[0].representableAsOpenApiPath, false);
   await app.close();
 });
 

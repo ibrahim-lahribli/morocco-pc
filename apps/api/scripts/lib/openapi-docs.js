@@ -32,8 +32,8 @@ const INFO_DESCRIPTION = `Recommendation API over the morocco-pc engine. Prices 
 ## Authentication and transport
 - **No authentication.** Every route is public and anonymous; the document declares \`security: []\`. There are no API keys, cookies or auth headers.
 - Requests and responses use JSON (\`application/json\`). POST bodies are limited to **${BODY_LIMIT_BYTES} bytes (10 KiB)**; a larger body answers \`413 PAYLOAD_TOO_LARGE\`.
-- CORS is disabled by default: no \`Access-Control-Allow-Origin\` header is sent unless the deployment configures \`ALLOWED_ORIGINS\`. When enabled, \`Retry-After\` and \`X-Request-Id\` are exposed (note: the server does not currently send an \`X-Request-Id\` response header; \`request_id\` appears in the 429/500 JSON body).
-- **Rate limits** are per client IP and per route (not shared between routes): \`POST /v1/recommendations\`, the swap preview and the swap commit allow **30 requests/minute**; every other GET, including \`GET /v1/docs/json\`, allows **120 requests/minute**. Every JSON/304 response carries \`x-ratelimit-limit\`, \`x-ratelimit-remaining\` and \`x-ratelimit-reset\`; a 429 also carries \`Retry-After\` seconds.
+- CORS is disabled by default: no \`Access-Control-Allow-Origin\` header is sent unless the deployment configures \`ALLOWED_ORIGINS\`. When enabled, \`Retry-After\` and \`X-Request-Id\` are exposed (note: the server does not currently send an \`X-Request-Id\` response header; \`request_id\` appears in the 429/500 JSON body). Preflight requests are handled by the \`OPTIONS *\` wildcard described in \`x-route-inventory\`.
+- **Rate limits** are counted per route (not shared between routes) and keyed by \`request.ip\`: \`POST /v1/recommendations\`, the swap preview and the swap commit allow **30 requests/minute**; every other GET and HEAD, including \`GET /v1/docs/json\`, allows **120 requests/minute**. The key is \`request.ip\`, which reflects \`X-Forwarded-For\` only when \`TRUST_PROXY\` is configured; \`TRUST_PROXY\` is disabled by default, so callers behind a proxy may share one bucket unless the proxy is configured. The default rate-limit store is in-memory and is not shared across separate API instances: each instance counts and enforces its own limit. Every response (including HEAD, 304, errors and docs) carries \`x-ratelimit-limit\`, \`x-ratelimit-remaining\` and \`x-ratelimit-reset\`; a 429 also carries a dynamic \`Retry-After\` equal to the seconds remaining until the current window resets (not a constant 60; 60 is illustrative only).
 
 ## Error envelope
 Non-2xx JSON responses use one envelope: \`{"error": string, "message": string, "details"?: [{"field": string, "message": string}], "request_id"?: string}\`.
@@ -67,11 +67,12 @@ Known framework-level departures are recorded in \`docs/openapi-findings.md\`: a
 - Presets are pointers to persisted recommendations for the current catalog version, cheapest budget first. When the current version has no shelf, the most recent previous shelf for the same filters is served with \`stale: true\` and \`catalog_version\` naming that previous shelf; an absent shelf is a 200 with \`presets: []\`.
 
 ## Caching
-- The four public reads (catalog list, product detail, price history, presets) serve a weak ETag (\`W/"<sha1>"\`) and \`Cache-Control: public, max-age=30, stale-while-revalidate=120\` (a stale presets shelf uses \`max-age=10\`). Send the ETag in \`If-None-Match\` (including \`*\`) to receive \`304 Not Modified\` with no body.
+- The four public reads (catalog list, product detail, price history, presets) serve a weak ETag (\`W/"<sha1>"\`) and \`Cache-Control: public, max-age=30, stale-while-revalidate=120\` (a stale presets shelf uses \`max-age=10\`). Send the ETag in \`If-None-Match\` (including \`*\`) on GET or HEAD to receive \`304 Not Modified\` with no body.
 - Swap preview and swap commit are never cached (\`Cache-Control: no-store\`). Errors are never cached.
+- Every GET route also has a Fastify-synthesized HEAD operation on the same path: it accepts the same parameters, returns the same status codes and headers and never includes a response body.
 
 ## Schemas and examples
-The request and response schemas are generated from the Fastify route schemas. All examples are **fictional** and illustrative only (identifiers, names, stores, prices and timestamps are invented; URLs use the reserved \`.invalid\` TLD). The standalone document includes \`GET /v1/docs/json\`, which the served document hides from itself.`;
+The request and response schemas are generated from the Fastify route schemas, with numeric \`exclusiveMinimum\`/\`exclusiveMaximum\` normalized to the OpenAPI 3.0.3 boolean form (\`minimum\` + \`exclusiveMinimum: true\`) in this standalone document only. All examples are **fictional** and illustrative only (identifiers, names, stores, prices and timestamps are invented; URLs use the reserved \`.invalid\` TLD). The standalone document includes \`GET /v1/docs/json\` and its HEAD operation, which the served document hides from itself.`;
 
 const TAGS = [
   { name: 'catalog', description: 'Read-only product catalog and price history.' },
@@ -93,17 +94,17 @@ function toOpenApiPath(url) {
 function rateLimitHeaders(max, remainingExample) {
   return {
     'x-ratelimit-limit': {
-      description: 'Request quota for this route in the current time window (per client IP).',
+      description: 'Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).',
       schema: { type: 'integer' },
       example: max,
     },
     'x-ratelimit-remaining': {
-      description: 'Requests remaining in the current window for this route.',
+      description: 'Requests remaining in the current window for this request.ip bucket on this route.',
       schema: { type: 'integer', minimum: 0 },
       example: remainingExample,
     },
     'x-ratelimit-reset': {
-      description: 'Seconds until the current rate-limit window resets.',
+      description: 'Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.',
       schema: { type: 'integer', minimum: 0 },
       example: 60,
     },
@@ -170,7 +171,7 @@ function decorateResponseHeaders(response, code, rateLimit, extraHeaders, cacheH
   ));
   if (code === '429') {
     response.headers['Retry-After'] = {
-      description: 'Seconds the client should wait before retrying (the server sends 60).',
+      description: 'Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.',
       schema: { type: 'integer', minimum: 0 },
       example: 60,
     };
@@ -198,7 +199,7 @@ function addIfNoneMatch(operation) {
     name: 'If-None-Match',
     in: 'header',
     required: false,
-    description: 'Conditional GET: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.',
+    description: 'Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.',
     schema: { type: 'string' },
     example: ETAG_EXAMPLE,
   });
@@ -314,7 +315,7 @@ const OPERATION_META = {
           ['unknownRole', 'role outside the catalog role vocabulary', examples.errorValidationCatalogRole],
         ],
       },
-      '429': { description: 'Rate limit exceeded for this route and client IP (RATE_LIMITED).' },
+      '429': { description: 'Rate limit exceeded for this route and request.ip key (RATE_LIMITED).' },
       '500': { description: 'Unexpected server error (INTERNAL_ERROR).' },
     },
   },
@@ -340,7 +341,7 @@ const OPERATION_META = {
         description: 'The slug path parameter failed validation (VALIDATION_ERROR with details).',
         examples: [['slugTooLong', 'slug exceeds 200 characters', examples.errorValidationSlug]],
       },
-      '429': { description: 'Rate limit exceeded for this route and client IP (RATE_LIMITED).' },
+      '429': { description: 'Rate limit exceeded for this route and request.ip key (RATE_LIMITED).' },
       '500': { description: 'Unexpected server error (INTERNAL_ERROR).' },
     },
   },
@@ -367,7 +368,7 @@ const OPERATION_META = {
         description: 'The slug path parameter failed validation (VALIDATION_ERROR with details).',
         examples: [['slugTooLong', 'slug exceeds 200 characters', examples.errorValidationSlug]],
       },
-      '429': { description: 'Rate limit exceeded for this route and client IP (RATE_LIMITED).' },
+      '429': { description: 'Rate limit exceeded for this route and request.ip key (RATE_LIMITED).' },
       '500': { description: 'Unexpected server error (INTERNAL_ERROR).' },
     },
   },
@@ -383,7 +384,7 @@ const OPERATION_META = {
           ['dbDown', 'Service alive but database unreachable', examples.healthDbDown],
         ],
       },
-      '429': { description: 'Rate limit exceeded for this route and client IP (RATE_LIMITED).' },
+      '429': { description: 'Rate limit exceeded for this route and request.ip key (RATE_LIMITED).' },
       '500': { description: 'Unexpected server error (INTERNAL_ERROR).' },
     },
   },
@@ -396,7 +397,7 @@ const OPERATION_META = {
         description: 'Accepted option lists and inputs_applied.',
         examples: [['options', 'Option vocabulary for the active model', examples.metaOptions]],
       },
-      '429': { description: 'Rate limit exceeded for this route and client IP (RATE_LIMITED).' },
+      '429': { description: 'Rate limit exceeded for this route and request.ip key (RATE_LIMITED).' },
       '500': { description: 'Unexpected server error (INTERNAL_ERROR).' },
       '503': {
         description: 'No active scoring model or no usable use-case vocabulary (SCORING_MODEL_UNAVAILABLE).',
@@ -436,7 +437,7 @@ const OPERATION_META = {
           ['unknownCurrency', 'currency outside the MAD allow-list', examples.errorValidationCurrency],
         ],
       },
-      '429': { description: 'Rate limit exceeded for this route and client IP (RATE_LIMITED).' },
+      '429': { description: 'Rate limit exceeded for this route and request.ip key (RATE_LIMITED).' },
       '500': { description: 'Unexpected server error (INTERNAL_ERROR).' },
       '503': {
         description: 'No active scoring model / usable vocabulary (SCORING_MODEL_UNAVAILABLE), or the catalog version digest could not be computed (CATALOG_VERSION_UNAVAILABLE).',
@@ -481,7 +482,7 @@ const OPERATION_META = {
         unknownUseCase: {
           summary: 'use_case not declared by the active scoring model',
           kind: 'vocabulary',
-          requestBody: { budget_amount: 12000, currency: 'MAD', use_case: 'OFFICE' },
+          requestBody: { budget_amount: 12000, currency: 'MAD', use_case: examples.UNLISTED_USE_CASE },
           expectedStatus: 422,
           expectedResponse: examples.errorValidationUseCase,
         },
@@ -509,7 +510,7 @@ const OPERATION_META = {
           ['unknownUseCase', 'use_case must be declared by the active model', examples.errorValidationUseCase],
         ],
       },
-      '429': { description: 'Rate limit exceeded for this route and client IP (RATE_LIMITED).' },
+      '429': { description: 'Rate limit exceeded for this route and request.ip key (RATE_LIMITED).' },
       '500': { description: 'Unexpected server error (INTERNAL_ERROR).' },
       '503': {
         description: 'No active scoring model or no usable use-case vocabulary (SCORING_MODEL_UNAVAILABLE).',
@@ -533,7 +534,7 @@ const OPERATION_META = {
         description: 'No recommendation with that id (including a malformed UUID).',
         examples: [['unknownId', 'Recommendation not found', examples.errorNotFoundRecommendation]],
       },
-      '429': { description: 'Rate limit exceeded for this route and client IP (RATE_LIMITED).' },
+      '429': { description: 'Rate limit exceeded for this route and request.ip key (RATE_LIMITED).' },
       '500': { description: 'Unexpected server error (INTERNAL_ERROR).' },
     },
   },
@@ -581,7 +582,7 @@ const OPERATION_META = {
           ['unexpectedVariant', 'product_variant_id is only accepted for role GPU', examples.errorValidationVariantOnlyGpu],
         ],
       },
-      '429': { description: 'Rate limit exceeded for this route and client IP (RATE_LIMITED).' },
+      '429': { description: 'Rate limit exceeded for this route and request.ip key (RATE_LIMITED).' },
       '500': { description: 'Unexpected server error (INTERNAL_ERROR).' },
     },
   },
@@ -673,7 +674,7 @@ const OPERATION_META = {
           ['unexpectedVariant', 'product_variant_id is only accepted for role GPU', examples.errorValidationVariantOnlyGpu],
         ],
       },
-      '429': { description: 'Rate limit exceeded for this route and client IP (RATE_LIMITED).' },
+      '429': { description: 'Rate limit exceeded for this route and request.ip key (RATE_LIMITED).' },
       '500': { description: 'Unexpected server error (INTERNAL_ERROR).' },
     },
   },
@@ -686,7 +687,7 @@ const OPERATION_META = {
         description: 'The served OpenAPI 3.0.3 document as JSON.',
         examples: [['servedDocument', 'Shape of the served OpenAPI document', examples.openApiDocumentSample]],
       },
-      '429': { description: 'Rate limit exceeded for this route and client IP (RATE_LIMITED).' },
+      '429': { description: 'Rate limit exceeded for this route and request.ip key (RATE_LIMITED).' },
       '500': { description: 'Unexpected server error (INTERNAL_ERROR).' },
     },
   },
@@ -701,11 +702,16 @@ function buildRouteInventory(routes) {
     const method = route.method;
     const url = route.url;
     if (method === 'HEAD') {
+      const schema = route.schema || {};
       headRoutes.push({
         method,
         url,
         openapiPath: toOpenApiPath(url),
         synthesizedByFastify: true,
+        hiddenFromServedOpenApi: schema.hide === true,
+        includedInStandaloneOpenApi: true,
+        representedAs: 'head operation on the same Path Item as the GET route',
+        responseBody: false,
       });
       continue;
     }
@@ -713,7 +719,15 @@ function buildRouteInventory(routes) {
       wildcardRoutes.push({
         method,
         url,
-        reason: 'The @fastify/cors preflight wildcard route; not a normal API operation and not representable as an OpenAPI path.',
+        openapiPath: null,
+        representableAsOpenApiPath: false,
+        reason: 'The @fastify/cors preflight wildcard route; not representable as a normal OpenAPI path.',
+        conditionalOnCorsConfiguration: true,
+        responseSemantics: {
+          corsDisabledDefault: 'When ALLOWED_ORIGINS is unset or empty, CORS is disabled and OPTIONS on an API path returns Fastify\'s default 404 JSON: {"message":"Route OPTIONS:<path> not found","error":"Not Found","statusCode":404}. The wildcard is still registered in the route table.',
+          corsEnabledPreflight: 'When ALLOWED_ORIGINS includes the request Origin and Access-Control-Request-Method is present, the wildcard answers 204 with no body, Access-Control-Allow-Origin: <origin>, Access-Control-Allow-Methods: GET,HEAD,POST, Access-Control-Expose-Headers: Retry-After, X-Request-Id and Vary: Origin, Access-Control-Request-Headers. A disallowed Origin also receives 204 without Access-Control-Allow-Origin. Matching is path-independent, so even an unknown path receives the preflight answer.',
+          corsEnabledInvalidPreflight: 'When CORS is enabled but Origin or Access-Control-Request-Method is missing, the wildcard answers 400 text/plain with body "Invalid Preflight Request".',
+        },
       });
       continue;
     }
@@ -751,17 +765,65 @@ function buildRouteInventory(routes) {
       servedOpenApiPaths,
       standaloneOpenApiPaths: handlerRoutes.length,
       synthesizedHeadRoutes: headRoutes.length,
+      headOperationsInStandaloneOpenApi: headRoutes.length,
       wildcardRoutes: wildcardRoutes.length,
     },
     handlerRoutes,
     synthesizedHeadRoutes: headRoutes,
     wildcardRoutes,
     notes: [
-      'Fastify synthesizes a HEAD route for every GET route; these are recorded here and are not represented as separate OpenAPI paths.',
-      'OPTIONS * is the @fastify/cors wildcard route; it is recorded here and is not representable as a normal OpenAPI path.',
-      'GET /v1/docs/json is hidden from the served OpenAPI document (schema.hide=true) and is included in this standalone document.',
+      'Fastify synthesizes a HEAD route for every GET route; each is documented in this standalone document as a normal head operation on the same Path Item, with the same parameters, status codes and headers and no response body.',
+      'OPTIONS * is the @fastify/cors wildcard route; its conditional CORS behaviour and response semantics are recorded here and it is not representable as a normal OpenAPI path.',
+      'GET /v1/docs/json is hidden from the served OpenAPI document (schema.hide=true); this standalone document includes both its GET and HEAD operations.',
     ],
   };
+}
+
+function buildHeadOperation(pathKey, getOperation) {
+  const responses = {};
+  for (const [code, response] of Object.entries(getOperation.responses)) {
+    const headResponse = clone(response);
+    delete headResponse.content;
+    headResponse.description = code === '304'
+      ? response.description
+      : 'No response body. ' + response.description;
+    responses[code] = headResponse;
+  }
+  const operation = {
+    tags: clone(getOperation.tags),
+    summary: getOperation.summary + ' (HEAD)',
+    operationId: 'head' + getOperation.operationId.charAt(0).toUpperCase() + getOperation.operationId.slice(1),
+    description: 'HEAD variant synthesized by Fastify for GET ' + pathKey + '. It accepts the same path, query and header parameters, enforces the same validation and rate limit and returns the same status codes and response headers as GET ' + pathKey + ', but never includes a response body.',
+    responses,
+  };
+  if (Array.isArray(getOperation.parameters) && getOperation.parameters.length > 0) {
+    operation.parameters = clone(getOperation.parameters);
+  }
+  return operation;
+}
+
+function normalizeOpenApi30Schema(value) {
+  if (Array.isArray(value)) return value.map(normalizeOpenApi30Schema);
+  if (value === null || typeof value !== 'object') return value;
+  const result = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (key === 'example' || key === 'examples' || key === 'x-invalid-request-examples' || key === 'x-route-inventory') {
+      result[key] = child;
+      continue;
+    }
+    if (key === 'exclusiveMinimum' && typeof child === 'number') {
+      result.minimum = child;
+      result.exclusiveMinimum = true;
+      continue;
+    }
+    if (key === 'exclusiveMaximum' && typeof child === 'number') {
+      result.maximum = child;
+      result.exclusiveMaximum = true;
+      continue;
+    }
+    result[key] = normalizeOpenApi30Schema(child);
+  }
+  return result;
 }
 
 function routeLookupKey(method, url) {
@@ -792,7 +854,7 @@ function buildDocsOperation(document, route) {
         },
       },
       '429': {
-        description: 'Rate limit exceeded (RATE_LIMITED).',
+        description: 'Rate limit exceeded for this route and request.ip key (RATE_LIMITED).',
         content: { 'application/json': { schema: clone(errorSchema) } },
       },
       '500': {
@@ -858,7 +920,13 @@ function decorateDocument(servedDocument, routes) {
     };
   }
 
-  return document;
+  for (const [pathKey, pathItem] of Object.entries(document.paths)) {
+    if (pathItem.get) {
+      pathItem.head = buildHeadOperation(pathKey, pathItem.get);
+    }
+  }
+
+  return normalizeOpenApi30Schema(document);
 }
 
 async function buildOpenApiDocument(options) {

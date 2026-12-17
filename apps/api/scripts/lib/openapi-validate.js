@@ -4,12 +4,15 @@
  * apps/api/scripts/lib/openapi-validate.js - structural and example validation
  * for the standalone OpenAPI document.
  *
- * No external OpenAPI validator is installed, so this checks the OpenAPI 3.0
- * structure this project emits and, more importantly, validates EVERY JSON
- * request and response example against its declared JSON Schema with Ajv.
+ * This checks the OpenAPI 3.0 structure this project emits and, more importantly,
+ * validates EVERY JSON request and response example against its declared JSON
+ * Schema with Ajv. A separate check validates the generated document against
+ * the vendored official OpenAPI 3.0.3 JSON Schema.
  */
 
 const Ajv = require('ajv');
+const AjvDraft04 = require('ajv-draft-04');
+const OFFICIAL_OAS_303_SCHEMA = require('./oas-3.0.3-schema.json');
 
 function createAjv() {
   return new Ajv({ strict: false, allErrors: true, validateFormats: false });
@@ -22,11 +25,29 @@ function formatAjvError(error) {
   return at + ' ' + error.message;
 }
 
+function toAjvCompatibleSchema(schema) {
+  if (Array.isArray(schema)) return schema.map(toAjvCompatibleSchema);
+  if (schema === null || typeof schema !== 'object') return schema;
+  const result = {};
+  for (const [key, value] of Object.entries(schema)) {
+    if (key === 'exclusiveMinimum' && value === true && typeof schema.minimum === 'number') {
+      result.exclusiveMinimum = schema.minimum;
+      continue;
+    }
+    if (key === 'exclusiveMaximum' && value === true && typeof schema.maximum === 'number') {
+      result.exclusiveMaximum = schema.maximum;
+      continue;
+    }
+    result[key] = toAjvCompatibleSchema(value);
+  }
+  return result;
+}
+
 function schemaValidator(ajv, schema, cache) {
   if (cache.has(schema)) return cache.get(schema);
   let validate;
   try {
-    validate = ajv.compile(schema);
+    validate = ajv.compile(toAjvCompatibleSchema(schema));
   } catch (error) {
     validate = { compileError: error && error.message ? error.message : String(error) };
   }
@@ -205,6 +226,7 @@ function validateOpenApiDocument(document) {
   const stats = {
     paths: 0,
     operations: 0,
+    headOperations: 0,
     responses: 0,
     examples: 0,
     requestBodies: 0,
@@ -278,6 +300,7 @@ function validateOpenApiDocument(document) {
         continue;
       }
       stats.operations += 1;
+      if (method === 'head') stats.headOperations += 1;
       if (operation === null || typeof operation !== 'object') {
         problems.push(operationPath + ': operation must be an object');
         continue;
@@ -314,15 +337,19 @@ function validateOpenApiDocument(document) {
         }
       }
       if (operation.requestBody !== undefined) {
-        validateRequestBody(
-          ajv,
-          operation.requestBody,
-          operationPath,
-          operation.responses || {},
-          schemaCache,
-          problems,
-          stats
-        );
+        if (method === 'head') {
+          problems.push(operationPath + '.requestBody: HEAD operations must not declare a request body');
+        } else {
+          validateRequestBody(
+            ajv,
+            operation.requestBody,
+            operationPath,
+            operation.responses || {},
+            schemaCache,
+            problems,
+            stats
+          );
+        }
       }
 
       if (operation.responses === null || typeof operation.responses !== 'object') {
@@ -359,6 +386,12 @@ function validateOpenApiDocument(document) {
             }
           }
         }
+        if (method === 'head') {
+          if (response.content !== undefined) {
+            problems.push(responsePath + '.content: HEAD responses must not declare a response body');
+          }
+          continue;
+        }
         if (code === '304') {
           if (response.content !== undefined) {
             problems.push(responsePath + '.content: 304 must not declare a body');
@@ -387,11 +420,42 @@ function validateOpenApiDocument(document) {
 
 function validateValueAgainstSchema(schema, value) {
   const ajv = createAjv();
-  const validate = ajv.compile(schema);
+  const validate = ajv.compile(toAjvCompatibleSchema(schema));
   return { valid: Boolean(validate(value)), errors: validate.errors || [] };
+}
+
+let officialOpenApiValidator = null;
+
+/**
+ * Validate a document against the official OpenAPI 3.0.3 JSON Schema
+ * (https://spec.openapis.org/oas/3.0/schema/2021-09-28, vendored in
+ * ./oas-3.0.3-schema.json). This is a separate layer from the structural and
+ * Ajv example checks above.
+ */
+function validateOpenApiAgainstOfficialSchema(document) {
+  if (officialOpenApiValidator === null) {
+    const ajv = new AjvDraft04({
+      strict: false,
+      allErrors: true,
+      validateFormats: false,
+      logger: false,
+    });
+    officialOpenApiValidator = ajv.compile(OFFICIAL_OAS_303_SCHEMA);
+  }
+  const valid = Boolean(officialOpenApiValidator(document));
+  return {
+    valid,
+    errors: (officialOpenApiValidator.errors || []).map((error) => ({
+      path: error.instancePath || '/',
+      keyword: error.keyword,
+      message: error.message,
+      schemaPath: error.schemaPath,
+    })),
+  };
 }
 
 module.exports = {
   validateOpenApiDocument,
+  validateOpenApiAgainstOfficialSchema,
   validateValueAgainstSchema,
 };

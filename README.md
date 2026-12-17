@@ -50,7 +50,9 @@ explicit.
 
 The Fastify HTTP API is documented as OpenAPI 3.0.3 in [`docs/openapi.json`](docs/openapi.json),
 generated from the route schemas with standalone enrichment (operation metadata, examples, error
-envelope, rate-limit/cache headers, and the hidden `GET /v1/docs/json` route).
+envelope, rate-limit/cache headers, HEAD operations, and the hidden `GET /v1/docs/json` route).
+The generated document is validated against the official OpenAPI 3.0.3 JSON Schema as well as the
+structural and example checks.
 
 ```bash
 npm run export:openapi   # regenerate docs/openapi.json

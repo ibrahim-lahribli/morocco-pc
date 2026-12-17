@@ -24,6 +24,7 @@ const {
 } = require('../../scripts/lib/openapi-docs');
 const {
   validateOpenApiDocument,
+  validateOpenApiAgainstOfficialSchema,
   validateValueAgainstSchema,
 } = require('../../scripts/lib/openapi-validate');
 
@@ -75,7 +76,9 @@ function operations(document) {
   const list = [];
   for (const [pathKey, pathItem] of Object.entries(document.paths)) {
     for (const [method, operation] of Object.entries(pathItem)) {
-      if (method === 'get' || method === 'post') list.push({ pathKey, method, operation });
+      if (method === 'get' || method === 'post' || method === 'head') {
+        list.push({ pathKey, method, operation });
+      }
     }
   }
   return list;
@@ -103,11 +106,31 @@ test('the committed document is valid OpenAPI 3.x and every JSON example matches
   assert.deepEqual(result.problems, [], 'validation problems: ' + result.problems.join('; '));
   assert.equal(result.ok, true);
   assert.equal(result.stats.paths, 11);
-  assert.equal(result.stats.operations, 11);
+  assert.equal(result.stats.operations, 20);
+  assert.equal(result.stats.headOperations, 9);
   assert.equal(result.stats.requestBodies, 2);
-  assert.ok(result.stats.responses >= 50, 'every operation declares its response statuses');
-  assert.ok(result.stats.examples >= 80, 'every JSON response and request body has examples');
+  assert.equal(result.stats.responses, 98);
+  assert.equal(result.stats.examples, 86);
   assert.equal(result.stats.invalidRequestExamples, 7);
+});
+
+test('the committed document is valid against the official OpenAPI 3.0.3 JSON Schema', () => {
+  const document = readCommitted();
+  const result = validateOpenApiAgainstOfficialSchema(document);
+  assert.deepEqual(result.errors, [], 'official schema errors: ' + JSON.stringify(result.errors));
+  assert.equal(result.valid, true);
+
+  const invalid = structuredClone(document);
+  invalid.paths['/v1/recommendations'].post.requestBody.content['application/json']
+    .schema.properties.budget_amount = { exclusiveMinimum: 0, maximum: 1000000, type: 'number' };
+  const invalidResult = validateOpenApiAgainstOfficialSchema(invalid);
+  assert.equal(invalidResult.valid, false, 'numeric exclusiveMinimum violates OpenAPI 3.0.3');
+  assert.ok(
+    invalidResult.errors.some((error) => (
+      error.path.includes('budget_amount/exclusiveMinimum')
+    )),
+    'the schema violation points at budget_amount.exclusiveMinimum: ' + JSON.stringify(invalidResult.errors)
+  );
 });
 
 test('every registered handler route is in the standalone document, including hidden docs', async () => {
@@ -121,6 +144,7 @@ test('every registered handler route is in the standalone document, including hi
     servedOpenApiPaths: 10,
     standaloneOpenApiPaths: 11,
     synthesizedHeadRoutes: 9,
+    headOperationsInStandaloneOpenApi: 9,
     wildcardRoutes: 1,
   });
   assert.equal(inventory.handlerRoutes.length, 11);
@@ -128,7 +152,25 @@ test('every registered handler route is in the standalone document, including hi
   assert.equal(inventory.wildcardRoutes.length, 1);
   assert.equal(inventory.wildcardRoutes[0].method, 'OPTIONS');
   assert.equal(inventory.wildcardRoutes[0].url, '*');
+  assert.equal(inventory.wildcardRoutes[0].openapiPath, null);
+  assert.equal(inventory.wildcardRoutes[0].representableAsOpenApiPath, false);
+  assert.equal(inventory.wildcardRoutes[0].conditionalOnCorsConfiguration, true);
+  assert.deepEqual(
+    Object.keys(inventory.wildcardRoutes[0].responseSemantics).sort(),
+    ['corsDisabledDefault', 'corsEnabledInvalidPreflight', 'corsEnabledPreflight']
+  );
+  for (const description of Object.values(inventory.wildcardRoutes[0].responseSemantics)) {
+    assert.ok(typeof description === 'string' && description.length > 0);
+  }
+  assert.ok(inventory.wildcardRoutes[0].responseSemantics.corsDisabledDefault.includes('404'));
+  assert.ok(inventory.wildcardRoutes[0].responseSemantics.corsEnabledPreflight.includes('204'));
+  assert.ok(inventory.wildcardRoutes[0].responseSemantics.corsEnabledInvalidPreflight.includes('400'));
   assert.ok(inventory.synthesizedHeadRoutes.every((route) => route.method === 'HEAD' && route.synthesizedByFastify));
+  for (const route of inventory.synthesizedHeadRoutes) {
+    assert.equal(route.includedInStandaloneOpenApi, true);
+    assert.equal(route.representedAs, 'head operation on the same Path Item as the GET route');
+    assert.equal(route.responseBody, false);
+  }
 
   const docsRoute = inventory.handlerRoutes.find((route) => route.url === '/v1/docs/json');
   assert.ok(docsRoute, 'the docs route is recorded in the inventory');
@@ -145,6 +187,46 @@ test('every registered handler route is in the standalone document, including hi
     assert.ok(typeof operation.description === 'string' && operation.description.length > 0);
     assert.ok(Array.isArray(operation.tags) && operation.tags.length === 1);
   }
+
+  let headOperationCount = 0;
+  for (const [pathKey, pathItem] of Object.entries(document.paths)) {
+    if (!pathItem.get) {
+      assert.equal(pathItem.head, undefined, pathKey + ' without GET has no HEAD operation');
+      continue;
+    }
+    const get = pathItem.get;
+    const head = pathItem.head;
+    assert.ok(head, pathKey + ' GET has a matching HEAD operation');
+    headOperationCount += 1;
+    assert.equal(head.operationId, 'head' + get.operationId.charAt(0).toUpperCase() + get.operationId.slice(1));
+    assert.equal(head.summary, get.summary + ' (HEAD)');
+    assert.deepEqual(head.tags, get.tags);
+    assert.deepEqual(head.parameters, get.parameters, pathKey + ' HEAD accepts the same parameters');
+    assert.equal(head.requestBody, undefined, pathKey + ' HEAD declares no request body');
+    assert.deepEqual(
+      Object.keys(head.responses).sort(),
+      Object.keys(get.responses).sort(),
+      pathKey + ' HEAD declares the same status codes as GET'
+    );
+    for (const [status, response] of Object.entries(head.responses)) {
+      assert.equal(response.content, undefined, pathKey + ' HEAD ' + status + ' has no response body');
+      assert.equal(typeof response.description, 'string');
+      assert.ok(response.description.length > 0);
+      assert.deepEqual(
+        response.headers,
+        get.responses[status].headers,
+        pathKey + ' HEAD ' + status + ' declares the same headers as GET'
+      );
+      if (status !== '304') {
+        assert.ok(response.description.startsWith('No response body. '));
+      }
+    }
+  }
+  assert.equal(headOperationCount, 9, 'every GET path has exactly one HEAD operation, including docs');
+  assert.ok(document.paths['/v1/docs/json'].get);
+  assert.ok(document.paths['/v1/docs/json'].head);
+  assert.equal(document.paths['/v1/recommendations'].head, undefined);
+  assert.equal(document.paths['/v1/recommendations/{id}/builds/{rank}/swap'].head, undefined);
 
   const app = stub.createTestApp();
   await app.ready();
@@ -183,6 +265,13 @@ test('the document declares no authentication and explains status, ranking and u
     'fictional',
     '10 KiB',
     'request_id',
+    'request.ip',
+    'TRUST_PROXY',
+    'in-memory',
+    'not shared across separate API instances',
+    'dynamic',
+    'OPTIONS *',
+    'HEAD',
   ]) {
     assert.ok(
       document.info.description.includes(snippet),
@@ -286,9 +375,56 @@ test('the document records 413, cache, conditional-request and rate-limit behavi
       }
       if (status === '429') {
         assert.ok(response.headers['Retry-After'], method + ' ' + pathKey + ' 429 declares Retry-After');
+        assert.ok(
+          response.headers['Retry-After'].description.includes('Dynamic')
+            && response.headers['Retry-After'].description.includes('seconds remaining'),
+          method + ' ' + pathKey + ' 429 Retry-After is documented as dynamic remaining seconds'
+        );
       }
     }
   }
+});
+
+test('the meta options vocabulary, valid requests, invalid requests and expected errors agree', () => {
+  const document = readCommitted();
+  const meta = document.paths['/v1/meta/options'].get.responses['200']
+    .content['application/json'].examples.options.value;
+  const metaUseCases = meta.use_cases.map((option) => option.value);
+  assert.deepEqual(metaUseCases, ['GAMING', 'WORKSTATION', 'OFFICE']);
+  const expectedUseCaseError = 'use_case must be one of: ' + metaUseCases.join(', ');
+
+  const createRecommendation = document.paths['/v1/recommendations'].post;
+  const requestContent = createRecommendation.requestBody.content['application/json'];
+  for (const [name, example] of Object.entries(requestContent.examples)) {
+    assert.ok(
+      metaUseCases.includes(example.value.use_case),
+      'request example ' + name + ' uses a declared meta use_case'
+    );
+  }
+
+  const invalidUseCase = createRecommendation.requestBody['x-invalid-request-examples'].unknownUseCase;
+  assert.equal(metaUseCases.includes(invalidUseCase.requestBody.use_case), false);
+  assert.match(invalidUseCase.requestBody.use_case, /^[A-Z_]+$/);
+  assert.equal(
+    invalidUseCase.expectedResponse.details.find((detail) => detail.field === 'use_case').message,
+    expectedUseCaseError
+  );
+
+  for (const [operation, label] of [
+    [createRecommendation, 'POST /v1/recommendations'],
+    [document.paths['/v1/presets'].get, 'GET /v1/presets'],
+  ]) {
+    const example = operation.responses['422'].content['application/json'].examples.unknownUseCase;
+    assert.equal(
+      example.value.details.find((detail) => detail.field === 'use_case').message,
+      expectedUseCaseError,
+      label + ' 422 example agrees with meta options vocabulary'
+    );
+  }
+
+  const presetsUseCaseParameter = document.paths['/v1/presets'].get.parameters
+    .find((parameter) => parameter.in === 'query' && parameter.name === 'use_case');
+  assert.ok(metaUseCases.includes(presetsUseCaseParameter.example));
 });
 
 test('the validator fails on an invalid example or a missing example', () => {
@@ -312,5 +448,16 @@ test('the validator fails on an invalid example or a missing example', () => {
   assert.ok(
     missingResult.problems.some((problem) => problem.includes('at least one example is required')),
     'a JSON response without examples is reported'
+  );
+
+  const headWithBody = structuredClone(document);
+  headWithBody.paths['/v1/health'].head.responses['200'].content = {
+    'application/json': { schema: { type: 'object' } },
+  };
+  const headBodyResult = validateOpenApiDocument(headWithBody);
+  assert.equal(headBodyResult.ok, false);
+  assert.ok(
+    headBodyResult.problems.some((problem) => problem.includes('HEAD responses must not declare a response body')),
+    'a HEAD response with a body is reported'
   );
 });
