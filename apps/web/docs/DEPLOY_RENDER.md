@@ -183,9 +183,10 @@ What the UI shows while waiting:
   after `/v1/presets` finishes does the follow-up effect request the recommendation and start
   `WAKE_MS` (`components/step2-content.tsx`); after 10 seconds of that request the card switches
   to `Le serveur se réveille. La première réponse peut prendre une trentaine de secondes.`
-  (`COPY.loading` / `COPY.waking` in `lib/constants.ts`). If `/v1/presets` fails, the presets
-  failure is cleared before paint and the step falls back to the built-in budget ladder for the
-  follow-up `POST /v1/recommendations` (`STATES_AND_ERRORS.md` §3.1, `OPEN_POINTS.md` L1).
+  (`COPY.loading` / `COPY.waking` in `lib/constants.ts`). If `/v1/presets` fails, the follow-up
+  effect clears the presets failure and falls back to the built-in budget ladder for the
+  recommendation request (`STATES_AND_ERRORS.md` §3.1, `OPEN_POINTS.md` L1); whether the
+  intermediate error alert is visibly painted before that effect runs has not been verified.
   Because the initial `/v1/presets` call is not covered by the timer, it can be the request that
   wakes a sleeping API without showing the waking message.
 - Step 3 (`/etape/3`) and a share page (`/c/[id]`): `Chargement des configurations…` while
