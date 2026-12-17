@@ -22,6 +22,67 @@ const { Client, Pool } = require('pg');
 const REPO_ROOT = path.resolve(__dirname, '../../../..');
 const STATEMENT_TIMEOUT_MS = 10000;
 
+const CONTRACT_DB_PREFIX = 'morocco_contract_';
+const CONTRACT_DB_NAME_RE = /^morocco_contract_(\d+)_(\d+)_[0-9a-f]{8}$/;
+const LEAKED_DB_MAX_AGE_MS = 60 * 60 * 1000;
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
+const REMOTE_OVERRIDE_ENV = 'CONTRACT_TEST_ALLOW_REMOTE';
+
+/**
+ * The host a connection string targets, without the IPv6 brackets `URL` keeps.
+ */
+function targetHost(connectionString) {
+  return new URL(connectionString).hostname.replace(/^\[|\]$/g, '');
+}
+
+/**
+ * Refuse a non-loopback target. This fixture runs CREATE DATABASE and
+ * DROP DATABASE ... WITH (FORCE), which is destructive on anything that is not
+ * a disposable local cluster, so the host must be loopback unless the operator
+ * sets CONTRACT_TEST_ALLOW_REMOTE=1 for a database they own.
+ */
+function assertLocalTarget(connectionString, env) {
+  const host = targetHost(connectionString);
+  if (LOOPBACK_HOSTS.has(host)) {
+    return host;
+  }
+  if (env && env[REMOTE_OVERRIDE_ENV] === '1') {
+    return host;
+  }
+  throw new Error(
+    'refusing to run the contract fixture against non-loopback host "' + host
+    + '"; set ' + REMOTE_OVERRIDE_ENV + '=1 only for a disposable database you own'
+  );
+}
+
+/**
+ * Refuse to drop anything this fixture did not name. Checked inside
+ * dropDatabase so no caller can drop an arbitrary database even if the host
+ * guard above is bypassed.
+ */
+function assertDroppableName(database) {
+  if (typeof database !== 'string' || !database.startsWith(CONTRACT_DB_PREFIX)) {
+    throw new Error(
+      'refusing to drop database "' + database + '"; name must start with ' + CONTRACT_DB_PREFIX
+    );
+  }
+  return database;
+}
+
+/**
+ * Whether a database name is one this fixture created and is old enough to be
+ * a leak from a crashed run. A name that does not match the exact creation
+ * pattern is never expired, so an unrelated database is never a candidate.
+ */
+function isExpiredContractDatabase(datname, nowMs) {
+  const match = CONTRACT_DB_NAME_RE.exec(datname);
+  if (match === null) {
+    return false;
+  }
+  const createdAt = Number(match[1]);
+  return Number.isFinite(createdAt) && nowMs - createdAt > LEAKED_DB_MAX_AGE_MS;
+}
+
 const PRODUCT_IDENTITY = Object.freeze([
   ['Seed Ryzen 5 7500F', 'ryzen-5-7500f', 'Ryzen 5 7500F', 'https://example.test/img/ryzen-5-7500f.png'],
   ['Seed Ryzen 5 8600G', 'ryzen-5-8600g', 'Ryzen 5 8600G', null],
@@ -47,6 +108,7 @@ function replaceDatabase(connectionString, database) {
 }
 
 async function dropDatabase(baseConnectionString, database) {
+  assertDroppableName(database);
   const admin = new Client({
     connectionString: baseConnectionString,
     connectionTimeoutMillis: 15000,
@@ -57,6 +119,43 @@ async function dropDatabase(baseConnectionString, database) {
   } finally {
     await admin.end();
   }
+}
+
+/**
+ * Drop databases a previous run leaked. A crash, SIGKILL or a throw inside
+ * drop() leaves the throwaway database behind and nothing else ever removes it,
+ * so each run sweeps its own stale names first. Only names this fixture created
+ * and that are older than an hour are candidates, and every drop still goes
+ * through the name guard.
+ */
+async function reapLeakedDatabases(baseConnectionString, nowMs) {
+  const admin = new Client({
+    connectionString: baseConnectionString,
+    connectionTimeoutMillis: 15000,
+  });
+  await admin.connect();
+  let expired = [];
+  try {
+    const result = await admin.query(
+      'SELECT datname FROM pg_database WHERE datname LIKE $1',
+      [CONTRACT_DB_PREFIX + '%']
+    );
+    expired = result.rows
+      .map((row) => row.datname)
+      .filter((datname) => isExpiredContractDatabase(datname, nowMs));
+  } finally {
+    await admin.end();
+  }
+  const reaped = [];
+  for (const datname of expired) {
+    try {
+      await dropDatabase(baseConnectionString, datname);
+      reaped.push(datname);
+    } catch (error) {
+      console.error('contract-fixture: could not reap ' + datname + ': ' + error.message);
+    }
+  }
+  return reaped;
 }
 
 async function offerId(pool, slug, sku) {
@@ -199,8 +298,10 @@ async function applyContractFixtures(pool) {
 
 async function provisionContractDatabase(baseConfig) {
   const baseConnectionString = baseConfig.connectionString;
+  assertLocalTarget(baseConnectionString, process.env);
   const dbName = 'morocco_contract_' + Date.now() + '_' + process.pid + '_'
     + crypto.randomBytes(4).toString('hex');
+  await reapLeakedDatabases(baseConnectionString, Date.now());
   const admin = new Client({
     connectionString: baseConnectionString,
     connectionTimeoutMillis: 15000,
@@ -250,4 +351,11 @@ async function provisionContractDatabase(baseConfig) {
 module.exports = {
   provisionContractDatabase,
   applyContractFixtures,
+  assertLocalTarget,
+  assertDroppableName,
+  isExpiredContractDatabase,
+  targetHost,
+  CONTRACT_DB_PREFIX,
+  LOOPBACK_HOSTS,
+  REMOTE_OVERRIDE_ENV,
 };
