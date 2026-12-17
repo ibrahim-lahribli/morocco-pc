@@ -305,9 +305,16 @@ DIFFs re-measured 2026-11-06; the baseline test counts re-measured 2026-11-15; `
   `test:scripts` is 940/940 in `unit-and-docs`. R-40 is therefore **CLOSED 2026-12-13** in
   `docs/OPEN_POINTS.md`. **Qualification:** the offer freshness and offer provenance verdicts are
   **INCONCLUSIVE**, not freshness passes — 0 VERIFIED offers, 114 SEED offers, first SEED expiry
-  **2026-12-23** — so the freshness gate will start failing after that date unless the seed data is
-  refreshed or real offers arrive; the assessment-age step reports OVERDUE for one row (warning only,
-  never a gate). The nightly-repair bullet above stands as written at its date.
+  **2026-12-23** (superseded 2026-12-17: first SEED expiry is now **2027-03-31** — see the
+  2026-12-17 bullet below; the 2026-12-23 reading stands as of 2026-12-13) — so the freshness gate
+  will start failing after that date unless the seed data is refreshed or real offers arrive; the
+  assessment-age step reports OVERDUE for one row (warning only, never a gate). The nightly-repair
+  bullet above stands as written at its date.
+- **Repo state, 2026-12-17 (seed expiry extension).** Seed `030_seed_offer_freshness_extension.sql`
+  moves `store_offer.last_checked_at` for the 114 SEED offers to `2027-03-01T00:00:00Z`, so the
+  first SEED expiry (`last_checked_at` + 30 days) is now **2027-03-31**; prices, currency,
+  availability, store, URL and `ingestion_record_id` are unchanged and `catalog_version` does not
+  move. This is a dev-stage refresh of seed data, not real market data (R-01 stays open).
 - **Current extraction state:** `packages/recommendation-core/` publishes **nine** namespaces —
   `candidates`, `compatibility`, `filtering`, `assembly`, `ranking` and `retention` (PR #44, `1a9d8cf`),
   `scoring` (PR #45, `0f86f53`), and `explanation` + `offers` (PR #49 merged as `2569647`, PR #50 merged
