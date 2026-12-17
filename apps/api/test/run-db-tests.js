@@ -31,6 +31,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const { resolveTestDbUrl } = require('@morocco-pc/database-guard');
+const { assertLocalTarget } = require('./helpers/contract-fixture');
 
 const DB_DIR = path.join(__dirname, 'db');
 
@@ -41,16 +42,30 @@ function fail(message) {
 
 // Throws when TEST_DATABASE_URL is absent, unparseable, or equal to
 // DATABASE_URL. The thrown messages never contain a URL or a host.
+let testDbConfig;
 try {
-  resolveTestDbUrl(process.env);
+  testDbConfig = resolveTestDbUrl(process.env);
 } catch (error) {
   fail('cannot run - ' + error.message);
   fail('set TEST_DATABASE_URL (a Neon branch, different from DATABASE_URL) and retry');
 }
 
+// contract.db.test.js provisions and drops its own databases. Its fixture refuses
+// any non-loopback target, so when this run points at a remote branch the file is
+// left out rather than failing the whole suite. The fixture guard stays in force,
+// so an accidental inclusion fails loudly instead of writing to that branch.
+let contractFixtureReachable = true;
+try {
+  assertLocalTarget(testDbConfig.connectionString, process.env);
+} catch (error) {
+  contractFixtureReachable = false;
+  console.error('test:api:db: excluding contract.db.test.js - ' + error.message);
+}
+
 const files = fs.existsSync(DB_DIR)
   ? fs.readdirSync(DB_DIR)
     .filter((name) => name.endsWith('.db.test.js'))
+    .filter((name) => contractFixtureReachable || name !== 'contract.db.test.js')
     .sort()
     .map((name) => path.join(DB_DIR, name))
   : [];
