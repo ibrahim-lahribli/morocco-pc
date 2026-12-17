@@ -7,7 +7,7 @@ requests need. It replaces `PLAN_PLATFORM_P0..P3.md`, `PLAN_PLATFORM_STATUS.md`,
 (all now in `docs/archive/`).
 
 **This file does not answer "what is still open".** That is [`OPEN_POINTS.md`](OPEN_POINTS.md)
-(R-01 … R-43, with class, status and owner). This file is the programme history and the sprint ledger.
+(R-01 … R-46, with class, status and owner). This file is the programme history and the sprint ledger.
 
 ## 1. Rules the programme works inside
 
@@ -73,16 +73,16 @@ Each item's current state, evidence and severity live in `OPEN_POINTS.md`; this 
 | A retailer with readable terms | every P4 real-data item: real offers, provenance PASS, freshness PASS | R-01 |
 | A monitoring account + DSN | P3 S4 Steps 3–6 | R-08 |
 
-## 5. The web track — reset (2026-12-04)
+## 5. The web track — reset (2026-12-04) and `apps/web` (2026-12-16)
 
 The V1 Next.js app (`apps/web`) was removed on 2026-12-04 and is archived at the annotated tag
 `archive/web-v1-final`; its sprint archive (`docs/archive/plans/agent3-web-sprints.md`) is history. The
 V2 direction was abandoned (RFC §29), and V2 was archived off-repo — it was never on `master`.
 
-The new frontend starts from `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` (RFC §29 D2). The V1 track's
-two CI obligations left with it and must be re-introduced by the new frontend (brief §5): the
-consumer-side contract-drift gate (`check:api-types`, generated from the then-current `contract/openapi-1.10.0.json`; the live contract is now `contract/openapi-1.12.0.json`) and
-the `contract/**` frontend trigger that lived in `web.yml`. Nothing is deployed: V1 was never deployed
+The frontend is now `apps/web/` (PR #103, merge `59a8b22`): it has its own manifest and lockfile,
+`.github/workflows/web.yml`, and the consumer-side contract-drift gate (`check:api-types`, reading
+`contract/openapi-1.12.0.json`); `web.yml` triggers on `apps/web/**` and `contract/**`. See
+`apps/web/docs/`. Nothing is deployed: V1 was never deployed
 (owner dashboard verification 2026-12-04 — no Cloudflare worker, Git integration, KV, routes or domains);
 API hosting is **Render recommended, owner decision pending** (`morocco-pc-api-eu`, declared by
 `render.yaml`); Fly was never used — no Fly app ever existed (owner verification 2026-12-04) and
