@@ -599,6 +599,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-03"
+        },
+        {
+          "id": "offer-ingestion-a-promotion-c03-edit",
+          "destination": "apps/offer-ingestion/src/promotion.js",
+          "edit_commit": "33f09437877d0a8aa8cec2b6b52f506942553445",
+          "previous_commit": "609f07b81b1b53095c1c75585eba835eb992e05f",
+          "previous_blob": "7b85db1bbe67fa5f52b8d4231ee303576aebc705",
+          "new_blob": "a32dbd642d01fe251411c178f899146e590c8256",
+          "reason": "C-03: decidePromotion compares the seller and marks a change, while price_history appends only for a price or availability move; see audit e045383",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-03"
         }
       ]
     }
