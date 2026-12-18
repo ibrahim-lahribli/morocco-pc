@@ -246,3 +246,42 @@ test('an uncurated re-import keeps the old behaviour: inference is not an assert
   assert.equal(plan.rejected.length, 0);
   assert.equal(plan.changed.length, 1);
 });
+
+// --- the seller is planned data, never a copy of the store -------------------
+
+test('a listing carries its explicit seller into the planned new offer', () => {
+  const plan = buildPlan([listing({ sku: 'SEED-R5-7500F', seller: 'TechShop' })], context());
+  assert.equal(plan.newOffers.length, 1);
+  assert.equal(plan.newOffers[0].listing.seller, 'TechShop');
+});
+
+test('a re-import that drops the stored seller is CHANGED and appends no price_history', () => {
+  // The stored value may be one an earlier import fabricated from the store
+  // name. Clearing it changes no price, so history stays untouched.
+  const plan = buildPlan(
+    [listing({ sku: 'SEED-R5-7500F' })],
+    context([['store-1\u0000L-1', { id: 'o1', price: 1299, availability: 'IN_STOCK', seller_name: 'Seed UltraPC' }]])
+  );
+  assert.equal(plan.changed.length, 1);
+  assert.equal(plan.unchanged.length, 0);
+  assert.deepEqual(plan.changed[0].promotion.changedFields, ['seller']);
+  assert.equal(plan.changed[0].promotion.appendHistory, false);
+});
+
+test('a re-import that names a seller for an offer stored without one is CHANGED', () => {
+  const plan = buildPlan(
+    [listing({ sku: 'SEED-R5-7500F', seller: 'TechShop' })],
+    context([['store-1\u0000L-1', { id: 'o1', price: 1299, availability: 'IN_STOCK', seller_name: null }]])
+  );
+  assert.equal(plan.changed.length, 1);
+  assert.deepEqual(plan.changed[0].promotion.changedFields, ['seller']);
+});
+
+test('a re-import with the same price and the same seller is UNCHANGED', () => {
+  const plan = buildPlan(
+    [listing({ sku: 'SEED-R5-7500F', seller: 'TechShop' })],
+    context([['store-1\u0000L-1', { id: 'o1', price: 1299, availability: 'IN_STOCK', seller_name: 'TechShop' }]])
+  );
+  assert.equal(plan.unchanged.length, 1);
+  assert.equal(plan.changed.length, 0);
+});
