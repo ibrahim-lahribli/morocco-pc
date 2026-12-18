@@ -127,6 +127,91 @@ test('--target=env:DATABASE_URL is the default invocation and adds no digest', (
     'the default invocation prints no digest');
 });
 
+// --- H-01: verdicts over injected rows (still no database connection) --------
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const freshAt = () => new Date(Date.now() - DAY_MS).toISOString();
+
+function nonSeedOffer(id, fetchedAt, extra) {
+  return Object.assign({
+    id,
+    ingestion_record_id: 'ing-1',
+    fetched_at: fetchedAt,
+    last_checked_at: freshAt(),
+    listing_identifier: 'LIST-' + id,
+    product_url: 'https://www.realstore.ma/p/' + id,
+    seller_name: 'Real Store',
+    store_website_url: 'https://www.realstore.ma/',
+  }, extra || {});
+}
+
+function seedOffer(id) {
+  return { id, ingestion_record_id: null, last_checked_at: freshAt() };
+}
+
+function runVerdict(offers, args) {
+  return runWithStub(args || [], {
+    DATABASE_URL: SHARED_URL,
+    PG_STUB_OFFERS: JSON.stringify(offers),
+  });
+}
+
+test('H-01 (d): all valid fresh rows -> PASS, exit 0 (unchanged)', () => {
+  const { result } = runVerdict([nonSeedOffer('fresh-1', freshAt())]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /RESULT: PASS/);
+});
+
+test('H-01 (a)/(g): NULL fetched_at on a non-seed row -> FAIL, exit 1, count and id named', () => {
+  const { result } = runVerdict([nonSeedOffer('null-age', null)]);
+  assert.equal(result.status, 1, 'FAIL must exit non-zero');
+  assert.match(result.stdout, /RESULT: FAIL - 1 non-seed offer\(s\) have NULL or unparseable fetched_at/);
+  assert.match(result.stdout, /examples: null-age \(MISSING_FETCHED_AT\)/);
+  assert.equal(result.stdout.includes('RESULT: PASS'), false, 'a NULL-age row can never print PASS');
+});
+
+test('H-01 (b): unparseable fetched_at (garbage, empty string) -> FAIL, exit 1', () => {
+  const { result } = runVerdict([
+    nonSeedOffer('garbage-age', 'garbage'),
+    nonSeedOffer('empty-age', ''),
+  ]);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /RESULT: FAIL - 2 non-seed offer\(s\) have NULL or unparseable fetched_at/);
+  assert.match(result.stdout, /garbage-age \(MISSING_FETCHED_AT\)/);
+  assert.match(result.stdout, /empty-age \(MISSING_FETCHED_AT\)/);
+  assert.equal(result.stdout.includes('RESULT: PASS'), false);
+});
+
+test('H-01 (c): one valid-fresh row plus one NULL row -> FAIL, exit 1', () => {
+  const { result } = runVerdict([
+    nonSeedOffer('fresh-1', freshAt()),
+    nonSeedOffer('null-age', null),
+  ]);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /RESULT: FAIL - 1 non-seed offer\(s\) have NULL or unparseable fetched_at/);
+  assert.match(result.stdout, /fresh 1 \| expired 0/);
+  assert.equal(result.stdout.includes('RESULT: PASS'), false);
+});
+
+test('H-01 (e): only seed rows -> INCONCLUSIVE, exit 0 (unchanged)', () => {
+  const { result } = runVerdict([seedOffer('seed-1')]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /RESULT: INCONCLUSIVE/);
+});
+
+test('H-01: the FAIL line names up to 5 example ids and never labels one VERIFIED', () => {
+  const offers = [];
+  for (let i = 1; i <= 7; i += 1) offers.push(nonSeedOffer('null-' + i, null));
+  const { result } = runVerdict(offers);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /RESULT: FAIL - 7 non-seed offer\(s\)/);
+  const exampleLine = result.stdout.split('\n').find((line) => line.includes('examples:'));
+  assert.ok(exampleLine, 'an examples line is printed');
+  assert.equal((exampleLine.match(/null-\d/g) || []).length, 5, 'exactly 5 examples are printed');
+  assert.equal(result.stdout.includes('null-6'), false);
+  assert.equal(exampleLine.includes('(VERIFIED)'), false, 'unknown age is never labeled VERIFIED');
+});
+
 test('--target selects the named variable and reports its digest', () => {
   const { result, calls } = runWithStub(['--target=env:TARGET_DATABASE_URL'], {
     DATABASE_URL: SHARED_URL,

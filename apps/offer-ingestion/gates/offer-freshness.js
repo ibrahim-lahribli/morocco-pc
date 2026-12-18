@@ -50,8 +50,12 @@
 //     `last_checked_at` is maintenance state a re-stamp can move with no fetch
 //     having happened; measuring an ingested offer's age off it would let a
 //     genuinely stale observation look fresh.
-// A non-seed row with a NULL `fetched_at` has no computable age: it is REPORTED
-// (`warnings`, reason `UNKNOWN_AGE`) and is never counted as fresh.
+// A non-seed row with a NULL or unparseable `fetched_at` has no computable age:
+// it is FAILING (reason `UNKNOWN_AGE`) and is never counted as fresh.
+// Ingestion always writes `fetched_at`, so a non-seed row without a valid one is
+// a data defect, not an inconclusive result; the gate must never print PASS over
+// it. Its printed provenance label comes from the shared classifier in
+// `gates/offer-verified.js`, so an unknown-age row is never labeled VERIFIED.
 //
 // PURITY. `evaluateFreshness` reads no clock: `asOf` is a REQUIRED argument, so
 // the same rows + options always produce the same verdict. The script passes
@@ -60,7 +64,7 @@
 
 'use strict';
 
-const { isOfferVerified } = require('./offer-verified');
+const { isOfferVerified, classifyOffer: classifyProvenance } = require('./offer-verified');
 
 /** Decision 7's Stage 1 window: `last_checked_at >= NOW() - INTERVAL '30 days'`. */
 const FRESHNESS_WINDOW_DAYS = 30;
@@ -209,7 +213,12 @@ function evaluateFreshness(rows, options) {
       } else {
         counts.nonSeedTotal += 1;
         counts.nonSeedUnknownAge += 1;
-        warnings.push({ id, classification, reason: 'UNKNOWN_AGE' });
+        failing.push({
+          id,
+          classification,
+          provenance: classifyProvenance(source, { asOf }),
+          reason: 'UNKNOWN_AGE',
+        });
       }
       continue;
     }

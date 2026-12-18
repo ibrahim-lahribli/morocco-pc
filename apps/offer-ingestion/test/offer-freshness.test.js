@@ -148,13 +148,71 @@ test('5.4: the boundary at exactly failDays is INCLUSIVE', () => {
 
 test('5.5: a non-seed offer with NULL fetched_at is REPORTED as unknown, never fresh', () => {
   const view = evaluateFreshness([nonSeedRow('z', null)], { failDays: 14, asOf: AS_OF });
-  assert.equal(view.warnings.length, 1, 'the offer is surfaced');
-  assert.deepEqual(view.warnings[0], { id: 'z', classification: 'NON_SEED_UNVERIFIED', reason: 'UNKNOWN_AGE' });
-  assert.equal(view.failing.length, 0, 'unknown age is not expired age');
+  assert.equal(view.failing.length, 1, 'unknown age fails the gate (H-01), it is not informational');
+  assert.equal(view.failing[0].id, 'z');
+  assert.equal(view.failing[0].reason, 'UNKNOWN_AGE');
+  assert.equal(view.failing[0].classification, 'NON_SEED_UNVERIFIED');
+  assert.equal(view.failing[0].provenance, 'MISSING_FETCHED_AT', 'label comes from the shared classifier');
+  assert.equal(view.warnings.length, 0);
   assert.equal(view.counts.nonSeedUnknownAge, 1);
   assert.equal(view.counts.nonSeedFresh, 0, 'unknown is never counted as fresh');
   assert.equal(view.counts.nonSeedExpired, 0);
   assert.equal(view.firstExpiry, null, 'no known non-seed expiry to report');
+});
+
+test('H-01 (a): a non-seed offer with NULL fetched_at FAILS, not passes', () => {
+  const view = evaluateFreshness([nonSeedRow('null-age', null)], { failDays: 14, asOf: AS_OF });
+  assert.equal(view.failing.length, 1);
+  assert.equal(view.failing[0].reason, 'UNKNOWN_AGE');
+  assert.equal(view.counts.nonSeedUnknownAge, 1);
+  assert.equal(view.failing[0].classification === 'VERIFIED', false);
+});
+
+test('H-01 (b): unparseable fetched_at (garbage, empty string) FAILS', () => {
+  for (const bad of ['garbage', '']) {
+    const view = evaluateFreshness([nonSeedRow('bad-' + bad, 1, { fetched_at: bad })], { failDays: 14, asOf: AS_OF });
+    assert.equal(view.failing.length, 1, JSON.stringify(bad) + ' must fail as unknown age');
+    assert.equal(view.failing[0].reason, 'UNKNOWN_AGE');
+    assert.equal(view.failing[0].provenance, 'MISSING_FETCHED_AT');
+    assert.equal(view.counts.nonSeedUnknownAge, 1);
+    assert.equal(view.counts.nonSeedFresh, 0);
+  }
+});
+
+test('H-01 (c): one valid-fresh row plus one NULL row FAILS (a mixed set must not pass)', () => {
+  const rows = [nonSeedRow('fresh', 1), nonSeedRow('null-age', null)];
+  const view = evaluateFreshness(rows, { failDays: 14, asOf: AS_OF });
+  assert.equal(view.counts.nonSeedFresh, 1, 'the valid-fresh row is still counted fresh');
+  assert.equal(view.counts.nonSeedUnknownAge, 1);
+  assert.equal(view.failing.length, 1);
+  assert.equal(view.failing[0].id, 'null-age');
+  assert.equal(view.failing[0].reason, 'UNKNOWN_AGE');
+});
+
+test('H-01 (d): all valid, fresh rows produce no failure (unchanged)', () => {
+  const view = evaluateFreshness([nonSeedRow('a', 1), nonSeedRow('b', 2)], { failDays: 14, asOf: AS_OF });
+  assert.equal(view.failing.length, 0);
+  assert.equal(view.warnings.length, 0);
+  assert.equal(view.counts.nonSeedFresh, 2);
+  assert.equal(view.counts.nonSeedUnknownAge, 0);
+});
+
+test('H-01 (e): a seed-only set has no non-seed failure (INCONCLUSIVE unchanged)', () => {
+  const view = evaluateFreshness([seedRow('s1', 1), seedRow('s2', 40)], { failDays: 14, asOf: AS_OF });
+  assert.equal(view.counts.nonSeedTotal, 0);
+  assert.equal(view.counts.nonSeedUnknownAge, 0);
+  assert.equal(view.failing.length, 0, 'seed rows keep their informational handling');
+  assert.equal(view.counts.seedExpired, 1, 'seed staleness is still reported');
+});
+
+test('H-01 (f): a NULL-age row is never labeled VERIFIED', () => {
+  const row = nonSeedRow('null-age', null);
+  assert.notEqual(classifyOffer(row, { asOf: AS_OF }), 'VERIFIED');
+  const view = evaluateFreshness([row], { failDays: 14, asOf: AS_OF });
+  for (const item of [...view.failing, ...view.warnings]) {
+    assert.notEqual(item.classification, 'VERIFIED');
+    assert.notEqual(item.provenance, 'VERIFIED');
+  }
 });
 
 test('evaluateFreshness is PURE and total: it validates its inputs and never reads the clock', () => {
