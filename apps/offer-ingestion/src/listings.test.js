@@ -192,3 +192,22 @@ test('an absent, empty, blank or null seller normalizes to null', () => {
   assert.equal(invalid.length, 0);
   assert.deepEqual(valid.map((listing) => listing.seller), [null, null, null, null]);
 });
+
+test('a non-string seller rejects the row instead of becoming seller evidence', () => {
+  // JSON files carry typed values. String() would turn them into a non-empty
+  // seller_name, and condition 4 of the VERIFIED gate accepts any non-empty
+  // string - so a value the file never stated as text must not survive here.
+  const rows = [
+    baseRow({ listing_identifier: 'L-1', seller: 123 }),
+    baseRow({ listing_identifier: 'L-2', seller: 0 }),
+    baseRow({ listing_identifier: 'L-3', seller: false }),
+    baseRow({ listing_identifier: 'L-4', seller: { name: 'TechShop' } }),
+    baseRow({ listing_identifier: 'L-5', seller: ['TechShop'] }),
+  ];
+  const { valid, invalid } = validateListings(rows, { now: NOW, knownStores: new Set(['Seed UltraPC']) });
+  assert.equal(valid.length, 0);
+  assert.equal(invalid.length, 5);
+  invalid.forEach((entry) => {
+    assert.deepEqual(entry.errors, [{ field: 'seller', reason: 'SELLER_NOT_A_STRING' }]);
+  });
+});
