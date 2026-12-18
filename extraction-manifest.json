@@ -538,6 +538,32 @@
           "source": "src/recommendation/ingestion/adapters/manual.test.js",
           "destination": "apps/offer-ingestion/src/adapters/manual.test.js"
         }
+      ],
+      "edits": [
+        {
+          "id": "offer-ingestion-a-listings-edit",
+          "destination": "apps/offer-ingestion/src/listings.js",
+          "edit_commit": "9518a4326cdb84b2ddde1008b128c98814aafb10",
+          "previous_commit": "e045383ccb6b782351763f62d01ee4e04e8ca53b",
+          "previous_blob": "763a3bfc20c39bd77a55d7932acd60af501068e2",
+          "new_blob": "ff1ed62af1599366f2bc807764f69eb36bbb44f3",
+          "reason": "C-01: reject non-MAD price text in parseMadAmount; see audit e045383",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-01/C-02"
+        },
+        {
+          "id": "offer-ingestion-a-listings-test-edit",
+          "destination": "apps/offer-ingestion/src/listings.test.js",
+          "edit_commit": "0a0930aa858d59adf5f40712e932ebb3dc455902",
+          "previous_commit": "543d070059adb05794df9b543e9e748646fa058f",
+          "previous_blob": "248b18065e72ae8703535cb3963c4331620613fc",
+          "new_blob": "cc1fce244d81a452be0cf33f95382d931f7d24b2",
+          "reason": "C-01: add rejection and price-format pin tests for non-MAD price parsing; see audit e045383",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-01/C-02"
+        }
       ]
     }
   ]

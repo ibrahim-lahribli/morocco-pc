@@ -529,3 +529,101 @@ test('the core half of the split is checked after the runtime half is retired', 
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Recorded edits (C-01/C-02 follow-up)
+//
+// The manifest records a sanctioned edit to a moved test destination. The
+// ownership audit may accept that destination's changed counts ONLY when the
+// edit belongs to this inventory's batch, is measured against that batch's own
+// baseline, and the working-tree counts exactly equal the certified destination
+// blob at HEAD. Every other count change still fails as before.
+// ---------------------------------------------------------------------------
+
+const INGEST_BASELINE = 'e070472b1241f9c46d451db343815eb882eb62af';
+const LISTINGS_TEST = 'apps/offer-ingestion/src/listings.test.js';
+const MATCHING_TEST = 'apps/offer-ingestion/src/matching.test.js';
+
+function tempCurrentTree(relativePath, transform) {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ownership-recorded-edit-'));
+  const target = path.join(tmp, relativePath);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  const source = fs.readFileSync(path.join(REPO_ROOT, relativePath), 'utf8');
+  fs.writeFileSync(target, transform(source));
+  return tmp;
+}
+
+test('the ingest inventory reconciles the manifest-recorded listings.test.js edit', () => {
+  const result = run(['--inventory=ingest', '--base=' + INGEST_BASELINE]);
+  assert.equal(result.status, 0, result.stderr);
+
+  const rows = tableRows(result.stdout);
+  assert.equal(rows.length, 5);
+  const listings = rows.find((row) => row.location.includes('`' + LISTINGS_TEST + '`'));
+  assert.ok(listings, result.stdout);
+  assert.equal(listings.kind, 'moved');
+  assert.equal(listings.testsBefore, 7);
+  assert.equal(listings.testsAfter, 11);
+  assert.equal(listings.assertsBefore, 34);
+  assert.equal(listings.assertsAfter, 49);
+
+  assert.match(result.stdout, /### Manifest-recorded edits \(batch offer-ingestion-a\)/);
+  assert.match(result.stdout, /offer-ingestion-a-listings-test-edit/);
+  assert.match(
+    result.stdout,
+    /working tree equals destination blob at HEAD \(11 tests, 49 assertions\)/
+  );
+  assert.match(result.stdout, /reconciliation: .*\(15 == 0 \+ 15\).*: PASS/);
+  assert.match(result.stdout, /nothing is unaccounted for/);
+  assert.match(result.stdout, /audit: PASS/);
+});
+
+test('a recorded edit does not authorize working-tree drift from the certified HEAD blob', () => {
+  const audit = require(SCRIPT);
+  const row = audit.INVENTORY.find((entry) => entry.current === LISTINGS_TEST);
+  assert.ok(row, 'fixture row missing');
+  const tmp = tempCurrentTree(
+    LISTINGS_TEST,
+    (source) => source + "\ntest('extra', () => { assert.equal(1, 1); });\n"
+  );
+  try {
+    const result = runMain(
+      ['--inventory=ingest', '--base=' + INGEST_BASELINE, '--current-tree=' + tmp],
+      [row]
+    );
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(
+      result.stderr,
+      /working-tree test count \(12\) does not match the manifest-recorded destination at HEAD \(11\)/
+    );
+    assert.match(
+      result.stderr,
+      /working-tree assertion count \(50\) does not match the manifest-recorded destination at HEAD \(49\)/
+    );
+  } finally {
+    require('node:fs').rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('a moved test without a recorded edit still fails when its count changes', () => {
+  const audit = require(SCRIPT);
+  const row = audit.INVENTORY.find((entry) => entry.current === MATCHING_TEST);
+  assert.ok(row, 'fixture row missing');
+  const tmp = tempCurrentTree(
+    MATCHING_TEST,
+    (source) => source + "\ntest('extra', () => { assert.equal(1, 1); });\n"
+  );
+  try {
+    const result = runMain(
+      ['--inventory=ingest', '--base=' + INGEST_BASELINE, '--current-tree=' + tmp],
+      [row]
+    );
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /moved changed its test count \(9 -> 10\)/);
+    assert.match(result.stderr, /moved changed its assertion count \(30 -> 31\)/);
+  } finally {
+    require('node:fs').rmSync(tmp, { recursive: true, force: true });
+  }
+});

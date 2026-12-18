@@ -40,6 +40,69 @@ test('parseMadAmount rejects empty, non-positive and unparseable prices', () => 
   assert.equal(parseMadAmount('abc').reason, 'PRICE_UNPARSEABLE');
 });
 
+test('parseMadAmount rejects other currencies and trailing text instead of stripping them', () => {
+  for (const raw of ['1299 USD', '1299 EUR', '€1299', '$1299', 'abc1299', '1299abc', 'MAD 1299 USD']) {
+    const result = parseMadAmount(raw);
+    assert.equal(result.ok, false, raw + ' must be rejected');
+    assert.equal(result.amount, null, raw + ' must not produce an amount');
+    assert.equal(result.reason, 'PRICE_UNPARSEABLE', raw + ' must be unparseable');
+  }
+});
+
+test('parseMadAmount parses documented MAD marker formats to exact amounts', () => {
+  const cases = [
+    ['1 299,00 MAD', 1299],
+    ['1299 DH', 1299],
+    ['1299 Dhs', 1299],
+    ['MAD1299', 1299],
+    ['MAD 1299', 1299],
+    ['1.299,00 DH', 1299],
+    ['1\u00A0299 MAD', 1299],
+    ['1\u202F299 MAD', 1299],
+    ['  \n1299 MAD\n  ', 1299],
+  ];
+  for (const [raw, expected] of cases) {
+    const result = parseMadAmount(raw);
+    assert.equal(result.ok, true, JSON.stringify(raw) + ' must parse');
+    assert.equal(result.amount, expected, JSON.stringify(raw) + ' amount');
+    assert.equal(result.reason, null, JSON.stringify(raw) + ' reason');
+  }
+});
+
+test('pins pending owner decision: undocumented markers and trailing TTC text', () => {
+  // Currently accepted: the Arabic marker is in the accepted-marker set.
+  assert.equal(parseMadAmount('د.م. 1299').ok, true);
+  assert.equal(parseMadAmount('د.م. 1299').amount, 1299);
+  assert.equal(parseMadAmount('1299 د.م.').ok, true);
+  assert.equal(parseMadAmount('1299 د.م.').amount, 1299);
+
+  // Currently rejected: "Dirhams"/"dirham" and trailing "TTC" are not markers.
+  for (const raw of ['1299 MAD TTC', '1299,00 DH TTC', '1299 Dirhams', '1299 dirham']) {
+    const result = parseMadAmount(raw);
+    assert.equal(result.ok, false, raw + ' is currently rejected');
+    assert.equal(result.amount, null, raw + ' produces no amount');
+    assert.equal(result.reason, 'PRICE_UNPARSEABLE', raw + ' rejection reason');
+  }
+});
+
+test('pins pending owner decision: separator ambiguity reads 3 trailing digits as thousands', () => {
+  const cases = [
+    ['1.299', 1299],
+    ['1,299', 1299],
+    ['1.299 MAD', 1299],
+    ['1,299 MAD', 1299],
+    ['1.299,00', 1299],
+    ['1,299.00', 1299],
+    ['12.5', 12.5],
+    ['12,5', 12.5],
+  ];
+  for (const [raw, expected] of cases) {
+    const result = parseMadAmount(raw);
+    assert.equal(result.ok, true, JSON.stringify(raw) + ' currently parses');
+    assert.equal(result.amount, expected, JSON.stringify(raw) + ' amount');
+  }
+});
+
 test('validateListings accepts a well-formed row and normalizes it', () => {
   const { valid, invalid } = validateListings([baseRow()], {
     now: NOW,

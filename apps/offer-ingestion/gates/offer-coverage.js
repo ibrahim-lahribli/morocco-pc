@@ -45,6 +45,13 @@
  * Read-only: the caller runs SQL; this module only classifies and formats.
  */
 
+'use strict';
+
+const {
+  isOfferVerified,
+  observationsForOffer,
+} = require('./offer-verified');
+
 /** The eight roles a build expands into (`candidates/roles.js` EXPANSION_ORDER). */
 const COVERAGE_ROLES = Object.freeze([
   'CPU',
@@ -70,9 +77,13 @@ const DEFAULTS = Object.freeze({ minProducts: 5, minStores: 2, currency: 'MAD', 
  * @property {Array<{product_id: string, product_variant_id?: string|null, role: string}>} products
  *   ACTIVE candidates, one row per (product, variant, role): GPU rows carry the
  *   variant that owns `gpu_board_spec`, the other seven roles carry NULL.
- * @property {Array<{product_id: string, product_variant_id?: string|null, store_id: string, role: string}>} offers
- *   ELIGIBLE VERIFIED offers only (in stock, priced, in currency, inside the
- *   window), one row per offer, carrying the offer's own variant id.
+ * @property {Array<{id: string, product_id: string, product_variant_id?: string|null, store_id: string, role: string}>} offers
+ *   Offers that already pass the in-stock, price, currency and window rules,
+ *   carrying the offer's own variant id and every field the shared VERIFIED
+ *   classifier needs.
+ * @property {Array<object>} [history] `price_history` rows used by the shared
+ *   traceability check.
+ * @property {Date} asOf reference time for the classifier's non-future check.
  * @property {number} minProducts products with an eligible offer needed per role
  * @property {number} minStores distinct stores needed per role
  * @property {number} verifiedOffersAnywhere every VERIFIED offer in the catalog,
@@ -95,6 +106,11 @@ const DEFAULTS = Object.freeze({ minProducts: 5, minStores: 2, currency: 'MAD', 
 function buildCoverage(input) {
   const products = Array.isArray(input && input.products) ? input.products : [];
   const offers = Array.isArray(input && input.offers) ? input.offers : [];
+  const history = Array.isArray(input && input.history) ? input.history : [];
+  const asOf = input && input.asOf;
+  if (!(asOf instanceof Date) || Number.isNaN(asOf.getTime())) {
+    throw new TypeError('buildCoverage requires asOf (a Date); it is pure and never reads the clock');
+  }
   const minProducts = positiveInt(input && input.minProducts, DEFAULTS.minProducts, 'minProducts');
   const minStores = positiveInt(input && input.minStores, DEFAULTS.minStores, 'minStores');
   const verifiedAnywhere = nonNegativeInt(input && input.verifiedOffersAnywhere, 0);
@@ -119,6 +135,7 @@ function buildCoverage(input) {
     if (!offer || offer.product_id === undefined || offer.product_id === null) continue;
     const role = offer.role;
     if (!COVERAGE_ROLES.includes(role)) continue;
+    if (!isOfferVerified(offer, observationsForOffer(history, offer.id), { asOf })) continue;
     const identity = candidateIdentity(offer.product_id, offer.product_variant_id);
     const selectable = (activeIdentitiesByRole.get(role) || new Set()).has(identity);
     if (!selectable) continue;
@@ -150,10 +167,15 @@ function buildCoverage(input) {
     };
   });
 
+  const eligibleOffers = offers.filter((offer) => (
+    offer
+    && COVERAGE_ROLES.includes(offer.role)
+    && isOfferVerified(offer, observationsForOffer(history, offer.id), { asOf })
+  ));
   const totals = {
     active_products: roles.reduce((sum, row) => sum + row.active_products, 0),
     covered_products: roles.reduce((sum, row) => sum + row.covered_products, 0),
-    eligible_offers: offers.length,
+    eligible_offers: eligibleOffers.length,
   };
 
   let verdict;

@@ -12,8 +12,8 @@
  * role have an offer Stage 1 would actually accept on evidence". The predicate
  * mirrors `offers/select.js` exactly:
  *
- *   ingestion_record_id IS NOT NULL   -> VERIFIED, so the 30-day window is NEVER
- *                                        waived (the seed waiver cannot apply)
+ *   VERIFIED by `gates/offer-verified.js` (all six provenance conditions and
+ *   traceable price history)  -> the 30-day window is NEVER waived
  *   availability != 'OUT_OF_STOCK'    -> NULL is UNKNOWN, never a waiver
  *   price > 0, currency = the report's currency (exact, no conversion)
  *   last_checked_at >= as_of - 30 days
@@ -58,6 +58,10 @@ const {
   exitCodeFor,
   formatReport,
 } = require('./offer-coverage');
+const {
+  isOfferVerified,
+  observationsForOffer,
+} = require('./offer-verified');
 
 const DEFAULT_TARGET_ENV = 'DATABASE_URL';
 
@@ -75,9 +79,9 @@ const USAGE = [
   '                       (default ' + DEFAULTS.currency + ')',
   '  --strict             exit 1 when the result is FAIL (INCONCLUSIVE stays 0)',
   '',
-  'Read-only. Eligible = VERIFIED (ingestion record), in stock, priced in the',
-  'currency, last checked inside the ' + DEFAULTS.windowDays + '-day window. The',
-  'window is never waived for a VERIFIED offer.',
+  'Read-only. Eligible = VERIFIED (all six provenance conditions and traceable price history),',
+  'in stock, priced in the currency, last checked inside the ' + DEFAULTS.windowDays + '-day window.',
+  'The window is never waived for a VERIFIED offer.',
 ].join('\n');
 
 const ROLE_SPEC_TABLES = Object.freeze([
@@ -134,28 +138,37 @@ const PRODUCTS_SQL = roleProductsCte()
  * candidates on TEST, and a NULL-variant GPU offer counted as covered).
  */
 const ELIGIBLE_OFFERS_SQL = roleProductsCte()
-  + 'SELECT DISTINCT rp.role, o.product_id::text AS product_id, o.product_variant_id::text AS product_variant_id, o.store_id::text AS store_id\n'
+  + 'SELECT rp.role, o.id, o.product_id::text AS product_id, o.product_variant_id::text AS product_variant_id, o.store_id::text AS store_id,\n'
+  + '       o.ingestion_record_id, o.listing_identifier, o.product_url, o.seller_name, o.fetched_at,\n'
+  + '       s.website_url AS store_website_url\n'
   + '  FROM store_offer o\n'
   + '  JOIN role_products rp ON rp.product_id = o.product_id\n'
   + '                       AND rp.product_variant_id IS NOT DISTINCT FROM o.product_variant_id\n'
   + '  JOIN product p ON p.id = o.product_id\n'
+  + '  JOIN store s ON s.id = o.store_id\n'
   + " WHERE p.lifecycle_status = 'ACTIVE'\n"
-  + '   AND o.ingestion_record_id IS NOT NULL\n'
   + '   AND o.currency = $1\n'
   + '   AND o.price > 0\n'
   + "   AND o.availability != 'OUT_OF_STOCK'\n"
   + "   AND o.last_checked_at >= ($2::timestamptz - INTERVAL '" + DEFAULTS.windowDays + " days')\n"
-  // Ordinal ordering: a DISTINCT select list cannot be ordered by an expression
-  // that is not in it, and the qualified columns would collide with the aliases.
-  + ' ORDER BY 1 ASC, 2 ASC, 3 ASC, 4 ASC;';
+  + ' ORDER BY 1 ASC, 3 ASC, 4 ASC, 5 ASC, o.id ASC;';
 
-/** Gate on INCONCLUSIVE vs FAIL: does the ACTIVE catalog hold ANY evidence? */
-const VERIFIED_TOTAL_SQL = [
-  'SELECT count(*)::int AS n',
+/** Every ACTIVE offer with the fields the shared VERIFIED classifier needs. */
+const ACTIVE_OFFERS_SQL = [
+  'SELECT o.id, o.ingestion_record_id, o.listing_identifier, o.product_url, o.seller_name, o.fetched_at,',
+  '       s.website_url AS store_website_url',
   '  FROM store_offer o',
   '  JOIN product p ON p.id = o.product_id',
+  '  JOIN store s ON s.id = o.store_id',
   " WHERE p.lifecycle_status = 'ACTIVE'",
-  '   AND o.ingestion_record_id IS NOT NULL;',
+  ' ORDER BY o.id ASC;',
+].join('\n');
+
+/** Every recorded price observation, with the run that recorded it. */
+const HISTORY_SQL = [
+  'SELECT store_offer_id, observed_at, ingestion_record_id',
+  '  FROM price_history',
+  ' ORDER BY observed_at ASC',
 ].join('\n');
 
 /**
@@ -258,15 +271,23 @@ async function main() {
     // about it, and a report that races itself is not worth the saved round trip.
     const productsRes = await client.query(PRODUCTS_SQL);
     const offersRes = await client.query(ELIGIBLE_OFFERS_SQL, [options.currency, asOf.toISOString()]);
-    const verifiedRes = await client.query(VERIFIED_TOTAL_SQL);
+    const activeRes = await client.query(ACTIVE_OFFERS_SQL);
+    const historyRes = await client.query(HISTORY_SQL);
     await client.end();
+
+    const history = historyRes.rows;
+    const verifiedOffersAnywhere = activeRes.rows.filter((row) => (
+      isOfferVerified(row, observationsForOffer(history, row.id), { asOf })
+    )).length;
 
     const report = buildCoverage({
       products: productsRes.rows,
       offers: offersRes.rows,
+      history,
+      asOf,
       minProducts: options.minProducts,
       minStores: options.minStores,
-      verifiedOffersAnywhere: verifiedRes.rows.length === 1 ? verifiedRes.rows[0].n : 0,
+      verifiedOffersAnywhere,
     });
 
     const lines = formatReport(report, {
