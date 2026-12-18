@@ -44,7 +44,7 @@ import would violate byte identity. So "move it because it is small" is not an o
 |---|---|---|---|
 | **Byte-identity (L3)** | every declared destination blob at `HEAD` equals its source blob at the batch baseline; both entries are regular files (`100644`/`100755`, not a tree/gitlink/symlink) | that the file belonged to a *coherent* module, that behaviour is unchanged, or that anything still calls it | `npm run verify:extraction` |
 | **Fixture provenance (L2)** | the characterization fixture was **added by exactly one commit whose parent is the batch baseline**, that commit changed nothing except the fixture and its declared `capture_paths`, and the fixture has not been touched since | that the extracted code still reproduces the recorded behaviour | `npm run verify:extraction` |
-| **Test ownership** | which test file moved / stayed / split / was added, and that moved and stayed files kept their test and assertion counts (counted from the token stream, loops expanded structurally) | that the suite is green, or that a *new* test proves the old behaviour | `npm run verify:ownership -- --base=<sha>` |
+| **Test ownership** | which test file moved / stayed / split / was added, and that moved and stayed files kept their test and assertion counts (counted from the token stream, loops expanded structurally), except that a destination with a manifest-recorded edit for the same batch must equal the certified destination blob at `HEAD` | that the suite is green, or that a *new* test proves the old behaviour | `npm run verify:ownership -- --base=<sha>` |
 | **Behavioural characterization** | the current implementation returns the recorded output for the recorded inputs, field by field | **when** the fixture was captured, or by which commit — a fixture generated *after* the move would pass | `npm run check:characterization` |
 
 A green `check:characterization` plus a missing provenance record is not evidence of a move; it is a
@@ -97,7 +97,10 @@ npm run verify:ownership -- --base=<baseline-sha>
 This prints the inventory table (class `moved` / `stayed` / `split` / `added`, tests before → after,
 assertions before → after, detected runtime dependency, owner, reason) and then enforces the invariants:
 `moved` and `stayed` rows must keep both counts, a `split` must preserve every assertion and never reduce
-its test count, an `added` file must contribute at least one test and one assertion. Counts come from the
+its test count, an `added` file must contribute at least one test and one assertion. A moved/stayed row
+whose destination carries a manifest-recorded edit (section 3.13) for the same batch and that batch's own
+baseline may differ from its baseline counts, but only when the working-tree counts exactly equal the
+certified destination blob at `HEAD`; any other count change still fails. Counts come from the
 package's lexer, so `test()`/`it()` inside a comment or a string are not counted, and a
 `for (const x of [a, b, c])` loop is expanded from its literal case list rather than guessed.
 
@@ -364,6 +367,11 @@ Rebasing or rewriting *before* the record commit is fine — the event stores th
 touches two moved files is two edits with two commit pairs, not one wide event: one destination per
 event is the whole schema. `scripts/lib/extraction-edits-cli.test.js` builds a throwaway repository for
 each of these cases, positive and negative.
+
+When a moved test destination changes its test or assertion counts, `verify:ownership` reconciles the
+delta only through an edit recorded for that destination in the same batch, measured against that
+batch's own baseline, and requires the working tree to match the certified `new_blob` at `HEAD` exactly.
+An unrecorded count change, or a working-tree count differing from the recorded blob, still fails.
 
 ## 4. Limits of the current tooling — do not over-claim
 

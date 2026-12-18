@@ -42,6 +42,11 @@
  *     below), after-counts from the working tree;
  *   * every row is classified MOVED / STAYED / SPLIT / ADDED, so a newly added
  *     test can never be presented as a relocated one;
+ *   * a moved/stayed destination with a manifest-recorded edit for this
+ *     inventory's batch, measured against that batch's own baseline, may change
+ *     its counts ONLY to the exact counts of the certified destination blob at
+ *     HEAD; the delta is reconciled and shown explicitly, while every other
+ *     count change still fails;
  *   * every core-owned test file is scanned with the SAME purity scanner that
  *     gates core's src/, under an allowance that is deliberately small: the test
  *     runner, the assertion library and the path library. Filesystem access is
@@ -95,6 +100,7 @@ const {
   isGitRepository,
   loadManifest,
   manifestFile,
+  regularFileAt,
   resolveCommit,
   tryGit,
 } = require('./lib/extraction-manifest');
@@ -409,6 +415,11 @@ const BATCH_INVENTORIES = {
   // baseline this inventory is measured against.
   ingest: 'offer-ingestion-a',
 };
+
+/** The manifest batch whose recorded edits can authorize a row's count change. */
+function manifestBatchIdForInventory(inventoryName) {
+  return inventoryName === 'pr2' ? DEFAULT_BASELINE_BATCH : (BATCH_INVENTORIES[inventoryName] || null);
+}
 
 /** Non-empty after trimming. A whitespace-only value is not text. */
 function hasText(value) {
@@ -1009,6 +1020,28 @@ function main(argv, inventoryRows = INVENTORY) {
 
   const inventory = selectInventoryRows(inventoryRows, options.inventory);
   process.stdout.write('inventory: ' + options.inventory + ' (' + inventory.length + ' file(s))\n');
+
+  // Recorded edits: a manifest edit authorizes a moved/stayed destination to
+  // differ from its baseline counts ONLY when the edit belongs to this
+  // inventory's batch, the run uses that batch's immutable baseline, and the
+  // working-tree counts equal the certified destination blob at HEAD. Every
+  // other count change fails exactly as before.
+  const loadedManifest = loadManifest(manifestFile(REPO_ROOT));
+  if (loadedManifest.errors.length > 0) {
+    failures.push('cannot read recorded edits from ' + MANIFEST_REL + ': ' + loadedManifest.errors.join('; '));
+  }
+  const manifestBatchId = manifestBatchIdForInventory(options.inventory);
+  const manifestBatch = loadedManifest.batches.find((entry) => entry.id === manifestBatchId) || null;
+  if (manifestBatch === null && loadedManifest.errors.length === 0) {
+    failures.push('the manifest declares no batch ' + JSON.stringify(manifestBatchId) + ' for inventory ' + options.inventory);
+  }
+  const editsByDestination = new Map();
+  for (const event of (manifestBatch && manifestBatch.edits) || []) {
+    const list = editsByDestination.get(event.destination) || [];
+    list.push(event);
+    editsByDestination.set(event.destination, list);
+  }
+
   const rows = inventory.map((entry) => {
     const before = entry.baseline ? readAtBaseline(baseline, entry.baseline, failures) : '';
     const file = path.join(currentTree, entry.current);
@@ -1019,12 +1052,59 @@ function main(argv, inventoryRows = INVENTORY) {
     const baselineMeasured = entry.baseline ? countDeclarations(before) : { tests: 0, assertions: 0 };
     const dependencies = detectDependencies(after || '');
 
+    const candidateEdits = (entry.kind === 'moved' || entry.kind === 'stayed')
+      ? (editsByDestination.get(entry.current) || [])
+      : [];
+    let recordedEdits = [];
+    let recordedTests = null;
+    let recordedAsserts = null;
+    if (candidateEdits.length > 0) {
+      if (manifestBatch === null || manifestBatch.baseline_sha !== baseline) {
+        failures.push(
+          entry.current + ': manifest batch ' + (manifestBatch ? manifestBatch.id : String(manifestBatchId)) +
+          ' records edit(s) for it, but baseline ' + baseline.slice(0, 7) + ' is not that batch\'s baseline (' +
+          (manifestBatch ? String(manifestBatch.baseline_sha).slice(0, 7) : 'none') +
+          '), so a recorded edit cannot authorize a count change against another baseline'
+        );
+      } else {
+        const headEntry = regularFileAt(REPO_ROOT, 'HEAD', entry.current);
+        if (!headEntry.ok) {
+          failures.push(
+            entry.current + ': manifest batch ' + manifestBatch.id +
+            ' records edit(s) for it, but its destination entry at HEAD is not a readable regular file'
+          );
+        } else if (!candidateEdits.some((event) => event.new_blob === headEntry.oid)) {
+          failures.push(
+            entry.current + ': manifest batch ' + manifestBatch.id +
+            ' records edit(s) for it, but no recorded new_blob matches its destination blob at HEAD (' +
+            headEntry.oid.slice(0, 12) + ')'
+          );
+        } else {
+          const certified = tryGit(REPO_ROOT, ['cat-file', 'blob', headEntry.oid]);
+          if (!certified.ok) {
+            failures.push(
+              entry.current + ': the manifest-recorded destination blob at HEAD (' +
+              headEntry.oid.slice(0, 12) + ') could not be read'
+            );
+          } else {
+            const certifiedCounts = countDeclarations(certified.out);
+            recordedEdits = candidateEdits.map((event) => event.id);
+            recordedTests = certifiedCounts.tests;
+            recordedAsserts = certifiedCounts.assertions;
+          }
+        }
+      }
+    }
+
     return {
       ...entry,
       testsBefore: baselineMeasured.tests,
       testsAfter: expansion.testsStatic,
       assertsBefore: baselineMeasured.assertions,
       assertsAfter: expansion.assertionsStatic,
+      recordedEdits,
+      recordedTests,
+      recordedAsserts,
       testsEffective: expansion.testsEffective,
       assertsEffective: expansion.assertionsEffective,
       loops: expansion.loops,
@@ -1037,6 +1117,12 @@ function main(argv, inventoryRows = INVENTORY) {
         : reasonFor(entry.kind, ownerOf(entry.current), dependencies),
     };
   });
+  const recordedEditRows = rows.filter(
+    (row) =>
+      (row.kind === 'moved' || row.kind === 'stayed') &&
+      row.recordedEdits.length > 0 &&
+      row.recordedTests !== null
+  );
 
   // --- accounting: an absent baseline test file needs a row ---------------
   if (options.inventory === 'pr2') {
@@ -1088,15 +1174,48 @@ function main(argv, inventoryRows = INVENTORY) {
       ' | ' + row.reason + ' |\n'
     );
   }
+  if (recordedEditRows.length > 0) {
+    process.stdout.write('\n### Manifest-recorded edits (batch ' + manifestBatch.id + ')\n');
+    for (const row of recordedEditRows) {
+      process.stdout.write(
+        '* `' + row.current + '` [' + row.recordedEdits.join(', ') + ']: ' +
+        row.testsBefore + ' -> ' + row.testsAfter + ' tests, ' +
+        row.assertsBefore + ' -> ' + row.assertsAfter + ' assertions; ' +
+        'working tree equals destination blob at HEAD (' +
+        row.recordedTests + ' tests, ' + row.recordedAsserts + ' assertions)\n'
+      );
+    }
+  }
 
   // --- invariants ---------------------------------------------------------
   for (const row of rows) {
     if (row.kind === 'moved' || row.kind === 'stayed') {
-      if (row.testsAfter !== row.testsBefore) {
-        failures.push(row.current + ': ' + row.kind + ' changed its test count (' + row.testsBefore + ' -> ' + row.testsAfter + ')');
-      }
-      if (row.assertsAfter !== row.assertsBefore) {
-        failures.push(row.current + ': ' + row.kind + ' changed its assertion count (' + row.assertsBefore + ' -> ' + row.assertsAfter + ')');
+      if (row.recordedEdits.length > 0) {
+        // Certified above: exact equality with the manifest-recorded destination
+        // blob at HEAD, not a free pass for any changed count.
+        if (row.recordedTests === null) {
+          // The authorization check above already recorded why.
+        } else {
+          if (row.testsAfter !== row.recordedTests) {
+            failures.push(
+              row.current + ': ' + row.kind + ' working-tree test count (' + row.testsAfter +
+              ') does not match the manifest-recorded destination at HEAD (' + row.recordedTests + ')'
+            );
+          }
+          if (row.assertsAfter !== row.recordedAsserts) {
+            failures.push(
+              row.current + ': ' + row.kind + ' working-tree assertion count (' + row.assertsAfter +
+              ') does not match the manifest-recorded destination at HEAD (' + row.recordedAsserts + ')'
+            );
+          }
+        }
+      } else {
+        if (row.testsAfter !== row.testsBefore) {
+          failures.push(row.current + ': ' + row.kind + ' changed its test count (' + row.testsBefore + ' -> ' + row.testsAfter + ')');
+        }
+        if (row.assertsAfter !== row.assertsBefore) {
+          failures.push(row.current + ': ' + row.kind + ' changed its assertion count (' + row.assertsBefore + ' -> ' + row.assertsAfter + ')');
+        }
       }
     }
     if (row.kind === 'split') {
@@ -1318,7 +1437,10 @@ function main(argv, inventoryRows = INVENTORY) {
   );
   process.stdout.write(
     '* relocated tests: ' + sum(moved, 'testsBefore') + ' moved, ' + sum(stayed, 'testsBefore') +
-    ' stayed (both classes must keep their counts)\n'
+    ' stayed (' +
+    (recordedEditRows.length > 0
+      ? 'counts preserved except manifest-recorded edits'
+      : 'both classes must keep their counts') + ')\n'
   );
   if (runtimeBarrel) {
     process.stdout.write(
@@ -1342,22 +1464,46 @@ function main(argv, inventoryRows = INVENTORY) {
   );
 
   const addedAsserts = sum(added, 'assertsAfter');
+  const recordedAssertDelta = recordedEditRows.reduce(
+    (total, row) => total + (row.assertsAfter - row.assertsBefore),
+    0
+  );
+  const recordedTestDelta = recordedEditRows.reduce(
+    (total, row) => total + (row.testsAfter - row.testsBefore),
+    0
+  );
+  const rowMatchesRecorded = (row) =>
+    row.recordedEdits.length > 0
+      ? row.recordedTests !== null &&
+        row.testsAfter === row.recordedTests &&
+        row.assertsAfter === row.recordedAsserts
+      : row.testsAfter === row.testsBefore && row.assertsAfter === row.assertsBefore;
   const relocatedUntouched =
-    moved.every((row) => row.testsAfter === row.testsBefore && row.assertsAfter === row.assertsBefore) &&
-    stayed.every((row) => row.testsAfter === row.testsBefore && row.assertsAfter === row.assertsBefore) &&
+    moved.every(rowMatchesRecorded) &&
+    stayed.every(rowMatchesRecorded) &&
     split.every((row) => row.assertsAfter === row.assertsBefore);
 
+  const expectedAssertsDelta = addedAsserts + recordedAssertDelta;
+  const reconciliationPasses =
+    relocatedUntouched && assertsAfter - assertsBefore === expectedAssertsDelta;
   process.stdout.write(
-    '* reconciliation: the static assertion delta equals the added rows (' + (assertsAfter - assertsBefore) +
-    ' == ' + addedAsserts + ') and every moved/stayed row is unchanged: ' +
-    (relocatedUntouched && assertsAfter - assertsBefore === addedAsserts ? 'PASS' : 'FAIL') + '\n'
+    '* reconciliation: the static assertion delta equals the added rows' +
+    (recordedEditRows.length > 0 ? ' plus the manifest-recorded edits' : '') +
+    ' (' + (assertsAfter - assertsBefore) + ' == ' + addedAsserts +
+    (recordedEditRows.length > 0 ? ' + ' + recordedAssertDelta : '') + ') and every moved/stayed row is unchanged' +
+    (recordedEditRows.length > 0 ? ' except its exact manifest-recorded edits' : '') + ': ' +
+    (reconciliationPasses ? 'PASS' : 'FAIL') + '\n'
   );
   const staticTestsDelta = testsAfter - (testsBefore + sum(added, 'testsAfter'));
   const splitTestDelta = split.reduce((total, row) => total + (row.testsAfter - row.testsBefore), 0);
+  const testsDeltaBeyondEdits = staticTestsDelta - recordedTestDelta;
   process.stdout.write(
-    '* test-count note: beyond the added files the static count moves by +' + staticTestsDelta +
+    (recordedEditRows.length > 0
+      ? '* test-count note: beyond the added files and manifest-recorded edits (+' + recordedTestDelta +
+        ') the static count moves by +' + testsDeltaBeyondEdits
+      : '* test-count note: beyond the added files the static count moves by +' + staticTestsDelta) +
     ', which is exactly the split\'s redistributed tests (+' + splitTestDelta + '); ' +
-    (staticTestsDelta === splitTestDelta ? 'nothing is unaccounted for' : 'MISMATCH') + '\n'
+    (testsDeltaBeyondEdits === splitTestDelta ? 'nothing is unaccounted for' : 'MISMATCH') + '\n'
   );
 
   // --- provenance, delegated ---------------------------------------------
@@ -1380,7 +1526,11 @@ function main(argv, inventoryRows = INVENTORY) {
 
   process.stdout.write(
     '\naudit: PASS - ' + measured.length + ' files classified' +
-    (retired.length > 0 ? ' (+' + retired.length + ' retired)' : '') + '; no moved or split assertion was dropped; ' +
+    (retired.length > 0 ? ' (+' + retired.length + ' retired)' : '') + '; ' +
+    (recordedEditRows.length > 0
+      ? 'no unrecorded moved or split assertion was dropped; manifest-recorded edits accounted for: ' +
+        recordedEditRows.map((row) => row.recordedEdits.join(', ')).join('; ') + '; '
+      : 'no moved or split assertion was dropped; ') +
     sum(added, 'testsAfter') + ' added tests (' + addedEffective +
     ' effective assertions derived from source, at minimum) accounted for; ' + coreTestFiles.length +
     ' core test files pure with ' + FILESYSTEM_EXCEPTIONS.size + ' scoped filesystem exception(s)\n'
