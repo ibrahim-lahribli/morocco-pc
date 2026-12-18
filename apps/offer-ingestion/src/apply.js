@@ -15,6 +15,12 @@
  * Provenance confidence is deliberately 'UNVERIFIED': a manual import records
  * WHERE and WHEN the price was collected (source_note) but is not a
  * verification pass, and fetched_at alone is never evidence of verification.
+ *
+ * `seller_name` comes from the listing's own `seller`, never from `store_name`.
+ * A listing that names no seller writes NULL, and a re-import that stops naming
+ * one clears the column back to NULL - including a value an earlier import
+ * fabricated from the store. `store_offer.seller_name` is evidence of WHO sold
+ * the item, and copying `store.name` into it manufactured that evidence.
  */
 
 'use strict';
@@ -122,7 +128,7 @@ async function applyPlan(db, plan, options) {
       l.currency,
       l.availability,
       l.product_url,
-      l.store_name,
+      l.seller ?? null,
       l.observed_at,
       l.listing_identifier,
       ingestionRecordId,
@@ -137,7 +143,7 @@ async function applyPlan(db, plan, options) {
       l.price,
       l.availability,
       l.product_url,
-      l.store_name,
+      l.seller ?? null,
       l.observed_at,
       ingestionRecordId,
       item.existing.id,

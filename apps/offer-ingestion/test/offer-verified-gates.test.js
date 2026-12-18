@@ -93,6 +93,7 @@ test('C-02 property: each provenance failure blocks VERIFIED, coverage and fresh
     ['condition 3: missing product_url', { product_url: null }, [], true],
     ['condition 3: malformed product_url', { product_url: 'realstore.ma/p/1' }, [], true],
     ['condition 4: missing seller_name', { seller_name: '' }, [], true],
+    ['condition 4: NULL seller_name', { seller_name: null }, [], true],
     ['condition 5: host mismatch', { product_url: 'https://www.otherstore.ma/p/1' }, [], true],
     ['condition 5: store without host', { store_website_url: 'not-a-url' }, [], true],
     ['condition 6: missing fetched_at', { fetched_at: null }, [], true],

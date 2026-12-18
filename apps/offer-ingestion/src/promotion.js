@@ -10,9 +10,12 @@
  *     (the offer row itself is the first observation).
  *   - Existing offer, price or availability changed -> UPDATE, append EXACTLY
  *     one price_history row.
- *   - Existing offer, neither changed       -> UNCHANGED, append NOTHING.
+ *   - Existing offer, only the seller changed -> UPDATE with NO price_history
+ *     row: price_history records price observations and the price did not move.
+ *   - Existing offer, nothing changed       -> UNCHANGED, append NOTHING.
  *   - Comparison is exact (no rounding); a NULL availability never equals a
- *     string availability.
+ *     string availability. The seller compares the same way, so a stored seller
+ *     that the next file omits IS a change and the row is corrected to NULL.
  *
  * A second listing for the same product/variant is legal by design (the legacy
  * uniqueness index is partial on `listing_identifier IS NULL`), so a NEW
@@ -28,8 +31,8 @@ function sameValue(a, b) {
 }
 
 /**
- * @param {object} listing normalized listing (needs price, availability)
- * @param {{price:number|string, availability:string}|null} existing
+ * @param {object} listing normalized listing (needs price, availability, seller)
+ * @param {{price:number|string, availability:string, seller_name:string|null}|null} existing
  * @returns {{ action:'INSERT'|'UPDATE'|'UNCHANGED', appendHistory:boolean, changedFields:Array<string> }}
  */
 function decidePromotion(listing, existing) {
@@ -46,11 +49,15 @@ function decidePromotion(listing, existing) {
   if (!sameValue(existing.availability, listing.availability)) {
     changedFields.push('availability');
   }
+  if (!sameValue(existing.seller_name, listing.seller ?? null)) {
+    changedFields.push('seller');
+  }
 
   if (changedFields.length === 0) {
     return { action: 'UNCHANGED', appendHistory: false, changedFields: [] };
   }
-  return { action: 'UPDATE', appendHistory: true, changedFields };
+  const priceObservationChanged = changedFields.some((field) => field !== 'seller');
+  return { action: 'UPDATE', appendHistory: priceObservationChanged, changedFields };
 }
 
 module.exports = { decidePromotion };
