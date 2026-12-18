@@ -165,3 +165,30 @@ test('a zero price row is REJECTED as PRICE_NOT_POSITIVE, never written as 0', (
   assert.equal(invalid.length, 1);
   assert.equal(invalid[0].errors[0].reason, 'PRICE_NOT_POSITIVE');
 });
+
+test('validateListings carries an explicit seller, trimmed, and never derives one', () => {
+  // A seller identical to the store name is accepted ONLY because the file says
+  // so: the field is the operator's statement, not something to infer.
+  const { valid, invalid } = validateListings(
+    [baseRow({ seller: '  TechShop  ' }), baseRow({ listing_identifier: 'L-2', seller: 'Seed UltraPC' })],
+    { now: NOW, knownStores: new Set(['Seed UltraPC']) }
+  );
+  assert.equal(invalid.length, 0);
+  assert.equal(valid.length, 2);
+  assert.equal(valid[0].seller, 'TechShop');
+  assert.equal(valid[1].seller, 'Seed UltraPC');
+});
+
+test('an absent, empty, blank or null seller normalizes to null', () => {
+  const { valid, invalid } = validateListings(
+    [
+      baseRow(),
+      baseRow({ listing_identifier: 'L-2', seller: '   ' }),
+      baseRow({ listing_identifier: 'L-3', seller: '' }),
+      baseRow({ listing_identifier: 'L-4', seller: null }),
+    ],
+    { now: NOW, knownStores: new Set(['Seed UltraPC']) }
+  );
+  assert.equal(invalid.length, 0);
+  assert.deepEqual(valid.map((listing) => listing.seller), [null, null, null, null]);
+});
