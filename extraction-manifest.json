@@ -575,6 +575,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-03"
+        },
+        {
+          "id": "offer-ingestion-a-manual-c03-edit",
+          "destination": "apps/offer-ingestion/src/adapters/manual.js",
+          "edit_commit": "b3e8bee1b3e7f1dd25718143ceb732ab42902b5a",
+          "previous_commit": "06d8de3228a2be0e37b115684a21f7d26c4a227a",
+          "previous_blob": "5fcc4a926e4a79a146eb79adbeda5903bf4a3704",
+          "new_blob": "27304ec7ce969ec3584b088c3c6e5fe022c0023c",
+          "reason": "C-03: the manual adapter accepts a seller column instead of rejecting it as UNKNOWN_COLUMNS; see audit e045383",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-03"
         }
       ]
     }
