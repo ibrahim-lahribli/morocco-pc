@@ -560,7 +560,7 @@ test('a symlink destination is rejected even when its blob matches the source fi
   assert.equal(/source src\/target\.js/.test(result.stderr), false, 'the valid side must not be reported');
 });
 
-test('the real manifest still verifies every batch (21/21, 7/7, 4/4, 5/5, 5/5, 5/5, 1/1, 4/4, 2/2, 3/3, 5/5, 8/8 and 4/13 + 11 recorded edits)', () => {
+test('the real manifest still verifies every batch (21/21, 7/7, 4/4, 5/5, 5/5, 5/5, 1/1, 4/4, 2/2, 3/3, 5/5, 8/8 and 4/13 + 14 recorded edits)', () => {
   const result = run([]);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /## batch step-4b-pr2/);
@@ -631,10 +631,10 @@ test('the real manifest still verifies every batch (21/21, 7/7, 4/4, 5/5, 5/5, 5
   assert.match(result.stdout, /baseline: e070472b1241f9c46d451db343815eb882eb62af/);
   // C-01 recorded edits to listings.js and listings.test.js plus the C-03 edit
   // pairs are certified by their edit commits, so only 4 / 13 stay
-  // blob-identical and the overall total is 70 / 83 with 15 recorded edits.
-  assert.match(result.stdout, /blob-identical in 'offer-ingestion-a': 4 \/ 13 \(\+ 11 recorded edit\(s\)\)/);
+  // blob-identical and the overall total is 70 / 83 with 18 recorded edits.
+  assert.match(result.stdout, /blob-identical in 'offer-ingestion-a': 4 \/ 13 \(\+ 14 recorded edit\(s\)\)/);
   assert.ok(result.stdout.includes('blob-identical: 70 / 83'), result.stdout);
-  assert.ok(result.stdout.includes('recorded edits verified: 15'), result.stdout);
+  assert.ok(result.stdout.includes('recorded edits verified: 18'), result.stdout);
   assert.match(
     result.stdout,
     /characterization verified for: step-4b-pr2, step-4b-pr3, step-4b-pr4, step-4b-pr5, step-4b-pr6, step-4b-pr7/
