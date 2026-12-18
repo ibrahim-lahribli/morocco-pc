@@ -623,6 +623,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-03"
+        },
+        {
+          "id": "offer-ingestion-a-listings-test-c03-edit",
+          "destination": "apps/offer-ingestion/src/listings.test.js",
+          "edit_commit": "51e36813ebe88be95dc7dde6822dac3b0724175f",
+          "previous_commit": "ddd72ff50fd9a0928d1ad164c30391c994cd8c5e",
+          "previous_blob": "cc1fce244d81a452be0cf33f95382d931f7d24b2",
+          "new_blob": "a70fd2c39423f798fb36109b8af33c456403b90b",
+          "reason": "C-03: pin that an explicit seller is trimmed and carried, and an absent, blank or null seller normalizes to null; see audit e045383",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-03"
         }
       ]
     }
