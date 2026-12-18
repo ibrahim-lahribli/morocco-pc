@@ -647,6 +647,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-03"
+        },
+        {
+          "id": "offer-ingestion-a-promotion-test-c03-edit",
+          "destination": "apps/offer-ingestion/src/promotion.test.js",
+          "edit_commit": "70fd895faf70adf25033bb57df25fff42f787f97",
+          "previous_commit": "908c7b8bba22f649b8ee778b1889a676512976f0",
+          "previous_blob": "2b8c249d5dafbaf551b60e4a31dc27f3addbba96",
+          "new_blob": "df94f78c263853087ad68a32933fc794ec95ad86",
+          "reason": "C-03: pin value-to-NULL, NULL-to-value and X-to-Y seller changes as UPDATE with appendHistory false, and price plus seller as appendHistory true; see audit e045383",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-03"
         }
       ]
     }
