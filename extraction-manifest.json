@@ -683,6 +683,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-03"
+        },
+        {
+          "id": "offer-ingestion-a-listings-test-c03-type-edit",
+          "destination": "apps/offer-ingestion/src/listings.test.js",
+          "edit_commit": "60c6123c30d47ee815955bbc65a4132c8d757a81",
+          "previous_commit": "8a3449277b3d83c415f6ab8f2d4baca06da65c83",
+          "previous_blob": "a70fd2c39423f798fb36109b8af33c456403b90b",
+          "new_blob": "aa9ef5925b040782c342aba83b71ceef83bde493",
+          "reason": "C-03 follow-up: numeric, boolean, object and array sellers reject with SELLER_NOT_A_STRING",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-03"
         }
       ]
     }
