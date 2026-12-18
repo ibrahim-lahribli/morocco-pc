@@ -104,3 +104,14 @@ test('a blank seller cell and an absent seller key stay unset for the validator'
   assert.equal(out.rows[0].seller, 'TechShop');
   assert.equal(out.rows[1].seller, undefined);
 });
+
+test('a typed JSON seller reaches the validator un-coerced', () => {
+  // The adapter is not the place a wrong type gets repaired: it passes the value
+  // through so validateListings can reject the row and report it.
+  const json = JSON.stringify([
+    { source: 'manual', store_name: 'S', listing_identifier: 'L', raw_price: '1', currency: 'MAD', availability: 'IN_STOCK', observed_at: '2026-10-01T00:00:00Z', seller: 123 },
+  ]);
+  const out = parseManualText(json);
+  assert.equal(out.errors.length, 0);
+  assert.strictEqual(out.rows[0].seller, 123);
+});
