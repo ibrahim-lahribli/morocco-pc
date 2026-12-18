@@ -44,6 +44,14 @@ CSV (header row required) or JSON (array of objects). Auto-detected, or forced w
 | `product_slug` | no | curated catalogue slug (`product.slug`); states the product instead of inferring it |
 | `variant_sku` | no | curated variant sku (`product_variant.sku`); required when the slug's product has variants |
 | `source_note` | no | where/when the row was collected (stored as provenance) |
+| `seller` | no | the seller the price belongs to; the ONLY source of `store_offer.seller_name` |
+
+`seller` is never inferred. A row that omits it imports with `seller_name` NULL, which keeps the offer
+out of `VERIFIED` (condition 4 of the provenance gate) until a file names the seller - a seller equal to
+the store name is accepted only when the file says so. On a re-import the same rule applies: omitting
+`seller` clears a value an earlier import wrote, so an offer whose fabricated seller came from
+`store_name` before 2026-12-18 becomes NULL on its next import. A seller-only correction rewrites the
+offer row but appends no `price_history` row, because no price was observed.
 
 An example file ships at `scripts/templates/manual-offers.example.csv`. Every row needs a
 `source_note` saying where and when the price was collected.
@@ -61,6 +69,9 @@ later column, so the row arrives with the wrong `product_slug` and is rejected (
 - `currency` equals the expected currency (`UNKNOWN_CURRENCY`);
 - `observed_at` is parseable and not in the future (`OBSERVED_AT_IN_FUTURE`);
 - no duplicate `listing_identifier` within the file (`DUPLICATE_LISTING_IDENTIFIER`).
+
+`seller` is never a rejection: an absent, empty or whitespace-only value normalizes to a NULL seller.
+It is not validated against `store`, and nothing copies `store_name` into it.
 
 Each rejected row is reported with its line number and every failing `field:reason`.
 
@@ -125,9 +136,11 @@ A refresh is the same path as an import; what differs is the discipline around i
 
 1. **Collect by hand, one file per retailer per sweep,** and set `observed_at` to the moment you READ
    the page, not the moment you write the file. Fill `product_url` with the listing page ON that
-   retailer's own host, `seller_name` with the seller the price belongs to, and
-   `listing_identifier` with the retailer's stable key. The importer accepts a row without them; the
-   provenance gate does not, which is deliberate - those three fields are what make a price checkable.
+   retailer's own host, `seller` with the seller the price belongs to (the file column is `seller`;
+   `seller_name` is the column it writes), and `listing_identifier` with the retailer's stable key.
+   The importer accepts a row without them; the provenance gate does not, which is deliberate -
+   those three fields are what make a price checkable. A row with no `seller` stores a NULL seller,
+   never the store name, and an offer with no stated seller can never be VERIFIED.
 2. **Dry-run (read-only):** `node apps/offer-ingestion/bin/ingest-offers.js --adapter=manual --file=<path> --test-db`.
    Check the counts and the per-row detail; fix any `REJECTED` lines.
 3. **Commit to the TEST branch first:**
