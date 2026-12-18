@@ -52,10 +52,12 @@ const OPTIONAL_FIELDS = ['product_url', 'title', 'sku', 'mpn', 'source_note', 'p
  *
  * Accepts the forms a Moroccan retailer actually publishes: '1 299',
  * '1 299,00', '1,299.00', '1.234,56', '1299', '1299 MAD', '1 299 DH'.
- * Spaces (including non-breaking) are thousands separators. When both '.' and
- * ',' appear the LAST one is the decimal separator; with a single separator a
- * group of exactly 3 trailing digits is read as thousands, otherwise as a
- * decimal. USD-style and MASSIVE-garbage inputs are rejected, never guessed.
+ * The only currency markers accepted are MAD, DH, DHS and د.م. (with optional
+ * trailing dot). Spaces (including non-breaking) are thousands separators. When
+ * both '.' and ',' appear the LAST one is the decimal separator; with a single
+ * separator a group of exactly 3 trailing digits is read as thousands,
+ * otherwise as a decimal. Any other currency marker, symbol or letter left after
+ * removing an accepted MAD marker is rejected, never stripped or guessed.
  *
  * @returns {{ ok: boolean, amount: number|null, reason: string|null }}
  */
@@ -68,11 +70,13 @@ function parseMadAmount(raw) {
     return { ok: false, amount: null, reason: 'PRICE_EMPTY' };
   }
   s = s.replace(/MAD|DHS?|د\.م\.?/gi, '').trim();
-  s = s.replace(/[\s\u00A0\u202F]/g, '');
   if (s.includes('-')) {
     return { ok: false, amount: null, reason: 'PRICE_NOT_POSITIVE' };
   }
-  s = s.replace(/[^0-9.,]/g, '');
+  if (!/^[0-9.,\s\u00A0\u202F]+$/.test(s)) {
+    return { ok: false, amount: null, reason: 'PRICE_UNPARSEABLE' };
+  }
+  s = s.replace(/[\s\u00A0\u202F]/g, '');
   if (s === '') {
     return { ok: false, amount: null, reason: 'PRICE_UNPARSEABLE' };
   }
