@@ -587,6 +587,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-03"
+        },
+        {
+          "id": "offer-ingestion-a-apply-c03-edit",
+          "destination": "apps/offer-ingestion/src/apply.js",
+          "edit_commit": "a069a0692269929630717971e1c182b29658d012",
+          "previous_commit": "efa8010aa99eea0bf0391ad787c288e90ae5c9e8",
+          "previous_blob": "56c8ee8f8751e3ff11144aec4c2ca035d9709016",
+          "new_blob": "8866436788dd0660a3e49672402fe05332f2e74b",
+          "reason": "C-03: apply writes listing.seller or NULL to store_offer.seller_name on INSERT and UPDATE instead of copying store_name; see audit e045383",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-03"
         }
       ]
     }
