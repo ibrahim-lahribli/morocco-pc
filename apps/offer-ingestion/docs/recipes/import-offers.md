@@ -68,10 +68,14 @@ later column, so the row arrives with the wrong `product_slug` and is rejected (
 - `store_name` is a known store (`UNKNOWN_STORE`);
 - `currency` equals the expected currency (`UNKNOWN_CURRENCY`);
 - `observed_at` is parseable and not in the future (`OBSERVED_AT_IN_FUTURE`);
-- no duplicate `listing_identifier` within the file (`DUPLICATE_LISTING_IDENTIFIER`).
+- no duplicate `listing_identifier` within the file (`DUPLICATE_LISTING_IDENTIFIER`);
+- `seller` is a string when present (`SELLER_NOT_A_STRING`).
 
-`seller` is never a rejection: an absent, empty or whitespace-only value normalizes to a NULL seller.
-It is not validated against `store`, and nothing copies `store_name` into it.
+An absent, empty or whitespace-only `seller` normalizes to a NULL seller and is never a rejection.
+A JSON file whose `seller` is a number, boolean, object or array IS rejected rather than stringified:
+`123` would land in `store_offer.seller_name` as `"123"` and satisfy condition 4 of the VERIFIED
+gate with a seller no operator ever stated. `seller` is not validated against `store`, and nothing
+copies `store_name` into it.
 
 Each rejected row is reported with its line number and every failing `field:reason`.
 
