@@ -10,6 +10,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const pino = require('pino');
+const { Writable } = require('node:stream');
 
 const stub = require('../helpers/stub');
 
@@ -101,6 +103,14 @@ function assertClientEnvelope(response, status, code, message) {
   return body;
 }
 
+/** One unparseable-URL form: 400, the app envelope, the rejected URL never echoed. */
+async function assertBadUrl(app, url) {
+  const response = await app.inject({ method: 'GET', url });
+  const body = assertClientEnvelope(response, 400, 'MALFORMED_BODY', 'Request URL could not be parsed');
+  assert.ok(!JSON.stringify(body).includes('%'), 'the rejected URL is not echoed back');
+  return body;
+}
+
 test('a malformed JSON body is a 400 MALFORMED_BODY, not a captured 500', async () => {
   const captures = [];
   const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
@@ -147,6 +157,41 @@ test('a body shorter than its own Content-Length is a 400, not a captured 500', 
   assert.deepEqual(captures, []);
 });
 
+test('a truncated body warns request_body_truncated with the declared length and no body content', async () => {
+  const captures = [];
+  const lines = [];
+  const sink = new Writable({
+    write(chunk, _encoding, callback) {
+      lines.push(JSON.parse(chunk.toString()));
+      callback();
+    },
+  });
+  const app = stub.createTestApp({
+    loggerInstance: pino({ level: 'warn' }, sink),
+    captureError: (error) => captures.push(error.code),
+  });
+
+  const payload = '{"budget_amount":20000,"currency":"MAD","use_case":"GAMING"}';
+  const response = await app.inject({
+    method: 'POST',
+    url: '/v1/recommendations',
+    headers: { 'content-type': 'application/json', 'content-length': '500' },
+    payload,
+  });
+
+  assertClientEnvelope(response, 400, 'MALFORMED_BODY', 'Request body length does not match the Content-Length header');
+  assert.deepEqual(captures, []);
+
+  const warns = lines.filter((line) => line.event === 'request_body_truncated');
+  assert.equal(warns.length, 1, 'the truncated body is observable through exactly one event');
+  assert.equal(typeof warns[0].request_id, 'string');
+  assert.ok(warns[0].request_id.length > 0);
+  assert.equal(warns[0].route, '/v1/recommendations');
+  assert.equal(warns[0].method, 'POST');
+  assert.equal(warns[0].declared_content_length, '500');
+  assert.ok(!JSON.stringify(lines).includes(payload), 'no log line carries the body content');
+});
+
 test('a missing Content-Type is a 415 UNSUPPORTED_MEDIA_TYPE, not a captured 500', async () => {
   const captures = [];
   const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
@@ -187,6 +232,16 @@ test('an unknown route is a 404 in the app envelope', async () => {
 
   const body = assertClientEnvelope(response, 404, 'NOT_FOUND', 'No route matches that method and path');
   assert.ok(!body.message.includes('does-not-exist'), 'the requested path is not echoed back');
+  assert.deepEqual(captures, []);
+});
+
+test('an unsupported method on a known path is a 404 in the app envelope', async () => {
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
+
+  const response = await app.inject({ method: 'PATCH', url: '/v1/health' });
+
+  assertClientEnvelope(response, 404, 'NOT_FOUND', 'No route matches that method and path');
   assert.deepEqual(captures, []);
 });
 
@@ -249,18 +304,82 @@ test('a 101-character recommendation id reaches the route and is a 404', async (
   const response = await app.inject({ method: 'GET', url: '/v1/recommendations/' + 'a'.repeat(101) });
 
   assertClientEnvelope(response, 404, 'NOT_FOUND', 'No recommendation with that id');
+  assert.deepEqual(repository.state.readCalls, [], 'the UUID guard answers before any SQL is reached');
 });
 
-test('a 301-character slug is a 414 in the app envelope', async () => {
-  const app = stub.createTestApp();
+test('a 301-character slug is a 422 on the documented slug bound, never a router 414', async () => {
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
 
   const response = await app.inject({ method: 'GET', url: '/v1/catalog/products/' + 'a'.repeat(301) });
 
-  assert.equal(response.statusCode, 414);
+  assert.equal(response.statusCode, 422);
   const body = response.json();
-  assert.equal(body.error, 'URI_TOO_LONG');
-  assert.equal(body.statusCode, undefined, 'the router default shape must not reach the client');
-  assert.ok(!JSON.stringify(body).includes('a'.repeat(40)), 'the rejected path is not echoed back');
+  assert.equal(body.error, 'VALIDATION_ERROR');
+  assert.ok(body.details.some((detail) => detail.field === 'slug'), 'the bound that is violated is named');
+  assert.deepEqual(captures, []);
+});
+
+test('a 301-character price-history slug is a 422 on the documented slug bound', async () => {
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
+
+  const response = await app.inject({
+    method: 'GET',
+    url: '/v1/catalog/products/' + 'a'.repeat(301) + '/price-history',
+  });
+
+  assert.equal(response.statusCode, 422);
+  assert.ok(response.json().details.some((detail) => detail.field === 'slug'));
+  assert.deepEqual(captures, []);
+});
+
+test('a 301-character recommendation id reaches the route and is a 404, never a router 414', async () => {
+  const captures = [];
+  const repository = stub.createRepositoryStub();
+  const app = stub.createTestApp({ repository, captureError: (error) => captures.push(error.code) });
+
+  const response = await app.inject({ method: 'GET', url: '/v1/recommendations/' + 'a'.repeat(301) });
+
+  assertClientEnvelope(response, 404, 'NOT_FOUND', 'No recommendation with that id');
+  assert.deepEqual(repository.state.readCalls, [], 'the UUID guard answers before any SQL is reached');
+  assert.deepEqual(captures, []);
+});
+
+test('a 201-character recommendation id reaches the route and is a 404', async () => {
+  const repository = stub.createRepositoryStub();
+  const app = stub.createTestApp({ repository });
+
+  const response = await app.inject({ method: 'GET', url: '/v1/recommendations/' + 'a'.repeat(201) });
+
+  assertClientEnvelope(response, 404, 'NOT_FOUND', 'No recommendation with that id');
+  assert.deepEqual(repository.state.readCalls, []);
+});
+
+/* -------------------------------------------------------------------------- */
+/* H-04 follow-up: a URL find-my-way cannot decode is a client error          */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The router sanitizes the WHOLE url before matching, so a bad percent-escape
+ * anywhere in the path is refused before any route owns it. Every interceptable
+ * form is pinned: 400, the app envelope, the rejected URL never echoed back,
+ * never captured.
+ */
+test("an unparseable URL is a 400 MALFORMED_BODY in the app envelope, not Fastify's own body", async () => {
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
+
+  await assertBadUrl(app, '/v1/catalog/products/%');
+  await assertBadUrl(app, '/v1/catalog/products/%zz');
+  await assertBadUrl(app, '/v1/catalog/products/%E0%A4%A'); // truncated UTF-8 escape
+  await assertBadUrl(app, '/v1/catalog/products/%C3%28'); // bad continuation byte
+  await assertBadUrl(app, '/v1/recommendations/%zz');
+  await assertBadUrl(app, '/v1/catalog/products/%zz/price-history');
+  await assertBadUrl(app, '/v1/recommendations/99999999-9999-4999-8999-999999999999/builds/%zz/swap-preview');
+  await assertBadUrl(app, '/v1/cata%log/products'); // escape in a static segment
+  await assertBadUrl(app, '/%');
+  assert.deepEqual(captures, []);
 });
 
 test('a known query with zero builds carries reason EMPTY_CANDIDATE_POOL and a 200', async () => {

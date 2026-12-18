@@ -464,6 +464,10 @@ function createTestApp(options) {
     // TRUST_PROXY from env), so a stub that passed `false` here would hide a
     // broken env path.
     trustProxy: opts.trustProxy,
+    // Forwarded, never defaulted: a pino INSTANCE reaches Fastify only through
+    // `loggerInstance` (one passed as `logger` is rejected), and `undefined`
+    // leaves `logger: false` below authoritative.
+    loggerInstance: opts.loggerInstance,
     // Forwarded, never defaulted: `undefined` is the production default (a
     // no-op capture, i.e. monitoring off), so a stub must not impose its own
     // spy and make a "nothing was captured" test pass for the wrong reason.

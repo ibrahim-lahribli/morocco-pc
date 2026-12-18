@@ -25,16 +25,19 @@
  *     proxy shares one bucket; trusting the whole chain instead would let every
  *     caller write its own key. See `parseTrustProxy` below.
  *   - A request that cannot be READ is a client error (H-04): `400 MALFORMED_BODY`
- *     for unparseable JSON and for a body that contradicts its own
- *     `Content-Length`, `415 UNSUPPORTED_MEDIA_TYPE` for any other media type. No
- *     such request is captured - a monitoring event is for a server fault.
- *   - `routerOptions.maxParamLength: 300` sits ABOVE the advertised `slug` bound
- *     (200) so a legal long slug reaches its own schema; the router's default of
- *     100 refused those paths with a 414 before the schema ever ran.
+ *     for unparseable JSON, for a body that contradicts its own `Content-Length`
+ *     and for a URL the router cannot decode, `415 UNSUPPORTED_MEDIA_TYPE` for any
+ *     other media type. No such request is captured - a monitoring event is for a
+ *     server fault.
+ *   - `routerOptions.maxParamLength` is DISABLED: a path parameter longer than its
+ *     schema bound reaches the app's own 422/404 envelope instead of a router 414
+ *     the contract does not declare. Above Node's header limit the request never
+ *     reaches this app at all (431 or reset from Fastify's `clientErrorHandler`,
+ *     transport-level, outside the API contract).
  *   - One error shape. `setErrorHandler` maps the body-parsing codes,
- *     `frameworkErrors` the router's 414, and `setNotFoundHandler` a missed route;
- *     only Fastify's bad-URL answer bypasses all three (it is already a 400 with a
- *     machine-readable code).
+ *     `frameworkErrors` the router's bad-URL rejection, and `setNotFoundHandler` a
+ *     missed route or method; no reachable client error keeps Fastify's default
+ *     body.
  *   - Error capture is INJECTED (`captureError`) and defaults to a no-op, so the
  *     HTTP layer never imports a monitoring SDK. `server.js` decides whether one
  *     exists (see `monitoring.js`), which keeps the unit suites network-free and
@@ -62,17 +65,6 @@ const { normalizeModelPin, readModelPin } = require('./scoring-model-pin');
 
 /** The whole request body is five scalars; see the header. */
 const BODY_LIMIT_BYTES = 10 * 1024;
-
-/**
- * The router's bound on one path parameter, in characters.
- *
- * Fastify's default is 100, which is SHORTER than the `slug` bound this API
- * advertises (`maxLength: 200`, `contracts/catalog.js`), so a legal long slug was
- * refused by the router with a default 414 before the route schema ever ran - the
- * documented bound was unreachable (H-04). 300 sits above every declared bound so
- * the schemas answer for their own limits, and still bounds what the router holds.
- */
-const MAX_PARAM_LENGTH = 300;
 
 /**
  * What runs when the caller injects no capture collaborator. A 500 path must
@@ -244,11 +236,19 @@ function buildApp(options) {
 
   const app = Fastify({
     logger: opts.logger === undefined ? false : opts.logger,
+    // A pino INSTANCE must arrive through `loggerInstance` (one passed as
+    // `logger` is rejected); `false` here is falsy, so the two never collide.
+    loggerInstance: opts.loggerInstance,
     bodyLimit: BODY_LIMIT_BYTES,
     // H-04: the router must not undercut the documented parameter bounds.
     // `routerOptions`, not the top-level `maxParamLength`: fastify@5.12 deprecates
-    // the top-level spelling (FSTDEP022) and removes it in v6.
-    routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
+    // the top-level spelling (FSTDEP022) and removes it in v6. The bound is
+    // DISABLED so a parameter longer than its schema bound is answered by the
+    // app's own 422/404, never by a router 414 the contract does not declare.
+    // find-my-way allocates nothing in proportion to the value; its one real use
+    // is bounding the regex input on regex-parametric nodes, and no route here
+    // registers one.
+    routerOptions: { maxParamLength: Number.MAX_SAFE_INTEGER },
     trustProxy,
     ajv: {
       customOptions: {
@@ -258,17 +258,16 @@ function buildApp(options) {
     },
     // A router-level error is raised before a route context exists, so
     // `setErrorHandler` below never sees it: Fastify writes its own body
-    // (`{ error, code, message, statusCode }`) and echoes the rejected path. Only
-    // the long-parameter case is pulled into the app envelope here; `FST_ERR_BAD_URL`
-    // and `FST_ERR_ASYNC_CONSTRAINT` keep Fastify's default answer by delegation,
-    // because they are already 4xx/5xx with a machine-readable code and H-04 does
-    // not claim them.
-    frameworkErrors(error, request, reply) {
-      if (error && error.code === 'FST_ERR_MAX_PARAM_LENGTH') {
-        request.log.warn({ err: error }, 'path parameter exceeds the bound');
-        return reply.code(414).send({
-          error: 'URI_TOO_LONG',
-          message: 'Path parameter exceeds the maximum length',
+    // (`{ error, code, message, statusCode }`) and echoes the rejected path. The
+    // bad-URL case is pulled into the app envelope here. `FST_ERR_MAX_PARAM_LENGTH`
+    // is unreachable (the bound above is disabled) and `FST_ERR_ASYNC_CONSTRAINT`
+    // has no route constraint to raise it, so both keep Fastify's default answer
+    // by delegation.
+    frameworkErrors(error, _request, reply) {
+      if (error && error.code === 'FST_ERR_BAD_URL') {
+        return reply.code(400).send({
+          error: 'MALFORMED_BODY',
+          message: 'Request URL could not be parsed',
         });
       }
       return reply.send(error);
@@ -431,7 +430,17 @@ function buildApp(options) {
       });
     }
     if (error && error.code === 'FST_ERR_CTP_INVALID_CONTENT_LENGTH') {
-      request.log.warn({ err: error }, 'request body length contradicted Content-Length');
+      // Structured on purpose (not `{ err }`): the event name and fields are what
+      // the deployment phase can alert on, and the error's own message is a fixed
+      // string. Bytes received is not observable here - Fastify compares the
+      // received length locally and never attaches it to the error.
+      request.log.warn({
+        event: 'request_body_truncated',
+        request_id: request.id,
+        route: request.routeOptions && request.routeOptions.url,
+        method: request.method,
+        declared_content_length: request.headers['content-length'],
+      }, 'request body shorter than its declared Content-Length');
       return reply.code(400).send({
         error: 'MALFORMED_BODY',
         message: 'Request body length does not match the Content-Length header',
@@ -517,7 +526,6 @@ function buildApp(options) {
 module.exports = {
   buildApp,
   BODY_LIMIT_BYTES,
-  MAX_PARAM_LENGTH,
   parseOrigins,
   parseTrustProxy,
   validationDetails,
