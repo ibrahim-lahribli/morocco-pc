@@ -551,6 +551,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-01/C-02"
+        },
+        {
+          "id": "offer-ingestion-a-listings-test-edit",
+          "destination": "apps/offer-ingestion/src/listings.test.js",
+          "edit_commit": "0a0930aa858d59adf5f40712e932ebb3dc455902",
+          "previous_commit": "543d070059adb05794df9b543e9e748646fa058f",
+          "previous_blob": "248b18065e72ae8703535cb3963c4331620613fc",
+          "new_blob": "cc1fce244d81a452be0cf33f95382d931f7d24b2",
+          "reason": "C-01: add rejection and price-format pin tests for non-MAD price parsing; see audit e045383",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-01/C-02"
         }
       ]
     }
