@@ -635,6 +635,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-03"
+        },
+        {
+          "id": "offer-ingestion-a-plan-test-c03-edit",
+          "destination": "apps/offer-ingestion/src/plan.test.js",
+          "edit_commit": "bac75835db5dc1c434521dcd66e2fed1043256e9",
+          "previous_commit": "9a64b00a10c36bdc72adff42eb7f138590bbd2a0",
+          "previous_blob": "1b8a0c7b0f59d5b6d269464882ce52ae180439be",
+          "new_blob": "df7af73b91e77de8b0ec968db907d4fdd000b274",
+          "reason": "C-03: pin that a plan carries an explicit seller and marks a seller-only re-import as changed with no price_history append; see audit e045383",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-03"
         }
       ]
     }
