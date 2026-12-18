@@ -6,8 +6,10 @@
  *
  * Loaded with `node -r test/support/pg-stub.js gates/check-offer-freshness.js`.
  * It replaces `require('pg')` for the child only and writes one JSON array of
- * constructor options to `PG_STUB_RECORD` on exit. `query()` returns no rows,
- * so the gate reaches its INCONCLUSIVE verdict and never touches a database.
+ * constructor options to `PG_STUB_RECORD` on exit. `query()` returns no rows by
+ * default, so the gate reaches its INCONCLUSIVE verdict and never touches a
+ * database. `PG_STUB_OFFERS` / `PG_STUB_HISTORY` may carry JSON row arrays to
+ * drive the other verdicts (PASS, FAIL) through the same pure, DB-free path.
  */
 
 const fs = require('node:fs');
@@ -21,6 +23,9 @@ function flush() {
   fs.writeFileSync(recordPath, JSON.stringify(calls));
 }
 
+const offers = process.env.PG_STUB_OFFERS ? JSON.parse(process.env.PG_STUB_OFFERS) : [];
+const history = process.env.PG_STUB_HISTORY ? JSON.parse(process.env.PG_STUB_HISTORY) : [];
+
 class Client {
   constructor(options) {
     this.options = options;
@@ -30,7 +35,9 @@ class Client {
 
   async connect() {}
 
-  async query() {
+  async query(sql) {
+    if (typeof sql === 'string' && sql.includes('FROM store_offer')) return { rows: offers };
+    if (typeof sql === 'string' && sql.includes('FROM price_history')) return { rows: history };
     return { rows: [] };
   }
 

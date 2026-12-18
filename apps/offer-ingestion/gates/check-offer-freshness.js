@@ -61,10 +61,18 @@
  * presented as recently verified. That is a WORDING change only: exit stays 0 for
  * both, since the seed class is a deliberate beta trade-off, not a build breaker.
  *
+ * A non-seed offer with NULL or unparseable `fetched_at` has no computable age.
+ * Ingestion always writes `fetched_at`, so such a row is a DATA DEFECT: the gate
+ * prints `RESULT: FAIL` (never PASS), names the count, and lists up to 5 example
+ * offer ids with the shared classifier's provenance label (`offer-verified.js`);
+ * an unknown-age row is never labeled VERIFIED. Expiry and age rules for rows
+ * whose `fetched_at` is valid are unchanged, and seed rows keep their handling.
+ *
  * Exit codes: 0 = gate satisfied or INCONCLUSIVE; 1 = non-seed offers already
- * expired, or the first non-seed expiry is within --fail-days, or the live data
- * could not be read; 2 = usage error. A stale SEED class is reported but never
- * fails the gate -- the class is not a launch blocker once Decision 35 exists.
+ * expired, or the first non-seed expiry is within --fail-days, or any non-seed
+ * offer has NULL/unparseable fetched_at (age UNKNOWN), or the live data could
+ * not be read; 2 = usage error. A stale SEED class is reported but never fails
+ * the gate -- the class is not a launch blocker once Decision 35 exists.
  */
 
 require('dotenv').config();
@@ -218,15 +226,22 @@ async function main() {
         'INFO - ' + nonVerifiedNonSeed + ' non-seed offer(s) are not VERIFIED provenance; each is still evaluated by age'
       );
     }
-    if (counts.nonSeedUnknownAge > 0) {
-      console.log(
-        'WARN - ' + counts.nonSeedUnknownAge + ' non-seed offer(s) have no fetched_at; age is UNKNOWN and is never counted as fresh'
-      );
-    }
-
     // ---- non-seed class decides the gate -----------------------------------
+    // Unknown age on a non-seed row is a data defect (ingestion always writes
+    // fetched_at), so it fails the gate like any other non-seed failure.
+    const unknownAge = view.failing.filter((item) => item.reason === 'UNKNOWN_AGE');
     let exitCode = 0;
-    if (counts.nonSeedExpired > 0) {
+    if (unknownAge.length > 0) {
+      const examples = unknownAge.slice(0, 5)
+        .map((item) => item.id + ' (' + item.provenance + ')')
+        .join(', ');
+      console.log(
+        'RESULT: FAIL - ' + unknownAge.length +
+          ' non-seed offer(s) have NULL or unparseable fetched_at; age is UNKNOWN and is never counted as fresh'
+      );
+      console.log('  examples: ' + examples);
+      exitCode = 1;
+    } else if (counts.nonSeedExpired > 0) {
       console.log(
         'RESULT: FAIL - ' +
           counts.nonSeedExpired +
