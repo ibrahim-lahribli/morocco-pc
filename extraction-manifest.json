@@ -695,6 +695,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-03"
+        },
+        {
+          "id": "offer-ingestion-a-manual-test-c03-type-edit",
+          "destination": "apps/offer-ingestion/src/adapters/manual.test.js",
+          "edit_commit": "18eaf752f76cdc117d0a4e6b97f3ef7ea28e6980",
+          "previous_commit": "2b98c59386ab4bed478d84dd6e12881a8b4f5d75",
+          "previous_blob": "5a4e835f20e9fcef2634bd32703061e61ac0a29a",
+          "new_blob": "2a9d860e8ac852a0086fcebf424cb3edfe8443f2",
+          "reason": "C-03 follow-up: a JSON number seller reaches the validator un-coerced, so the row is rejected",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-03"
         }
       ]
     }
