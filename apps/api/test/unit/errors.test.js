@@ -10,7 +10,6 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const pino = require('pino');
 const { Writable } = require('node:stream');
 
 const stub = require('../helpers/stub');
@@ -111,6 +110,30 @@ async function assertBadUrl(app, url) {
   return body;
 }
 
+/**
+ * A `warn`-level logger that lands parsed lines in `lines`, built the way
+ * `server.js` builds its own: pino OPTIONS handed to Fastify as `logger`. Options,
+ * never a pino instance - an instance would make this suite depend on a package
+ * `apps/api/package.json` does not declare, and it is the OPTIONS shape that ships.
+ * Split on newline because a stream chunk is not guaranteed to be one line.
+ */
+function logSink(lines) {
+  return {
+    level: 'warn',
+    stream: new Writable({
+      write(chunk, _encoding, callback) {
+        for (const raw of chunk.toString().split('\n')) {
+          const line = raw.trim();
+          if (line !== '') {
+            lines.push(JSON.parse(line));
+          }
+        }
+        callback();
+      },
+    }),
+  };
+}
+
 test('a malformed JSON body is a 400 MALFORMED_BODY, not a captured 500', async () => {
   const captures = [];
   const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
@@ -160,14 +183,8 @@ test('a body shorter than its own Content-Length is a 400, not a captured 500', 
 test('a truncated body warns request_body_truncated with the declared length and no body content', async () => {
   const captures = [];
   const lines = [];
-  const sink = new Writable({
-    write(chunk, _encoding, callback) {
-      lines.push(JSON.parse(chunk.toString()));
-      callback();
-    },
-  });
   const app = stub.createTestApp({
-    loggerInstance: pino({ level: 'warn' }, sink),
+    logger: logSink(lines),
     captureError: (error) => captures.push(error.code),
   });
 
@@ -182,14 +199,48 @@ test('a truncated body warns request_body_truncated with the declared length and
   assertClientEnvelope(response, 400, 'MALFORMED_BODY', 'Request body length does not match the Content-Length header');
   assert.deepEqual(captures, []);
 
-  const warns = lines.filter((line) => line.event === 'request_body_truncated');
-  assert.equal(warns.length, 1, 'the truncated body is observable through exactly one event');
-  assert.equal(typeof warns[0].request_id, 'string');
-  assert.ok(warns[0].request_id.length > 0);
-  assert.equal(warns[0].route, '/v1/recommendations');
-  assert.equal(warns[0].method, 'POST');
-  assert.equal(warns[0].declared_content_length, '500');
-  assert.ok(!JSON.stringify(lines).includes(payload), 'no log line carries the body content');
+  // ONE line, and its exact key set: `warn` is the threshold, so a completion line
+  // never appears, and a field added or dropped here changes what the deployment can
+  // alert on - which is the whole reason the event is structured.
+  assert.equal(lines.length, 1, 'a truncated body produces exactly one log line');
+  const evt = lines[0];
+  assert.equal(evt.event, 'request_body_truncated');
+  assert.deepEqual(Object.keys(evt).sort(), [
+    'declared_content_length', 'event', 'hostname', 'level', 'method', 'msg', 'pid',
+    'reqId', 'request_id', 'route', 'time',
+  ]);
+  assert.equal(typeof evt.request_id, 'string');
+  assert.ok(evt.request_id.length > 0);
+  assert.equal(evt.route, '/v1/recommendations');
+  assert.equal(evt.method, 'POST');
+  assert.equal(evt.declared_content_length, '500');
+  assert.ok(!JSON.stringify(lines).includes('budget_amount'), 'no log line carries the body content');
+  assert.ok(!('err' in evt), 'the event is the payload, not the raw error');
+});
+
+/**
+ * The second shape of the same event. A truncated body on a path that matches no
+ * route of its own still has to carry `route`, or the alert keyed on it is blind to
+ * exactly the un-routed cases; there it is measured `null`, never absent. No
+ * pattern-vs-URL assertion is possible for this event: both body-carrying POSTs are
+ * static paths, so the route pattern and `request.url` are identical wherever a route
+ * exists.
+ */
+test('a truncated body on an unmatched path still reports the route field, as null', async () => {
+  const lines = [];
+  const app = stub.createTestApp({ logger: logSink(lines) });
+
+  const response = await app.inject({
+    method: 'POST',
+    url: '/v1/not-a-route',
+    headers: { 'content-type': 'application/json', 'content-length': '500' },
+    payload: '{"budget_amount":20000,"currency":"MAD","use_case":"GAMING"}',
+  });
+
+  assertClientEnvelope(response, 400, 'MALFORMED_BODY', 'Request body length does not match the Content-Length header');
+  assert.equal(lines.length, 1);
+  assert.ok('route' in lines[0], 'the alertable key survives an un-routed request');
+  assert.equal(lines[0].route, null);
 });
 
 test('a missing Content-Type is a 415 UNSUPPORTED_MEDIA_TYPE, not a captured 500', async () => {
@@ -293,12 +344,15 @@ test('a 101-character price-history slug reaches the route and is a 404', async 
   assertClientEnvelope(response, 404, 'NOT_FOUND', 'No product with that slug');
 });
 
-test('a 101-character recommendation id reaches the route and is a 404', async () => {
-  const repository = stub.createRepositoryStub({
-    async readRecommendationResult() {
-      return { found: false };
-    },
-  });
+/**
+ * The DEFAULT stub, deliberately: it answers `found: true`, so the only way this
+ * request can be a 404 is the app's own UUID guard - and the guard is the only thing
+ * that can leave `readCalls` empty. A stub overridden to miss would let both
+ * assertions pass with the guard deleted, which is the trap this test exists to
+ * keep.
+ */
+test('a 101-character recommendation id is refused by the UUID guard, not the router or the database', async () => {
+  const repository = stub.createRepositoryStub();
   const app = stub.createTestApp({ repository });
 
   const response = await app.inject({ method: 'GET', url: '/v1/recommendations/' + 'a'.repeat(101) });
@@ -356,6 +410,107 @@ test('a 201-character recommendation id reaches the route and is a 404', async (
   assert.deepEqual(repository.state.readCalls, []);
 });
 
+/**
+ * Nothing above 301 characters was pinned once the router's 414 was disabled, so a
+ * re-added `maxParamLength` anywhere above that would have passed this suite unseen.
+ * What matters at an absurd length is the two properties the deleted 414 test used to
+ * hold: the answer is still the documented bound or the guard, and the giant parameter
+ * is never echoed back.
+ */
+test('a 20000-character slug is still the documented 422 and is never echoed', async () => {
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
+
+  const response = await app.inject({ method: 'GET', url: '/v1/catalog/products/' + 'a'.repeat(20000) });
+
+  assert.equal(response.statusCode, 422);
+  const body = response.json();
+  assert.equal(body.error, 'VALIDATION_ERROR');
+  assert.ok(body.details.some((detail) => detail.field === 'slug'));
+  assert.ok(!JSON.stringify(body).includes('aaaaa'), 'the rejected parameter is not echoed back');
+  assert.deepEqual(captures, []);
+});
+
+test('a 20000-character price-history slug is still the documented 422', async () => {
+  const app = stub.createTestApp();
+
+  const response = await app.inject({
+    method: 'GET',
+    url: '/v1/catalog/products/' + 'a'.repeat(20000) + '/price-history',
+  });
+
+  assert.equal(response.statusCode, 422);
+  const body = response.json();
+  assert.ok(body.details.some((detail) => detail.field === 'slug'));
+  assert.ok(!JSON.stringify(body).includes('aaaaa'));
+});
+
+test('a 20000-character recommendation id is still the guard 404, with no SQL and no echo', async () => {
+  const repository = stub.createRepositoryStub();
+  const app = stub.createTestApp({ repository });
+
+  const response = await app.inject({ method: 'GET', url: '/v1/recommendations/' + 'a'.repeat(20000) });
+
+  assertClientEnvelope(response, 404, 'NOT_FOUND', 'No recommendation with that id');
+  assert.deepEqual(repository.state.readCalls, []);
+  assert.ok(!JSON.stringify(response.json()).includes('aaaaa'));
+});
+
+/**
+ * The HEAD copies. A HEAD response has no body by definition, so these can only pin
+ * the status - which is the claim that matters, because the contract declares the copy
+ * to answer exactly what its GET answers.
+ */
+test('the HEAD copies of a long parameter answer with their GET status', async () => {
+  const app = stub.createTestApp();
+
+  const slug = await app.inject({ method: 'HEAD', url: '/v1/catalog/products/' + 'a'.repeat(301) });
+  const longSlug = await app.inject({ method: 'HEAD', url: '/v1/catalog/products/' + 'a'.repeat(20000) });
+  const id = await app.inject({ method: 'HEAD', url: '/v1/recommendations/' + 'a'.repeat(301) });
+  const longId = await app.inject({ method: 'HEAD', url: '/v1/recommendations/' + 'a'.repeat(20000) });
+
+  assert.equal(slug.statusCode, 422);
+  assert.equal(longSlug.statusCode, 422);
+  assert.equal(id.statusCode, 404);
+  assert.equal(longId.statusCode, 404);
+});
+
+/**
+ * A NESTED route, where the long segment is not the whole input: `swap-preview` also
+ * requires `role` and `product_id` in the query, and without them the 422 names a QUERY
+ * field and proves nothing about the path parameter (measured: `field: "role"`, then
+ * `field: "product_id"`). Supplying them is the only way this case exercises what its
+ * name claims.
+ */
+test('a long recommendation id on the swap-preview route is the same guard 404', async () => {
+  const repository = stub.createRepositoryStub();
+  const app = stub.createTestApp({ repository });
+
+  const response = await app.inject({
+    method: 'GET',
+    url: '/v1/recommendations/' + 'a'.repeat(301) + '/builds/b-1/swap-preview?role=CPU&product_id=p-cpu-x',
+  });
+
+  assertClientEnvelope(response, 404, 'NOT_FOUND', 'No recommendation with that id');
+  assert.deepEqual(repository.state.swapReadCalls, [], 'the guard answers before the build is read');
+  assert.ok(!JSON.stringify(response.json()).includes('aaaaa'));
+});
+
+test('a long rank on the swap-preview route is a 422 on the rank bound', async () => {
+  const app = stub.createTestApp();
+
+  const response = await app.inject({
+    method: 'GET',
+    url: '/v1/recommendations/99999999-9999-4999-8999-999999999999/builds/'
+      + 'b'.repeat(301) + '/swap-preview?role=CPU&product_id=p-cpu-x',
+  });
+
+  assert.equal(response.statusCode, 422);
+  const body = response.json();
+  assert.ok(body.details.some((detail) => detail.field === 'rank'), 'the integer bound is what refused it');
+  assert.ok(!JSON.stringify(body).includes('bbbbbb'));
+});
+
 /* -------------------------------------------------------------------------- */
 /* H-04 follow-up: a URL find-my-way cannot decode is a client error          */
 /* -------------------------------------------------------------------------- */
@@ -380,6 +535,36 @@ test("an unparseable URL is a 400 MALFORMED_BODY in the app envelope, not Fastif
   await assertBadUrl(app, '/v1/cata%log/products'); // escape in a static segment
   await assertBadUrl(app, '/%');
   assert.deepEqual(captures, []);
+});
+
+/**
+ * The bad-URL answer never enters the request lifecycle: Fastify writes its
+ * `incoming request` line for this path and stops, so without an event of its own a
+ * flood of unparseable URLs leaves no trace in the logs at all. Pinned at `warn`: one
+ * line per refused URL, and the rejected target absent - that text is exactly what
+ * failed to decode, so it is the one thing that must not reach the log stream.
+ */
+test('an unparseable URL warns request_url_unparseable with no URL text', async () => {
+  const captures = [];
+  const lines = [];
+  const app = stub.createTestApp({
+    logger: logSink(lines),
+    captureError: (error) => captures.push(error.code),
+  });
+
+  await assertBadUrl(app, '/v1/catalog/products/%zz');
+
+  assert.deepEqual(captures, []);
+  assert.equal(lines.length, 1, 'one event per refused URL, and no lifecycle line');
+  const evt = lines[0];
+  assert.equal(evt.event, 'request_url_unparseable');
+  assert.deepEqual(Object.keys(evt).sort(), [
+    'event', 'hostname', 'level', 'method', 'msg', 'pid', 'reqId', 'request_id', 'time',
+  ]);
+  assert.equal(typeof evt.request_id, 'string');
+  assert.equal(evt.method, 'GET');
+  assert.ok(!('route' in evt), 'no route owns the request yet, so no route key pretends otherwise');
+  assert.ok(!JSON.stringify(lines).includes('%'), 'the rejected target never reaches the log');
 });
 
 test('a known query with zero builds carries reason EMPTY_CANDIDATE_POOL and a 200', async () => {

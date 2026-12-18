@@ -464,16 +464,16 @@ function createTestApp(options) {
     // TRUST_PROXY from env), so a stub that passed `false` here would hide a
     // broken env path.
     trustProxy: opts.trustProxy,
-    // Forwarded, never defaulted: a pino INSTANCE reaches Fastify only through
-    // `loggerInstance` (one passed as `logger` is rejected), and `undefined`
-    // leaves `logger: false` below authoritative.
-    loggerInstance: opts.loggerInstance,
+    // Forwarded, never defaulted: `false` is what every suite that does not care
+    // about logs wants, and a test that reads the log passes pino OPTIONS (the same
+    // shape `server.js` builds) - never an instance, which would make the suite
+    // depend on a package it does not declare.
+    logger: opts.logger === undefined ? false : opts.logger,
     // Forwarded, never defaulted: `undefined` is the production default (a
     // no-op capture, i.e. monitoring off), so a stub must not impose its own
     // spy and make a "nothing was captured" test pass for the wrong reason.
     captureError: opts.captureError,
     env: Object.assign({ ENGINE_VERSION: TEST_ENGINE_VERSION, ALLOWED_ORIGINS: '' }, opts.env),
-    logger: false,
   });
 }
 

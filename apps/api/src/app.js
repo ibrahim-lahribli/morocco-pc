@@ -28,16 +28,21 @@
  *     for unparseable JSON, for a body that contradicts its own `Content-Length`
  *     and for a URL the router cannot decode, `415 UNSUPPORTED_MEDIA_TYPE` for any
  *     other media type. No such request is captured - a monitoring event is for a
- *     server fault.
+ *     server fault - but each is logged at `warn` under a named event, so a flood of
+ *     them is visible to the deployment's log alerts.
  *   - `routerOptions.maxParamLength` is DISABLED: a path parameter longer than its
  *     schema bound reaches the app's own 422/404 envelope instead of a router 414
  *     the contract does not declare. Above Node's header limit the request never
  *     reaches this app at all (431 or reset from Fastify's `clientErrorHandler`,
  *     transport-level, outside the API contract).
- *   - One error shape. `setErrorHandler` maps the body-parsing codes,
- *     `frameworkErrors` the router's bad-URL rejection, and `setNotFoundHandler` a
- *     missed route or method; no reachable client error keeps Fastify's default
- *     body.
+ *   - One error shape for every error that REACHES the request lifecycle:
+ *     `setErrorHandler` maps the body-parsing codes, `frameworkErrors` the router's
+ *     bad-URL rejection, and `setNotFoundHandler` a missed route or method. Errors
+ *     the transport raises before dispatch stay outside this shape and outside the
+ *     contract: a request line above Node's header limit is 431, and a target or body
+ *     the parser rejects outright (invalid UTF-8 bytes, a FIN that arrives early,
+ *     chunked encoding with a lying `Content-Length`) gets Fastify's generic 400 from
+ *     `clientErrorHandler`.
  *   - Error capture is INJECTED (`captureError`) and defaults to a no-op, so the
  *     HTTP layer never imports a monitoring SDK. `server.js` decides whether one
  *     exists (see `monitoring.js`), which keeps the unit suites network-free and
@@ -236,9 +241,6 @@ function buildApp(options) {
 
   const app = Fastify({
     logger: opts.logger === undefined ? false : opts.logger,
-    // A pino INSTANCE must arrive through `loggerInstance` (one passed as
-    // `logger` is rejected); `false` here is falsy, so the two never collide.
-    loggerInstance: opts.loggerInstance,
     bodyLimit: BODY_LIMIT_BYTES,
     // H-04: the router must not undercut the documented parameter bounds.
     // `routerOptions`, not the top-level `maxParamLength`: fastify@5.12 deprecates
@@ -257,14 +259,23 @@ function buildApp(options) {
       },
     },
     // A router-level error is raised before a route context exists, so
-    // `setErrorHandler` below never sees it: Fastify writes its own body
-    // (`{ error, code, message, statusCode }`) and echoes the rejected path. The
-    // bad-URL case is pulled into the app envelope here. `FST_ERR_MAX_PARAM_LENGTH`
-    // is unreachable (the bound above is disabled) and `FST_ERR_ASYNC_CONSTRAINT`
-    // has no route constraint to raise it, so both keep Fastify's default answer
-    // by delegation.
-    frameworkErrors(error, _request, reply) {
+    // `setErrorHandler` below never sees it. Fastify hands it here, and the
+    // `reply.send(error)` fallthrough resolves the CONSTRUCTION-TIME root error handler
+    // (`fastify/lib/context.js`), which bypasses this app's handler and therefore its
+    // capture too. Only `FST_ERR_BAD_URL` is reachable: the parameter bound above is
+    // disabled and no route registers an async constraint, so `FST_ERR_MAX_PARAM_LENGTH`
+    // and `FST_ERR_ASYNC_CONSTRAINT` keep their delegation to that fallthrough.
+    frameworkErrors(error, request, reply) {
       if (error && error.code === 'FST_ERR_BAD_URL') {
+        // Fastify writes the `incoming request` line for this path and then leaves the
+        // lifecycle - no completion log, nothing else - so without an event of its own
+        // an unparseable-URL flood is invisible. The rejected target is deliberately
+        // absent: it is the one piece of client text that failed to decode.
+        request.log.warn({
+          event: 'request_url_unparseable',
+          request_id: request.id,
+          method: request.method,
+        }, 'request URL could not be parsed');
         return reply.code(400).send({
           error: 'MALFORMED_BODY',
           message: 'Request URL could not be parsed',
@@ -433,11 +444,13 @@ function buildApp(options) {
       // Structured on purpose (not `{ err }`): the event name and fields are what
       // the deployment phase can alert on, and the error's own message is a fixed
       // string. Bytes received is not observable here - Fastify compares the
-      // received length locally and never attaches it to the error.
+      // received length locally and never attaches it to the error. `route` is always
+      // present, and null when the request matched no route of its own: a key that
+      // disappears on exactly the un-routed cases cannot be alerted on.
       request.log.warn({
         event: 'request_body_truncated',
         request_id: request.id,
-        route: request.routeOptions && request.routeOptions.url,
+        route: request.routeOptions?.url ?? null,
         method: request.method,
         declared_content_length: request.headers['content-length'],
       }, 'request body shorter than its declared Content-Length');
