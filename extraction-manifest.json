@@ -563,6 +563,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-01/C-02"
+        },
+        {
+          "id": "offer-ingestion-a-listings-c03-edit",
+          "destination": "apps/offer-ingestion/src/listings.js",
+          "edit_commit": "759528eeb13be9f182b88d55bf041b1859606194",
+          "previous_commit": "0091030a760e7c01d6cf94de6a312f96e72a4bf8",
+          "previous_blob": "ff1ed62af1599366f2bc807764f69eb36bbb44f3",
+          "new_blob": "6b5338ddd779f89926aa4015d7be592b51db8f77",
+          "reason": "C-03: seller becomes an optional listing field and the only source of store_offer.seller_name; see audit e045383",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-03"
         }
       ]
     }
