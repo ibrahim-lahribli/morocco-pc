@@ -30,7 +30,10 @@
  * from `store_name` or any other field: absent or whitespace-only normalizes to
  * null, and a null seller keeps the offer out of VERIFIED (condition 4 of
  * `apps/offer-ingestion/gates/offer-verified.js`) - an unproven seller is a
- * finding, not something to repair here.
+ * finding, not something to repair here. A `seller` that is neither a string nor
+ * absent is malformed input and rejects the row (`SELLER_NOT_A_STRING`); it is
+ * never stringified, because `123` or `[object Object]` would satisfy condition 4
+ * as seller evidence the file never stated.
  *
  * Validation never silently drops or repairs a row: every rejected row is
  * returned with its line number and one or more { field, reason } errors.
@@ -173,6 +176,10 @@ function validateListings(rows, ctx) {
 
     if (isNonEmptyString(row.store_name) && knownStores && !knownStores.has(String(row.store_name).trim())) {
       pushError(errors, 'store_name', 'UNKNOWN_STORE');
+    }
+
+    if (row.seller !== undefined && row.seller !== null && typeof row.seller !== 'string') {
+      pushError(errors, 'seller', 'SELLER_NOT_A_STRING');
     }
 
     let observedAt = null;
