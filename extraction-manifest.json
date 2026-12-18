@@ -611,6 +611,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-03"
+        },
+        {
+          "id": "offer-ingestion-a-plan-c03-edit",
+          "destination": "apps/offer-ingestion/src/plan.js",
+          "edit_commit": "6cd9492b419bbffeb3aa768cc9b52e2c55be9548",
+          "previous_commit": "cc644435f22a0f15ea12f29f5f9a400ccc94330c",
+          "previous_blob": "da3a8ea2588c1e905e8c82dd83367c37d0e98b70",
+          "new_blob": "1c146efb42a21a7702975fb8cbcb77054300426c",
+          "reason": "C-03: EXISTING_OFFERS_SQL selects seller_name and gatherContext carries it, so the stored seller reaches decidePromotion; see audit e045383",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-03"
         }
       ]
     }
