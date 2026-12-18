@@ -68,3 +68,39 @@ test('the curated identity columns are accepted, not rejected as unknown', () =>
   assert.equal(out.rows[0].product_slug, 'seed-rtx-4060-8gb');
   assert.equal(out.rows[0].variant_sku, 'SEED-GPU-4060');
 });
+
+// --- the seller column -------------------------------------------------------
+
+test('a seller column is accepted and reaches the row; its absence is not an error', () => {
+  const withSeller = parseManualText(
+    HEADER + ',seller\nmanual,Seed UltraPC,L1,1299,MAD,IN_STOCK,2026-10-01T00:00:00Z,TechShop\n',
+    { format: 'csv' }
+  );
+  assert.equal(withSeller.errors.length, 0);
+  assert.equal(withSeller.rows[0].seller, 'TechShop');
+  assert.equal(withSeller.rows[0].raw_data.seller, 'TechShop');
+
+  const noColumn = parseManualText(
+    HEADER + '\nmanual,Seed UltraPC,L1,1299,MAD,IN_STOCK,2026-10-01T00:00:00Z\n',
+    { format: 'csv' }
+  );
+  assert.equal(noColumn.errors.length, 0);
+  assert.equal(noColumn.rows[0].seller, undefined);
+});
+
+test('a blank seller cell and an absent seller key stay unset for the validator', () => {
+  const blank = parseManualText(
+    HEADER + ',seller\nmanual,Seed UltraPC,L1,1299,MAD,IN_STOCK,2026-10-01T00:00:00Z,\n',
+    { format: 'csv' }
+  );
+  assert.equal(blank.errors.length, 0);
+  assert.equal(blank.rows[0].seller, '');
+
+  const json = JSON.stringify([
+    { source: 'manual', store_name: 'S', listing_identifier: 'L', raw_price: '1', currency: 'MAD', availability: 'IN_STOCK', observed_at: '2026-10-01T00:00:00Z', seller: 'TechShop' },
+    { source: 'manual', store_name: 'S', listing_identifier: 'L2', raw_price: '1', currency: 'MAD', availability: 'IN_STOCK', observed_at: '2026-10-01T00:00:00Z' },
+  ]);
+  const out = parseManualText(json);
+  assert.equal(out.rows[0].seller, 'TechShop');
+  assert.equal(out.rows[1].seller, undefined);
+});
