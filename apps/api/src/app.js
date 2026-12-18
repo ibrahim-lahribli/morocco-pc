@@ -24,6 +24,17 @@
  *     limiter keys on `request.ip`, so without it every caller behind a platform
  *     proxy shares one bucket; trusting the whole chain instead would let every
  *     caller write its own key. See `parseTrustProxy` below.
+ *   - A request that cannot be READ is a client error (H-04): `400 MALFORMED_BODY`
+ *     for unparseable JSON and for a body that contradicts its own
+ *     `Content-Length`, `415 UNSUPPORTED_MEDIA_TYPE` for any other media type. No
+ *     such request is captured - a monitoring event is for a server fault.
+ *   - `routerOptions.maxParamLength: 300` sits ABOVE the advertised `slug` bound
+ *     (200) so a legal long slug reaches its own schema; the router's default of
+ *     100 refused those paths with a 414 before the schema ever ran.
+ *   - One error shape. `setErrorHandler` maps the body-parsing codes,
+ *     `frameworkErrors` the router's 414, and `setNotFoundHandler` a missed route;
+ *     only Fastify's bad-URL answer bypasses all three (it is already a 400 with a
+ *     machine-readable code).
  *   - Error capture is INJECTED (`captureError`) and defaults to a no-op, so the
  *     HTTP layer never imports a monitoring SDK. `server.js` decides whether one
  *     exists (see `monitoring.js`), which keeps the unit suites network-free and
@@ -51,6 +62,17 @@ const { normalizeModelPin, readModelPin } = require('./scoring-model-pin');
 
 /** The whole request body is five scalars; see the header. */
 const BODY_LIMIT_BYTES = 10 * 1024;
+
+/**
+ * The router's bound on one path parameter, in characters.
+ *
+ * Fastify's default is 100, which is SHORTER than the `slug` bound this API
+ * advertises (`maxLength: 200`, `contracts/catalog.js`), so a legal long slug was
+ * refused by the router with a default 414 before the route schema ever ran - the
+ * documented bound was unreachable (H-04). 300 sits above every declared bound so
+ * the schemas answer for their own limits, and still bounds what the router holds.
+ */
+const MAX_PARAM_LENGTH = 300;
 
 /**
  * What runs when the caller injects no capture collaborator. A 500 path must
@@ -223,12 +245,33 @@ function buildApp(options) {
   const app = Fastify({
     logger: opts.logger === undefined ? false : opts.logger,
     bodyLimit: BODY_LIMIT_BYTES,
+    // H-04: the router must not undercut the documented parameter bounds.
+    // `routerOptions`, not the top-level `maxParamLength`: fastify@5.12 deprecates
+    // the top-level spelling (FSTDEP022) and removes it in v6.
+    routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
     trustProxy,
     ajv: {
       customOptions: {
         removeAdditional: false,
         coerceTypes: false,
       },
+    },
+    // A router-level error is raised before a route context exists, so
+    // `setErrorHandler` below never sees it: Fastify writes its own body
+    // (`{ error, code, message, statusCode }`) and echoes the rejected path. Only
+    // the long-parameter case is pulled into the app envelope here; `FST_ERR_BAD_URL`
+    // and `FST_ERR_ASYNC_CONSTRAINT` keep Fastify's default answer by delegation,
+    // because they are already 4xx/5xx with a machine-readable code and H-04 does
+    // not claim them.
+    frameworkErrors(error, request, reply) {
+      if (error && error.code === 'FST_ERR_MAX_PARAM_LENGTH') {
+        request.log.warn({ err: error }, 'path parameter exceeds the bound');
+        return reply.code(414).send({
+          error: 'URI_TOO_LONG',
+          message: 'Path parameter exceeds the maximum length',
+        });
+      }
+      return reply.send(error);
     },
   });
 
@@ -353,12 +396,52 @@ function buildApp(options) {
     },
   });
 
+  // Fastify parses `text/plain` into a STRING by default, so a JSON body posted as
+  // text/plain reached validation as `must be object`: a 422 that blamed fields the
+  // caller had written correctly. Every body this API accepts is JSON, so the parser
+  // is removed and the media type is refused with a 415 instead (H-04).
+  app.removeContentTypeParser('text/plain');
+
   app.setErrorHandler((error, request, reply) => {
     if (error && error.validation) {
       return reply.code(422).send({
         error: 'VALIDATION_ERROR',
         message: 'Request validation failed',
         details: validationDetails(error),
+      });
+    }
+    // A body the server could not read at all is the client's error. These are the
+    // request-time codes of Fastify's content-type parser (the rest in
+    // `fastify/lib/errors.js` are parser-registration errors, not per-request ones);
+    // each used to fall through to the generic 500 below, which both blamed the
+    // server and filed a monitoring event for a request that was never parseable.
+    // Never captured, and logged at `warn`: H-04.
+    if (error && error.code === 'FST_ERR_CTP_EMPTY_JSON_BODY') {
+      request.log.warn({ err: error }, 'request body was empty');
+      return reply.code(400).send({
+        error: 'MALFORMED_BODY',
+        message: 'Request body must be a JSON object',
+      });
+    }
+    if (error && error.code === 'FST_ERR_CTP_INVALID_JSON_BODY') {
+      request.log.warn({ err: error }, 'request body was not valid JSON');
+      return reply.code(400).send({
+        error: 'MALFORMED_BODY',
+        message: 'Request body is not valid JSON',
+      });
+    }
+    if (error && error.code === 'FST_ERR_CTP_INVALID_CONTENT_LENGTH') {
+      request.log.warn({ err: error }, 'request body length contradicted Content-Length');
+      return reply.code(400).send({
+        error: 'MALFORMED_BODY',
+        message: 'Request body length does not match the Content-Length header',
+      });
+    }
+    if (error && error.code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE') {
+      request.log.warn({ err: error }, 'unsupported content-type');
+      return reply.code(415).send({
+        error: 'UNSUPPORTED_MEDIA_TYPE',
+        message: 'Content-Type must be application/json',
       });
     }
     if (error && (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE' || error.statusCode === 413)) {
@@ -405,6 +488,18 @@ function buildApp(options) {
     });
   });
 
+  // An unmatched path AND an unmatched method on a known path both miss the router,
+  // and Fastify's default answer is its own shape - `error: 'Not Found'` plus a
+  // `statusCode` field no client of this API parses. Same envelope as the
+  // route-level 404s, and the requested path is not echoed: a URL can carry a query
+  // string that has no business being repeated back (H-04).
+  app.setNotFoundHandler((_request, reply) => {
+    reply.code(404).send({
+      error: 'NOT_FOUND',
+      message: 'No route matches that method and path',
+    });
+  });
+
   // Registered as a plugin so these routes are added after the plugins above
   // have attached their onRoute hooks (see the header).
   app.register(async (instance) => {
@@ -422,6 +517,7 @@ function buildApp(options) {
 module.exports = {
   buildApp,
   BODY_LIMIT_BYTES,
+  MAX_PARAM_LENGTH,
   parseOrigins,
   parseTrustProxy,
   validationDetails,

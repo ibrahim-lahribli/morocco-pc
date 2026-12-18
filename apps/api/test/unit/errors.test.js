@@ -82,6 +82,187 @@ test('an oversized body is a 413', async () => {
   assert.equal(response.json().error, 'PAYLOAD_TOO_LARGE');
 });
 
+/* -------------------------------------------------------------------------- */
+/* H-04: a request the server cannot even read is a client error              */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The app error envelope, and nothing else: a client error names its condition,
+ * does not leak Fastify's default fields, and is not an incident, so it carries
+ * no request id (only a 500 does - that is the one a support ticket needs).
+ */
+function assertClientEnvelope(response, status, code, message) {
+  assert.equal(response.statusCode, status);
+  const body = response.json();
+  assert.equal(body.error, code);
+  assert.equal(body.message, message);
+  assert.equal(body.statusCode, undefined, 'the default Fastify error shape must not reach the client');
+  assert.equal(body.request_id, undefined, 'a client error is not an incident');
+  return body;
+}
+
+test('a malformed JSON body is a 400 MALFORMED_BODY, not a captured 500', async () => {
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
+
+  const response = await app.inject({
+    method: 'POST',
+    url: '/v1/recommendations',
+    headers: { 'content-type': 'application/json' },
+    payload: '{"budget_amount":',
+  });
+
+  assertClientEnvelope(response, 400, 'MALFORMED_BODY', 'Request body is not valid JSON');
+  assert.ok(!JSON.stringify(response.json()).includes('budget_amount'), 'the rejected bytes are not echoed back');
+  assert.deepEqual(captures, [], 'a request the client must rewrite is never a server incident');
+});
+
+test('an empty JSON body is a 400 MALFORMED_BODY, not a captured 500', async () => {
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
+
+  const response = await app.inject({
+    method: 'POST',
+    url: '/v1/recommendations',
+    headers: { 'content-type': 'application/json' },
+    payload: '',
+  });
+
+  assertClientEnvelope(response, 400, 'MALFORMED_BODY', 'Request body must be a JSON object');
+  assert.deepEqual(captures, []);
+});
+
+test('a body shorter than its own Content-Length is a 400, not a captured 500', async () => {
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
+
+  const response = await app.inject({
+    method: 'POST',
+    url: '/v1/recommendations',
+    headers: { 'content-type': 'application/json', 'content-length': '500' },
+    payload: '{"budget_amount":20000,"currency":"MAD","use_case":"GAMING"}',
+  });
+
+  assertClientEnvelope(response, 400, 'MALFORMED_BODY', 'Request body length does not match the Content-Length header');
+  assert.deepEqual(captures, []);
+});
+
+test('a missing Content-Type is a 415 UNSUPPORTED_MEDIA_TYPE, not a captured 500', async () => {
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
+
+  const response = await app.inject({
+    method: 'POST',
+    url: '/v1/recommendations',
+    payload: JSON.stringify(stub.validBody()),
+  });
+
+  assertClientEnvelope(response, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json');
+  assert.deepEqual(captures, []);
+});
+
+test('a text/plain body is a 415, not a 422 that blames the fields', async () => {
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
+
+  const response = await app.inject({
+    method: 'POST',
+    url: '/v1/recommendations',
+    headers: { 'content-type': 'text/plain' },
+    payload: JSON.stringify(stub.validBody()),
+  });
+
+  // A 422 here would be a lie: the FIELDS are fine, the media type is not, and
+  // `details: [{ field: '', message: 'must be object' }]` sends a client off to
+  // debug a body that was never going to be read.
+  assertClientEnvelope(response, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json');
+  assert.deepEqual(captures, []);
+});
+
+test('an unknown route is a 404 in the app envelope', async () => {
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
+
+  const response = await app.inject({ method: 'GET', url: '/v1/does-not-exist' });
+
+  const body = assertClientEnvelope(response, 404, 'NOT_FOUND', 'No route matches that method and path');
+  assert.ok(!body.message.includes('does-not-exist'), 'the requested path is not echoed back');
+  assert.deepEqual(captures, []);
+});
+
+test('a missing rank segment is a 404 in the app envelope', async () => {
+  const app = stub.createTestApp();
+
+  const response = await app.inject({
+    method: 'GET',
+    url: '/v1/recommendations/99999999-9999-4999-8999-999999999999/builds/swap-preview',
+  });
+
+  assertClientEnvelope(response, 404, 'NOT_FOUND', 'No route matches that method and path');
+});
+
+test('a 101-character slug reaches the route and is a 404, not a router 414', async () => {
+  const app = stub.createTestApp();
+
+  const response = await app.inject({ method: 'GET', url: '/v1/catalog/products/' + 'a'.repeat(101) });
+
+  // The documented bound is 200, so 101 is a legal lookup that must be answered
+  // by the repository (a miss), not refused by the router.
+  assertClientEnvelope(response, 404, 'NOT_FOUND', 'No product with that slug');
+});
+
+test('a 201-character slug is a 422 on the documented slug bound', async () => {
+  const app = stub.createTestApp();
+
+  const response = await app.inject({ method: 'GET', url: '/v1/catalog/products/' + 'a'.repeat(201) });
+
+  assert.equal(response.statusCode, 422);
+  const body = response.json();
+  assert.equal(body.error, 'VALIDATION_ERROR');
+  assert.ok(body.details.some((detail) => detail.field === 'slug'), 'the bound that is violated is named');
+});
+
+test('a 101-character price-history slug reaches the route and is a 404', async () => {
+  const repository = stub.createRepositoryStub({
+    async readPriceHistory() {
+      return { found: false };
+    },
+  });
+  const app = stub.createTestApp({ repository });
+
+  const response = await app.inject({
+    method: 'GET',
+    url: '/v1/catalog/products/' + 'a'.repeat(101) + '/price-history',
+  });
+
+  assertClientEnvelope(response, 404, 'NOT_FOUND', 'No product with that slug');
+});
+
+test('a 101-character recommendation id reaches the route and is a 404', async () => {
+  const repository = stub.createRepositoryStub({
+    async readRecommendationResult() {
+      return { found: false };
+    },
+  });
+  const app = stub.createTestApp({ repository });
+
+  const response = await app.inject({ method: 'GET', url: '/v1/recommendations/' + 'a'.repeat(101) });
+
+  assertClientEnvelope(response, 404, 'NOT_FOUND', 'No recommendation with that id');
+});
+
+test('a 301-character slug is a 414 in the app envelope', async () => {
+  const app = stub.createTestApp();
+
+  const response = await app.inject({ method: 'GET', url: '/v1/catalog/products/' + 'a'.repeat(301) });
+
+  assert.equal(response.statusCode, 414);
+  const body = response.json();
+  assert.equal(body.error, 'URI_TOO_LONG');
+  assert.equal(body.statusCode, undefined, 'the router default shape must not reach the client');
+  assert.ok(!JSON.stringify(body).includes('a'.repeat(40)), 'the rejected path is not echoed back');
+});
+
 test('a known query with zero builds carries reason EMPTY_CANDIDATE_POOL and a 200', async () => {
   // The floor column is NULL here because the pass THREW in Stage 1, before
   // Decision 27's stage 11b ever ran - so nothing wrote a floor. The fixture has
