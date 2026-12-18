@@ -659,6 +659,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-03"
+        },
+        {
+          "id": "offer-ingestion-a-manual-test-c03-edit",
+          "destination": "apps/offer-ingestion/src/adapters/manual.test.js",
+          "edit_commit": "4d9c56400184bf34f1bb4c21c91636e9ad5f6f28",
+          "previous_commit": "1039b86c1df7394fbb62125ab34aa0b0ca3e9895",
+          "previous_blob": "98dd41765c903dddb1308fb0b67a35f50a4f3856",
+          "new_blob": "5a4e835f20e9fcef2634bd32703061e61ac0a29a",
+          "reason": "C-03: pin that a seller column and a seller key reach the raw rows and that their absence is not an error; see audit e045383",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-18",
+          "approval_ref": "audit e045383 C-03"
         }
       ]
     }
