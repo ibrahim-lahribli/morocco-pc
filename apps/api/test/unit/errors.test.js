@@ -297,7 +297,8 @@ test('an unsupported method on a known path is a 404 in the app envelope', async
 });
 
 test('a missing rank segment is a 404 in the app envelope', async () => {
-  const app = stub.createTestApp();
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
 
   const response = await app.inject({
     method: 'GET',
@@ -305,20 +306,24 @@ test('a missing rank segment is a 404 in the app envelope', async () => {
   });
 
   assertClientEnvelope(response, 404, 'NOT_FOUND', 'No route matches that method and path');
+  assert.deepEqual(captures, [], 'a missing rank segment is a client error, not an incident');
 });
 
 test('a 101-character slug reaches the route and is a 404, not a router 414', async () => {
-  const app = stub.createTestApp();
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
 
   const response = await app.inject({ method: 'GET', url: '/v1/catalog/products/' + 'a'.repeat(101) });
 
   // The documented bound is 200, so 101 is a legal lookup that must be answered
   // by the repository (a miss), not refused by the router.
   assertClientEnvelope(response, 404, 'NOT_FOUND', 'No product with that slug');
+  assert.deepEqual(captures, [], 'a slug miss is a client error, not an incident');
 });
 
 test('a 201-character slug is a 422 on the documented slug bound', async () => {
-  const app = stub.createTestApp();
+  const captures = [];
+  const app = stub.createTestApp({ captureError: (error) => captures.push(error.code) });
 
   const response = await app.inject({ method: 'GET', url: '/v1/catalog/products/' + 'a'.repeat(201) });
 
@@ -326,15 +331,17 @@ test('a 201-character slug is a 422 on the documented slug bound', async () => {
   const body = response.json();
   assert.equal(body.error, 'VALIDATION_ERROR');
   assert.ok(body.details.some((detail) => detail.field === 'slug'), 'the bound that is violated is named');
+  assert.deepEqual(captures, [], 'a validation failure is a client error, not an incident');
 });
 
 test('a 101-character price-history slug reaches the route and is a 404', async () => {
+  const captures = [];
   const repository = stub.createRepositoryStub({
     async readPriceHistory() {
       return { found: false };
     },
   });
-  const app = stub.createTestApp({ repository });
+  const app = stub.createTestApp({ repository, captureError: (error) => captures.push(error.code) });
 
   const response = await app.inject({
     method: 'GET',
@@ -342,6 +349,7 @@ test('a 101-character price-history slug reaches the route and is a 404', async 
   });
 
   assertClientEnvelope(response, 404, 'NOT_FOUND', 'No product with that slug');
+  assert.deepEqual(captures, [], 'a price-history slug miss is a client error, not an incident');
 });
 
 /**
@@ -352,13 +360,15 @@ test('a 101-character price-history slug reaches the route and is a 404', async 
  * keep.
  */
 test('a 101-character recommendation id is refused by the UUID guard, not the router or the database', async () => {
+  const captures = [];
   const repository = stub.createRepositoryStub();
-  const app = stub.createTestApp({ repository });
+  const app = stub.createTestApp({ repository, captureError: (error) => captures.push(error.code) });
 
   const response = await app.inject({ method: 'GET', url: '/v1/recommendations/' + 'a'.repeat(101) });
 
   assertClientEnvelope(response, 404, 'NOT_FOUND', 'No recommendation with that id');
   assert.deepEqual(repository.state.readCalls, [], 'the UUID guard answers before any SQL is reached');
+  assert.deepEqual(captures, [], 'a malformed UUID is a client error, not an incident');
 });
 
 test('a 301-character slug is a 422 on the documented slug bound, never a router 414', async () => {

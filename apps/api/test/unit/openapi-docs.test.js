@@ -405,9 +405,19 @@ test('the document records 400/413/415, cache, conditional-request and rate-limi
           response.headers && response.headers[headerName] && response.headers[headerName].schema,
           method + ' ' + pathKey + ' ' + status + ' declares ' + headerName
         );
+        assert.deepEqual(
+          response.headers[headerName].schema,
+          { type: 'string' },
+          method + ' ' + pathKey + ' ' + status + ' ' + headerName + ' is typed as the wire header string'
+        );
       }
       if (status === '429') {
         assert.ok(response.headers['Retry-After'], method + ' ' + pathKey + ' 429 declares Retry-After');
+        assert.deepEqual(
+          response.headers['Retry-After'].schema,
+          { type: 'string' },
+          method + ' ' + pathKey + ' 429 Retry-After is typed as the wire header string'
+        );
         assert.ok(
           response.headers['Retry-After'].description.includes('Dynamic')
             && response.headers['Retry-After'].description.includes('seconds remaining'),
@@ -415,6 +425,82 @@ test('the document records 400/413/415, cache, conditional-request and rate-limi
         );
       }
     }
+  }
+});
+
+test('the health endpoint returns rate-limit headers, and both documents declare them consistently', async () => {
+  const app = stub.createTestApp();
+  try {
+    const ok = await app.inject({ method: 'GET', url: '/v1/health' });
+    assert.equal(ok.statusCode, 200);
+    assert.equal(ok.headers['x-ratelimit-limit'], '120');
+    assert.equal(ok.headers['x-ratelimit-remaining'], '119');
+    assert.equal(typeof ok.headers['x-ratelimit-reset'], 'string');
+    assert.equal(ok.headers['retry-after'], undefined, 'a non-limited response sends no Retry-After');
+
+    let limited = null;
+    for (let index = 0; index <= 120; index += 1) {
+      const response = await app.inject({ method: 'GET', url: '/v1/health' });
+      if (response.statusCode === 429) {
+        limited = response;
+        break;
+      }
+    }
+    assert.ok(limited, 'health keeps its 120/min limit');
+    assert.equal(limited.headers['retry-after'], '60');
+    assert.equal(limited.headers['x-ratelimit-remaining'], '0');
+
+    const served = app.swagger();
+    const standalone = readCommitted();
+    for (const [label, document] of [['served', served], ['standalone', standalone]]) {
+      const operation = document.paths['/v1/health'].get;
+      for (const status of ['200', '429', '500']) {
+        for (const name of ['x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset']) {
+          assert.deepEqual(
+            operation.responses[status].headers[name].schema,
+            { type: 'string' },
+            label + ' health ' + status + ' declares ' + name + ' as a string header'
+          );
+        }
+      }
+      assert.deepEqual(
+        operation.responses['429'].headers['Retry-After'].schema,
+        { type: 'string' },
+        label + ' health 429 declares Retry-After as a string header'
+      );
+    }
+
+    for (const [pathKey, pathItem] of Object.entries(served.paths)) {
+      for (const [method, servedOperation] of Object.entries(pathItem)) {
+        const standaloneOperation = standalone.paths[pathKey] && standalone.paths[pathKey][method];
+        assert.ok(standaloneOperation, 'standalone lacks ' + method + ' ' + pathKey);
+        for (const [status, servedResponse] of Object.entries(servedOperation.responses)) {
+          const standaloneResponse = standaloneOperation.responses[status];
+          assert.ok(standaloneResponse, 'standalone lacks ' + method + ' ' + pathKey + ' ' + status);
+          const servedHeaders = servedResponse.headers || {};
+          const standaloneHeaders = standaloneResponse.headers || {};
+          for (const [name, servedHeader] of Object.entries(servedHeaders)) {
+            assert.ok(
+              standaloneHeaders[name],
+              'standalone lacks ' + name + ' on ' + method + ' ' + pathKey + ' ' + status
+            );
+            assert.deepEqual(
+              standaloneHeaders[name].schema,
+              servedHeader.schema,
+              name + ' schema differs on ' + method + ' ' + pathKey + ' ' + status
+            );
+          }
+          for (const name of Object.keys(standaloneHeaders)) {
+            assert.ok(
+              servedHeaders[name],
+              'served lacks ' + name + ' on ' + method + ' ' + pathKey + ' ' + status
+            );
+          }
+        }
+      }
+    }
+  } finally {
+    await app.close();
   }
 });
 
