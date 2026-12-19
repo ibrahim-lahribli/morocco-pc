@@ -799,6 +799,16 @@ const errorBuildNotEvaluable = {
   message: 'This build can no longer be evaluated: the persisted GPU pick is not a candidate in the live catalog',
 };
 
+const errorMalformedBody = {
+  error: 'MALFORMED_BODY',
+  message: 'Request body is not valid JSON',
+};
+
+const errorUnsupportedMediaType = {
+  error: 'UNSUPPORTED_MEDIA_TYPE',
+  message: 'Content-Type must be application/json',
+};
+
 const errorPayloadTooLarge = {
   error: 'PAYLOAD_TOO_LARGE',
   message: 'Request body exceeds the maximum allowed size',
@@ -920,6 +930,8 @@ module.exports = {
   errorNotFoundRecommendation,
   errorNotFoundBuild,
   errorBuildNotEvaluable,
+  errorMalformedBody,
+  errorUnsupportedMediaType,
   errorPayloadTooLarge,
   errorRateLimited,
   errorInternal,

@@ -61,6 +61,25 @@ const { PresetsQuerySchema, PresetsResponseSchema, ErrorResponseSchema } = requi
 
 const PRESETS_RATE_LIMIT = Object.freeze({ max: 120, timeWindow: '1 minute' });
 
+/** Response headers observed on every presets response (H-06). */
+const RATE_LIMIT_HEADERS_SCHEMA = Object.freeze({
+  'x-ratelimit-limit': { type: 'string' },
+  'x-ratelimit-remaining': { type: 'string' },
+  'x-ratelimit-reset': { type: 'string' },
+});
+const RETRY_AFTER_HEADER_SCHEMA = Object.freeze({ 'Retry-After': { type: 'string' } });
+const CACHEABLE_RESPONSE_HEADERS_SCHEMA = Object.freeze(Object.assign(
+  {},
+  RATE_LIMIT_HEADERS_SCHEMA,
+  CACHEABLE_HEADERS_SCHEMA
+));
+
+function withRateLimitHeaders(schema, extraHeaders) {
+  return Object.assign({}, schema, {
+    headers: Object.assign({}, RATE_LIMIT_HEADERS_SCHEMA, extraHeaders || {}),
+  });
+}
+
 /** pg returns a NUMERIC as a string; a missing value stays null, never 0. */
 function toNumberOrNull(value) {
   if (value === null || value === undefined || value === '') {
@@ -222,13 +241,17 @@ function registerPresetRoutes(app) {
       tags: ['presets'],
       summary: 'Generated landing-page presets for one use case and currency',
       querystring: PresetsQuerySchema,
+      headers: {
+        type: 'object',
+        properties: { 'if-none-match': { type: 'string' } },
+      },
       response: {
-        200: Object.assign({}, PresetsResponseSchema, { headers: CACHEABLE_HEADERS_SCHEMA }),
-        304: { type: 'null', headers: CACHEABLE_HEADERS_SCHEMA },
-        422: ErrorResponseSchema,
-        429: ErrorResponseSchema,
-        500: ErrorResponseSchema,
-        503: ErrorResponseSchema,
+        200: Object.assign({}, PresetsResponseSchema, { headers: CACHEABLE_RESPONSE_HEADERS_SCHEMA }),
+        304: { type: 'null', headers: CACHEABLE_RESPONSE_HEADERS_SCHEMA },
+        422: withRateLimitHeaders(ErrorResponseSchema),
+        429: withRateLimitHeaders(ErrorResponseSchema, RETRY_AFTER_HEADER_SCHEMA),
+        500: withRateLimitHeaders(ErrorResponseSchema),
+        503: withRateLimitHeaders(ErrorResponseSchema),
       },
     },
   }, async (request, reply) => {

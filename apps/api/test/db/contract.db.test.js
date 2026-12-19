@@ -16,7 +16,9 @@
  *
  * Suspected product defects are pinned as `todo` tests with a BUG-n reference
  * in the option string; see BUG_REPORT.md. A todo test asserts the behaviour
- * the contract promises and fails until the defect is fixed.
+ * the contract promises and fails until the defect is fixed. BUG-1..BUG-4 are
+ * no longer todos: H-04 fixed them, and each keeps its BUG-n title so a
+ * regression still names the report entry that documented the defect.
  */
 
 require('dotenv').config();
@@ -447,7 +449,7 @@ test('GET /v1/docs/json serves a complete OpenAPI document and hides itself', as
     assert.match(String(res.headers['content-type']), /^application\/json/);
     const doc = res.json();
     assert.equal(doc.openapi, '3.0.3');
-    assert.equal(doc.info.version, '1.12.0');
+    assert.equal(doc.info.version, '1.13.0');
     assert.equal(doc.info.title, 'morocco-pc API');
     const expectedPaths = [
       '/v1/catalog/products',
@@ -864,12 +866,10 @@ test('assertNoInternalLeak rejects lowercase SQL and stack or path leakage', () 
 });
 
 /* -------------------------------------------------------------------------- */
-/* known contract defects (todo until fixed)                                  */
+/* H-04: client-error mapping (BUG-1..BUG-4, enforced since the fix)          */
 /* -------------------------------------------------------------------------- */
 
-test('BUG-1: malformed JSON answers 400 in the app error envelope', {
-  todo: 'BUG-1: Fastify JSON parse error falls through to 500 INTERNAL_ERROR',
-}, async () => {
+test('BUG-1: malformed JSON answers 400 in the app error envelope', async () => {
   const app = makeApp();
   try {
     const res = await app.inject({
@@ -888,9 +888,7 @@ test('BUG-1: malformed JSON answers 400 in the app error envelope', {
   }
 });
 
-test('BUG-1: empty JSON body answers 400 in the app error envelope', {
-  todo: 'BUG-1: empty JSON body falls through to 500 INTERNAL_ERROR',
-}, async () => {
+test('BUG-1: empty JSON body answers 400 in the app error envelope', async () => {
   const app = makeApp();
   try {
     const res = await app.inject({
@@ -909,9 +907,7 @@ test('BUG-1: empty JSON body answers 400 in the app error envelope', {
   }
 });
 
-test('BUG-1: absent content-type on a JSON body answers 415 in the app envelope', {
-  todo: 'BUG-1: absent content-type falls through to 500 INTERNAL_ERROR',
-}, async () => {
+test('BUG-1: absent content-type on a JSON body answers 415 in the app envelope', async () => {
   const app = makeApp();
   try {
     const res = await app.inject({
@@ -929,9 +925,7 @@ test('BUG-1: absent content-type on a JSON body answers 415 in the app envelope'
   }
 });
 
-test('BUG-3: text/plain JSON body is rejected as unsupported media type, not as a validation error', {
-  todo: 'BUG-3: wrong content-type is parsed as JSON and returns 422 VALIDATION_ERROR',
-}, async () => {
+test('BUG-3: text/plain JSON body is rejected as unsupported media type, not as a validation error', async () => {
   const app = makeApp();
   try {
     const res = await app.inject({
@@ -950,9 +944,7 @@ test('BUG-3: text/plain JSON body is rejected as unsupported media type, not as 
   }
 });
 
-test('BUG-2: unknown routes answer 404 with the app NOT_FOUND envelope', {
-  todo: 'BUG-2: unknown routes use the default Fastify 404 shape, not the app envelope',
-}, async () => {
+test('BUG-2: unknown routes answer 404 with the app NOT_FOUND envelope', async () => {
   const app = makeApp();
   try {
     const res = await app.inject({ method: 'GET', url: '/v1/does-not-exist' });
@@ -967,9 +959,7 @@ test('BUG-2: unknown routes answer 404 with the app NOT_FOUND envelope', {
   }
 });
 
-test('BUG-2: a missing rank path segment answers 404 with the app NOT_FOUND envelope', {
-  todo: 'BUG-2: /builds/swap-preview misses the route and returns the default Fastify 404 shape',
-}, async () => {
+test('BUG-2: a missing rank path segment answers 404 with the app NOT_FOUND envelope', async () => {
   const app = makeApp();
   try {
     const url = '/v1/recommendations/' + UNKNOWN_ID + '/builds/swap-preview'
@@ -986,9 +976,7 @@ test('BUG-2: a missing rank path segment answers 404 with the app NOT_FOUND enve
   }
 });
 
-test('BUG-4: a 101-character catalog slug answers 404 NOT_FOUND, not default 414', {
-  todo: 'BUG-4: Fastify maxParamLength rejects long path params with default 414 before the route schema',
-}, async () => {
+test('BUG-4: a 101-character catalog slug answers 404 NOT_FOUND, not default 414', async () => {
   const app = makeApp();
   try {
     const missing = await app.inject({
@@ -1002,9 +990,7 @@ test('BUG-4: a 101-character catalog slug answers 404 NOT_FOUND, not default 414
   }
 });
 
-test('BUG-4: a 201-character catalog slug answers 422 VALIDATION_ERROR, not default 414', {
-  todo: 'BUG-4: Fastify maxParamLength rejects long path params with default 414 before the route schema',
-}, async () => {
+test('BUG-4: a 201-character catalog slug answers 422 VALIDATION_ERROR, not default 414', async () => {
   const app = makeApp();
   try {
     const invalid = await app.inject({
@@ -1018,9 +1004,7 @@ test('BUG-4: a 201-character catalog slug answers 422 VALIDATION_ERROR, not defa
   }
 });
 
-test('BUG-4: a 101-character price-history slug answers 404 NOT_FOUND, not default 414', {
-  todo: 'BUG-4: Fastify maxParamLength rejects long path params with default 414 before the route schema',
-}, async () => {
+test('BUG-4: a 101-character price-history slug answers 404 NOT_FOUND, not default 414', async () => {
   const app = makeApp();
   try {
     const history = await app.inject({
@@ -1034,9 +1018,7 @@ test('BUG-4: a 101-character price-history slug answers 404 NOT_FOUND, not defau
   }
 });
 
-test('BUG-4: long recommendation ids are a 404 NOT_FOUND, not a default 414', {
-  todo: 'BUG-4: Fastify maxParamLength rejects long path params with default 414 before the route schema',
-}, async () => {
+test('BUG-4: long recommendation ids are a 404 NOT_FOUND, not a default 414', async () => {
   const app = makeApp();
   try {
     const res = await app.inject({ method: 'GET', url: '/v1/recommendations/' + 'a'.repeat(101) });

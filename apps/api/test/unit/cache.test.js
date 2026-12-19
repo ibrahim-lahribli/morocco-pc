@@ -91,6 +91,16 @@ test('If-None-Match with the served ETag is a bodiless 304 that keeps the cache 
   });
   assert.equal(weak.statusCode, 304);
 
+  // Duplicate If-None-Match headers still match as a comma-separated list and
+  // must not fail the request-header schema.
+  const duplicated = await app.inject({
+    method: 'GET',
+    url: '/v1/catalog/products',
+    headers: { 'if-none-match': [etag, '"different"'] },
+  });
+  assert.equal(duplicated.statusCode, 304);
+  assert.equal(duplicated.body, '');
+
   // `*` matches any current representation, so the body is not re-sent.
   const wildcard = await app.inject({
     method: 'GET',

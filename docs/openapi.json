@@ -3,7 +3,7 @@
   "info": {
     "title": "morocco-pc API",
     "description": "Recommendation API over the morocco-pc engine. Prices are indicative.\n\n## Authentication and transport\n- **No authentication.** Every route is public and anonymous; the document declares `security: []`. There are no API keys, cookies or auth headers.\n- Requests and responses use JSON (`application/json`). POST bodies are limited to **10240 bytes (10 KiB)**; a larger body answers `413 PAYLOAD_TOO_LARGE`.\n- CORS is disabled by default: no `Access-Control-Allow-Origin` header is sent unless the deployment configures `ALLOWED_ORIGINS`. When enabled, `Retry-After` and `X-Request-Id` are exposed (note: the server does not currently send an `X-Request-Id` response header; `request_id` appears in the 429/500 JSON body). Preflight requests are handled by the `OPTIONS *` wildcard described in `x-route-inventory`.\n- **Rate limits** are counted per route (not shared between routes) and keyed by `request.ip`: `POST /v1/recommendations`, the swap preview and the swap commit allow **30 requests/minute**; every other GET and HEAD, including `GET /v1/docs/json`, allows **120 requests/minute**. The key is `request.ip`, which reflects `X-Forwarded-For` only when `TRUST_PROXY` is configured; `TRUST_PROXY` is disabled by default, so callers behind a proxy may share one bucket unless the proxy is configured. The default rate-limit store is in-memory and is not shared across separate API instances: each instance counts and enforces its own limit. Every response (including HEAD, 304, errors and docs) carries `x-ratelimit-limit`, `x-ratelimit-remaining` and `x-ratelimit-reset`; a 429 also carries a dynamic `Retry-After` equal to the seconds remaining until the current window resets (not a constant 60; 60 is illustrative only).\n\n## Error envelope\nNon-2xx JSON responses use one envelope: `{\"error\": string, \"message\": string, \"details\"?: [{\"field\": string, \"message\": string}], \"request_id\"?: string}`.\n- `422 VALIDATION_ERROR` includes `details` for schema or vocabulary failures.\n- `404 NOT_FOUND` (unknown product slug, recommendation id or build rank) has no `details`.\n- `404 BUILD_NOT_EVALUABLE` means the build exists but can no longer be reconstructed from the live catalog.\n- `409 SWAP_ALREADY_COMMITTED`, `SWAP_ROLE_ABSENT` and `SWAP_NOT_COMMITTABLE` are swap-commit refusals (nothing is written).\n- `413 PAYLOAD_TOO_LARGE` (body over 10 KiB), `429 RATE_LIMITED` (with `request_id`), `500 INTERNAL_ERROR` (with `request_id`).\n- `503 SCORING_MODEL_UNAVAILABLE` (no active scoring model or no usable use-case vocabulary) and `503 CATALOG_VERSION_UNAVAILABLE` (presets can only fail this way when the catalog digest cannot be computed).\nKnown framework-level departures are recorded in `docs/openapi-findings.md`: an unknown path and some body-parser failures do not use this envelope.\n\n## Currency, units and nulls\n- The only currency is **MAD**. All monetary amounts (`budget_amount`, `budget_stops[]`, `total_price`, `price_used`, `from_price`, `price`, `previous`, `next`, `delta`, `cheapest_total`, `cheapest_by_role.*`, `builds[].total_price`, `budget.total`, `latest_price`, `min_price`, `max_price`, `change_amount`) are **numeric MAD amounts, not cents** (nominally 2 decimals); each `budget_stops[]` entry is a budget amount in MAD. `change_pct` is a percentage number (e.g. `-5.72` means -5.72%). Integer counters are plain integers, not monetary amounts: `observation_count` is the number of price-history observations and `unknown_pairwise_count` is the number of unknown compatibility pairs.\n- `build_score` is a 0–100 score (higher is better); `priority` is an integer 1–5 (1 price-first, 5 performance-first, 3 neutral/default).\n- `rank` is 1-based and contiguous in the served order.\n- Timestamps (`generated_at`, `observed_at`, `committed_at`) are ISO-8601 UTC strings.\n- `catalog_version` is a 32-character lowercase hexadecimal digest identifying the catalog state, or `null` when not recorded/unavailable. `null` always means unknown, absent or not computable — never zero. A missing `build_score`, price, arithmetic field or compatibility verdict is `null`, never `0`.\n\n## Recommendations and ranking\n- `POST /v1/recommendations` runs one engine pass, or reuses an equivalent committed pass (same scoring model, budget, currency, use case, resolution, priority, catalog_version and engine_version). It returns **201** when this request created a pass with at least one build, **200** for a reused pass (`reused: true`, original `id`), and **200** for a valid pass that produced zero builds (for example the cheapest floor exceeds the budget, or `reason: \"EMPTY_CANDIDATE_POOL\"`).\n- `GET /v1/recommendations/{id}` reads the persisted pass; `reused` is `false` and `reason` is `null` on GET.\n- Builds are returned in rank order (1..N, ascending). Up to three archetypes are selected: `BALANCED` (highest `build_score` overall), `PERFORMANCE` (highest score among builds spending at least 85% of the budget) and `VALUE` (best `build_score` per MAD). `priority` orders them: 1–2 `VALUE, PERFORMANCE, BALANCED`; 3 (or omitted) `BALANCED, PERFORMANCE, VALUE`; 4–5 `PERFORMANCE, BALANCED, VALUE`. A scoring model may opt into use-case `archetype_objectives` ordering when priority is neutral.\n- `compatibility_status` is closed to `PASS`, `FAIL`, `UNKNOWN`; `UNKNOWN` is a distinct third state and is never reported as `PASS` or `FAIL`. A swap preview's verdict aggregates pairs with FAIL beating UNKNOWN beating PASS.\n- `explanation` is the engine's text for the original build, or `null` for a build modified by a committed swap (the old text described parts it no longer carries). A swapped build carries `swapped: {role, committed_at, engine_version}` and `price_status` derived from its current components.\n- `input_effects` always has three entries in order `use_case`, `resolution`, `priority`. `effect` is `APPLIED`, `NO_EFFECT` or `UNKNOWN`; `reason` is a diagnostic code from the writer vocabulary (`USE_CASE_PROFILE`, `GPU_POLICY_ONLY`, `VRAM_FLOOR`, `GPU_TARGET_SCALED`, `NEUTRAL_MULTIPLIER`, `NO_GPU_TARGET`, `NO_RESOLUTION_POLICY`, `STRATEGY_ORDER`, `DEFAULT_ORDER`, `NO_BUILDS`, `NOT_PROVIDED`, `NOT_RECORDED`, `UNRECOGNISED_VALUE`). `not_included` names what `total_price` excludes (Windows, assembly, delivery, screen, keyboard/mouse).\n\n## Catalog, price history and presets\n- Catalog prices and `offer_class` carry provenance: `VERIFIED` or `SEED_UNVERIFIED`. `price_status` is `verified` only when offers exist and every offer is VERIFIED, `indicative` otherwise, and `null` when there is no eligible offer. List/detail orders VERIFIED offers before SEED_UNVERIFIED, then cheapest price, then offer id. Product detail `specs` is an open object of spec-table columns (identity columns stripped).\n- The catalog list is keyset-paginated by `slug` ascending; `next_cursor` is the last slug served and `null` on the last page. Unpriced products remain listed with `has_offer: false`, `from_price: null`.\n- Price history serves one point per observation moment (the cheapest price at that moment), oldest first, capped at the 366 newest moments. `latest_price`, `min_price` and `max_price` need at least one point; `change_amount` and `change_pct` are `null` until there are at least two distinct moments. History is not pruned by today's offer eligibility.\n- Presets are pointers to persisted recommendations for the current catalog version, cheapest budget first. When the current version has no shelf, the most recent previous shelf for the same filters is served with `stale: true` and `catalog_version` naming that previous shelf; an absent shelf is a 200 with `presets: []`.\n\n## Caching\n- The four public reads (catalog list, product detail, price history, presets) serve a weak ETag (`W/\"<sha1>\"`) and `Cache-Control: public, max-age=30, stale-while-revalidate=120` (a stale presets shelf uses `max-age=10`). Send the ETag in `If-None-Match` (including `*`) on GET or HEAD to receive `304 Not Modified` with no body.\n- Swap preview and swap commit are never cached (`Cache-Control: no-store`). Errors are never cached.\n- Every GET route also has a Fastify-synthesized HEAD operation on the same path: it accepts the same parameters, returns the same status codes and headers and never includes a response body.\n\n## Schemas and examples\nThe request and response schemas are generated from the Fastify route schemas, with numeric `exclusiveMinimum`/`exclusiveMaximum` normalized to the OpenAPI 3.0.3 boolean form (`minimum` + `exclusiveMinimum: true`) in this standalone document only. All examples are **fictional** and illustrative only (identifiers, names, stores, prices and timestamps are invented; URLs use the reserved `.invalid` TLD). The standalone document includes `GET /v1/docs/json` and its HEAD operation, which the served document hides from itself.",
-    "version": "1.12.0"
+    "version": "1.13.0"
   },
   "tags": [
     {
@@ -79,13 +79,13 @@
             "example": "fictional-gpu-12gb"
           },
           {
-            "name": "If-None-Match",
-            "in": "header",
-            "required": false,
-            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "schema": {
               "type": "string"
             },
+            "in": "header",
+            "name": "if-none-match",
+            "required": false,
+            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
           }
         ],
@@ -93,20 +93,6 @@
           "200": {
             "description": "A page of ACTIVE products (possibly empty). next_cursor is the last slug served when more rows exist, otherwise null.",
             "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
-                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
-              },
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
-                "example": "public, max-age=30, stale-while-revalidate=120"
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -129,6 +115,20 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
+                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
+                "example": "public, max-age=30, stale-while-revalidate=120"
               }
             },
             "content": {
@@ -276,6 +276,29 @@
           "304": {
             "description": "Not Modified: If-None-Match matched the current weak ETag; no response body.",
             "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 120
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 119
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              },
               "ETag": {
                 "schema": {
                   "type": "string"
@@ -289,7 +312,12 @@
                 },
                 "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
                 "example": "public, max-age=30, stale-while-revalidate=120"
-              },
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed: invalid query schema, limit outside 1..100, or role outside the catalog role vocabulary (VALIDATION_ERROR with details).",
+            "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -313,10 +341,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "422": {
-            "description": "Validation failed: invalid query schema, limit outside 1..100, or role outside the catalog role vocabulary (VALIDATION_ERROR with details).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -386,7 +411,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -401,7 +429,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 119
+                "example": 0
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -410,11 +438,16 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "Retry-After": {
+                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
               }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -466,7 +499,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (INTERNAL_ERROR).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -481,7 +517,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 0
+                "example": 119
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -490,19 +526,8 @@
                   "minimum": 0
                 },
                 "example": 60
-              },
-              "Retry-After": {
-                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (INTERNAL_ERROR).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -554,31 +579,6 @@
                   }
                 }
               }
-            },
-            "headers": {
-              "x-ratelimit-limit": {
-                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
-                "schema": {
-                  "type": "integer"
-                },
-                "example": 120
-              },
-              "x-ratelimit-remaining": {
-                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 119
-              },
-              "x-ratelimit-reset": {
-                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
-              }
             }
           }
         },
@@ -596,20 +596,6 @@
           "200": {
             "description": "No response body. A page of ACTIVE products (possibly empty). next_cursor is the last slug served when more rows exist, otherwise null.",
             "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
-                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
-              },
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
-                "example": "public, max-age=30, stale-while-revalidate=120"
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -632,26 +618,26 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
+                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
+                "example": "public, max-age=30, stale-while-revalidate=120"
               }
             }
           },
           "304": {
             "description": "Not Modified: If-None-Match matched the current weak ETag; no response body.",
             "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
-                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
-              },
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
-                "example": "public, max-age=30, stale-while-revalidate=120"
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -674,6 +660,20 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
+                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
+                "example": "public, max-age=30, stale-while-revalidate=120"
               }
             }
           },
@@ -807,13 +807,13 @@
             "example": "fictional-gpu-12gb"
           },
           {
-            "name": "If-None-Match",
-            "in": "header",
-            "required": false,
-            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "schema": {
               "type": "string"
             },
+            "in": "header",
+            "name": "if-none-match",
+            "required": false,
+            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
           }
         ]
@@ -839,13 +839,13 @@
             "example": "fictional-cpu-8-core"
           },
           {
-            "name": "If-None-Match",
-            "in": "header",
-            "required": false,
-            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "schema": {
               "type": "string"
             },
+            "in": "header",
+            "name": "if-none-match",
+            "required": false,
+            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
           }
         ],
@@ -853,20 +853,6 @@
           "200": {
             "description": "The product detail with specs, offers, derived price_status and the French disclaimer.",
             "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
-                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
-              },
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
-                "example": "public, max-age=30, stale-while-revalidate=120"
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -889,6 +875,20 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
+                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
+                "example": "public, max-age=30, stale-while-revalidate=120"
               }
             },
             "content": {
@@ -1054,6 +1054,29 @@
           "304": {
             "description": "Not Modified: If-None-Match matched the current weak ETag; no response body.",
             "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 120
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 119
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              },
               "ETag": {
                 "schema": {
                   "type": "string"
@@ -1067,7 +1090,12 @@
                 },
                 "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
                 "example": "public, max-age=30, stale-while-revalidate=120"
-              },
+              }
+            }
+          },
+          "404": {
+            "description": "No ACTIVE catalog product with that slug (malformed slugs included).",
+            "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -1091,10 +1119,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "404": {
-            "description": "No ACTIVE catalog product with that slug (malformed slugs included).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1145,7 +1170,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "422": {
+            "description": "The slug path parameter failed validation (VALIDATION_ERROR with details).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -1170,10 +1198,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "422": {
-            "description": "The slug path parameter failed validation (VALIDATION_ERROR with details).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1230,7 +1255,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -1245,7 +1273,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 119
+                "example": 0
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -1254,11 +1282,16 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "Retry-After": {
+                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
               }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1310,7 +1343,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (INTERNAL_ERROR).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -1325,7 +1361,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 0
+                "example": 119
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -1334,19 +1370,8 @@
                   "minimum": 0
                 },
                 "example": 60
-              },
-              "Retry-After": {
-                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (INTERNAL_ERROR).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1398,31 +1423,6 @@
                   }
                 }
               }
-            },
-            "headers": {
-              "x-ratelimit-limit": {
-                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
-                "schema": {
-                  "type": "integer"
-                },
-                "example": 120
-              },
-              "x-ratelimit-remaining": {
-                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 119
-              },
-              "x-ratelimit-reset": {
-                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
-              }
             }
           }
         },
@@ -1440,20 +1440,6 @@
           "200": {
             "description": "No response body. The product detail with specs, offers, derived price_status and the French disclaimer.",
             "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
-                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
-              },
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
-                "example": "public, max-age=30, stale-while-revalidate=120"
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -1476,26 +1462,26 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
+                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
+                "example": "public, max-age=30, stale-while-revalidate=120"
               }
             }
           },
           "304": {
             "description": "Not Modified: If-None-Match matched the current weak ETag; no response body.",
             "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
-                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
-              },
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
-                "example": "public, max-age=30, stale-while-revalidate=120"
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -1518,6 +1504,20 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
+                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
+                "example": "public, max-age=30, stale-while-revalidate=120"
               }
             }
           },
@@ -1656,13 +1656,13 @@
             "example": "fictional-cpu-8-core"
           },
           {
-            "name": "If-None-Match",
-            "in": "header",
-            "required": false,
-            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "schema": {
               "type": "string"
             },
+            "in": "header",
+            "name": "if-none-match",
+            "required": false,
+            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
           }
         ]
@@ -1688,13 +1688,13 @@
             "example": "fictional-cpu-8-core"
           },
           {
-            "name": "If-None-Match",
-            "in": "header",
-            "required": false,
-            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "schema": {
               "type": "string"
             },
+            "in": "header",
+            "name": "if-none-match",
+            "required": false,
+            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
           }
         ],
@@ -1702,20 +1702,6 @@
           "200": {
             "description": "The observation points (oldest first) and price summary; an empty series returns points: [] and null summary values.",
             "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
-                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
-              },
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
-                "example": "public, max-age=30, stale-while-revalidate=120"
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -1738,6 +1724,20 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
+                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
+                "example": "public, max-age=30, stale-while-revalidate=120"
               }
             },
             "content": {
@@ -1886,6 +1886,29 @@
           "304": {
             "description": "Not Modified: If-None-Match matched the current weak ETag; no response body.",
             "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 120
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 119
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              },
               "ETag": {
                 "schema": {
                   "type": "string"
@@ -1899,7 +1922,12 @@
                 },
                 "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
                 "example": "public, max-age=30, stale-while-revalidate=120"
-              },
+              }
+            }
+          },
+          "404": {
+            "description": "No ACTIVE catalog product with that slug.",
+            "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -1923,10 +1951,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "404": {
-            "description": "No ACTIVE catalog product with that slug.",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1977,7 +2002,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "422": {
+            "description": "The slug path parameter failed validation (VALIDATION_ERROR with details).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -2002,10 +2030,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "422": {
-            "description": "The slug path parameter failed validation (VALIDATION_ERROR with details).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2062,7 +2087,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -2077,7 +2105,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 119
+                "example": 0
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -2086,11 +2114,16 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "Retry-After": {
+                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
               }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2142,7 +2175,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (INTERNAL_ERROR).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -2157,7 +2193,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 0
+                "example": 119
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -2166,19 +2202,8 @@
                   "minimum": 0
                 },
                 "example": 60
-              },
-              "Retry-After": {
-                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (INTERNAL_ERROR).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2230,31 +2255,6 @@
                   }
                 }
               }
-            },
-            "headers": {
-              "x-ratelimit-limit": {
-                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
-                "schema": {
-                  "type": "integer"
-                },
-                "example": 120
-              },
-              "x-ratelimit-remaining": {
-                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 119
-              },
-              "x-ratelimit-reset": {
-                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
-              }
             }
           }
         },
@@ -2272,20 +2272,6 @@
           "200": {
             "description": "No response body. The observation points (oldest first) and price summary; an empty series returns points: [] and null summary values.",
             "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
-                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
-              },
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
-                "example": "public, max-age=30, stale-while-revalidate=120"
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -2308,26 +2294,26 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
+                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
+                "example": "public, max-age=30, stale-while-revalidate=120"
               }
             }
           },
           "304": {
             "description": "Not Modified: If-None-Match matched the current weak ETag; no response body.",
             "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
-                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
-              },
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
-                "example": "public, max-age=30, stale-while-revalidate=120"
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -2350,6 +2336,20 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
+                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
+                "example": "public, max-age=30, stale-while-revalidate=120"
               }
             }
           },
@@ -2488,13 +2488,13 @@
             "example": "fictional-cpu-8-core"
           },
           {
-            "name": "If-None-Match",
-            "in": "header",
-            "required": false,
-            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "schema": {
               "type": "string"
             },
+            "in": "header",
+            "name": "if-none-match",
+            "required": false,
+            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
           }
         ]
@@ -2877,6 +2877,31 @@
         "responses": {
           "200": {
             "description": "Accepted option lists and inputs_applied.",
+            "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 120
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 119
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3071,7 +3096,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -3086,7 +3114,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 119
+                "example": 0
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -3095,11 +3123,16 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "Retry-After": {
+                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
               }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3151,7 +3184,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (INTERNAL_ERROR).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -3166,7 +3202,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 0
+                "example": 119
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -3175,19 +3211,8 @@
                   "minimum": 0
                 },
                 "example": 60
-              },
-              "Retry-After": {
-                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (INTERNAL_ERROR).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3239,7 +3264,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "503": {
+            "description": "No active scoring model or no usable use-case vocabulary (SCORING_MODEL_UNAVAILABLE).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -3264,10 +3292,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "503": {
-            "description": "No active scoring model or no usable use-case vocabulary (SCORING_MODEL_UNAVAILABLE).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3317,31 +3342,6 @@
                     }
                   }
                 }
-              }
-            },
-            "headers": {
-              "x-ratelimit-limit": {
-                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
-                "schema": {
-                  "type": "integer"
-                },
-                "example": 120
-              },
-              "x-ratelimit-remaining": {
-                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 119
-              },
-              "x-ratelimit-reset": {
-                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
             }
           }
@@ -3511,13 +3511,13 @@
             "example": "MAD"
           },
           {
-            "name": "If-None-Match",
-            "in": "header",
-            "required": false,
-            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "schema": {
               "type": "string"
             },
+            "in": "header",
+            "name": "if-none-match",
+            "required": false,
+            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
           }
         ],
@@ -3525,19 +3525,6 @@
           "200": {
             "description": "The current shelf, a stale fallback shelf (stale: true), or an empty shelf (presets: []); catalog_version identifies the shelf actually returned.",
             "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
-                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
-              },
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Fresh shelf: public, max-age=30, stale-while-revalidate=120. Stale shelf: public, max-age=10, stale-while-revalidate=120."
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -3560,6 +3547,19 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
+                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Fresh shelf: public, max-age=30, stale-while-revalidate=120. Stale shelf: public, max-age=10, stale-while-revalidate=120."
               }
             },
             "content": {
@@ -3702,6 +3702,29 @@
           "304": {
             "description": "Not Modified: If-None-Match matched the current weak ETag; no response body.",
             "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 120
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 119
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              },
               "ETag": {
                 "schema": {
                   "type": "string"
@@ -3715,7 +3738,12 @@
                 },
                 "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
                 "example": "public, max-age=30, stale-while-revalidate=120"
-              },
+              }
+            }
+          },
+          "422": {
+            "description": "Missing/invalid query schema or a use_case/currency outside the advertised vocabulary (VALIDATION_ERROR with details).",
+            "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -3739,10 +3767,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "422": {
-            "description": "Missing/invalid query schema or a use_case/currency outside the advertised vocabulary (VALIDATION_ERROR with details).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3812,7 +3837,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -3827,7 +3855,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 119
+                "example": 0
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -3836,11 +3864,16 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "Retry-After": {
+                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
               }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3892,7 +3925,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (INTERNAL_ERROR).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -3907,7 +3943,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 0
+                "example": 119
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -3916,19 +3952,8 @@
                   "minimum": 0
                 },
                 "example": 60
-              },
-              "Retry-After": {
-                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (INTERNAL_ERROR).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3980,7 +4005,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "503": {
+            "description": "No active scoring model / usable vocabulary (SCORING_MODEL_UNAVAILABLE), or the catalog version digest could not be computed (CATALOG_VERSION_UNAVAILABLE).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -4005,10 +4033,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "503": {
-            "description": "No active scoring model / usable vocabulary (SCORING_MODEL_UNAVAILABLE), or the catalog version digest could not be computed (CATALOG_VERSION_UNAVAILABLE).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4066,31 +4091,6 @@
                   }
                 }
               }
-            },
-            "headers": {
-              "x-ratelimit-limit": {
-                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
-                "schema": {
-                  "type": "integer"
-                },
-                "example": 120
-              },
-              "x-ratelimit-remaining": {
-                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 119
-              },
-              "x-ratelimit-reset": {
-                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
-              }
             }
           }
         },
@@ -4108,19 +4108,6 @@
           "200": {
             "description": "No response body. The current shelf, a stale fallback shelf (stale: true), or an empty shelf (presets: []); catalog_version identifies the shelf actually returned.",
             "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
-                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
-              },
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Fresh shelf: public, max-age=30, stale-while-revalidate=120. Stale shelf: public, max-age=10, stale-while-revalidate=120."
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -4143,12 +4130,48 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Weak ETag of the JSON value: W/\"<40-hex sha1>\". Send it in If-None-Match to receive 304 with no body.",
+                "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Fresh shelf: public, max-age=30, stale-while-revalidate=120. Stale shelf: public, max-age=10, stale-while-revalidate=120."
               }
             }
           },
           "304": {
             "description": "Not Modified: If-None-Match matched the current weak ETag; no response body.",
             "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 120
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 119
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              },
               "ETag": {
                 "schema": {
                   "type": "string"
@@ -4162,29 +4185,6 @@
                 },
                 "description": "public, max-age=30, stale-while-revalidate=120 (stale presets shelf uses max-age=10)",
                 "example": "public, max-age=30, stale-while-revalidate=120"
-              },
-              "x-ratelimit-limit": {
-                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
-                "schema": {
-                  "type": "integer"
-                },
-                "example": 120
-              },
-              "x-ratelimit-remaining": {
-                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 119
-              },
-              "x-ratelimit-reset": {
-                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
             }
           },
@@ -4334,13 +4334,13 @@
             "example": "MAD"
           },
           {
-            "name": "If-None-Match",
-            "in": "header",
-            "required": false,
-            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "schema": {
               "type": "string"
             },
+            "in": "header",
+            "name": "if-none-match",
+            "required": false,
+            "description": "Conditional GET or HEAD: send the weak ETag previously served (or \"*\") to receive 304 Not Modified with no body when the representation is unchanged.",
             "example": "W/\"0123456789abcdef0123456789abcdef01234567\""
           }
         ]
@@ -4489,6 +4489,31 @@
         "responses": {
           "200": {
             "description": "Reused existing pass (reused: true, original id) or a valid zero-build pass.",
+            "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 30
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 29
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -5122,7 +5147,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "201": {
+            "description": "A new pass was created and produced at least one build.",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -5147,10 +5175,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "201": {
-            "description": "A new pass was created and produced at least one build.",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -5721,7 +5746,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "400": {
+            "description": "Request body is malformed, empty, or does not match its declared length (MALFORMED_BODY).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -5746,10 +5774,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "413": {
-            "description": "Request body exceeds the 10 KiB limit (PAYLOAD_TOO_LARGE).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -5788,19 +5813,23 @@
                     "request_id": {
                       "type": "string"
                     }
-                  }
+                  },
+                  "description": "Request body is malformed, empty, or does not match its declared length (MALFORMED_BODY)."
                 },
                 "examples": {
-                  "payloadTooLarge": {
-                    "summary": "Request body exceeds the 10 KiB limit",
+                  "malformedBody": {
+                    "summary": "Malformed or empty JSON request body",
                     "value": {
-                      "error": "PAYLOAD_TOO_LARGE",
-                      "message": "Request body exceeds the maximum allowed size"
+                      "error": "MALFORMED_BODY",
+                      "message": "Request body is not valid JSON"
                     }
                   }
                 }
               }
-            },
+            }
+          },
+          "413": {
+            "description": "Request body exceeds the 10 KiB limit (PAYLOAD_TOO_LARGE).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -5825,10 +5854,167 @@
                 },
                 "example": 60
               }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "additionalProperties": false,
+                        "type": "object",
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "request_id": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Request body exceeds the 10 KiB limit (PAYLOAD_TOO_LARGE)."
+                },
+                "examples": {
+                  "payloadTooLarge": {
+                    "summary": "Request body exceeds the 10 KiB limit",
+                    "value": {
+                      "error": "PAYLOAD_TOO_LARGE",
+                      "message": "Request body exceeds the maximum allowed size"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type is absent or not application/json (UNSUPPORTED_MEDIA_TYPE).",
+            "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 30
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 29
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "additionalProperties": false,
+                        "type": "object",
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "request_id": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Content-Type is absent or not application/json (UNSUPPORTED_MEDIA_TYPE)."
+                },
+                "examples": {
+                  "unsupportedMediaType": {
+                    "summary": "Absent or unsupported Content-Type",
+                    "value": {
+                      "error": "UNSUPPORTED_MEDIA_TYPE",
+                      "message": "Content-Type must be application/json"
+                    }
+                  }
+                }
+              }
             }
           },
           "422": {
             "description": "Request validation or vocabulary check failed (VALIDATION_ERROR with details).",
+            "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 30
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 29
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -5911,7 +6097,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -5926,7 +6115,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 29
+                "example": 0
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -5935,11 +6124,16 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "Retry-After": {
+                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
               }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -5991,7 +6185,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (INTERNAL_ERROR).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -6006,7 +6203,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 0
+                "example": 29
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -6015,19 +6212,8 @@
                   "minimum": 0
                 },
                 "example": 60
-              },
-              "Retry-After": {
-                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (INTERNAL_ERROR).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -6079,7 +6265,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "503": {
+            "description": "No active scoring model or no usable use-case vocabulary (SCORING_MODEL_UNAVAILABLE).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -6104,10 +6293,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "503": {
-            "description": "No active scoring model or no usable use-case vocabulary (SCORING_MODEL_UNAVAILABLE).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -6158,31 +6344,6 @@
                   }
                 }
               }
-            },
-            "headers": {
-              "x-ratelimit-limit": {
-                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
-                "schema": {
-                  "type": "integer"
-                },
-                "example": 30
-              },
-              "x-ratelimit-remaining": {
-                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 29
-              },
-              "x-ratelimit-reset": {
-                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
-              }
             }
           }
         },
@@ -6212,6 +6373,31 @@
         "responses": {
           "200": {
             "description": "The persisted recommendation with effective builds in rank order.",
+            "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 120
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 119
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -6846,7 +7032,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "404": {
+            "description": "No recommendation with that id (including a malformed UUID).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -6871,10 +7060,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "404": {
-            "description": "No recommendation with that id (including a malformed UUID).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -6925,7 +7111,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -6940,7 +7129,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 119
+                "example": 0
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -6949,11 +7138,16 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "Retry-After": {
+                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
               }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -7005,7 +7199,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (INTERNAL_ERROR).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -7020,7 +7217,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 0
+                "example": 119
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -7029,19 +7226,8 @@
                   "minimum": 0
                 },
                 "example": 60
-              },
-              "Retry-After": {
-                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (INTERNAL_ERROR).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -7092,31 +7278,6 @@
                     }
                   }
                 }
-              }
-            },
-            "headers": {
-              "x-ratelimit-limit": {
-                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
-                "schema": {
-                  "type": "integer"
-                },
-                "example": 120
-              },
-              "x-ratelimit-remaining": {
-                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 119
-              },
-              "x-ratelimit-reset": {
-                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
             }
           }
@@ -7334,6 +7495,38 @@
         "responses": {
           "200": {
             "description": "Swap verdict (PASS, UNKNOWN or FAIL) with price and budget arithmetic. Cache-Control: no-store.",
+            "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 30
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 29
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              },
+              "Cache-Control": {
+                "description": "no-store: the verdict is a function of the live catalog and the persisted build and is never cached.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -7702,15 +7895,11 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "404": {
+            "description": "No build at that rank (NOT_FOUND), or the build can no longer be reconstructed from the live catalog (BUILD_NOT_EVALUABLE).",
             "headers": {
-              "Cache-Control": {
-                "description": "no-store: the verdict is a function of the live catalog and the persisted build and is never cached.",
-                "schema": {
-                  "type": "string"
-                },
-                "example": "no-store"
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -7734,10 +7923,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "404": {
-            "description": "No build at that rank (NOT_FOUND), or the build can no longer be reconstructed from the live catalog (BUILD_NOT_EVALUABLE).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -7795,7 +7981,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "422": {
+            "description": "Schema/vocabulary validation failed: malformed rank, role outside the swap role list, non-UUID product/variant, missing GPU variant, or variant supplied for a non-GPU role (VALIDATION_ERROR with details).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -7820,10 +8009,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "422": {
-            "description": "Schema/vocabulary validation failed: malformed rank, role outside the swap role list, non-UUID product/variant, missing GPU variant, or variant supplied for a non-GPU role (VALIDATION_ERROR with details).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -7932,7 +8118,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -7947,7 +8136,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 29
+                "example": 0
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -7956,11 +8145,16 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "Retry-After": {
+                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
               }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -8012,7 +8206,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (INTERNAL_ERROR).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -8027,7 +8224,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 0
+                "example": 29
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -8036,19 +8233,8 @@
                   "minimum": 0
                 },
                 "example": 60
-              },
-              "Retry-After": {
-                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (INTERNAL_ERROR).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -8100,31 +8286,6 @@
                   }
                 }
               }
-            },
-            "headers": {
-              "x-ratelimit-limit": {
-                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
-                "schema": {
-                  "type": "integer"
-                },
-                "example": 30
-              },
-              "x-ratelimit-remaining": {
-                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 29
-              },
-              "x-ratelimit-reset": {
-                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
-              }
             }
           }
         },
@@ -8142,13 +8303,6 @@
           "200": {
             "description": "No response body. Swap verdict (PASS, UNKNOWN or FAIL) with price and budget arithmetic. Cache-Control: no-store.",
             "headers": {
-              "Cache-Control": {
-                "description": "no-store: the verdict is a function of the live catalog and the persisted build and is never cached.",
-                "schema": {
-                  "type": "string"
-                },
-                "example": "no-store"
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -8171,6 +8325,13 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "Cache-Control": {
+                "description": "no-store: the verdict is a function of the live catalog and the persisted build and is never cached.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
               }
             }
           },
@@ -8513,6 +8674,38 @@
         "responses": {
           "201": {
             "description": "Swap committed and a derived build appended. compatibility is the persisted whole-build verdict and swapped is non-null. Cache-Control: no-store.",
+            "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 30
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 29
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              },
+              "Cache-Control": {
+                "description": "no-store: the commit response is never cached.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -8785,15 +8978,11 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "400": {
+            "description": "Request body is malformed, empty, or does not match its declared length (MALFORMED_BODY).",
             "headers": {
-              "Cache-Control": {
-                "description": "no-store: the commit response is never cached.",
-                "schema": {
-                  "type": "string"
-                },
-                "example": "no-store"
-              },
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
@@ -8817,10 +9006,87 @@
                 },
                 "example": 60
               }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "additionalProperties": false,
+                        "type": "object",
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "request_id": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Request body is malformed, empty, or does not match its declared length (MALFORMED_BODY)."
+                },
+                "examples": {
+                  "malformedBody": {
+                    "summary": "Malformed or empty JSON request body",
+                    "value": {
+                      "error": "MALFORMED_BODY",
+                      "message": "Request body is not valid JSON"
+                    }
+                  }
+                }
+              }
             }
           },
           "404": {
             "description": "No build at that rank (NOT_FOUND), or the build can no longer be reconstructed from the live catalog (BUILD_NOT_EVALUABLE).",
+            "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 30
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 29
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -8878,7 +9144,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "409": {
+            "description": "Swap refused without writing: SWAP_ALREADY_COMMITTED, SWAP_ROLE_ABSENT, or SWAP_NOT_COMMITTABLE (incompatible or ineligible candidate).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -8903,10 +9172,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "409": {
-            "description": "Swap refused without writing: SWAP_ALREADY_COMMITTED, SWAP_ROLE_ABSENT, or SWAP_NOT_COMMITTABLE (incompatible or ineligible candidate).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -8978,7 +9244,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "413": {
+            "description": "Request body exceeds the 10 KiB limit (PAYLOAD_TOO_LARGE).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -9003,10 +9272,7 @@
                 },
                 "example": 60
               }
-            }
-          },
-          "413": {
-            "description": "Request body exceeds the 10 KiB limit (PAYLOAD_TOO_LARGE).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -9045,7 +9311,8 @@
                     "request_id": {
                       "type": "string"
                     }
-                  }
+                  },
+                  "description": "Request body exceeds the 10 KiB limit (PAYLOAD_TOO_LARGE)."
                 },
                 "examples": {
                   "payloadTooLarge": {
@@ -9057,7 +9324,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "415": {
+            "description": "Content-Type is absent or not application/json (UNSUPPORTED_MEDIA_TYPE).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -9082,10 +9352,87 @@
                 },
                 "example": 60
               }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "additionalProperties": false,
+                        "type": "object",
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "request_id": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Content-Type is absent or not application/json (UNSUPPORTED_MEDIA_TYPE)."
+                },
+                "examples": {
+                  "unsupportedMediaType": {
+                    "summary": "Absent or unsupported Content-Type",
+                    "value": {
+                      "error": "UNSUPPORTED_MEDIA_TYPE",
+                      "message": "Content-Type must be application/json"
+                    }
+                  }
+                }
+              }
             }
           },
           "422": {
             "description": "Schema/vocabulary validation failed: malformed rank, role outside the swap role list, non-UUID product/variant, missing GPU variant, or variant supplied for a non-GPU role (VALIDATION_ERROR with details).",
+            "headers": {
+              "x-ratelimit-limit": {
+                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 30
+              },
+              "x-ratelimit-remaining": {
+                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 29
+              },
+              "x-ratelimit-reset": {
+                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -9194,7 +9541,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -9209,7 +9559,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 29
+                "example": 0
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -9218,11 +9568,16 @@
                   "minimum": 0
                 },
                 "example": 60
+              },
+              "Retry-After": {
+                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 60
               }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded for this route and request.ip key (RATE_LIMITED).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -9274,7 +9629,10 @@
                   }
                 }
               }
-            },
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (INTERNAL_ERROR).",
             "headers": {
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
@@ -9289,7 +9647,7 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "example": 0
+                "example": 29
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
@@ -9298,19 +9656,8 @@
                   "minimum": 0
                 },
                 "example": 60
-              },
-              "Retry-After": {
-                "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (INTERNAL_ERROR).",
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -9361,31 +9708,6 @@
                     }
                   }
                 }
-              }
-            },
-            "headers": {
-              "x-ratelimit-limit": {
-                "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
-                "schema": {
-                  "type": "integer"
-                },
-                "example": 30
-              },
-              "x-ratelimit-remaining": {
-                "description": "Requests remaining in the current window for this request.ip bucket on this route.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 29
-              },
-              "x-ratelimit-reset": {
-                "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "example": 60
               }
             }
           }
