@@ -1,6 +1,6 @@
 /**
  * The upstream paths the proxy may forward to. Exactly the ten paths published
- * by contract/openapi-1.12.0.json.
+ * by contract/openapi-1.13.0.json.
  *
  * A path segment is letters, digits, `-`, `_` or `~`; `.` is refused so `..`
  * cannot walk the upstream tree, and an encoded separator cannot smuggle a

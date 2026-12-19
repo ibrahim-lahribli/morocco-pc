@@ -39,7 +39,7 @@ jobs:
         run: npm run test:unit
       - name: Design tokens
         run: npm run check:tokens
-      # Contract drift: regenerate from contract/openapi-1.12.0.json and compare
+      # Contract drift: regenerate from contract/openapi-1.13.0.json and compare
       # with the committed lib/api/schema.d.ts.
       - name: Contract types
         run: npm run check:api-types
