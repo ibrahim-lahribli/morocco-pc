@@ -96,25 +96,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -279,25 +277,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -321,25 +317,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -419,33 +413,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -507,25 +498,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -599,25 +588,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -641,25 +628,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -683,25 +668,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -711,33 +694,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -747,25 +727,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           }
@@ -856,25 +834,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -1057,25 +1033,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -1099,25 +1073,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -1178,25 +1150,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -1263,33 +1233,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -1351,25 +1318,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -1443,25 +1408,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -1485,25 +1448,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -1527,25 +1488,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -1555,25 +1514,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -1583,33 +1540,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -1619,25 +1573,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           }
@@ -1705,25 +1657,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -1889,25 +1839,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -1931,25 +1879,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -2010,25 +1956,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -2095,33 +2039,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -2183,25 +2124,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -2275,25 +2214,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -2317,25 +2254,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -2359,25 +2294,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -2387,25 +2320,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -2415,33 +2346,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -2451,25 +2379,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           }
@@ -2571,25 +2497,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -2651,33 +2575,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -2739,25 +2660,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           }
@@ -2779,25 +2698,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -2807,33 +2724,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -2843,25 +2757,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           }
@@ -2881,25 +2793,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -3104,33 +3014,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -3192,25 +3099,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -3272,25 +3177,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -3363,25 +3266,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -3391,33 +3292,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -3427,25 +3325,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -3455,25 +3351,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           }
@@ -3528,25 +3422,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -3705,25 +3597,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -3747,25 +3637,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -3845,33 +3733,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -3933,25 +3818,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -4013,25 +3896,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -4111,25 +3992,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -4152,25 +4031,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "ETag": {
                 "schema": {
@@ -4194,25 +4071,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -4222,33 +4097,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -4258,25 +4130,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -4286,25 +4156,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           }
@@ -4493,25 +4361,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -5155,25 +5021,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -5754,25 +5618,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -5834,25 +5696,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -5914,25 +5774,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -5994,25 +5852,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -6105,33 +5961,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -6193,25 +6046,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -6273,25 +6124,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -6377,25 +6226,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -7040,25 +6887,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -7119,33 +6964,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -7207,25 +7049,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -7299,25 +7139,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -7327,25 +7165,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -7355,33 +7191,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -7391,25 +7224,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           }
@@ -7499,25 +7330,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Cache-Control": {
                 "description": "no-store: the verdict is a function of the live catalog and the persisted build and is never cached.",
@@ -7903,25 +7732,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -7989,25 +7816,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -8126,33 +7951,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -8214,25 +8036,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -8306,25 +8126,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Cache-Control": {
                 "description": "no-store: the verdict is a function of the live catalog and the persisted build and is never cached.",
@@ -8341,25 +8159,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -8369,25 +8185,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -8397,33 +8211,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -8433,25 +8244,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           }
@@ -8678,25 +8487,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Cache-Control": {
                 "description": "no-store: the commit response is never cached.",
@@ -8986,25 +8793,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -9066,25 +8871,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -9152,25 +8955,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -9252,25 +9053,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -9332,25 +9131,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -9412,25 +9209,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -9549,33 +9344,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -9637,25 +9429,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 30
+                "example": "30"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 29
+                "example": "29"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             },
             "content": {
@@ -9741,7 +9531,7 @@
                       "openapi": "3.0.3",
                       "info": {
                         "title": "morocco-pc API",
-                        "version": "1.12.0"
+                        "version": "1.13.0"
                       },
                       "paths": {}
                     }
@@ -9753,25 +9543,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -9833,33 +9621,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -9921,25 +9706,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           }
@@ -9959,25 +9742,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -9987,33 +9768,30 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 0
+                "example": "0"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               },
               "Retry-After": {
                 "description": "Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           },
@@ -10023,25 +9801,23 @@
               "x-ratelimit-limit": {
                 "description": "Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).",
                 "schema": {
-                  "type": "integer"
+                  "type": "string"
                 },
-                "example": 120
+                "example": "120"
               },
               "x-ratelimit-remaining": {
                 "description": "Requests remaining in the current window for this request.ip bucket on this route.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 119
+                "example": "119"
               },
               "x-ratelimit-reset": {
                 "description": "Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.",
                 "schema": {
-                  "type": "integer",
-                  "minimum": 0
+                  "type": "string"
                 },
-                "example": 60
+                "example": "60"
               }
             }
           }

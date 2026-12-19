@@ -491,6 +491,9 @@ export interface paths {
                 /** @description Default Response */
                 200: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -505,6 +508,10 @@ export interface paths {
                 /** @description Default Response */
                 429: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Retry-After"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -524,6 +531,9 @@ export interface paths {
                 /** @description Default Response */
                 500: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {

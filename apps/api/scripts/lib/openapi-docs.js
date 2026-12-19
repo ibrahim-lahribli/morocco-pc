@@ -95,18 +95,18 @@ function rateLimitHeaders(max, remainingExample) {
   return {
     'x-ratelimit-limit': {
       description: 'Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).',
-      schema: { type: 'integer' },
-      example: max,
+      schema: { type: 'string' },
+      example: String(max),
     },
     'x-ratelimit-remaining': {
       description: 'Requests remaining in the current window for this request.ip bucket on this route.',
-      schema: { type: 'integer', minimum: 0 },
-      example: remainingExample,
+      schema: { type: 'string' },
+      example: String(remainingExample),
     },
     'x-ratelimit-reset': {
       description: 'Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.',
-      schema: { type: 'integer', minimum: 0 },
-      example: 60,
+      schema: { type: 'string' },
+      example: '60',
     },
   };
 }
@@ -178,8 +178,8 @@ function decorateResponseHeaders(response, code, rateLimit, extraHeaders, cacheH
   if (code === '429') {
     response.headers['Retry-After'] = {
       description: 'Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.',
-      schema: { type: 'integer', minimum: 0 },
-      example: 60,
+      schema: { type: 'string' },
+      example: '60',
     };
   }
 }

@@ -30,19 +30,22 @@
  *     other media type. No such request is captured - a monitoring event is for a
  *     server fault - but each is logged at `warn` under a named event, so a flood of
  *     them is visible to the deployment's log alerts.
- *   - `routerOptions.maxParamLength` is DISABLED: a path parameter longer than its
- *     schema bound reaches the app's own 422/404 envelope instead of a router 414
- *     the contract does not declare. Above Node's header limit the request never
- *     reaches this app at all (431 or reset from Fastify's `clientErrorHandler`,
- *     transport-level, outside the API contract).
+ *   - The router's parameter-length guard (`routerOptions.maxParamLength`) is
+ *     DELIBERATELY DISABLED by owner decision. That guard applies to ordinary
+ *     parameterized routes as well as regex and multi-parameter routes; disabling
+ *     it removes the router-level parameter length bound, so the application's
+ *     route schemas and route guards remain responsible for semantic validation:
+ *     a 200-character slug reaches the application schema, and an invalid UUID
+ *     identifier is rejected by application-level validation. No upstream proxy or
+ *     Node HTTP parser request-target limit is claimed here; any transport-level
+ *     limit depends on the deployment configuration and is outside the API contract.
  *   - One error shape for every error that REACHES the request lifecycle:
  *     `setErrorHandler` maps the body-parsing codes, `frameworkErrors` the router's
  *     bad-URL rejection, and `setNotFoundHandler` a missed route or method. Errors
  *     the transport raises before dispatch stay outside this shape and outside the
- *     contract: a request line above Node's header limit is 431, and a target or body
- *     the parser rejects outright (invalid UTF-8 bytes, a FIN that arrives early,
- *     chunked encoding with a lying `Content-Length`) gets Fastify's generic 400 from
- *     `clientErrorHandler`.
+ *     contract: a target or body the parser rejects outright (invalid UTF-8 bytes, a
+ *     FIN that arrives early, chunked encoding with a lying `Content-Length`) gets
+ *     Fastify's generic 400 from `clientErrorHandler`.
  *   - Error capture is INJECTED (`captureError`) and defaults to a no-op, so the
  *     HTTP layer never imports a monitoring SDK. `server.js` decides whether one
  *     exists (see `monitoring.js`), which keeps the unit suites network-free and
@@ -247,9 +250,11 @@ function buildApp(options) {
     // the top-level spelling (FSTDEP022) and removes it in v6. The bound is
     // DISABLED so a parameter longer than its schema bound is answered by the
     // app's own 422/404, never by a router 414 the contract does not declare.
-    // find-my-way allocates nothing in proportion to the value; its one real use
-    // is bounding the regex input on regex-parametric nodes, and no route here
-    // registers one.
+    // The router guard applies to ordinary parameterized routes as well as regex
+    // and multi-parameter routes. Disabling it removes the router-level parameter
+    // length bound: route schemas and route guards do the semantic validation (a
+    // 200-character slug reaches the schema; a malformed UUID is rejected by the
+    // application UUID guard).
     routerOptions: { maxParamLength: Number.MAX_SAFE_INTEGER },
     trustProxy,
     ajv: {
@@ -317,6 +322,31 @@ function buildApp(options) {
   });
   app.register(rateLimit, { global: false });
   app.register(swagger, {
+    // The rate limiter sends its headers on every route, including /v1/health.
+    // A route that does not declare them in its own response schema (health.js
+    // stays untouched by owner instruction) would otherwise leave them out of the
+    // served document while the standalone generator still documents them. Fill
+        // only the missing declarations here, using the same header schemas the
+    // other routes declare, so the served and standalone documents agree
+    // without changing health.js.
+    transformObject({ openapiObject }) {
+      for (const pathItem of Object.values(openapiObject.paths || {})) {
+        for (const operation of Object.values(pathItem || {})) {
+          if (!operation || typeof operation !== 'object' || !operation.responses) continue;
+          for (const [status, response] of Object.entries(operation.responses)) {
+            if (!response || typeof response !== 'object') continue;
+            const headers = response.headers || (response.headers = {});
+            for (const name of ['x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset']) {
+              if (!headers[name]) headers[name] = { schema: { type: 'string' } };
+            }
+            if (status === '429' && !headers['Retry-After']) {
+              headers['Retry-After'] = { schema: { type: 'string' } };
+            }
+          }
+        }
+      }
+      return openapiObject;
+    },
     openapi: {
       info: {
         title: 'morocco-pc API',
@@ -460,7 +490,7 @@ function buildApp(options) {
         route: request.routeOptions?.url ?? null,
         method: request.method,
         declared_content_length: request.headers['content-length'],
-      }, 'request body shorter than its declared Content-Length');
+      }, 'The received request-body length did not match the declared Content-Length.');
       return reply.code(400).send({
         error: 'MALFORMED_BODY',
         message: 'Request body length does not match the Content-Length header',
