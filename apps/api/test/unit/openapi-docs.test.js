@@ -428,6 +428,41 @@ test('the document records 400/413/415, cache, conditional-request and rate-limi
   }
 });
 
+test('both documents declare complete if-none-match metadata on the four cacheable GETs', async () => {
+  const standalone = readCommitted();
+  const app = stub.createTestApp();
+  try {
+    await app.ready();
+    const served = app.swagger();
+    for (const [label, document] of [['served', served], ['standalone', standalone]]) {
+      for (const url of CACHEABLE_GETS) {
+        const operation = document.paths[url] && document.paths[url].get;
+        assert.ok(operation, label + ' documents GET ' + url);
+        const headerParameters = operation.parameters.filter((parameter) => parameter.in === 'header');
+        assert.equal(headerParameters.length, 1, label + ' ' + url + ' declares exactly one header parameter');
+        const parameter = headerParameters[0];
+        assert.equal(parameter.name, 'if-none-match', label + ' ' + url + ' keeps the lowercase header name');
+        assert.equal(parameter.required, false, label + ' ' + url + ' header parameter is optional');
+        assert.deepEqual(parameter.schema, { type: 'string' }, label + ' ' + url + ' header parameter is a string');
+        assert.ok(
+          typeof parameter.description === 'string'
+            && parameter.description.includes('Conditional')
+            && parameter.description.includes('ETag')
+            && parameter.description.includes('304'),
+          label + ' ' + url + ' documents the conditional-request description'
+        );
+        assert.equal(
+          parameter.example,
+          'W/"0123456789abcdef0123456789abcdef01234567"',
+          label + ' ' + url + ' carries an ETag example'
+        );
+      }
+    }
+  } finally {
+    await app.close();
+  }
+});
+
 test('the health endpoint returns rate-limit headers, and both documents declare them consistently', async () => {
   const app = stub.createTestApp();
   try {

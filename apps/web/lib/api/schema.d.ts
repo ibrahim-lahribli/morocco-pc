@@ -20,6 +20,10 @@ export interface paths {
                     cursor?: string;
                 };
                 header?: {
+                    /**
+                     * @description Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.
+                     * @example W/"0123456789abcdef0123456789abcdef01234567"
+                     */
                     "if-none-match"?: string;
                 };
                 path?: never;
@@ -158,6 +162,10 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: {
+                    /**
+                     * @description Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.
+                     * @example W/"0123456789abcdef0123456789abcdef01234567"
+                     */
                     "if-none-match"?: string;
                 };
                 path: {
@@ -322,6 +330,10 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: {
+                    /**
+                     * @description Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.
+                     * @example W/"0123456789abcdef0123456789abcdef01234567"
+                     */
                     "if-none-match"?: string;
                 };
                 path: {
@@ -699,6 +711,10 @@ export interface paths {
                     currency: string;
                 };
                 header?: {
+                    /**
+                     * @description Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.
+                     * @example W/"0123456789abcdef0123456789abcdef01234567"
+                     */
                     "if-none-match"?: string;
                 };
                 path?: never;

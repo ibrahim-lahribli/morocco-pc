@@ -74,6 +74,10 @@ const { normalizeModelPin, readModelPin } = require('./scoring-model-pin');
 /** The whole request body is five scalars; see the header. */
 const BODY_LIMIT_BYTES = 10 * 1024;
 
+/** Conditional-request metadata shared with the standalone OpenAPI document. */
+const IF_NONE_MATCH_DESCRIPTION = 'Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.';
+const ETAG_EXAMPLE = 'W/"0123456789abcdef0123456789abcdef01234567"';
+
 /**
  * What runs when the caller injects no capture collaborator. A 500 path must
  * not branch on whether monitoring is configured; `server.js` passes either the
@@ -332,7 +336,16 @@ function buildApp(options) {
     transformObject({ openapiObject }) {
       for (const pathItem of Object.values(openapiObject.paths || {})) {
         for (const operation of Object.values(pathItem || {})) {
-          if (!operation || typeof operation !== 'object' || !operation.responses) continue;
+          if (!operation || typeof operation !== 'object') continue;
+          if (Array.isArray(operation.parameters)) {
+            for (const parameter of operation.parameters) {
+              if (!parameter || parameter.in !== 'header') continue;
+              if (typeof parameter.name !== 'string' || parameter.name.toLowerCase() !== 'if-none-match') continue;
+              if (parameter.description === undefined) parameter.description = IF_NONE_MATCH_DESCRIPTION;
+              if (parameter.example === undefined) parameter.example = ETAG_EXAMPLE;
+            }
+          }
+          if (!operation.responses) continue;
           for (const [status, response] of Object.entries(operation.responses)) {
             if (!response || typeof response !== 'object') continue;
             const headers = response.headers || (response.headers = {});
