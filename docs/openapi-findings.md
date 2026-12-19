@@ -7,26 +7,42 @@ behaviour, scoring, ranking, validation or migration was changed. The standalone
 validated against the vendored official OpenAPI 3.0.3 JSON Schema, separately from the structural
 and example checks.
 
+**Status 2026-12-19:** H-04 fixed findings 1, 2 and 3 in API behaviour; H-06 (contract v1.13.0)
+fixed finding 4 in the served contract. Finding 10 (`exclusiveMinimum`) remains open by owner
+decision B2, and findings 5 and 6 remain open residuals. `docs/openapi.json` was regenerated from
+the updated served contract with the repo generator.
+
 ## Bugs and contract gaps
 
-1. **Malformed or empty JSON on a POST returns `500 INTERNAL_ERROR`.** A syntactically invalid JSON
+1. **FIXED (H-04, 2026-12-19) — Malformed or empty JSON on a POST returned `500 INTERNAL_ERROR`.** A syntactically invalid JSON
    body (and an empty body with `Content-Type: application/json`) produces
    `{"error":"INTERNAL_ERROR","message":"Internal server error","request_id":"req-N"}`, not a
    `400`/`422`. The error handler in `apps/api/src/app.js` only special-cases validation, 413, 503
-   and 429, so Fastify's body-parser errors fall through to the generic 500.
-2. **Unknown routes do not use the API error envelope.** `GET /v1/nope` returns Fastify's default
+   and 429, so Fastify's body-parser errors fall through to the generic 500. **Now:** malformed JSON,
+   an empty JSON body and a body shorter than its declared `Content-Length` answer `400
+   MALFORMED_BODY`; an absent or unsupported `Content-Type` (including `text/plain`) answers `415
+   UNSUPPORTED_MEDIA_TYPE`. All use the app envelope, log at `warn`, and are never captured as
+   incidents.
+2. **FIXED (H-04, 2026-12-19) — Unknown routes did not use the API error envelope.** `GET /v1/nope` returns Fastify's default
    `{"message":"Route GET:/v1/nope not found","error":"Not Found","statusCode":404}`. The standalone
-   document documents only registered routes; it does not claim this envelope is universal.
-3. **`413 PAYLOAD_TOO_LARGE` is implemented and listed in `apps/api/docs/CONTRACT.md`, but is absent
-   from both POST route schemas.** Both POST operations declare their other statuses in their
+   document documents only registered routes; it does not claim this envelope is universal. **Now:**
+   `setNotFoundHandler` answers unknown routes and a missing `{rank}` segment with `404 NOT_FOUND`
+   in the app envelope, without echoing the requested path.
+3. **FIXED (H-06, contract v1.13.0) — `413 PAYLOAD_TOO_LARGE` was implemented and listed in
+   `apps/api/docs/CONTRACT.md`, but was absent from both POST route schemas.** Both POST operations declare their other statuses in their
    Fastify `schema.response`, yet omit `413`, so the served OpenAPI document omits it. The
-   standalone document declares `413` with the shared error envelope and an example for both POSTs.
-4. **The served OpenAPI document omits response headers that the API actually sends.** It does not
+   **Now:** both POST route schemas declare `413`, together with `400` and `415`, using the shared
+   error envelope; the served contract and the standalone document agree.
+4. **FIXED (H-06, contract v1.13.0) — The served OpenAPI document omitted response headers that the
+   API actually sends.** It does not
    declare `Retry-After` on 429, `x-ratelimit-limit` / `x-ratelimit-remaining` /
    `x-ratelimit-reset` on every response, or `Cache-Control: no-store` on the swap preview 200 and
    swap commit 201. It also omits the `If-None-Match` request header accepted by the four
-   cacheable GET/HEAD routes. The standalone document adds all of them (and documents HEAD) without
-   changing the served contract.
+   cacheable GET/HEAD routes. **Now:** the served contract declares `Retry-After` on 429, the
+   `x-ratelimit-*` headers on every declared response, `Cache-Control: no-store` on the swap preview
+   200 and swap commit 201, and the optional lowercase `if-none-match` request header on the four
+   cacheable GETs; the standalone document still adds HEAD. `GET /v1/health` is unchanged and
+   declares no response headers.
 5. **`X-Request-Id` is exposed in CORS but never sent by the server.** `apps/api/src/app.js` lists
    `X-Request-Id` in `Access-Control-Expose-Headers` and its comment describes it as the support
    handle on a 500, and `apps/api/docs/CONTRACT.md` repeats the claim, but no response carries an
@@ -54,13 +70,15 @@ and example checks.
    because they are model-driven. The `/v1/meta/options` example, valid request examples, invalid
    request example (`VIDEO_EDITING`) and 422 error messages all agree on the same example vocabulary
    (`GAMING`, `WORKSTATION`, `OFFICE`).
-10. **`budget_amount` uses JSON-Schema-style numeric `exclusiveMinimum`.** The route schema renders
+10. **STILL OPEN (owner decision B2) — `budget_amount` uses JSON-Schema-style numeric `exclusiveMinimum`.** The route schema renders
     `{"exclusiveMinimum":0,"maximum":1000000,"type":"number"}` in both served and standalone
     swagger output, which violates OpenAPI 3.0.3 (where `exclusiveMinimum` must be boolean).
     The standalone document normalizes it to
     `{"minimum":0,"exclusiveMinimum":true,"maximum":1000000,"type":"number"}` and validates
     against the official OpenAPI 3.0.3 JSON Schema. TypeBox/runtime validation and the served
-    contract are unchanged.
+    contract are unchanged. This branch (contract v1.13.0) deliberately leaves the served shape
+    as it is, because the compatibility gate classifies the change as BREAKING; the fix is a
+    stacked follow-up PR with a waiver, approval note and minor bump.
 
 ## Non-behavioural rendering and documentation issues
 
@@ -76,7 +94,7 @@ and example checks.
 3. **The served OpenAPI document has no `operationId`, operation descriptions, examples, tags or
    security declaration, and its response descriptions are `"Default Response"`.** The standalone
    document adds these only in `docs/openapi.json`; the served document remains byte-identical to
-   `contract/openapi-1.12.0.json`.
+   `contract/openapi-1.13.0.json`.
 4. **CORS preflight is not an OpenAPI operation.** When CORS is disabled (the default), `OPTIONS`
    on an API path returns the Fastify default 404 rather than the API error envelope (same root
    cause as the unknown-route finding). When `ALLOWED_ORIGINS` is configured, the `OPTIONS *`
@@ -90,11 +108,9 @@ and example checks.
 
 These changes would alter the served OpenAPI contract, response serialization, request validation
 or the pinned snapshot, so they were deliberately made only in the standalone document (or left as
-findings):
+findings). The `413` response, the response headers and the `If-None-Match` request header were
+later applied to the route schemas in contract v1.13.0 (H-06) and are no longer on this list:
 
-- Adding `413` to the Fastify `schema.response` of both POSTs.
-- Adding response headers (`Retry-After`, rate-limit headers, `Cache-Control: no-store`) and the
-  `If-None-Match` request header to route schemas.
 - Adding `operationId`, operation descriptions, examples, tags and `security` to the served Fastify
   swagger config, or replacing `"Default Response"` descriptions in route schemas.
 - Adding a Fastify schema for the hidden `GET /v1/docs/json` route, applying HEAD schemas to the
@@ -108,5 +124,3 @@ findings):
   `best_offer` SQL ordering (VERIFIED offers before SEED_UNVERIFIED, then price, then id), which
   matches `apps/api/docs/CONTRACT.md` and route comments but can differ from a literal "cheapest
   eligible" reading.
-- Changing the 413/parser error handling (malformed JSON returning 500) or the unknown-route
-  envelope, since these are API behaviour changes outside this documentation task.
