@@ -15,7 +15,11 @@
  *   required: source, store_name, listing_identifier, raw_price, currency,
  *             availability, observed_at
  *   optional: product_url, title, sku, mpn, source_note,
- *             product_slug, variant_sku
+ *             product_slug, variant_sku, seller
+ *
+ * `seller` is the only thing that becomes `store_offer.seller_name`, so a file
+ * that does not name one imports the offer with a NULL seller rather than
+ * inventing one from `store_name`. An absent optional column is never an error.
  *
  * `product_slug` / `variant_sku` are CURATED IDENTITY, not collected data: they
  * name a catalogue product (and one of its variants) explicitly, so a real
@@ -40,7 +44,7 @@ const REQUIRED_COLUMNS = [
   'observed_at',
 ];
 
-const OPTIONAL_COLUMNS = ['product_url', 'title', 'sku', 'mpn', 'source_note', 'product_slug', 'variant_sku'];
+const OPTIONAL_COLUMNS = ['product_url', 'title', 'sku', 'mpn', 'source_note', 'product_slug', 'variant_sku', 'seller'];
 const KNOWN_COLUMNS = new Set(REQUIRED_COLUMNS.concat(OPTIONAL_COLUMNS));
 
 /** Parse CSV text into an array of arrays, honouring quotes and CRLF. */

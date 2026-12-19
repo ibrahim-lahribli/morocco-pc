@@ -7,7 +7,9 @@
  *
  * The plan classifies every validated listing into exactly one bucket:
  *   newOffers    no stored offer for (store_id, listing_identifier) -> INSERT
- *   changed      stored offer and price/availability differ          -> UPDATE + history
+ *   changed      stored offer differs in price, availability or seller
+ *                -> UPDATE; price_history appends only when price or
+ *                   availability moved, never for a seller-only correction
  *   unchanged    stored offer, nothing changed                      -> NO writes
  *   review       ambiguous match                                     -> review queue
  *   unmatched    no match at all                                     -> review queue
@@ -36,7 +38,7 @@ const CATALOG_SQL = [
 ].join('\n');
 
 const EXISTING_OFFERS_SQL = [
-  'SELECT id, store_id, listing_identifier, price, availability, product_id, product_variant_id',
+  'SELECT id, store_id, listing_identifier, price, availability, seller_name, product_id, product_variant_id',
   '  FROM store_offer',
   ' WHERE listing_identifier = ANY($1::text[])',
 ].join('\n');
@@ -139,6 +141,7 @@ async function gatherContext(db, listings, storesByName) {
         id: String(row.id),
         price: row.price,
         availability: row.availability,
+        seller_name: row.seller_name ?? null,
         product_id: row.product_id === null || row.product_id === undefined ? null : String(row.product_id),
         product_variant_id: row.product_variant_id === null || row.product_variant_id === undefined
           ? null

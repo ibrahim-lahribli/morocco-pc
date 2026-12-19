@@ -10,6 +10,7 @@
  *
  *   source              adapter/source name, e.g. 'manual'          (string)
  *   store_name          must resolve to an existing store.name      (string)
+ *   seller              the seller named by the file, never derived (string|null)
  *   listing_identifier  retailer-side stable id (SKU or canonical URL) (string)
  *   product_url         source URL, reused as store_offer.product_url (string|null)
  *   raw_price           the price EXACTLY as collected              (string)
@@ -24,6 +25,15 @@
  *   variant_sku         catalogue variant sku - curated identity   (string|null)
  *   source_note         where/when the row was collected            (string|null) *     raw_data            original row object, kept for staging       (object)
  *     line                1-based source line/index, for reports        (number)
+ *
+ * `seller` is the only source of a `store_offer.seller_name`. It is never derived
+ * from `store_name` or any other field: absent or whitespace-only normalizes to
+ * null, and a null seller keeps the offer out of VERIFIED (condition 4 of
+ * `apps/offer-ingestion/gates/offer-verified.js`) - an unproven seller is a
+ * finding, not something to repair here. A `seller` that is neither a string nor
+ * absent is malformed input and rejects the row (`SELLER_NOT_A_STRING`); it is
+ * never stringified, because `123` or `[object Object]` would satisfy condition 4
+ * as seller evidence the file never stated.
  *
  * Validation never silently drops or repairs a row: every rejected row is
  * returned with its line number and one or more { field, reason } errors.
@@ -45,7 +55,7 @@ const REQUIRED_FIELDS = [
 ];
 
 /** Optional fields, defaulted to null when absent. */
-const OPTIONAL_FIELDS = ['product_url', 'title', 'sku', 'mpn', 'source_note', 'product_slug', 'variant_sku'];
+const OPTIONAL_FIELDS = ['product_url', 'title', 'sku', 'mpn', 'source_note', 'product_slug', 'variant_sku', 'seller'];
 
 /**
  * Parse a MAD price string into a finite positive number.
@@ -168,6 +178,10 @@ function validateListings(rows, ctx) {
       pushError(errors, 'store_name', 'UNKNOWN_STORE');
     }
 
+    if (row.seller !== undefined && row.seller !== null && typeof row.seller !== 'string') {
+      pushError(errors, 'seller', 'SELLER_NOT_A_STRING');
+    }
+
     let observedAt = null;
     if (isNonEmptyString(row.observed_at)) {
       const parsed = new Date(String(row.observed_at).trim());
@@ -200,6 +214,7 @@ function validateListings(rows, ctx) {
       line,
       source: String(row.source).trim(),
       store_name: String(row.store_name).trim(),
+      seller: toNullableString(row.seller),
       listing_identifier: identifier,
       product_url: toNullableString(row.product_url),
       raw_price: String(row.raw_price),
