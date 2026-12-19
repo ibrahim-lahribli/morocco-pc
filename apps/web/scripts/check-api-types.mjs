@@ -26,14 +26,14 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const CONTRACT = fileURLToPath(
-  new URL("../../../contract/openapi-1.12.0.json", import.meta.url),
+  new URL("../../../contract/openapi-1.13.0.json", import.meta.url),
 );
 const TARGET = fileURLToPath(
   new URL("../lib/api/schema.d.ts", import.meta.url),
 );
 const PATHS_SOURCE = fileURLToPath(new URL("../lib/api/paths.ts", import.meta.url));
 
-const EXPECTED_VERSION = "1.12.0";
+const EXPECTED_VERSION = "1.13.0";
 
 const normalize = (text) => text.replace(/\r\n/g, "\n");
 
