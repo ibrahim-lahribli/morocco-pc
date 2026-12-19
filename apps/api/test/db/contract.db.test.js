@@ -449,7 +449,7 @@ test('GET /v1/docs/json serves a complete OpenAPI document and hides itself', as
     assert.match(String(res.headers['content-type']), /^application\/json/);
     const doc = res.json();
     assert.equal(doc.openapi, '3.0.3');
-    assert.equal(doc.info.version, '1.12.0');
+    assert.equal(doc.info.version, '1.13.0');
     assert.equal(doc.info.title, 'morocco-pc API');
     const expectedPaths = [
       '/v1/catalog/products',

@@ -114,6 +114,28 @@ const GET_RATE_LIMIT = Object.freeze({ max: 120, timeWindow: '1 minute' });
  */
 const PREVIEW_RATE_LIMIT = Object.freeze({ max: 30, timeWindow: '1 minute' });
 
+/** Response headers observed on the recommendation operations (H-06). */
+const RATE_LIMIT_HEADERS_SCHEMA = Object.freeze({
+  'x-ratelimit-limit': { type: 'string' },
+  'x-ratelimit-remaining': { type: 'string' },
+  'x-ratelimit-reset': { type: 'string' },
+});
+const RETRY_AFTER_HEADER_SCHEMA = Object.freeze({ 'Retry-After': { type: 'string' } });
+const NO_STORE_HEADER_SCHEMA = Object.freeze({ 'Cache-Control': { type: 'string' } });
+
+function withRateLimitHeaders(schema, extraHeaders) {
+  return Object.assign({}, schema, {
+    headers: Object.assign({}, RATE_LIMIT_HEADERS_SCHEMA, extraHeaders || {}),
+  });
+}
+
+function errorResponseSchema(description) {
+  return Object.assign({}, ErrorResponseSchema, {
+    description,
+    headers: Object.assign({}, RATE_LIMIT_HEADERS_SCHEMA),
+  });
+}
+
 /** An id that cannot be a uuid cannot match a row; the answer is 404, not 22P02. */
 const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
@@ -547,12 +569,15 @@ function registerRecommendationRoutes(app) {
       summary: 'Create a recommendation (one full engine pass)',
       body: CreateRecommendationBodySchema,
       response: {
-        200: RecommendationResponseSchema,
-        201: RecommendationResponseSchema,
-        422: ErrorResponseSchema,
-        429: ErrorResponseSchema,
-        500: ErrorResponseSchema,
-        503: ErrorResponseSchema,
+        200: withRateLimitHeaders(RecommendationResponseSchema),
+        201: withRateLimitHeaders(RecommendationResponseSchema),
+        400: errorResponseSchema('Request body is malformed, empty, or does not match its declared length (MALFORMED_BODY).'),
+        413: errorResponseSchema('Request body exceeds the 10 KiB limit (PAYLOAD_TOO_LARGE).'),
+        415: errorResponseSchema('Content-Type is absent or not application/json (UNSUPPORTED_MEDIA_TYPE).'),
+        422: withRateLimitHeaders(ErrorResponseSchema),
+        429: withRateLimitHeaders(ErrorResponseSchema, RETRY_AFTER_HEADER_SCHEMA),
+        500: withRateLimitHeaders(ErrorResponseSchema),
+        503: withRateLimitHeaders(ErrorResponseSchema),
       },
     },
   }, async (request, reply) => {
@@ -682,10 +707,10 @@ function registerRecommendationRoutes(app) {
       summary: 'Read a persisted recommendation',
       params: RecommendationParamsSchema,
       response: {
-        200: RecommendationResponseSchema,
-        404: ErrorResponseSchema,
-        429: ErrorResponseSchema,
-        500: ErrorResponseSchema,
+        200: withRateLimitHeaders(RecommendationResponseSchema),
+        404: withRateLimitHeaders(ErrorResponseSchema),
+        429: withRateLimitHeaders(ErrorResponseSchema, RETRY_AFTER_HEADER_SCHEMA),
+        500: withRateLimitHeaders(ErrorResponseSchema),
       },
     },
   }, async (request, reply) => {
@@ -741,11 +766,11 @@ function registerRecommendationRoutes(app) {
       params: SwapPreviewParamsSchema,
       querystring: SwapPreviewQuerySchema,
       response: {
-        200: SwapPreviewResponseSchema,
-        404: ErrorResponseSchema,
-        422: ErrorResponseSchema,
-        429: ErrorResponseSchema,
-        500: ErrorResponseSchema,
+        200: withRateLimitHeaders(SwapPreviewResponseSchema, NO_STORE_HEADER_SCHEMA),
+        404: withRateLimitHeaders(ErrorResponseSchema),
+        422: withRateLimitHeaders(ErrorResponseSchema),
+        429: withRateLimitHeaders(ErrorResponseSchema, RETRY_AFTER_HEADER_SCHEMA),
+        500: withRateLimitHeaders(ErrorResponseSchema),
       },
     },
   }, async (request, reply) => {
@@ -900,12 +925,15 @@ function registerRecommendationRoutes(app) {
       params: SwapCommitParamsSchema,
       body: SwapCommitBodySchema,
       response: {
-        201: SwapCommitResponseSchema,
-        404: ErrorResponseSchema,
-        409: ErrorResponseSchema,
-        422: ErrorResponseSchema,
-        429: ErrorResponseSchema,
-        500: ErrorResponseSchema,
+        201: withRateLimitHeaders(SwapCommitResponseSchema, NO_STORE_HEADER_SCHEMA),
+        400: errorResponseSchema('Request body is malformed, empty, or does not match its declared length (MALFORMED_BODY).'),
+        404: withRateLimitHeaders(ErrorResponseSchema),
+        409: withRateLimitHeaders(ErrorResponseSchema),
+        413: errorResponseSchema('Request body exceeds the 10 KiB limit (PAYLOAD_TOO_LARGE).'),
+        415: errorResponseSchema('Content-Type is absent or not application/json (UNSUPPORTED_MEDIA_TYPE).'),
+        422: withRateLimitHeaders(ErrorResponseSchema),
+        429: withRateLimitHeaders(ErrorResponseSchema, RETRY_AFTER_HEADER_SCHEMA),
+        500: withRateLimitHeaders(ErrorResponseSchema),
       },
     },
   }, async (request, reply) => {

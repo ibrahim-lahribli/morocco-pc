@@ -8,7 +8,7 @@
  * output plus the enrichment in apps/api/scripts/lib/openapi-docs.js. These
  * tests fail when the committed file is stale, when the OpenAPI 3.0 structure
  * is invalid, or when any documented example stops matching its schema. They do
- * not touch the served contract (contract/openapi-1.12.0.json), which remains
+ * not touch the served contract (contract/openapi-1.13.0.json), which remains
  * pinned by openapi-snapshot.test.js.
  */
 
@@ -109,8 +109,8 @@ test('the committed document is valid OpenAPI 3.x and every JSON example matches
   assert.equal(result.stats.operations, 20);
   assert.equal(result.stats.headOperations, 9);
   assert.equal(result.stats.requestBodies, 2);
-  assert.equal(result.stats.responses, 98);
-  assert.equal(result.stats.examples, 87);
+  assert.equal(result.stats.responses, 102);
+  assert.equal(result.stats.examples, 91);
   assert.equal(result.stats.invalidRequestExamples, 7);
 });
 
@@ -251,7 +251,7 @@ test('the document declares no authentication and explains status, ranking and u
   const document = readCommitted();
   assert.deepEqual(document.security, []);
   assert.equal(document.openapi, '3.0.3');
-  assert.equal(document.info.version, '1.12.0');
+  assert.equal(document.info.version, '1.13.0');
   assert.ok(document.tags.length >= 5);
   for (const snippet of [
     'No authentication',
@@ -357,24 +357,36 @@ test('request and response examples cover success, invalid input and a valid no-
   );
 });
 
-test('the document records 413, cache, conditional-request and rate-limit behaviour', () => {
+test('the document records 400/413/415, cache, conditional-request and rate-limit behaviour', () => {
   const document = readCommitted();
 
   for (const url of ['/v1/recommendations', '/v1/recommendations/{id}/builds/{rank}/swap']) {
     const operation = document.paths[url].post;
-    const response = operation.responses['413'];
-    assert.ok(response, url + ' declares 413');
-    assert.ok(response.content['application/json'].schema, url + ' 413 carries the error envelope');
-    assert.ok(response.content['application/json'].examples.payloadTooLarge);
+    for (const [code, exampleName] of [
+      ['400', 'malformedBody'],
+      ['413', 'payloadTooLarge'],
+      ['415', 'unsupportedMediaType'],
+    ]) {
+      const response = operation.responses[code];
+      assert.ok(response, url + ' declares ' + code);
+      assert.ok(response.content['application/json'].schema, url + ' ' + code + ' carries the error envelope');
+      assert.ok(
+        response.content['application/json'].examples[exampleName],
+        url + ' ' + code + ' carries its example'
+      );
+    }
   }
 
   for (const url of CACHEABLE_GETS) {
     const operation = document.paths[url].get;
-    const headerParameter = operation.parameters.find((parameter) => parameter.in === 'header');
-    assert.equal(headerParameter.name, 'If-None-Match');
+    const headerParameters = operation.parameters.filter((parameter) => parameter.in === 'header');
+    assert.equal(headerParameters.length, 1, url + ' declares exactly one header parameter');
+    const headerParameter = headerParameters[0];
+    assert.equal(headerParameter.name, 'if-none-match');
     assert.equal(headerParameter.required, false);
     assert.deepEqual(headerParameter.schema, { type: 'string' });
     assert.ok(typeof headerParameter.description === 'string' && headerParameter.description.length > 0);
+    assert.ok(typeof headerParameter.example === 'string' && headerParameter.example.length > 0);
   }
 
   for (const response of [

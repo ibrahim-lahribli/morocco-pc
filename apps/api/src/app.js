@@ -348,7 +348,7 @@ function buildApp(options) {
         // ascending order with their provenance, and a summary whose change
         // fields are null until there are two points (Decision 51). No existing
         // field or path changed. Pinned byte-for-byte by
-        // contract/openapi-1.12.0.json.
+        // contract/openapi-1.13.0.json.
         // 1.7.0 (2026-10-24): input effects (Decision 52) - two ADDITIVE fields,
         // no path or existing field changed: `inputs_applied` on
         // GET /v1/meta/options names the inputs the ACTIVE model reads at all
@@ -401,7 +401,14 @@ function buildApp(options) {
         // A stale answer uses a shorter max-age (10s, fresh stays 30s) and its
         // own weak ETag. No new path, no field removed or renamed, and a digest
         // failure still answers 503 CATALOG_VERSION_UNAVAILABLE.
-        version: '1.12.0',
+        // 1.13.0 (2026-12-18): H-06 complete contract - the served document now
+        // declares the response headers every operation sends (the three
+        // x-ratelimit-* headers; Retry-After on 429; Cache-Control: no-store on
+        // the swap preview and swap commit), the 400/413/415 client-error
+        // responses on the two POSTs, and the If-None-Match request header on
+        // the four cacheable GETs. No path or response field changed; every
+        // addition is ADDITIVE.
+        version: '1.13.0',
       },
     },
   });

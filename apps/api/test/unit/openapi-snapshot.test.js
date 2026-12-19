@@ -12,7 +12,7 @@
  * A committed snapshot is the only thing that makes a published contract a
  * CLAIM rather than a description: without it, the document can lose a field,
  * change a type or gain a path and every test still passes, because the tests
- * assert against the same code that generates the document. `contract/openapi-1.12.0.json`
+ * assert against the same code that generates the document. `contract/openapi-1.13.0.json`
  * is the served bytes, not a hand-written file - regenerate it, never edit it.
  *
  * WHERE it lives is step 3b's change: the contract moved out of the API's test
@@ -29,7 +29,7 @@
  *
  *   node -e "const fs=require('fs');const stub=require('./apps/api/test/helpers/stub');\
  *   stub.createTestApp().inject({method:'GET',url:'/v1/docs/json'})\
- *   .then(r=>fs.writeFileSync('contract/openapi-1.12.0.json',r.body+'\n'))"
+ *   .then(r=>fs.writeFileSync('contract/openapi-1.13.0.json',r.body+'\n'))"
  *
  * v1.7 (Decision 52) adds TWO fields and no path: `inputs_applied` on
  * GET /v1/meta/options and `input_effects` on both recommendation verbs. Both
@@ -71,7 +71,7 @@ const path = require('node:path');
 
 const stub = require('../helpers/stub');
 
-const SNAPSHOT_PATH = path.resolve(__dirname, '..', '..', '..', '..', 'contract', 'openapi-1.12.0.json');
+const SNAPSHOT_PATH = path.resolve(__dirname, '..', '..', '..', '..', 'contract', 'openapi-1.13.0.json');
 
 async function servedDocument() {
   const response = await stub.createTestApp().inject({ method: 'GET', url: '/v1/docs/json' });
@@ -87,14 +87,14 @@ function responsesFor(document) {
   ];
 }
 
-test('the served OpenAPI document is byte-identical to the committed v1.12 snapshot', async () => {
+test('the served OpenAPI document is byte-identical to the committed v1.13 snapshot', async () => {
   const { raw } = await servedDocument();
   const committed = fs.readFileSync(SNAPSHOT_PATH, 'utf8');
 
   assert.equal(
     raw,
     committed.replace(/\n$/, ''),
-    'the served document differs from contract/openapi-1.12.0.json. If the change is deliberate, regenerate the '
+    'the served document differs from contract/openapi-1.13.0.json. If the change is deliberate, regenerate the '
       + 'snapshot with the command in this file\'s header and commit it together with the schema change; '
       + 'if it is not, the contract has drifted and this is the gate that noticed.'
   );
@@ -105,8 +105,8 @@ test('the served document advertises the persisted pass facts on BOTH verbs', as
 
   assert.equal(
     document.info.version,
-    '1.12.0',
-    'the version names the current surface (adds the preset stale fallback)'
+    '1.13.0',
+    'the version names the current surface (adds client-error responses and observed headers)'
   );
 
   // Both verbs serve the same response schema, and that sameness is the
@@ -228,13 +228,18 @@ test('the served document declares both catalog reads, with provenance beside ev
   assert.ok(list && list.get, 'the catalogue list is documented');
   assert.ok(detail && detail.get, 'the product detail is documented');
 
-  // The list's three parameters, and the one it deliberately does NOT have:
-  // `use_case` could only be an inert filter, and an inert query parameter on a
-  // public browse surface would tell a client its results were narrowed when
-  // they were not (see routes/catalog.js's header).
+  // The list's three query parameters, and the one it deliberately does NOT
+  // have: `use_case` could only be an inert filter, and an inert query parameter
+  // on a public browse surface would tell a client its results were narrowed
+  // when they were not (see routes/catalog.js's header). The conditional header
+  // is the only header parameter.
   assert.deepEqual(
-    list.get.parameters.map((parameter) => parameter.name).sort(),
+    list.get.parameters.filter((parameter) => parameter.in === 'query').map((parameter) => parameter.name).sort(),
     ['cursor', 'limit', 'role']
+  );
+  assert.deepEqual(
+    list.get.parameters.filter((parameter) => parameter.in === 'header').map((parameter) => parameter.name),
+    ['if-none-match']
   );
 
   const page = list.get.responses['200'].content['application/json'].schema;
@@ -299,9 +304,13 @@ test('the served document declares the price history, and says when a trend is u
   const history = document.paths['/v1/catalog/products/{slug}/price-history'];
   assert.ok(history && history.get, 'the price history is documented');
   assert.deepEqual(
-    history.get.parameters.map((parameter) => parameter.name),
+    history.get.parameters.filter((parameter) => parameter.in === 'path').map((parameter) => parameter.name),
     ['slug'],
     'the history takes the slug and nothing else: no window or paging, because the route caps it'
+  );
+  assert.deepEqual(
+    history.get.parameters.filter((parameter) => parameter.in === 'header').map((parameter) => parameter.name),
+    ['if-none-match']
   );
 
   const body = history.get.responses['200'].content['application/json'].schema;
@@ -503,11 +512,14 @@ test('the v1.10 document declares the COMMIT as a POST, with every refusal repre
   assert.ok(path && path.post, 'the commit is a POST: it APPENDS a derived build (Decision 56)');
   assert.equal(path.get, undefined, 'reading a commit is the recommendation GET, not this path');
 
-  // Six doors: 201 is the CREATION, and each refusal has its own status because
+  // Nine doors: 201 is the CREATION, and each refusal has its own status because
   // the reader's next action differs for each (another part, another build,
-  // another rank).
-  assert.deepEqual(Object.keys(path.post.responses).sort(), ['201', '404', '409', '422', '429', '500']);
-  for (const code of ['404', '409', '422', '429', '500']) {
+  // another rank, a body the server cannot read).
+  assert.deepEqual(
+    Object.keys(path.post.responses).sort(),
+    ['201', '400', '404', '409', '413', '415', '422', '429', '500']
+  );
+  for (const code of ['400', '404', '409', '413', '415', '422', '429', '500']) {
     assert.ok(
       path.post.responses[code].content['application/json'].schema,
       code + ' declares the shared error envelope'
