@@ -95,25 +95,31 @@ function rateLimitHeaders(max, remainingExample) {
   return {
     'x-ratelimit-limit': {
       description: 'Request quota for this route in the current time window, keyed by request.ip (TRUST_PROXY changes how request.ip is derived; the default in-memory store is per API instance).',
-      schema: { type: 'integer' },
-      example: max,
+      schema: { type: 'string' },
+      example: String(max),
     },
     'x-ratelimit-remaining': {
       description: 'Requests remaining in the current window for this request.ip bucket on this route.',
-      schema: { type: 'integer', minimum: 0 },
-      example: remainingExample,
+      schema: { type: 'string' },
+      example: String(remainingExample),
     },
     'x-ratelimit-reset': {
       description: 'Seconds until the current rate-limit window resets. The value is dynamic per response; 60 is illustrative.',
-      schema: { type: 'integer', minimum: 0 },
-      example: 60,
+      schema: { type: 'string' },
+      example: '60',
     },
   };
 }
 
 function errorExamplesFor(code) {
+  if (code === '400') {
+    return [['malformedBody', 'Malformed or empty JSON request body', examples.errorMalformedBody]];
+  }
   if (code === '413') {
     return [['payloadTooLarge', 'Request body exceeds the 10 KiB limit', examples.errorPayloadTooLarge]];
+  }
+  if (code === '415') {
+    return [['unsupportedMediaType', 'Absent or unsupported Content-Type', examples.errorUnsupportedMediaType]];
   }
   if (code === '429') {
     return [['rateLimited', 'Rate limit exceeded for this route', examples.errorRateLimited]];
@@ -172,8 +178,8 @@ function decorateResponseHeaders(response, code, rateLimit, extraHeaders, cacheH
   if (code === '429') {
     response.headers['Retry-After'] = {
       description: 'Dynamic: seconds remaining until the current rate-limit window resets. Not a constant; 60 is illustrative only.',
-      schema: { type: 'integer', minimum: 0 },
-      example: 60,
+      schema: { type: 'string' },
+      example: '60',
     };
   }
 }
@@ -192,7 +198,9 @@ function decorateParameters(operation, parameterMeta) {
 
 function addIfNoneMatch(operation) {
   if (!Array.isArray(operation.parameters)) operation.parameters = [];
-  if (operation.parameters.some((parameter) => parameter.in === 'header' && parameter.name === 'If-None-Match')) {
+  if (operation.parameters.some((parameter) => (
+    parameter.in === 'header' && parameter.name.toLowerCase() === 'if-none-match'
+  ))) {
     return;
   }
   operation.parameters.push({
@@ -278,6 +286,10 @@ const SLUG_PARAM = {
   description: 'Product slug (1–200 characters). An unknown or malformed slug answers 404 NOT_FOUND.',
   example: 'fictional-cpu-8-core',
 };
+const IF_NONE_MATCH_PARAM = {
+  description: 'Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.',
+  example: ETAG_EXAMPLE,
+};
 const SWAP_ROLE_DESCRIPTION = 'Role to replace. Must be one of the swap assembly roles: ' + SWAP_ROLES.join(', ') + '. Any other value -> 422.';
 const SWAP_PRODUCT_ID_DESCRIPTION = 'UUID of the replacement product. A non-UUID value -> 422.';
 const SWAP_VARIANT_DESCRIPTION = 'UUID of the replacement variant. Required when role is GPU (GPU candidates are variant-keyed); refused with 422 for every other role.';
@@ -300,6 +312,7 @@ const OPERATION_META = {
         description: 'Keyset cursor: the last slug served on the previous page (1–200 chars). Omit for the first page; the previous page\'s next_cursor resumes exactly after it.',
         example: 'fictional-gpu-12gb',
       },
+      'if-none-match': IF_NONE_MATCH_PARAM,
     },
     responses: {
       '200': {
@@ -325,7 +338,7 @@ const OPERATION_META = {
     operationId: 'getCatalogProduct',
     description: 'One ACTIVE catalog product by slug. specs is an open object containing the category\'s spec columns (identity columns stripped); offers lists every eligible MAD offer ordered VERIFIED first, then cheapest, then offer id; price_status is verified only when offers exist and all are VERIFIED, indicative otherwise, and null when there are no offers. Cached with a weak ETag; send If-None-Match for 304.',
     ifNoneMatch: true,
-    parameters: { slug: SLUG_PARAM },
+    parameters: { slug: SLUG_PARAM, 'if-none-match': IF_NONE_MATCH_PARAM },
     responses: {
       '200': {
         description: 'The product detail with specs, offers, derived price_status and the French disclaimer.',
@@ -351,7 +364,7 @@ const OPERATION_META = {
     operationId: 'getCatalogProductPriceHistory',
     description: 'Price observation series for one ACTIVE product in MAD, oldest first. One point per observation moment at that moment\'s cheapest price; the 366 newest observation moments are considered and collapsed. latest_price, min_price and max_price need at least one point; change_amount and change_pct are null until at least two distinct moments exist. History is not filtered by current offer eligibility. Cached with a weak ETag; send If-None-Match for 304.',
     ifNoneMatch: true,
-    parameters: { slug: SLUG_PARAM },
+    parameters: { slug: SLUG_PARAM, 'if-none-match': IF_NONE_MATCH_PARAM },
     responses: {
       '200': {
         description: 'The observation points (oldest first) and price summary; an empty series returns points: [] and null summary values.',
@@ -420,6 +433,7 @@ const OPERATION_META = {
         description: 'Required 3-character currency code. Only MAD is accepted today; any other value -> 422.',
         example: 'MAD',
       },
+      'if-none-match': IF_NONE_MATCH_PARAM,
     },
     responses: {
       '200': {
@@ -508,7 +522,9 @@ const OPERATION_META = {
         description: 'A new pass was created and produced at least one build.',
         examples: [['created', 'Newly created pass with two builds', examples.recommendationCreated]],
       },
+      '400': { description: 'Request body is malformed, empty, or does not match its declared length (MALFORMED_BODY).' },
       '413': { description: 'Request body exceeds the 10 KiB limit (PAYLOAD_TOO_LARGE).' },
+      '415': { description: 'Content-Type is absent or not application/json (UNSUPPORTED_MEDIA_TYPE).' },
       '422': {
         description: 'Request validation or vocabulary check failed (VALIDATION_ERROR with details).',
         examples: [
@@ -670,7 +686,9 @@ const OPERATION_META = {
           ['notCommutableIneligible', 'Replacement has no eligible offer', examples.errorNotCommutableIneligible],
         ],
       },
+      '400': { description: 'Request body is malformed, empty, or does not match its declared length (MALFORMED_BODY).' },
       '413': { description: 'Request body exceeds the 10 KiB limit (PAYLOAD_TOO_LARGE).' },
+      '415': { description: 'Content-Type is absent or not application/json (UNSUPPORTED_MEDIA_TYPE).' },
       '422': {
         description: 'Schema/vocabulary validation failed: malformed rank, role outside the swap role list, non-UUID product/variant, missing GPU variant, or variant supplied for a non-GPU role (VALIDATION_ERROR with details).',
         examples: [

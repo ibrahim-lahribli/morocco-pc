@@ -48,6 +48,20 @@ const STANDALONE_DOC_PATH = path.join(__dirname, '..', '..', '..', '..', 'docs',
 /** The 429 and 500 every route must declare, with a schema. */
 const REQUIRED_ERROR_RESPONSES = Object.freeze(['429', '500']);
 
+/** Exact statuses observed per operation (H-06 probe table). */
+const REQUIRED_STATUSES = Object.freeze({
+  'GET /v1/catalog/products': Object.freeze(['200', '304', '422', '429', '500']),
+  'GET /v1/catalog/products/{slug}': Object.freeze(['200', '304', '404', '422', '429', '500']),
+  'GET /v1/catalog/products/{slug}/price-history': Object.freeze(['200', '304', '404', '422', '429', '500']),
+  'GET /v1/health': Object.freeze(['200', '429', '500']),
+  'GET /v1/meta/options': Object.freeze(['200', '429', '500', '503']),
+  'GET /v1/presets': Object.freeze(['200', '304', '422', '429', '500', '503']),
+  'POST /v1/recommendations': Object.freeze(['200', '201', '400', '413', '415', '422', '429', '500', '503']),
+  'GET /v1/recommendations/{id}': Object.freeze(['200', '404', '429', '500']),
+  'GET /v1/recommendations/{id}/builds/{rank}/swap-preview': Object.freeze(['200', '404', '422', '429', '500']),
+  'POST /v1/recommendations/{id}/builds/{rank}/swap': Object.freeze(['201', '400', '404', '409', '413', '415', '422', '429', '500']),
+});
+
 /** ":id" in Fastify's route table -> "{id}" in an OpenAPI path. */
 function openapiPath(url) {
   return url.replace(/:([A-Za-z0-9_]+)/g, '{$1}');
@@ -123,6 +137,17 @@ function coverageGaps(document, routes) {
         gaps.push({ route: label, reason: 'the ' + code + ' response declares no JSON schema' });
       }
     }
+    const requiredStatuses = REQUIRED_STATUSES[route.method + ' ' + openapiPath(route.url)];
+    if (requiredStatuses) {
+      for (const code of requiredStatuses) {
+        if (REQUIRED_ERROR_RESPONSES.includes(code)) continue;
+        if (!responses[code]) {
+          gaps.push({ route: label, reason: 'missing the ' + code + ' required response' });
+        } else if (code !== '304' && !hasJsonSchema(responses[code])) {
+          gaps.push({ route: label, reason: 'the ' + code + ' required response declares no JSON schema' });
+        }
+      }
+    }
   }
   return gaps;
 }
@@ -168,6 +193,21 @@ test('the gate FAILS on an undocumented route, an untyped response and a missing
       { route: 'GET /v1/ok', reason: 'missing the 429 error response' },
       { route: 'GET /v1/ok', reason: 'missing the 500 error response' },
     ]
+  );
+});
+
+test('the gate reports a missing status from the required per-operation table', () => {
+  const post = { responses: {} };
+  for (const code of REQUIRED_STATUSES['POST /v1/recommendations']) {
+    post.responses[code] = { content: { 'application/json': { schema: { type: 'object' } } } };
+  }
+  delete post.responses['413'];
+  assert.deepEqual(
+    coverageGaps(
+      { paths: { '/v1/recommendations': { post } } },
+      [{ method: 'POST', url: '/v1/recommendations' }]
+    ),
+    [{ route: 'POST /v1/recommendations', reason: 'missing the 413 required response' }]
   );
 });
 
@@ -220,7 +260,17 @@ test('every served API route is documented, with its success and error responses
     'POST /v1/recommendations/:id/builds/:rank/swap',
   ]);
 
-  assert.deepEqual(gaps, [], 'a served route that is not in the contract (or lacks 429/500) is a gap');
+  const documentedTableKeys = routes
+    .filter((route) => exemptionReason(route) === null)
+    .map((route) => route.method + ' ' + openapiPath(route.url))
+    .sort();
+  assert.deepEqual(
+    Object.keys(REQUIRED_STATUSES).sort(),
+    documentedTableKeys,
+    'the required-status table covers exactly the registered non-exempt routes'
+  );
+
+  assert.deepEqual(gaps, [], 'a served route that is not in the contract (or lacks a required status) is a gap');
   await app.close();
 });
 

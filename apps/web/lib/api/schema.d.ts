@@ -19,7 +19,13 @@ export interface paths {
                     limit?: string;
                     cursor?: string;
                 };
-                header?: never;
+                header?: {
+                    /**
+                     * @description Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.
+                     * @example W/"0123456789abcdef0123456789abcdef01234567"
+                     */
+                    "if-none-match"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -28,6 +34,9 @@ export interface paths {
                 /** @description Default Response */
                 200: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
                         [name: string]: unknown;
@@ -55,6 +64,9 @@ export interface paths {
                 /** @description Default Response */
                 304: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
                         [name: string]: unknown;
@@ -64,6 +76,9 @@ export interface paths {
                 /** @description Default Response */
                 422: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -83,6 +98,10 @@ export interface paths {
                 /** @description Default Response */
                 429: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Retry-After"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -102,6 +121,9 @@ export interface paths {
                 /** @description Default Response */
                 500: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -139,7 +161,13 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /**
+                     * @description Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.
+                     * @example W/"0123456789abcdef0123456789abcdef01234567"
+                     */
+                    "if-none-match"?: string;
+                };
                 path: {
                     slug: string;
                 };
@@ -150,6 +178,9 @@ export interface paths {
                 /** @description Default Response */
                 200: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
                         [name: string]: unknown;
@@ -179,6 +210,9 @@ export interface paths {
                 /** @description Default Response */
                 304: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
                         [name: string]: unknown;
@@ -188,6 +222,9 @@ export interface paths {
                 /** @description Default Response */
                 404: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -207,6 +244,9 @@ export interface paths {
                 /** @description Default Response */
                 422: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -226,6 +266,10 @@ export interface paths {
                 /** @description Default Response */
                 429: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Retry-After"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -245,6 +289,9 @@ export interface paths {
                 /** @description Default Response */
                 500: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -282,7 +329,13 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /**
+                     * @description Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.
+                     * @example W/"0123456789abcdef0123456789abcdef01234567"
+                     */
+                    "if-none-match"?: string;
+                };
                 path: {
                     slug: string;
                 };
@@ -293,6 +346,9 @@ export interface paths {
                 /** @description Default Response */
                 200: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
                         [name: string]: unknown;
@@ -319,6 +375,9 @@ export interface paths {
                 /** @description Default Response */
                 304: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
                         [name: string]: unknown;
@@ -328,6 +387,9 @@ export interface paths {
                 /** @description Default Response */
                 404: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -347,6 +409,9 @@ export interface paths {
                 /** @description Default Response */
                 422: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -366,6 +431,10 @@ export interface paths {
                 /** @description Default Response */
                 429: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Retry-After"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -385,6 +454,9 @@ export interface paths {
                 /** @description Default Response */
                 500: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -431,6 +503,9 @@ export interface paths {
                 /** @description Default Response */
                 200: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -445,6 +520,10 @@ export interface paths {
                 /** @description Default Response */
                 429: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Retry-After"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -464,6 +543,9 @@ export interface paths {
                 /** @description Default Response */
                 500: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -510,6 +592,9 @@ export interface paths {
                 /** @description Default Response */
                 200: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -537,6 +622,10 @@ export interface paths {
                 /** @description Default Response */
                 429: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Retry-After"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -556,6 +645,9 @@ export interface paths {
                 /** @description Default Response */
                 500: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -575,6 +667,9 @@ export interface paths {
                 /** @description Default Response */
                 503: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -615,7 +710,13 @@ export interface paths {
                     use_case: string;
                     currency: string;
                 };
-                header?: never;
+                header?: {
+                    /**
+                     * @description Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.
+                     * @example W/"0123456789abcdef0123456789abcdef01234567"
+                     */
+                    "if-none-match"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -624,6 +725,9 @@ export interface paths {
                 /** @description Default Response */
                 200: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
                         [name: string]: unknown;
@@ -646,6 +750,9 @@ export interface paths {
                 /** @description Default Response */
                 304: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
                         [name: string]: unknown;
@@ -655,6 +762,9 @@ export interface paths {
                 /** @description Default Response */
                 422: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -674,6 +784,10 @@ export interface paths {
                 /** @description Default Response */
                 429: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Retry-After"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -693,6 +807,9 @@ export interface paths {
                 /** @description Default Response */
                 500: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -712,6 +829,9 @@ export interface paths {
                 /** @description Default Response */
                 503: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -770,6 +890,9 @@ export interface paths {
                 /** @description Default Response */
                 200: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -836,6 +959,9 @@ export interface paths {
                 /** @description Default Response */
                 201: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -898,9 +1024,78 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Request body is malformed, empty, or does not match its declared length (MALFORMED_BODY). */
+                400: {
+                    headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            message: string;
+                            details?: {
+                                field: string;
+                                message: string;
+                            }[];
+                            request_id?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Request body exceeds the 10 KiB limit (PAYLOAD_TOO_LARGE). */
+                413: {
+                    headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            message: string;
+                            details?: {
+                                field: string;
+                                message: string;
+                            }[];
+                            request_id?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Content-Type is absent or not application/json (UNSUPPORTED_MEDIA_TYPE). */
+                415: {
+                    headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            message: string;
+                            details?: {
+                                field: string;
+                                message: string;
+                            }[];
+                            request_id?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
                 /** @description Default Response */
                 422: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -920,6 +1115,10 @@ export interface paths {
                 /** @description Default Response */
                 429: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Retry-After"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -939,6 +1138,9 @@ export interface paths {
                 /** @description Default Response */
                 500: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -958,6 +1160,9 @@ export interface paths {
                 /** @description Default Response */
                 503: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1004,6 +1209,9 @@ export interface paths {
                 /** @description Default Response */
                 200: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1069,6 +1277,9 @@ export interface paths {
                 /** @description Default Response */
                 404: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1088,6 +1299,10 @@ export interface paths {
                 /** @description Default Response */
                 429: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Retry-After"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1107,6 +1322,9 @@ export interface paths {
                 /** @description Default Response */
                 500: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1160,6 +1378,10 @@ export interface paths {
                 /** @description Default Response */
                 200: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Cache-Control"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1199,6 +1421,9 @@ export interface paths {
                 /** @description Default Response */
                 404: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1218,6 +1443,9 @@ export interface paths {
                 /** @description Default Response */
                 422: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1237,6 +1465,10 @@ export interface paths {
                 /** @description Default Response */
                 429: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Retry-After"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1256,6 +1488,9 @@ export interface paths {
                 /** @description Default Response */
                 500: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1315,6 +1550,10 @@ export interface paths {
                 /** @description Default Response */
                 201: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Cache-Control"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1356,9 +1595,34 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Request body is malformed, empty, or does not match its declared length (MALFORMED_BODY). */
+                400: {
+                    headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            message: string;
+                            details?: {
+                                field: string;
+                                message: string;
+                            }[];
+                            request_id?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
                 /** @description Default Response */
                 404: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1378,6 +1642,53 @@ export interface paths {
                 /** @description Default Response */
                 409: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            message: string;
+                            details?: {
+                                field: string;
+                                message: string;
+                            }[];
+                            request_id?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Request body exceeds the 10 KiB limit (PAYLOAD_TOO_LARGE). */
+                413: {
+                    headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            message: string;
+                            details?: {
+                                field: string;
+                                message: string;
+                            }[];
+                            request_id?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Content-Type is absent or not application/json (UNSUPPORTED_MEDIA_TYPE). */
+                415: {
+                    headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1397,6 +1708,9 @@ export interface paths {
                 /** @description Default Response */
                 422: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1416,6 +1730,10 @@ export interface paths {
                 /** @description Default Response */
                 429: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
+                        "Retry-After"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1435,6 +1753,9 @@ export interface paths {
                 /** @description Default Response */
                 500: {
                     headers: {
+                        "x-ratelimit-limit"?: string;
+                        "x-ratelimit-remaining"?: string;
+                        "x-ratelimit-reset"?: string;
                         [name: string]: unknown;
                     };
                     content: {

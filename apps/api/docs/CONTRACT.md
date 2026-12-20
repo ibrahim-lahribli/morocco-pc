@@ -5,20 +5,30 @@ specified by **Decision 36**, and owns **no engine logic**: every route calls th
 engine through its public barrels and reads or writes Layer 4 rows through one
 repository module.
 
-Status at 2026-12-13: **implemented, shipping contract v1.12.0, and running against the TEST branch.** The
+Status at 2026-12-19: **implemented, shipping contract v1.13.0, and running against the TEST branch.** The
 DB-free suite runs on every push/PR; the DB-backed suite runs in CI and in the recurring nightly job, and was
 last measured on the `DB-backed API tests` step of the `recurring-gates` job in dispatch run `49170098048`
 (2026-12-13T22:04Z, head `03480b3a`, ref `fix/recurring-gates-full-history` — a PR branch, not `master`):
 `test:api:db` answered **20 passed / 0 failed** against the TEST branch. That STEP succeeded; the JOB was
-red on its offer-freshness data gate (a pre-existing `Cannot find module '@morocco-pc/database-guard'` gap,
-recorded in CONTEXT.md §5 and docs/OPEN_POINTS.md R-40 as of 2026-12-13), which says nothing about the DB
-suite. The previous record — 2026-11-28, **20 passed / 0 failed** on the ephemeral job of CI run
+red on its offer-freshness data gate (a pre-existing `Cannot find module '@morocco-pc/database-guard'` gap
+since repaired: R-40 was CLOSED 2026-12-13 after the green `recurring-gates` dispatch run `49175161932`
+on `master`), which says nothing about the DB suite. The previous record — 2026-11-28, **20 passed / 0 failed** on the ephemeral job of CI run
 `46181413782` at the audited code baseline `a74539a`, against an ephemeral Postgres built from migrations
 001-023 plus seeds — and the earlier 2026-10-18 record (`9 passed` on dispatch runs 39119596060 and
 39120485573) are kept as those dated measurements. Both
 databases now carry the schema it reads (019 + 020; shared applied 2026-10-15), while
 the write-safety default still points the API at the isolated branch - see *Database
 target*.
+
+**Contract v1.13 (2026-12-19): complete error responses and observed headers (H-04, H-06).** Purely
+additive: no new path, no removed or renamed field, no validation constraint changed. Both POSTs
+(`POST /v1/recommendations` and `POST /v1/recommendations/:id/builds/:rank/swap`) declare `400`, `413`
+and `415`; every declared response carries the `x-ratelimit-limit`, `x-ratelimit-remaining` and
+`x-ratelimit-reset` headers; `429` declares `Retry-After`; the swap preview `200` and the swap commit
+`201` declare `Cache-Control: no-store`; and the four cacheable GETs declare the optional
+`if-none-match` request header. The two new error codes are `400 MALFORMED_BODY` and
+`415 UNSUPPORTED_MEDIA_TYPE`; `404` keeps using the existing `NOT_FOUND`. The `budget_amount` numeric
+`exclusiveMinimum` is deliberately unchanged in this release (see *Errors*).
 
 **Contract v1.12 (2026-12-11): preset stale fallback (R-27 option A).** Purely additive:
 no new path, no removed or renamed field. When `GET /v1/presets` finds no presets at the CURRENT
@@ -147,7 +157,7 @@ role; the owner procedure is `database/recipes/provision-the-api-role.md`.
 
 ### Where the committed contract lives
 
-The authoritative document is **`contract/openapi-1.12.0.json`**, named
+The authoritative document is **`contract/openapi-1.13.0.json`**, named
 `openapi-<major>.<minor>.<patch>.json` after its own `info.version`. Step 3b moved
 it out of `apps/api/test/unit/`: it is the API's published interface, not a test
 fixture, and both the API snapshot test and `apps/web`'s type generator read this one
@@ -163,7 +173,7 @@ The compatibility baseline is a **Git ref**, never a second committed file. An
 unapproved breaking change fails CI; an approved one needs both `--allow-breaking`
 and a reviewed `--approval-note="<who approved it and why>"`, which is printed with
 the verdict. The in-tree frontend consumer is `apps/web/` (PR #103, merge `59a8b22`): its
-`check:api-types` contract-drift gate reads `contract/openapi-1.12.0.json`, and
+`check:api-types` contract-drift gate reads `contract/openapi-1.13.0.json`, and
 `.github/workflows/web.yml` triggers on `apps/web/**` and `contract/**` (see `apps/web/docs/`).
 V1 was removed 2026-12-04 (archived at tag `archive/web-v1-final`); V2 was archived off-repo and was
 never on `master`.
@@ -493,9 +503,11 @@ Status codes:
 | **201** | **This request created a pass that produced at least one build.** `reused` is `false`. |
 | **200** | **A reuse** — an equivalent pass already exists, so nothing was created (`reused: true`, and `id` is the ORIGINAL id). |
 | **200** | A valid pass that produced **zero builds** — an under-budget floor is a legitimate outcome, not an error. Also the status for `EMPTY_CANDIDATE_POOL`, which additionally carries `reason`. |
+| **400** | Malformed or empty JSON body, a body shorter than its declared `Content-Length`, or an unparseable URL. Envelope `MALFORMED_BODY`. |
 | **422** | Body validation, or a value outside the advertised vocabulary. |
 | **413** | Body over 10 KB. |
-| **429** | Rate limit exceeded. |
+| **415** | Missing or unsupported `Content-Type`; the body must be `application/json`. |
+| **429** | Rate limit exceeded. Carries `Retry-After` and the `x-ratelimit-*` headers. |
 | **503** | No active scoring model (or the pinned one became unavailable mid-pass). |
 | **500** | Anything unexpected. Generic body + `request_id`; details go to the log only. |
 
@@ -640,11 +652,13 @@ different payload would let the two ask different questions.
 - **The GET that follows serves the derived build** at that rank (`swapped` names the role,
   `explanation` is null because the stored text described the replaced part). The rank does not
   move and no new rank appears.
-- **Status codes**: 201, 404 (unknown id/rank, a build with no component rows, or
+- **Status codes**: 201, 400 (malformed or empty JSON body, or a body shorter than its declared
+  `Content-Length`), 404 (unknown id/rank, a build with no component rows, or
   `BUILD_NOT_EVALUABLE` naming the role), 409 (`SWAP_ALREADY_COMMITTED`, `SWAP_ROLE_ABSENT` when
   the build has no such role to replace, `SWAP_NOT_COMMITTABLE` for an ineligible or incompatible
-  replacement - nothing is written), 422 (malformed rank / product id / variant, or a role outside
-  the eight), 429 (30/min: it pays a preview's read half), 500.
+  replacement - nothing is written), 413 (body over 10 KB), 415 (missing or unsupported
+  `Content-Type`), 422 (malformed rank / product id / variant, or a role outside the eight),
+  429 (30/min: it pays a preview's read half), 500.
 - **What it never does**: no UPDATE and no DELETE anywhere. The production role has no row-wide
   UPDATE privilege precisely so a pass cannot be quietly rewritten, which is also why
   `recommendation_swap` had to be added to its INSERT grant (Decision 56 item 10).
@@ -843,7 +857,7 @@ observation MOMENT, oldest first.
   "may this offer be recommended now", and pruning history by it would rewrite the past.
 - **Nothing else changed.** v1.6 adds this one path - no field on the existing paths gained,
   lost or changed type - and the served document is pinned byte-for-byte by
-  `contract/openapi-1.12.0.json` (the one contract in the tree).
+  `contract/openapi-1.13.0.json` (the one contract in the tree).
 
 ## Response shape
 
@@ -1127,3 +1141,50 @@ the underlying error, which can carry a SQL fragment or a host; the detail is
 logged under that same request id. `NOT_FOUND` never reveals whether an id
 merely looks wrong. A **429** carries `request_id` as well, so a limit that
 fires can be correlated with the log exactly like a 500.
+
+### Client errors mapped at the edge (H-04, 2026-12-19)
+
+The error handler maps Fastify parser and router errors to the same envelope, logs them at
+`warn` and never calls error capture for them:
+
+| Case | Status | Envelope code |
+|---|---|---|
+| Malformed JSON body | 400 | `MALFORMED_BODY` |
+| Empty JSON body with `Content-Type: application/json` | 400 | `MALFORMED_BODY` |
+| Body shorter than its declared `Content-Length` | 400 | `MALFORMED_BODY` (logged with event `request_body_truncated`) |
+| URL the router cannot decode | 400 | `MALFORMED_BODY` (logged with event `request_url_unparseable`) |
+| Absent `Content-Type`, or any type other than `application/json` (including `text/plain`) | 415 | `UNSUPPORTED_MEDIA_TYPE` |
+| Unknown route or method, including a missing `{rank}` segment | 404 | `NOT_FOUND`, in the app envelope, without echoing the path |
+
+The path-parameter length bound is disabled, so the schema bounds are authoritative: a 101-character
+catalog slug is a `404`, a 201-character slug is a `422` naming `slug`, and long recommendation ids
+are `404`. Fastify's default-shaped `414` is no longer reachable through a route.
+
+The contract declares `400`, `413` and `415` on the two POSTs only. GET routes also answer `400`,
+`413` and `415` to a request with an out-of-contract body, but those operations do not declare
+those statuses.
+
+### Declared headers (contract v1.13.0, H-06)
+
+- Every declared response declares the `x-ratelimit-limit`, `x-ratelimit-remaining` and
+  `x-ratelimit-reset` response headers; `429` also declares `Retry-After: 60`.
+- The swap preview `200` and the swap commit `201` declare `Cache-Control: no-store`.
+- The four cacheable GETs (`presets`, catalog list, catalog detail, price history) declare the
+  optional request header `if-none-match` (lowercase). A repeated `If-None-Match` header is matched
+  as a list and answers `304`; the existing ETag / weak / `*` / mismatch behaviour is unchanged.
+- `/v1/health` is unchanged: its route schema is untouched, so the served contract declares no
+  response headers on it.
+
+### Still open (recorded, not fixed here)
+
+- **`X-Request-Id`** is listed in `Access-Control-Expose-Headers` but the server never sends that
+  header; only the `request_id` field in 429/500 JSON bodies exists (finding 5 in
+  `docs/openapi-findings.md`).
+- **`GET /v1/health` always answers `200`**, with `"db": "down"` when the database is unreachable
+  (finding 6; L-16, deliberately untouched).
+- **`Type.Null()`** on `price_status` still renders as a `{ type: object, nullable: true, enum: [null] }`
+  artifact in the served OpenAPI document.
+- **`budget_amount` keeps the numeric `exclusiveMinimum`** in the served contract and route schema
+  (finding 10). It is still not valid OpenAPI 3.0.3; the standalone `docs/openapi.json` normalizes it.
+  Correcting it is a stacked follow-up PR because the compatibility gate classifies the change as
+  BREAKING.

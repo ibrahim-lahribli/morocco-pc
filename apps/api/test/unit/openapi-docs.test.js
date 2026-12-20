@@ -8,7 +8,7 @@
  * output plus the enrichment in apps/api/scripts/lib/openapi-docs.js. These
  * tests fail when the committed file is stale, when the OpenAPI 3.0 structure
  * is invalid, or when any documented example stops matching its schema. They do
- * not touch the served contract (contract/openapi-1.12.0.json), which remains
+ * not touch the served contract (contract/openapi-1.13.0.json), which remains
  * pinned by openapi-snapshot.test.js.
  */
 
@@ -109,8 +109,8 @@ test('the committed document is valid OpenAPI 3.x and every JSON example matches
   assert.equal(result.stats.operations, 20);
   assert.equal(result.stats.headOperations, 9);
   assert.equal(result.stats.requestBodies, 2);
-  assert.equal(result.stats.responses, 98);
-  assert.equal(result.stats.examples, 87);
+  assert.equal(result.stats.responses, 102);
+  assert.equal(result.stats.examples, 91);
   assert.equal(result.stats.invalidRequestExamples, 7);
 });
 
@@ -251,7 +251,7 @@ test('the document declares no authentication and explains status, ranking and u
   const document = readCommitted();
   assert.deepEqual(document.security, []);
   assert.equal(document.openapi, '3.0.3');
-  assert.equal(document.info.version, '1.12.0');
+  assert.equal(document.info.version, '1.13.0');
   assert.ok(document.tags.length >= 5);
   for (const snippet of [
     'No authentication',
@@ -357,24 +357,36 @@ test('request and response examples cover success, invalid input and a valid no-
   );
 });
 
-test('the document records 413, cache, conditional-request and rate-limit behaviour', () => {
+test('the document records 400/413/415, cache, conditional-request and rate-limit behaviour', () => {
   const document = readCommitted();
 
   for (const url of ['/v1/recommendations', '/v1/recommendations/{id}/builds/{rank}/swap']) {
     const operation = document.paths[url].post;
-    const response = operation.responses['413'];
-    assert.ok(response, url + ' declares 413');
-    assert.ok(response.content['application/json'].schema, url + ' 413 carries the error envelope');
-    assert.ok(response.content['application/json'].examples.payloadTooLarge);
+    for (const [code, exampleName] of [
+      ['400', 'malformedBody'],
+      ['413', 'payloadTooLarge'],
+      ['415', 'unsupportedMediaType'],
+    ]) {
+      const response = operation.responses[code];
+      assert.ok(response, url + ' declares ' + code);
+      assert.ok(response.content['application/json'].schema, url + ' ' + code + ' carries the error envelope');
+      assert.ok(
+        response.content['application/json'].examples[exampleName],
+        url + ' ' + code + ' carries its example'
+      );
+    }
   }
 
   for (const url of CACHEABLE_GETS) {
     const operation = document.paths[url].get;
-    const headerParameter = operation.parameters.find((parameter) => parameter.in === 'header');
-    assert.equal(headerParameter.name, 'If-None-Match');
+    const headerParameters = operation.parameters.filter((parameter) => parameter.in === 'header');
+    assert.equal(headerParameters.length, 1, url + ' declares exactly one header parameter');
+    const headerParameter = headerParameters[0];
+    assert.equal(headerParameter.name, 'if-none-match');
     assert.equal(headerParameter.required, false);
     assert.deepEqual(headerParameter.schema, { type: 'string' });
     assert.ok(typeof headerParameter.description === 'string' && headerParameter.description.length > 0);
+    assert.ok(typeof headerParameter.example === 'string' && headerParameter.example.length > 0);
   }
 
   for (const response of [
@@ -393,9 +405,19 @@ test('the document records 413, cache, conditional-request and rate-limit behavi
           response.headers && response.headers[headerName] && response.headers[headerName].schema,
           method + ' ' + pathKey + ' ' + status + ' declares ' + headerName
         );
+        assert.deepEqual(
+          response.headers[headerName].schema,
+          { type: 'string' },
+          method + ' ' + pathKey + ' ' + status + ' ' + headerName + ' is typed as the wire header string'
+        );
       }
       if (status === '429') {
         assert.ok(response.headers['Retry-After'], method + ' ' + pathKey + ' 429 declares Retry-After');
+        assert.deepEqual(
+          response.headers['Retry-After'].schema,
+          { type: 'string' },
+          method + ' ' + pathKey + ' 429 Retry-After is typed as the wire header string'
+        );
         assert.ok(
           response.headers['Retry-After'].description.includes('Dynamic')
             && response.headers['Retry-After'].description.includes('seconds remaining'),
@@ -403,6 +425,117 @@ test('the document records 413, cache, conditional-request and rate-limit behavi
         );
       }
     }
+  }
+});
+
+test('both documents declare complete if-none-match metadata on the four cacheable GETs', async () => {
+  const standalone = readCommitted();
+  const app = stub.createTestApp();
+  try {
+    await app.ready();
+    const served = app.swagger();
+    for (const [label, document] of [['served', served], ['standalone', standalone]]) {
+      for (const url of CACHEABLE_GETS) {
+        const operation = document.paths[url] && document.paths[url].get;
+        assert.ok(operation, label + ' documents GET ' + url);
+        const headerParameters = operation.parameters.filter((parameter) => parameter.in === 'header');
+        assert.equal(headerParameters.length, 1, label + ' ' + url + ' declares exactly one header parameter');
+        const parameter = headerParameters[0];
+        assert.equal(parameter.name, 'if-none-match', label + ' ' + url + ' keeps the lowercase header name');
+        assert.equal(parameter.required, false, label + ' ' + url + ' header parameter is optional');
+        assert.deepEqual(parameter.schema, { type: 'string' }, label + ' ' + url + ' header parameter is a string');
+        assert.ok(
+          typeof parameter.description === 'string'
+            && parameter.description.includes('Conditional')
+            && parameter.description.includes('ETag')
+            && parameter.description.includes('304'),
+          label + ' ' + url + ' documents the conditional-request description'
+        );
+        assert.equal(
+          parameter.example,
+          'W/"0123456789abcdef0123456789abcdef01234567"',
+          label + ' ' + url + ' carries an ETag example'
+        );
+      }
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+test('the health endpoint returns rate-limit headers, and both documents declare them consistently', async () => {
+  const app = stub.createTestApp();
+  try {
+    const ok = await app.inject({ method: 'GET', url: '/v1/health' });
+    assert.equal(ok.statusCode, 200);
+    assert.equal(ok.headers['x-ratelimit-limit'], '120');
+    assert.equal(ok.headers['x-ratelimit-remaining'], '119');
+    assert.equal(typeof ok.headers['x-ratelimit-reset'], 'string');
+    assert.equal(ok.headers['retry-after'], undefined, 'a non-limited response sends no Retry-After');
+
+    let limited = null;
+    for (let index = 0; index <= 120; index += 1) {
+      const response = await app.inject({ method: 'GET', url: '/v1/health' });
+      if (response.statusCode === 429) {
+        limited = response;
+        break;
+      }
+    }
+    assert.ok(limited, 'health keeps its 120/min limit');
+    assert.equal(limited.headers['retry-after'], '60');
+    assert.equal(limited.headers['x-ratelimit-remaining'], '0');
+
+    const served = app.swagger();
+    const standalone = readCommitted();
+    for (const [label, document] of [['served', served], ['standalone', standalone]]) {
+      const operation = document.paths['/v1/health'].get;
+      for (const status of ['200', '429', '500']) {
+        for (const name of ['x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset']) {
+          assert.deepEqual(
+            operation.responses[status].headers[name].schema,
+            { type: 'string' },
+            label + ' health ' + status + ' declares ' + name + ' as a string header'
+          );
+        }
+      }
+      assert.deepEqual(
+        operation.responses['429'].headers['Retry-After'].schema,
+        { type: 'string' },
+        label + ' health 429 declares Retry-After as a string header'
+      );
+    }
+
+    for (const [pathKey, pathItem] of Object.entries(served.paths)) {
+      for (const [method, servedOperation] of Object.entries(pathItem)) {
+        const standaloneOperation = standalone.paths[pathKey] && standalone.paths[pathKey][method];
+        assert.ok(standaloneOperation, 'standalone lacks ' + method + ' ' + pathKey);
+        for (const [status, servedResponse] of Object.entries(servedOperation.responses)) {
+          const standaloneResponse = standaloneOperation.responses[status];
+          assert.ok(standaloneResponse, 'standalone lacks ' + method + ' ' + pathKey + ' ' + status);
+          const servedHeaders = servedResponse.headers || {};
+          const standaloneHeaders = standaloneResponse.headers || {};
+          for (const [name, servedHeader] of Object.entries(servedHeaders)) {
+            assert.ok(
+              standaloneHeaders[name],
+              'standalone lacks ' + name + ' on ' + method + ' ' + pathKey + ' ' + status
+            );
+            assert.deepEqual(
+              standaloneHeaders[name].schema,
+              servedHeader.schema,
+              name + ' schema differs on ' + method + ' ' + pathKey + ' ' + status
+            );
+          }
+          for (const name of Object.keys(standaloneHeaders)) {
+            assert.ok(
+              servedHeaders[name],
+              'served lacks ' + name + ' on ' + method + ' ' + pathKey + ' ' + status
+            );
+          }
+        }
+      }
+    }
+  } finally {
+    await app.close();
   }
 });
 

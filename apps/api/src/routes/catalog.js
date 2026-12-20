@@ -77,6 +77,25 @@ const CATALOG_RATE_LIMIT = Object.freeze({ max: 120, timeWindow: '1 minute' });
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
+/** Response headers observed on every catalog response (H-06). */
+const RATE_LIMIT_HEADERS_SCHEMA = Object.freeze({
+  'x-ratelimit-limit': { type: 'string' },
+  'x-ratelimit-remaining': { type: 'string' },
+  'x-ratelimit-reset': { type: 'string' },
+});
+const RETRY_AFTER_HEADER_SCHEMA = Object.freeze({ 'Retry-After': { type: 'string' } });
+const CACHEABLE_RESPONSE_HEADERS_SCHEMA = Object.freeze(Object.assign(
+  {},
+  RATE_LIMIT_HEADERS_SCHEMA,
+  CACHEABLE_HEADERS_SCHEMA
+));
+
+function withRateLimitHeaders(schema, extraHeaders) {
+  return Object.assign({}, schema, {
+    headers: Object.assign({}, RATE_LIMIT_HEADERS_SCHEMA, extraHeaders || {}),
+  });
+}
+
 /**
  * The most observation MOMENTS one response carries, selected NEWEST first
  * before the presenter sorts and collapses them. A year of daily ingestion fits
@@ -348,12 +367,16 @@ function registerCatalogRoutes(app) {
       tags: ['catalog'],
       summary: 'Paginated ACTIVE product catalogue, keyset-ordered by slug',
       querystring: CatalogProductsQuerySchema,
+      headers: {
+        type: 'object',
+        properties: { 'if-none-match': { type: 'string' } },
+      },
       response: {
-        200: Object.assign({}, CatalogListResponseSchema, { headers: CACHEABLE_HEADERS_SCHEMA }),
-        304: { type: 'null', headers: CACHEABLE_HEADERS_SCHEMA },
-        422: ErrorResponseSchema,
-        429: ErrorResponseSchema,
-        500: ErrorResponseSchema,
+        200: Object.assign({}, CatalogListResponseSchema, { headers: CACHEABLE_RESPONSE_HEADERS_SCHEMA }),
+        304: { type: 'null', headers: CACHEABLE_RESPONSE_HEADERS_SCHEMA },
+        422: withRateLimitHeaders(ErrorResponseSchema),
+        429: withRateLimitHeaders(ErrorResponseSchema, RETRY_AFTER_HEADER_SCHEMA),
+        500: withRateLimitHeaders(ErrorResponseSchema),
       },
     },
   }, async (request, reply) => {
@@ -395,13 +418,17 @@ function registerCatalogRoutes(app) {
       tags: ['catalog'],
       summary: 'One ACTIVE catalogue product by slug: specs, priced offers, provenance',
       params: CatalogProductParamsSchema,
+      headers: {
+        type: 'object',
+        properties: { 'if-none-match': { type: 'string' } },
+      },
       response: {
-        200: Object.assign({}, CatalogProductDetailSchema, { headers: CACHEABLE_HEADERS_SCHEMA }),
-        304: { type: 'null', headers: CACHEABLE_HEADERS_SCHEMA },
-        404: ErrorResponseSchema,
-        422: ErrorResponseSchema,
-        429: ErrorResponseSchema,
-        500: ErrorResponseSchema,
+        200: Object.assign({}, CatalogProductDetailSchema, { headers: CACHEABLE_RESPONSE_HEADERS_SCHEMA }),
+        304: { type: 'null', headers: CACHEABLE_RESPONSE_HEADERS_SCHEMA },
+        404: withRateLimitHeaders(ErrorResponseSchema),
+        422: withRateLimitHeaders(ErrorResponseSchema),
+        429: withRateLimitHeaders(ErrorResponseSchema, RETRY_AFTER_HEADER_SCHEMA),
+        500: withRateLimitHeaders(ErrorResponseSchema),
       },
     },
   }, async (request, reply) => {
@@ -421,13 +448,17 @@ function registerCatalogRoutes(app) {
       tags: ['catalog'],
       summary: 'The observations behind one product price, oldest first (contract v1.6)',
       params: CatalogProductParamsSchema,
+      headers: {
+        type: 'object',
+        properties: { 'if-none-match': { type: 'string' } },
+      },
       response: {
-        200: Object.assign({}, PriceHistoryResponseSchema, { headers: CACHEABLE_HEADERS_SCHEMA }),
-        304: { type: 'null', headers: CACHEABLE_HEADERS_SCHEMA },
-        404: ErrorResponseSchema,
-        422: ErrorResponseSchema,
-        429: ErrorResponseSchema,
-        500: ErrorResponseSchema,
+        200: Object.assign({}, PriceHistoryResponseSchema, { headers: CACHEABLE_RESPONSE_HEADERS_SCHEMA }),
+        304: { type: 'null', headers: CACHEABLE_RESPONSE_HEADERS_SCHEMA },
+        404: withRateLimitHeaders(ErrorResponseSchema),
+        422: withRateLimitHeaders(ErrorResponseSchema),
+        429: withRateLimitHeaders(ErrorResponseSchema, RETRY_AFTER_HEADER_SCHEMA),
+        500: withRateLimitHeaders(ErrorResponseSchema),
       },
     },
   }, async (request, reply) => {

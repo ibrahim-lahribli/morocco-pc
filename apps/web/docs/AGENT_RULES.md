@@ -17,7 +17,7 @@ need one, stop and say so.
 
 ## 2. Hard limits
 
-1. **No API or contract change from here.** The app consumes `contract/openapi-1.12.0.json`.
+1. **No API or contract change from here.** The app consumes `contract/openapi-1.13.0.json`.
    `scripts/check-api-types.mjs` pins the version (`:36`), the ten-path allowlist by set equality
    (`:63-75`) and a byte-equal regeneration of `lib/api/schema.d.ts` (`:98-110`). Regenerate with
    `npm run gen:api-types`; never hand-edit `lib/api/schema.d.ts`.

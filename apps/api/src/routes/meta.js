@@ -24,6 +24,20 @@ const { MetaOptionsSchema, ErrorResponseSchema } = require('../contracts');
 
 const META_RATE_LIMIT = Object.freeze({ max: 120, timeWindow: '1 minute' });
 
+/** Response headers observed on every meta response (H-06). */
+const RATE_LIMIT_HEADERS_SCHEMA = Object.freeze({
+  'x-ratelimit-limit': { type: 'string' },
+  'x-ratelimit-remaining': { type: 'string' },
+  'x-ratelimit-reset': { type: 'string' },
+});
+const RETRY_AFTER_HEADER_SCHEMA = Object.freeze({ 'Retry-After': { type: 'string' } });
+
+function withRateLimitHeaders(schema, extraHeaders) {
+  return Object.assign({}, schema, {
+    headers: Object.assign({}, RATE_LIMIT_HEADERS_SCHEMA, extraHeaders || {}),
+  });
+}
+
 /**
  * The one 503 body the two causes share: no active model at all, or an active
  * model whose configuration yields no use-case vocabulary. The code is what a
@@ -43,7 +57,12 @@ function registerMetaRoutes(app) {
     schema: {
       tags: ['meta'],
       summary: 'Accepted use cases, currencies, resolutions and priorities',
-      response: { 200: MetaOptionsSchema, 429: ErrorResponseSchema, 500: ErrorResponseSchema, 503: ErrorResponseSchema },
+      response: {
+        200: withRateLimitHeaders(MetaOptionsSchema),
+        429: withRateLimitHeaders(ErrorResponseSchema, RETRY_AFTER_HEADER_SCHEMA),
+        500: withRateLimitHeaders(ErrorResponseSchema),
+        503: withRateLimitHeaders(ErrorResponseSchema),
+      },
     },
   }, async (_request, reply) => {
     const model = await app.repo.selectActiveScoringModel(app.pool, app.scoringModelPin);

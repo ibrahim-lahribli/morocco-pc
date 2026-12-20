@@ -24,6 +24,28 @@
  *     limiter keys on `request.ip`, so without it every caller behind a platform
  *     proxy shares one bucket; trusting the whole chain instead would let every
  *     caller write its own key. See `parseTrustProxy` below.
+ *   - A request that cannot be READ is a client error (H-04): `400 MALFORMED_BODY`
+ *     for unparseable JSON, for a body that contradicts its own `Content-Length`
+ *     and for a URL the router cannot decode, `415 UNSUPPORTED_MEDIA_TYPE` for any
+ *     other media type. No such request is captured - a monitoring event is for a
+ *     server fault - but each is logged at `warn` under a named event, so a flood of
+ *     them is visible to the deployment's log alerts.
+ *   - The router's parameter-length guard (`routerOptions.maxParamLength`) is
+ *     DELIBERATELY DISABLED by owner decision. That guard applies to ordinary
+ *     parameterized routes as well as regex and multi-parameter routes; disabling
+ *     it removes the router-level parameter length bound, so the application's
+ *     route schemas and route guards remain responsible for semantic validation:
+ *     a 200-character slug reaches the application schema, and an invalid UUID
+ *     identifier is rejected by application-level validation. No upstream proxy or
+ *     Node HTTP parser request-target limit is claimed here; any transport-level
+ *     limit depends on the deployment configuration and is outside the API contract.
+ *   - One error shape for every error that REACHES the request lifecycle:
+ *     `setErrorHandler` maps the body-parsing codes, `frameworkErrors` the router's
+ *     bad-URL rejection, and `setNotFoundHandler` a missed route or method. Errors
+ *     the transport raises before dispatch stay outside this shape and outside the
+ *     contract: a target or body the parser rejects outright (invalid UTF-8 bytes, a
+ *     FIN that arrives early, chunked encoding with a lying `Content-Length`) gets
+ *     Fastify's generic 400 from `clientErrorHandler`.
  *   - Error capture is INJECTED (`captureError`) and defaults to a no-op, so the
  *     HTTP layer never imports a monitoring SDK. `server.js` decides whether one
  *     exists (see `monitoring.js`), which keeps the unit suites network-free and
@@ -51,6 +73,10 @@ const { normalizeModelPin, readModelPin } = require('./scoring-model-pin');
 
 /** The whole request body is five scalars; see the header. */
 const BODY_LIMIT_BYTES = 10 * 1024;
+
+/** Conditional-request metadata shared with the standalone OpenAPI document. */
+const IF_NONE_MATCH_DESCRIPTION = 'Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.';
+const ETAG_EXAMPLE = 'W/"0123456789abcdef0123456789abcdef01234567"';
 
 /**
  * What runs when the caller injects no capture collaborator. A 500 path must
@@ -223,12 +249,48 @@ function buildApp(options) {
   const app = Fastify({
     logger: opts.logger === undefined ? false : opts.logger,
     bodyLimit: BODY_LIMIT_BYTES,
+    // H-04: the router must not undercut the documented parameter bounds.
+    // `routerOptions`, not the top-level `maxParamLength`: fastify@5.12 deprecates
+    // the top-level spelling (FSTDEP022) and removes it in v6. The bound is
+    // DISABLED so a parameter longer than its schema bound is answered by the
+    // app's own 422/404, never by a router 414 the contract does not declare.
+    // The router guard applies to ordinary parameterized routes as well as regex
+    // and multi-parameter routes. Disabling it removes the router-level parameter
+    // length bound: route schemas and route guards do the semantic validation (a
+    // 200-character slug reaches the schema; a malformed UUID is rejected by the
+    // application UUID guard).
+    routerOptions: { maxParamLength: Number.MAX_SAFE_INTEGER },
     trustProxy,
     ajv: {
       customOptions: {
         removeAdditional: false,
         coerceTypes: false,
       },
+    },
+    // A router-level error is raised before a route context exists, so
+    // `setErrorHandler` below never sees it. Fastify hands it here, and the
+    // `reply.send(error)` fallthrough resolves the CONSTRUCTION-TIME root error handler
+    // (`fastify/lib/context.js`), which bypasses this app's handler and therefore its
+    // capture too. Only `FST_ERR_BAD_URL` is reachable: the parameter bound above is
+    // disabled and no route registers an async constraint, so `FST_ERR_MAX_PARAM_LENGTH`
+    // and `FST_ERR_ASYNC_CONSTRAINT` keep their delegation to that fallthrough.
+    frameworkErrors(error, request, reply) {
+      if (error && error.code === 'FST_ERR_BAD_URL') {
+        // Fastify writes the `incoming request` line for this path and then leaves the
+        // lifecycle - no completion log, nothing else - so without an event of its own
+        // an unparseable-URL flood is invisible. The rejected target is deliberately
+        // absent: it is the one piece of client text that failed to decode.
+        request.log.warn({
+          event: 'request_url_unparseable',
+          request_id: request.id,
+          method: request.method,
+        }, 'request URL could not be parsed');
+        return reply.code(400).send({
+          error: 'MALFORMED_BODY',
+          message: 'Request URL could not be parsed',
+        });
+      }
+      return reply.send(error);
     },
   });
 
@@ -264,6 +326,40 @@ function buildApp(options) {
   });
   app.register(rateLimit, { global: false });
   app.register(swagger, {
+    // The rate limiter sends its headers on every route, including /v1/health.
+    // A route that does not declare them in its own response schema (health.js
+    // stays untouched by owner instruction) would otherwise leave them out of the
+    // served document while the standalone generator still documents them. Fill
+        // only the missing declarations here, using the same header schemas the
+    // other routes declare, so the served and standalone documents agree
+    // without changing health.js.
+    transformObject({ openapiObject }) {
+      for (const pathItem of Object.values(openapiObject.paths || {})) {
+        for (const operation of Object.values(pathItem || {})) {
+          if (!operation || typeof operation !== 'object') continue;
+          if (Array.isArray(operation.parameters)) {
+            for (const parameter of operation.parameters) {
+              if (!parameter || parameter.in !== 'header') continue;
+              if (typeof parameter.name !== 'string' || parameter.name.toLowerCase() !== 'if-none-match') continue;
+              if (parameter.description === undefined) parameter.description = IF_NONE_MATCH_DESCRIPTION;
+              if (parameter.example === undefined) parameter.example = ETAG_EXAMPLE;
+            }
+          }
+          if (!operation.responses) continue;
+          for (const [status, response] of Object.entries(operation.responses)) {
+            if (!response || typeof response !== 'object') continue;
+            const headers = response.headers || (response.headers = {});
+            for (const name of ['x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset']) {
+              if (!headers[name]) headers[name] = { schema: { type: 'string' } };
+            }
+            if (status === '429' && !headers['Retry-After']) {
+              headers['Retry-After'] = { schema: { type: 'string' } };
+            }
+          }
+        }
+      }
+      return openapiObject;
+    },
     openapi: {
       info: {
         title: 'morocco-pc API',
@@ -295,7 +391,7 @@ function buildApp(options) {
         // ascending order with their provenance, and a summary whose change
         // fields are null until there are two points (Decision 51). No existing
         // field or path changed. Pinned byte-for-byte by
-        // contract/openapi-1.12.0.json.
+        // contract/openapi-1.13.0.json.
         // 1.7.0 (2026-10-24): input effects (Decision 52) - two ADDITIVE fields,
         // no path or existing field changed: `inputs_applied` on
         // GET /v1/meta/options names the inputs the ACTIVE model reads at all
@@ -348,10 +444,23 @@ function buildApp(options) {
         // A stale answer uses a shorter max-age (10s, fresh stays 30s) and its
         // own weak ETag. No new path, no field removed or renamed, and a digest
         // failure still answers 503 CATALOG_VERSION_UNAVAILABLE.
-        version: '1.12.0',
+        // 1.13.0 (2026-12-18): H-06 complete contract - the served document now
+        // declares the response headers every operation sends (the three
+        // x-ratelimit-* headers; Retry-After on 429; Cache-Control: no-store on
+        // the swap preview and swap commit), the 400/413/415 client-error
+        // responses on the two POSTs, and the If-None-Match request header on
+        // the four cacheable GETs. No path or response field changed; every
+        // addition is ADDITIVE.
+        version: '1.13.0',
       },
     },
   });
+
+  // Fastify parses `text/plain` into a STRING by default, so a JSON body posted as
+  // text/plain reached validation as `must be object`: a 422 that blamed fields the
+  // caller had written correctly. Every body this API accepts is JSON, so the parser
+  // is removed and the media type is refused with a 415 instead (H-04).
+  app.removeContentTypeParser('text/plain');
 
   app.setErrorHandler((error, request, reply) => {
     if (error && error.validation) {
@@ -359,6 +468,52 @@ function buildApp(options) {
         error: 'VALIDATION_ERROR',
         message: 'Request validation failed',
         details: validationDetails(error),
+      });
+    }
+    // A body the server could not read at all is the client's error. These are the
+    // request-time codes of Fastify's content-type parser (the rest in
+    // `fastify/lib/errors.js` are parser-registration errors, not per-request ones);
+    // each used to fall through to the generic 500 below, which both blamed the
+    // server and filed a monitoring event for a request that was never parseable.
+    // Never captured, and logged at `warn`: H-04.
+    if (error && error.code === 'FST_ERR_CTP_EMPTY_JSON_BODY') {
+      request.log.warn({ err: error }, 'request body was empty');
+      return reply.code(400).send({
+        error: 'MALFORMED_BODY',
+        message: 'Request body must be a JSON object',
+      });
+    }
+    if (error && error.code === 'FST_ERR_CTP_INVALID_JSON_BODY') {
+      request.log.warn({ err: error }, 'request body was not valid JSON');
+      return reply.code(400).send({
+        error: 'MALFORMED_BODY',
+        message: 'Request body is not valid JSON',
+      });
+    }
+    if (error && error.code === 'FST_ERR_CTP_INVALID_CONTENT_LENGTH') {
+      // Structured on purpose (not `{ err }`): the event name and fields are what
+      // the deployment phase can alert on, and the error's own message is a fixed
+      // string. Bytes received is not observable here - Fastify compares the
+      // received length locally and never attaches it to the error. `route` is always
+      // present, and null when the request matched no route of its own: a key that
+      // disappears on exactly the un-routed cases cannot be alerted on.
+      request.log.warn({
+        event: 'request_body_truncated',
+        request_id: request.id,
+        route: request.routeOptions?.url ?? null,
+        method: request.method,
+        declared_content_length: request.headers['content-length'],
+      }, 'The received request-body length did not match the declared Content-Length.');
+      return reply.code(400).send({
+        error: 'MALFORMED_BODY',
+        message: 'Request body length does not match the Content-Length header',
+      });
+    }
+    if (error && error.code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE') {
+      request.log.warn({ err: error }, 'unsupported content-type');
+      return reply.code(415).send({
+        error: 'UNSUPPORTED_MEDIA_TYPE',
+        message: 'Content-Type must be application/json',
       });
     }
     if (error && (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE' || error.statusCode === 413)) {
@@ -402,6 +557,18 @@ function buildApp(options) {
       error: 'INTERNAL_ERROR',
       message: 'Internal server error',
       request_id: String(request.id),
+    });
+  });
+
+  // An unmatched path AND an unmatched method on a known path both miss the router,
+  // and Fastify's default answer is its own shape - `error: 'Not Found'` plus a
+  // `statusCode` field no client of this API parses. Same envelope as the
+  // route-level 404s, and the requested path is not echoed: a URL can carry a query
+  // string that has no business being repeated back (H-04).
+  app.setNotFoundHandler((_request, reply) => {
+    reply.code(404).send({
+      error: 'NOT_FOUND',
+      message: 'No route matches that method and path',
     });
   });
 
