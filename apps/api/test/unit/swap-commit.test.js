@@ -374,4 +374,87 @@ test('a variant is REQUIRED for GPU and REFUSED for every other role', async () 
   assert.equal(extra.json().details[0].field, 'product_variant_id');
 });
 
+// ---------------------------------------------------------------------------
+// 5. A request the server cannot read is a client error (contract 1.13.0).
+// ---------------------------------------------------------------------------
+
+/** The app error envelope for a client error: no Fastify fields, no request id. */
+function assertClientError(response, status, code, message) {
+  assert.equal(response.statusCode, status);
+  const body = response.json();
+  assert.equal(body.error, code);
+  assert.equal(body.message, message);
+  assert.equal(body.statusCode, undefined, 'the default Fastify error shape must not reach the client');
+  assert.equal(body.request_id, undefined, 'a client error is not an incident');
+  return body;
+}
+
+const MALFORMED_SENTINEL = 'SWAP_COMMIT_MALFORMED_SENTINEL_7f3a9c';
+const OVERSIZED_SENTINEL = 'SWAP_COMMIT_OVERSIZED_SENTINEL_2b8e4d';
+const MISSING_CONTENT_TYPE_SENTINEL = 'SWAP_COMMIT_MISSING_CONTENT_TYPE_SENTINEL_5c1d6e';
+const WRONG_CONTENT_TYPE_SENTINEL = 'SWAP_COMMIT_WRONG_CONTENT_TYPE_SENTINEL_9a0f2b';
+
+test('a malformed JSON body on swap commit is 400 MALFORMED_BODY and is never captured', async () => {
+  const captures = [];
+  const app = stub.createTestApp({
+    repository: withBuild(),
+    captureError: (error, requestId) => captures.push(requestId),
+  });
+
+  const response = await app.inject({
+    method: 'POST',
+    url: commitUrl(),
+    headers: { 'content-type': 'application/json' },
+    payload: '{"secret_client_text":"' + MALFORMED_SENTINEL + '",',
+  });
+
+  const body = assertClientError(response, 400, 'MALFORMED_BODY', 'Request body is not valid JSON');
+  assert.ok(!JSON.stringify(body).includes(MALFORMED_SENTINEL), 'the submitted client text is not echoed back');
+  assert.deepEqual(captures, [], 'a request the client must rewrite is never a server incident');
+});
+
+test('an oversized body on swap commit is 413 PAYLOAD_TOO_LARGE and is never captured', async () => {
+  const captures = [];
+  const app = stub.createTestApp({
+    repository: withBuild(),
+    captureError: (error, requestId) => captures.push(requestId),
+  });
+
+  const response = await app.inject({
+    method: 'POST',
+    url: commitUrl(),
+    payload: commitBody({ secret_client_text: OVERSIZED_SENTINEL + 'x'.repeat(20000) }),
+  });
+
+  const body = assertClientError(response, 413, 'PAYLOAD_TOO_LARGE', 'Request body exceeds the maximum allowed size');
+  assert.ok(!JSON.stringify(body).includes(OVERSIZED_SENTINEL), 'the submitted client text is not echoed back');
+  assert.deepEqual(captures, [], 'an oversized body is a client error, not a server incident');
+});
+
+test('a missing or wrong Content-Type on swap commit is 415 UNSUPPORTED_MEDIA_TYPE and is never captured', async () => {
+  const captures = [];
+  const app = stub.createTestApp({
+    repository: withBuild(),
+    captureError: (error, requestId) => captures.push(requestId),
+  });
+
+  const missing = await app.inject({
+    method: 'POST',
+    url: commitUrl(),
+    payload: JSON.stringify(commitBody({ secret_client_text: MISSING_CONTENT_TYPE_SENTINEL })),
+  });
+  const missingBody = assertClientError(missing, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json');
+  assert.ok(!JSON.stringify(missingBody).includes(MISSING_CONTENT_TYPE_SENTINEL), 'the submitted client text is not echoed back');
+
+  const wrong = await app.inject({
+    method: 'POST',
+    url: commitUrl(),
+    headers: { 'content-type': 'text/plain' },
+    payload: JSON.stringify(commitBody({ secret_client_text: WRONG_CONTENT_TYPE_SENTINEL })),
+  });
+  const wrongBody = assertClientError(wrong, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json');
+  assert.ok(!JSON.stringify(wrongBody).includes(WRONG_CONTENT_TYPE_SENTINEL), 'the submitted client text is not echoed back');
+  assert.deepEqual(captures, [], 'a media type refusal is a client error, not a server incident');
+});
+
 module.exports = { commitUrl, commitBody };
