@@ -374,4 +374,82 @@ test('a variant is REQUIRED for GPU and REFUSED for every other role', async () 
   assert.equal(extra.json().details[0].field, 'product_variant_id');
 });
 
+// ---------------------------------------------------------------------------
+// 5. A request the server cannot read is a client error (contract 1.13.0).
+// ---------------------------------------------------------------------------
+
+/** The app error envelope for a client error: no Fastify fields, no request id. */
+function assertClientError(response, status, code, message) {
+  assert.equal(response.statusCode, status);
+  const body = response.json();
+  assert.equal(body.error, code);
+  assert.equal(body.message, message);
+  assert.equal(body.statusCode, undefined, 'the default Fastify error shape must not reach the client');
+  assert.equal(body.request_id, undefined, 'a client error is not an incident');
+  return body;
+}
+
+test('a malformed JSON body on swap commit is 400 MALFORMED_BODY and is never captured', async () => {
+  const captures = [];
+  const app = stub.createTestApp({
+    repository: withBuild(),
+    captureError: (error, requestId) => captures.push(requestId),
+  });
+
+  const response = await app.inject({
+    method: 'POST',
+    url: commitUrl(),
+    headers: { 'content-type': 'application/json' },
+    payload: '{"secret_client_text":',
+  });
+
+  const body = assertClientError(response, 400, 'MALFORMED_BODY', 'Request body is not valid JSON');
+  assert.ok(!JSON.stringify(body).includes('secret_client_text'), 'the rejected bytes are not echoed back');
+  assert.deepEqual(captures, [], 'a request the client must rewrite is never a server incident');
+});
+
+test('an oversized body on swap commit is 413 PAYLOAD_TOO_LARGE and is never captured', async () => {
+  const captures = [];
+  const app = stub.createTestApp({
+    repository: withBuild(),
+    captureError: (error, requestId) => captures.push(requestId),
+  });
+
+  const response = await app.inject({
+    method: 'POST',
+    url: commitUrl(),
+    payload: commitBody({ secret_client_text: 'x'.repeat(20000) }),
+  });
+
+  const body = assertClientError(response, 413, 'PAYLOAD_TOO_LARGE', 'Request body exceeds the maximum allowed size');
+  assert.ok(!JSON.stringify(body).includes('secret_client_text'), 'the rejected body is not echoed back');
+  assert.deepEqual(captures, [], 'an oversized body is a client error, not a server incident');
+});
+
+test('a missing or wrong Content-Type on swap commit is 415 UNSUPPORTED_MEDIA_TYPE and is never captured', async () => {
+  const captures = [];
+  const app = stub.createTestApp({
+    repository: withBuild(),
+    captureError: (error, requestId) => captures.push(requestId),
+  });
+
+  const missing = await app.inject({
+    method: 'POST',
+    url: commitUrl(),
+    payload: JSON.stringify(commitBody({ secret_client_text: 'marker' })),
+  });
+  const missingBody = assertClientError(missing, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json');
+  assert.ok(!JSON.stringify(missingBody).includes('secret_client_text'), 'the rejected body is not echoed back');
+
+  const wrong = await app.inject({
+    method: 'POST',
+    url: commitUrl(),
+    headers: { 'content-type': 'text/plain' },
+    payload: JSON.stringify(commitBody({ secret_client_text: 'marker' })),
+  });
+  const wrongBody = assertClientError(wrong, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json');
+  assert.ok(!JSON.stringify(wrongBody).includes('secret_client_text'), 'the rejected body is not echoed back');
+  assert.deepEqual(captures, [], 'a media type refusal is a client error, not a server incident');
+});
+
 module.exports = { commitUrl, commitBody };
