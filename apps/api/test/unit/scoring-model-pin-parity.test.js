@@ -124,6 +124,45 @@ function makeDb(rows) {
   };
 }
 
+/**
+ * Fake pg-compatible client for the OG-01 catalog that routes each statement by
+ * the table it reads. `makeDb` cannot model the success path, which needs one
+ * scoring_model row followed by the products and offers queries.
+ */
+function makeCatalogDb({ models = [], products = [], offers = [] } = {}) {
+  const calls = [];
+  return {
+    calls,
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (sql.includes('FROM scoring_model')) return { rows: models };
+      if (sql.includes('FROM store_offer')) return { rows: offers };
+      if (sql.includes('FROM product p')) return { rows: products };
+      throw new Error('unexpected OG-01 catalog statement: ' + sql);
+    },
+  };
+}
+
+/**
+ * Run `fn` with process.env.SCORING_MODEL_PIN set to `value` (removed when
+ * `value` is undefined), restoring the exact prior state in a finally block so
+ * a failing assertion can never leak a pin into another test.
+ */
+async function withScoringModelPin(value, fn) {
+  const env = process.env;
+  const key = harnessPin.MODEL_PIN_ENV;
+  const had = Object.prototype.hasOwnProperty.call(env, key);
+  const previous = env[key];
+  try {
+    if (value === undefined) delete env[key];
+    else env[key] = value;
+    return await fn();
+  } finally {
+    if (had) env[key] = previous;
+    else delete env[key];
+  }
+}
+
 test('both parsers accept and refuse the same 30 probe inputs and agree on the halves', () => {
   assert.equal(PROBE_INPUTS.length, 30, 'the probe table must keep the 30 inputs of the R-45 memo');
   let apiAccepted = 0;
@@ -422,7 +461,7 @@ test('environment reading and default precedence differ by consumer as documente
   );
 });
 
-test('an unset pin keeps three distinct selection policies: API newest-ACTIVE, scripts default pin, OG-01 exactly-one-ACTIVE', async () => {
+test('unset pin policies stay distinct (API newest-ACTIVE, scripts default pin, OG-01 exactly-one-ACTIVE) and OG-01 pin precedence is explicit > env', async () => {
   // API with no pin: repository queries the newest ACTIVE row.
   const apiUnsetDb = makeDb([{ id: 'newest-active', configuration: {} }]);
   const apiUnsetRow = await repository.selectActiveScoringModel(apiUnsetDb, null);
@@ -457,36 +496,89 @@ test('an unset pin keeps three distinct selection policies: API newest-ACTIVE, s
   assert.equal(apiMissDb.calls[0].sql, repository.SELECT_PINNED_SCORING_MODEL_SQL, failure('API pinned miss must stay on the pinned SQL (owner: API repository)', repository.SELECT_PINNED_SCORING_MODEL_SQL, apiMissDb.calls[0].sql));
 
   // OG-01 unpinned: requires EXACTLY ONE active model and refuses anything else.
-  const og01TwoDb = makeDb([
-    { id: 'a', name: 'launch-v2', version: '2.4.0', role_weights: {} },
-    { id: 'b', name: 'launch-v2', version: '2.5.0', role_weights: {} },
-  ]);
-  await assert.rejects(
-    () => og01Catalog.loadOg01Catalog(og01TwoDb),
-    (error) => {
-      assert.equal(
-        error.message,
-        'expected exactly ONE active scoring_model row, found 2 (coverage cannot be derived unambiguously; set SCORING_MODEL_PIN=<name@version> to choose one)',
-        failure('OG-01 unpinned with two active models (owner: scripts/lib/og01-catalog.js)', 'expected exactly ONE active scoring_model row, found 2 (coverage cannot be derived unambiguously; set SCORING_MODEL_PIN=<name@version> to choose one)', error.message)
-      );
-      return true;
-    }
-  );
-  assert.equal(og01TwoDb.calls.length, 1, failure('OG-01 unpinned refusal issues one statement (owner: scripts/lib/og01-catalog.js)', 1, og01TwoDb.calls.length));
-  assert.ok(og01TwoDb.calls[0].sql.includes("configuration->'role_weights'"), failure('OG-01 unpinned selection uses the role_weights projection (owner: scripts/lib/og01-catalog.js)', "configuration->'role_weights'", og01TwoDb.calls[0].sql));
+  // The unpinned branch is only meaningful with SCORING_MODEL_PIN absent, so the
+  // test clears it (and restores the prior value in a finally block) instead of
+  // trusting the ambient environment.
+  await withScoringModelPin(undefined, async () => {
+    const og01TwoDb = makeCatalogDb({
+      models: [
+        { id: 'a', name: 'launch-v2', version: '2.4.0', role_weights: {} },
+        { id: 'b', name: 'launch-v2', version: '2.5.0', role_weights: {} },
+      ],
+    });
+    await assert.rejects(
+      () => og01Catalog.loadOg01Catalog(og01TwoDb),
+      (error) => {
+        assert.equal(
+          error.message,
+          'expected exactly ONE active scoring_model row, found 2 (coverage cannot be derived unambiguously; set SCORING_MODEL_PIN=<name@version> to choose one)',
+          failure('OG-01 unpinned with two active models (owner: scripts/lib/og01-catalog.js)', 'expected exactly ONE active scoring_model row, found 2 (coverage cannot be derived unambiguously; set SCORING_MODEL_PIN=<name@version> to choose one)', error.message)
+        );
+        return true;
+      }
+    );
+    assert.equal(og01TwoDb.calls.length, 1, failure('OG-01 unpinned refusal issues one statement (owner: scripts/lib/og01-catalog.js)', 1, og01TwoDb.calls.length));
+    assert.ok(og01TwoDb.calls[0].sql.includes("configuration->'role_weights'"), failure('OG-01 unpinned selection uses the role_weights projection (owner: scripts/lib/og01-catalog.js)', "configuration->'role_weights'", og01TwoDb.calls[0].sql));
+    assert.ok(!og01TwoDb.calls[0].sql.includes('name = $1'), failure('OG-01 unpinned selection must not filter by name (owner: scripts/lib/og01-catalog.js)', 'no name = $1', og01TwoDb.calls[0].sql));
+    assert.equal(og01TwoDb.calls[0].params, undefined, failure('OG-01 unpinned selection takes no parameters (owner: scripts/lib/og01-catalog.js)', undefined, og01TwoDb.calls[0].params));
 
-  const og01ZeroDb = makeDb([]);
-  await assert.rejects(
-    () => og01Catalog.loadOg01Catalog(og01ZeroDb),
-    (error) => {
-      assert.equal(
-        error.message,
-        'expected exactly ONE active scoring_model row, found 0 (coverage cannot be derived unambiguously; set SCORING_MODEL_PIN=<name@version> to choose one)',
-        failure('OG-01 unpinned with zero active models (owner: scripts/lib/og01-catalog.js)', 'expected exactly ONE active scoring_model row, found 0 (coverage cannot be derived unambiguously; set SCORING_MODEL_PIN=<name@version> to choose one)', error.message)
-      );
-      return true;
-    }
-  );
+    const og01ZeroDb = makeCatalogDb({ models: [] });
+    await assert.rejects(
+      () => og01Catalog.loadOg01Catalog(og01ZeroDb),
+      (error) => {
+        assert.equal(
+          error.message,
+          'expected exactly ONE active scoring_model row, found 0 (coverage cannot be derived unambiguously; set SCORING_MODEL_PIN=<name@version> to choose one)',
+          failure('OG-01 unpinned with zero active models (owner: scripts/lib/og01-catalog.js)', 'expected exactly ONE active scoring_model row, found 0 (coverage cannot be derived unambiguously; set SCORING_MODEL_PIN=<name@version> to choose one)', error.message)
+        );
+        return true;
+      }
+    );
+    assert.equal(og01ZeroDb.calls.length, 1, failure('OG-01 unpinned zero-row refusal issues one statement (owner: scripts/lib/og01-catalog.js)', 1, og01ZeroDb.calls.length));
+
+    // Exactly one ACTIVE row: accepted, and the selected model is what the
+    // catalog reports (the success case the zero/two-row refusals must not hide).
+    const selected = {
+      id: 'only-active',
+      name: 'launch-v2',
+      version: '2.4.0',
+      role_weights: { CPU: { performance: 1 } },
+    };
+    const og01OneDb = makeCatalogDb({ models: [selected] });
+    const catalog = await og01Catalog.loadOg01Catalog(og01OneDb);
+    assert.deepEqual(
+      catalog.model,
+      { id: 'only-active', name: 'launch-v2', version: '2.4.0' },
+      failure('OG-01 unpinned with exactly one active model returns the selected model (owner: scripts/lib/og01-catalog.js)', { id: 'only-active', name: 'launch-v2', version: '2.4.0' }, catalog.model)
+    );
+    assert.equal(og01OneDb.calls.length, 3, failure('OG-01 success reads the model then products and offers (owner: scripts/lib/og01-catalog.js)', 3, og01OneDb.calls.length));
+    assert.equal(og01OneDb.calls[0].params, undefined, failure('OG-01 unpinned success takes no model parameters (owner: scripts/lib/og01-catalog.js)', undefined, og01OneDb.calls[0].params));
+  });
+
+  // OG-01 environment precedence: with no explicit pin, SCORING_MODEL_PIN selects
+  // the model by name@version; an explicit options.pin overrides a conflicting
+  // environment value. Both use the pinned role_weights projection.
+  await withScoringModelPin('env-model@9.9.9', async () => {
+    const envDb = makeCatalogDb({
+      models: [
+        { id: 'env-row', name: 'env-model', version: '9.9.9', role_weights: { CPU: { performance: 1 } } },
+      ],
+    });
+    const envCatalog = await og01Catalog.loadOg01Catalog(envDb);
+    assert.ok(envDb.calls[0].sql.includes('WHERE is_active = true AND name = $1 AND version = $2'), failure('OG-01 environment pin uses the pinned SQL (owner: scripts/lib/og01-catalog.js)', 'WHERE is_active = true AND name = $1 AND version = $2', envDb.calls[0].sql));
+    assert.deepEqual(envDb.calls[0].params, ['env-model', '9.9.9'], failure('OG-01 environment pin parameters (owner: scripts/lib/og01-catalog.js)', ['env-model', '9.9.9'], envDb.calls[0].params));
+    assert.deepEqual(envCatalog.model, { id: 'env-row', name: 'env-model', version: '9.9.9' }, failure('OG-01 environment pin selects the pinned model (owner: scripts/lib/og01-catalog.js)', { id: 'env-row', name: 'env-model', version: '9.9.9' }, envCatalog.model));
+
+    // A different explicit pin wins over the environment value.
+    const overrideDb = makeCatalogDb({
+      models: [
+        { id: 'explicit-row', name: 'launch-v2', version: '2.4.0', role_weights: { CPU: { performance: 1 } } },
+      ],
+    });
+    const overrideCatalog = await og01Catalog.loadOg01Catalog(overrideDb, { pin: 'launch-v2@2.4.0' });
+    assert.deepEqual(overrideDb.calls[0].params, ['launch-v2', '2.4.0'], failure('OG-01 explicit pin overrides the environment pin (owner: scripts/lib/og01-catalog.js)', ['launch-v2', '2.4.0'], overrideDb.calls[0].params));
+    assert.deepEqual(overrideCatalog.model, { id: 'explicit-row', name: 'launch-v2', version: '2.4.0' }, failure('OG-01 explicit pin selects the explicit model (owner: scripts/lib/og01-catalog.js)', { id: 'explicit-row', name: 'launch-v2', version: '2.4.0' }, overrideCatalog.model));
+  });
 
   // OG-01 pinned: uses the pinned role_weights SQL with [name, version].
   const og01PinnedDb = makeDb([]);
