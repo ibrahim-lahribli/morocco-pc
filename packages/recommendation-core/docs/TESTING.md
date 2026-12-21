@@ -54,8 +54,9 @@ It pins, exactly:
 
 It excludes the named free-text field `explanation` (`TEXT_EXCLUDED_FIELDS`); the test rejects any
 entry key outside the pinned projection and that exclusion list (plus the by-reference `build`).
-What remains unpinned is the prose: clause labels, clause order and separators in the explanation
-string. Currency is `MAD` in every scenario (R-20 single currency, no discriminating case), so the
+The presence and literal rendering of each explanation clause are not asserted; only the
+structured facts behind them are pinned. What remains unpinned is the prose: clause labels, clause
+order and separators in the explanation string. Currency is `MAD` in every scenario (R-20 single currency, no discriminating case), so the
 pinned currency values cannot catch a currency-formatting defect against another currency.
 Generated ids (`build_candidate_ids`, `recommendation_result_ids`), `engine_version` and timestamps
 are out of scope: `randomUUID()` and `engine_version` belong to persistence / `full-run.js`, and the

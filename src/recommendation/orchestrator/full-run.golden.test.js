@@ -42,11 +42,12 @@
 // Excluded (named, frozen): TEXT_EXCLUDED_FIELDS = ['explanation']. Every actual
 // entry is checked to carry no key outside its pinned projection other than the
 // named excluded field (and the by-reference `build`, asserted to be one of the
-// input builds). What remains unpinned is the prose: clause labels, clause
-// order and separators in the explanation string. Currency is MAD in every
-// scenario (R-20 single currency, no discriminating case), so the pinned
-// currency values cannot catch a currency-formatting defect against another
-// currency.
+// input builds). The presence and literal rendering of each explanation clause
+// are not asserted; only the structured facts behind them are pinned. What
+// remains unpinned is the prose: clause labels, clause order and separators in
+// the explanation string. Currency is MAD in every scenario (R-20 single
+// currency, no discriminating case), so the pinned currency values cannot catch
+// a currency-formatting defect against another currency.
 //
 // Volatile fields:
 //   - explanation: excluded (free text, Option B).
