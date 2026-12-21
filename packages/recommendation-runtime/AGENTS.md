@@ -42,6 +42,7 @@ npm run test:scripts                              # includes runtime-package-exp
   (`test/composite-lifecycle.test.js`) must stay **MIGRATED** — never restore a composite barrel or
   an old-path shim.
 - The orchestrator's pure adapter is `src/core-entry.js`; import pure names from there, not from
-  deep core paths.
+  deep core paths. The single relative core reach is pinned by `test/core-reach.test.js` (R-44); see
+  README "How runtime reaches core".
 - Write-capable tests use `TEST_DATABASE_URL` through `@morocco-pc/database-guard`; a real DB write
   needs a recorded restore point (root `AGENTS.md` hard rules, `database/recipes/`).

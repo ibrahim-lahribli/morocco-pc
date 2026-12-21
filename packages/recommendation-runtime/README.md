@@ -30,6 +30,27 @@ composites and all old-path shims were deleted by step 6c/6d; see `docs/MIXED_BA
 - Clock reads are forbidden except `new Date(value)`; "now" comes from the database or the caller.
   `randomUUID()` is the only randomness (persisted ids).
 
+## How runtime reaches core
+
+- Core is reached through ONE relative require: `src/core-entry.js` uses
+  `require('../../recommendation-core')` (the core package root). Every other runtime module
+  imports `../core-entry`, never core directly.
+- The relative path is deliberate (R-44, Option 2). The repository has no npm workspaces and no
+  registry install for `packages/*`; npm does not install a `file:`-linked package's own `file:`
+  dependency (measured in the R-44 memo), so a declared dependency would break `api-standalone`
+  and the Docker image. `DECISIONS.md` E1 also says specifier form is not the rule. The
+  "declares no dependencies" assertion in `test/boundary.test.js` is unchanged.
+- The gate is `test/core-reach.test.js`. It fails if any other `src/**` file reaches core by any
+  route, if `src/core-entry.js` uses any specifier other than `../../recommendation-core`, or if
+  that specifier stops resolving to the sibling `packages/recommendation-core` package named
+  `@morocco-pc/recommendation-core`.
+- Accepted limitation: a relative path resolves through core's `main`, so core's `exports` map
+  is NOT consulted at load time. A new unexported deep path added inside `src/core-entry.js` is
+  caught by the exact-specifier assertion of the gate, not by Node resolution.
+- Flip condition: re-open R-44 and revisit a declared dependency if the owner adds npm
+  workspaces, or if `npm --install-links` is proven to work for `apps/api` and the Docker image
+  (not tested).
+
 ## Layout
 
 - `src/index.js` — root namespace object.

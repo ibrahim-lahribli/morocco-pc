@@ -7,8 +7,12 @@ no randomness and no environment reads; the runtime loaders, persistence and orc
 
 ## Consumers
 
-- `@morocco-pc/recommendation-runtime` and `apps/api` consume the package by its declared package
-  subpaths (`@morocco-pc/recommendation-core/<namespace>`), never by deep `src/` paths.
+- `apps/api` consumes the package by its declared package subpaths
+  (`@morocco-pc/recommendation-core/<namespace>`), never by deep `src/` paths.
+- `@morocco-pc/recommendation-runtime` reaches the package ROOT by relative path
+  (`../../recommendation-core` from `src/core-entry.js`, the single adapter), never by deep `src/`
+  paths; `packages/recommendation-runtime/test/core-reach.test.js` pins that reach (R-44). That
+  path resolves through `main`, so the `exports` map is not consulted for it (accepted limitation).
 - The API's single engine-reaching module is `apps/api/src/engine.js`; it imports the assembly,
   candidates, retention and scoring namespaces plus the runtime orchestrator and loaders.
 
