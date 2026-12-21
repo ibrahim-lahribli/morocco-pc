@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "note": "R-31 second-half golden manifest: the chosen first-half scenarios (test/golden/expected/<ID>.json) replayed through rankBuilds -> selectArchetypes -> explainSelection. The IDs are the coverage set; the expected outputs live in test/golden/second-half/expected/<ID>.json and are never regenerated automatically.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "use_case": "GAMING",
+      "priority": 3,
+      "budget": 5000,
+      "why": "Empty ranked (0 builds / 0 pairs) -> the single EMPTY_RANKED reason code and archetypes: []."
+    },
+    {
+      "id": "S20",
+      "use_case": "GAMING",
+      "priority": 3,
+      "budget": 7700,
+      "why": "Maximum collapse at the boundary budget (1 build / 1 pair): 1 archetype plus NO_BALANCED_CANDIDATE and NO_VALUE_CANDIDATE."
+    },
+    {
+      "id": "S02",
+      "use_case": "GAMING",
+      "priority": 3,
+      "budget": 8000,
+      "why": "Budget-tight + collapse + tie (4 builds / 2 pairs for 3 strategies): a score 47.71 x2 tie at equal price 7876 is decided by the signature code-unit tie-break, plus NO_VALUE_CANDIDATE."
+    },
+    {
+      "id": "S17",
+      "use_case": "OFFICE",
+      "priority": 3,
+      "budget": 6000,
+      "why": "iGPU collapse (4 builds / 2 pairs, no GPU role -> pair key 'OMITTED'); archetype_objectives {VALUE .4, BALANCED .4, PERFORMANCE .2} drives objectiveOrder and PERFORMANCE degrades with NO_PERFORMANCE_CANDIDATE."
+    },
+    {
+      "id": "S03",
+      "use_case": "GAMING",
+      "priority": 3,
+      "budget": 12000,
+      "why": "Core full-width case (25 builds / 13 pairs); two price-equal score tie groups (63.78 x2, 50.23 x2) pin the signature tie-break and all three archetypes survive."
+    },
+    {
+      "id": "S10",
+      "use_case": "GAMING",
+      "priority": 1,
+      "budget": 12000,
+      "why": "strategyOrder(priority 1) = VALUE / PERFORMANCE / BALANCED, the same 25-build set as S03 with the output order moved."
+    },
+    {
+      "id": "S11",
+      "use_case": "GAMING",
+      "priority": 5,
+      "budget": 12000,
+      "why": "strategyOrder(priority 5) = PERFORMANCE / BALANCED / VALUE, pinning the high-priority output order."
+    },
+    {
+      "id": "S14",
+      "use_case": "WORKSTATION",
+      "priority": 3,
+      "budget": 12000,
+      "why": "Five price-equal score tie groups (63.78, 60.73, 59.29, 58.12, 50.23) and archetype_objectives {VALUE .2, BALANCED .4, PERFORMANCE .4} drive objectiveOrder to BALANCED / PERFORMANCE / VALUE."
+    },
+    {
+      "id": "S19",
+      "use_case": "OFFICE",
+      "priority": 3,
+      "budget": 10000,
+      "why": "iGPU at width (20 builds / 10 pairs) with a 56.56 x2 tie and objectives {VALUE .4, BALANCED .4, PERFORMANCE .2} -> objectiveOrder BALANCED / VALUE / PERFORMANCE with all three archetypes."
+    }
+  ]
+}
