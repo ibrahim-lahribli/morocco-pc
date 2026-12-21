@@ -31,6 +31,7 @@ const path = require('node:path');
 
 const ranking = require('../../../packages/recommendation-core/src/ranking/index');
 const explanation = require('../../../packages/recommendation-core/src/explanation/index');
+const { projectExplanationFacts } = require('./explanation-facts');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
 const GOLDEN_DIR = path.join(REPO_ROOT, 'test', 'golden');
@@ -118,7 +119,8 @@ function firstByteDiff(actual, expected) {
 }
 
 // ---------------------------------------------------------------------------
-// Projection (Option B: decisions, ids, scores and reason codes; not prose)
+// Projection (Option B: decisions, ids, scores, reason codes and structured
+// explanation facts; not prose)
 // ---------------------------------------------------------------------------
 
 function projectRankedEntry(entry) {
@@ -175,6 +177,12 @@ function projectScenario(id) {
     contributions: input.contributions,
     budget: input.budget,
   });
+  const explanationFacts = projectExplanationFacts({
+    builds,
+    contributions: input.contributions,
+    explained,
+    budget: input.budget,
+  });
 
   return {
     scenario_id: id,
@@ -186,6 +194,7 @@ function projectScenario(id) {
     archetypes: selection.archetypes.map(projectArchetypeEntry),
     reason_codes: Array.from(selection.reason_codes),
     explained: explained.map(projectArchetypeEntry),
+    explanation_facts: explanationFacts,
   };
 }
 

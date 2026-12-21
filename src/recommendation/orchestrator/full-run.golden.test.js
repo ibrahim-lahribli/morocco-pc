@@ -29,6 +29,12 @@
 //   - explainSelection: the same projection again (proving order and values
 //     survive Engine 6), plus explanation asserted only as a non-empty string
 //     (validate-selected.js requires non-empty after trim).
+//   - explanation_facts: the structured data behind the explanation string,
+//     derived from build-facts (never parsed from prose): budget amount and
+//     currency, each explained entry's build currency, dominant role/type,
+//     UNKNOWN roles in EXPANSION_ORDER, and BIOS requirement versions in
+//     first-seen, de-duplicated order. A handcrafted BIOS-bearing case pins a
+//     non-empty BIOS version list and its order, plus UNKNOWN role order.
 //   - numeric comparison reuses DECIMAL_PLACES = 6 + roundDeep on both sides,
 //     exactly like compute.golden.test.js (rankBuilds already emits round2
 //     values; this is belt-and-braces, not a loosened tolerance).
@@ -36,10 +42,11 @@
 // Excluded (named, frozen): TEXT_EXCLUDED_FIELDS = ['explanation']. Every actual
 // entry is checked to carry no key outside its pinned projection other than the
 // named excluded field (and the by-reference `build`, asserted to be one of the
-// input builds). The explanation's data sub-parts (rank, score, price, currency,
-// dominant role/type, BIOS requirements, UNKNOWN roles) are intentionally NOT
-// separately pinned: explain.js re-derives them from inputs this golden already
-// pins, and re-deriving them here would duplicate engine logic.
+// input builds). What remains unpinned is the prose: clause labels, clause
+// order and separators in the explanation string. Currency is MAD in every
+// scenario (R-20 single currency, no discriminating case), so the pinned
+// currency values cannot catch a currency-formatting defect against another
+// currency.
 //
 // Volatile fields:
 //   - explanation: excluded (free text, Option B).
@@ -68,6 +75,7 @@ const path = require('node:path');
 
 const ranking = require('../../../packages/recommendation-core/src/ranking/index');
 const explanation = require('../../../packages/recommendation-core/src/explanation/index');
+const { projectExplanationFacts } = require('../../../test/golden/second-half/explanation-facts');
 
 const GOLDEN_DIR = path.resolve(__dirname, '..', '..', '..', 'test', 'golden');
 const FIRST_HALF_EXPECTED_DIR = path.join(GOLDEN_DIR, 'expected');
@@ -199,8 +207,14 @@ function runScenario(id) {
     contributions: firstHalf.build_contributions,
     budget,
   });
+  const explanationFacts = projectExplanationFacts({
+    builds,
+    contributions: firstHalf.build_contributions,
+    explained,
+    budget,
+  });
 
-  return { builds, ranked, selection, explained };
+  return { builds, ranked, selection, explained, explanationFacts };
 }
 
 const scenarioIds = fs.readdirSync(EXPECTED_DIR)
@@ -298,10 +312,91 @@ describe('full-run.golden: every frozen second-half scenario replays to its capt
       );
     });
 
+    it(id + ': explanation structured facts moved', () => {
+      const run = runScenario(id);
+      const expected = readExpected(id);
+      assert.deepEqual(
+        roundDeep(run.explanationFacts),
+        roundDeep(expected.explanation_facts),
+        id + ': explanation structured facts moved'
+      );
+    });
+
     it(id + ' is deterministic across two freshly read runs', () => {
       const first = runScenario(id);
       const second = runScenario(id);
       assert.deepEqual(second, first, id + ': the second half is not deterministic');
     });
   }
+});
+
+describe('full-run.golden: handcrafted BIOS-bearing case', () => {
+  function component(role, status, notes = []) {
+    return {
+      component_role: role,
+      product_id: role + '-product',
+      product_variant_id: null,
+      category: 'x',
+      status,
+      price: { selected_price: 100, currency: 'MAD', store_id: null, price_checked_at: null },
+      compatibility_notes: notes,
+    };
+  }
+
+  it('pins BIOS requirement versions and order, plus UNKNOWN role order, from build-facts', () => {
+    const build = {
+      components: [
+        component('CPU', 'PASS', [{ source_status: 'CONDITIONAL', min_bios_version: '1.2.3' }]),
+        component('MOTHERBOARD', 'PASS', [{ source_status: 'CONDITIONAL', min_bios_version: '2.0' }]),
+        component('RAM', 'UNKNOWN'),
+        component('GPU', 'PASS', [{ source_status: 'CONDITIONAL', min_bios_version: '1.2.3' }]),
+        component('PSU', 'UNKNOWN'),
+        component('SSD_BOOT', 'PASS', [{ source_status: 'CONDITIONAL', min_bios_version: '3.1' }]),
+      ],
+      total_price: 9000,
+      currency: 'MAD',
+      unknown_pairwise_count: 0,
+    };
+    const entry = {
+      persisted_rank: 1,
+      build_score: 80,
+      total_price: 9000,
+      compatibility_status: 'UNKNOWN',
+      signature: 'CPU:cpu-product:|MOTHERBOARD:motherboard-product:|',
+      explanation: null,
+      build,
+    };
+    const contributions = [[
+      { role: 'CPU', type: 'PERFORMANCE', effective_score: 80, weight: 0.2 },
+    ]];
+    const budget = { amount: 10000, currency: 'MAD' };
+
+    const explained = explanation.explainSelection({
+      selected: [entry],
+      builds: [build],
+      contributions,
+      budget,
+    });
+
+    assert.equal(typeof explained[0].explanation, 'string');
+    assert.ok(explained[0].explanation.trim().length > 0);
+
+    const facts = projectExplanationFacts({
+      builds: [build],
+      contributions,
+      explained,
+      budget,
+    });
+
+    assert.deepEqual(facts, {
+      budget: { amount: 10000, currency: 'MAD' },
+      entries: [{
+        persisted_rank: 1,
+        build_currency: 'MAD',
+        dominant: { role: 'CPU', type: 'PERFORMANCE' },
+        unknown_roles: ['RAM', 'PSU'],
+        bios_requirements: ['1.2.3', '2.0', '3.1'],
+      }],
+    });
+  });
 });

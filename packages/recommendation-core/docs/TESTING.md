@@ -45,9 +45,18 @@ It pins, exactly:
   `reason_codes` array (degradation order, never sorted).
 - `explainSelection`: the same projection again (order and values survive Engine 6), with
   `explanation` asserted only as a non-empty string.
+- `explanation_facts`: the structured data behind the explanation string, derived from
+  `build-facts` (never parsed from prose): the budget amount and currency, each explained entry's
+  build currency, the dominant contribution's role and type, the UNKNOWN roles in
+  `EXPANSION_ORDER`, and the BIOS requirement versions (`min_bios_version`) in first-seen,
+  de-duplicated order. A handcrafted BIOS-bearing case pins a non-empty BIOS requirement list and
+  its order, plus UNKNOWN role order.
 
 It excludes the named free-text field `explanation` (`TEXT_EXCLUDED_FIELDS`); the test rejects any
 entry key outside the pinned projection and that exclusion list (plus the by-reference `build`).
+What remains unpinned is the prose: clause labels, clause order and separators in the explanation
+string. Currency is `MAD` in every scenario (R-20 single currency, no discriminating case), so the
+pinned currency values cannot catch a currency-formatting defect against another currency.
 Generated ids (`build_candidate_ids`, `recommendation_result_ids`), `engine_version` and timestamps
 are out of scope: `randomUUID()` and `engine_version` belong to persistence / `full-run.js`, and the
 three stages read no clock. `ranked`, `archetypes` and `reason_codes` are pinned as ordered arrays,
