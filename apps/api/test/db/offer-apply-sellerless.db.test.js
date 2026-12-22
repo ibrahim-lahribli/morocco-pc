@@ -28,13 +28,15 @@
  *      `store_offer` row and no `price_history` row appear, and the stored
  *      offer stays seller-less.
  *
- * TEST DATABASE ONLY. `resolveTestDbUrl` and the strict loopback assertion run
- * at module scope: a missing or shared environment, or a non-loopback target,
- * fails this file before any connection instead of skipping it. The runner
- * (`apps/api/test/run-db-tests.js`) excludes this file from a remote target.
- * This file does not load `.env`. Every write runs inside ONE transaction on a
- * dedicated client and is ROLLED BACK; residue is asserted LAST, scoped to this
- * test's own listing_identifier and ingestion ids.
+ * TEST DATABASE ONLY. `resolveTestDbUrl`, the ci / `ephemeral-eval` GitHub
+ * Actions job-context assertion and the strict loopback assertion run at module
+ * scope: a missing or shared environment, another job context, or a
+ * non-loopback target fails this file before any connection instead of skipping
+ * it. The runner (`apps/api/test/run-db-tests.js`) excludes this file outside
+ * that job context or target and loads no `.env`. This file does not load `.env`.
+ * Every write runs inside ONE transaction on a dedicated client and is ROLLED
+ * BACK; residue is asserted LAST, scoped to this test's own listing_identifier
+ * and ingestion ids.
  */
 
 const test = require('node:test');
@@ -52,6 +54,15 @@ const {
 
 // Module scope on purpose: an unusable environment fails the file, not a test.
 const POOL_CONFIG = resolveTestDbUrl(process.env);
+const EPHEMERAL_EVAL_CONTEXT = process.env.GITHUB_ACTIONS === 'true'
+  && process.env.GITHUB_JOB === 'ephemeral-eval'
+  && process.env.GITHUB_WORKFLOW === 'ci'
+  && ['push', 'pull_request', 'workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME);
+if (!EPHEMERAL_EVAL_CONTEXT) {
+  throw new Error(
+    'offer-apply-sellerless.db.test.js is ephemeral-PostgreSQL only: refusing to run outside the ci ephemeral-eval GitHub Actions job'
+  );
+}
 const TARGET_HOST = targetHost(POOL_CONFIG.connectionString);
 if (!LOOPBACK_HOSTS.has(TARGET_HOST)) {
   throw new Error(
