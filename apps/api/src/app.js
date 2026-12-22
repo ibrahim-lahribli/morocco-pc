@@ -56,6 +56,7 @@
  *     both.
  */
 
+const crypto = require('node:crypto');
 const net = require('node:net');
 
 const Fastify = require('fastify');
@@ -249,6 +250,9 @@ function buildApp(options) {
   const app = Fastify({
     logger: opts.logger === undefined ? false : opts.logger,
     bodyLimit: BODY_LIMIT_BYTES,
+    // The server mints every request id; a client-supplied header is ignored.
+    requestIdHeader: false,
+    genReqId: () => crypto.randomUUID(),
     // H-04: the router must not undercut the documented parameter bounds.
     // `routerOptions`, not the top-level `maxParamLength`: fastify@5.12 deprecates
     // the top-level spelling (FSTDEP022) and removes it in v6. The bound is
@@ -285,13 +289,22 @@ function buildApp(options) {
           request_id: request.id,
           method: request.method,
         }, 'request URL could not be parsed');
-        return reply.code(400).send({
-          error: 'MALFORMED_BODY',
-          message: 'Request URL could not be parsed',
-        });
+        return reply
+          .header('X-Request-Id', String(request.id))
+          .code(400)
+          .send({
+            error: 'MALFORMED_BODY',
+            message: 'Request URL could not be parsed',
+          });
       }
       return reply.send(error);
     },
+  });
+
+  // Every response carries the request id the server logs. The malformed-URL
+  // frameworkErrors path below never reaches this hook, so it sets the header too.
+  app.addHook('onRequest', async (request, reply) => {
+    reply.header('X-Request-Id', String(request.id));
   });
 
   // Injected collaborators. `pool` may be null in a unit test; nothing else may.
