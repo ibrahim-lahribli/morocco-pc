@@ -12,7 +12,7 @@ repository module, and presents persisted results. It owns no engine logic and s
   Docker, production mode and database role, region/latency, logging/OpenAPI, observability,
   testing and known limitations.
 - [AGENTS.md](AGENTS.md) — working rules, commands and traps.
-- [`contract/openapi-1.13.0.json`](../../contract/openapi-1.13.0.json) — authoritative OpenAPI
+- [`contract/openapi-1.14.0.json`](../../contract/openapi-1.14.0.json) — authoritative OpenAPI
   document served by `GET /v1/docs/json` and byte-compared by the snapshot test.
 - Root index: [`docs/README.md`](../../docs/README.md).
 

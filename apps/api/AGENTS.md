@@ -1,7 +1,7 @@
 # AGENTS.md — HTTP API
 
-Scope: `apps/api/**`. Start with `README.md`. The normative contract is `docs/CONTRACT.md` (v1.13.0) and operational material (running, DB target/role, deployment, observability, testing, limitations) is in `docs/OPERATIONS.md`; the authoritative OpenAPI
-document is `contract/openapi-1.13.0.json` (byte-compared by the snapshot test since step 3b moved it
+Scope: `apps/api/**`. Start with `README.md`. The normative contract is `docs/CONTRACT.md` (v1.14.0) and operational material (running, DB target/role, deployment, observability, testing, limitations) is in `docs/OPERATIONS.md`; the authoritative OpenAPI
+document is `contract/openapi-1.14.0.json` (byte-compared by the snapshot test since step 3b moved it
 out of this app's test directory). This layer owns the HTTP surface and nothing else: `engine.js` is the
 only module that reaches the engine, by package specifier since step 6b, and a test enforces it.
 

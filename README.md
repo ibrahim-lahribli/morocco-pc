@@ -60,7 +60,7 @@ npm run test:api         # validates the document and fails if it is stale
 ```
 
 The served document (`GET /v1/docs/json`) remains the byte-pinned contract in
-`contract/openapi-1.13.0.json`; the standalone document adds documentation without changing API
+`contract/openapi-1.14.0.json`; the standalone document adds documentation without changing API
 behaviour. Known bugs, inconsistencies and schemas intentionally not applied to the route
 definitions are listed in [`docs/openapi-findings.md`](docs/openapi-findings.md).
 

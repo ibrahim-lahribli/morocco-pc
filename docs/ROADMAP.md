@@ -28,7 +28,7 @@ Unchanged from `PLAN_PLATFORM_CONSTRAINTS.md`, and the same rules `AGENTS.md` §
 | Thing | State |
 |---|---|
 | Schema | 23 migrations; the repo intent is ledger **23** on shared, TEST and EU, but each live ledger is **not verifiable from the repo — owner to verify** with `run-migrations.js --check` against that database |
-| API | Fastify, contract **v1.13.0**, 11 registered routes (10 documented paths), contract `contract/openapi-1.13.0.json` |
+| API | Fastify, contract **v1.14.0**, 11 registered routes (10 documented paths), contract `contract/openapi-1.14.0.json` |
 | Deployed origins | **Repo intent: one** — `https://morocco-pc-api-eu.onrender.com` (Render Free, Frankfurt, declared by `render.yaml`), the private-beta host on the EU database. The last recorded live state answered `engine_version: "d2de4fb"`; what it runs today is **not verifiable from the repo — owner to verify** with `GET /v1/health` and the boot log line. Owner-verified 2026-12-04: `autoDeployTrigger: off` (matches `render.yaml`). API hosting: **Render recommended, owner decision pending**; Fly was never used, and after the 2026-12-04 owner verification that no Fly app exists, `fly.toml` was deleted 2026-12-07. The second Render service — the demo origin on the shared database — was **suspended 2026-11-06** (deletion pending, R-05) and is no longer a target. |
 | DB roles | `morocco_pc_api` is provisioned on shared and EU (self-check 21/21); the last recorded check said the EU host **uses it** (`check-deployed-role.js --target=env:TARGET_DATABASE_URL` PASS). That is dated evidence, not a live result: re-run the check before relying on it. The retired demo origin authenticated as `neondb_owner` (FAIL, session started 2026-11-06T18:12Z) until it was suspended that day |
 | Served scoring model | **Repo intent:** `render.yaml` pins `SCORING_MODEL_PIN: launch-v2@2.5.0` and seed 029 supplies that row; an unpinned database serves the newest ACTIVE row. **Live state is not verifiable from the repo — owner to verify** with `SELECT name, version, is_active FROM scoring_model ORDER BY name, version;` and the service boot line. The last recorded live state (2026-11-06) was `launch-v2@2.4.0` with 52 persisted passes; that is dated evidence, not today's pin |
@@ -81,7 +81,7 @@ V2 direction was abandoned (RFC §29), and V2 was archived off-repo — it was n
 
 The frontend is now `apps/web/` (PR #103, merge `59a8b22`): it has its own manifest and lockfile,
 `.github/workflows/web.yml`, and the consumer-side contract-drift gate (`check:api-types`, reading
-`contract/openapi-1.13.0.json`); `web.yml` triggers on `apps/web/**` and `contract/**`. See
+`contract/openapi-1.14.0.json`); `web.yml` triggers on `apps/web/**` and `contract/**`. See
 `apps/web/docs/`. Nothing is deployed: V1 was never deployed
 (owner dashboard verification 2026-12-04 — no Cloudflare worker, Git integration, KV, routes or domains);
 API hosting is **Render recommended, owner decision pending** (`morocco-pc-api-eu`, declared by

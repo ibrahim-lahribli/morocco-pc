@@ -10,9 +10,8 @@
  * without a provocation, an entry for a withdrawn status fails, and an
  * exception is allowed only with a named one-line reason.
  *
- * Header coverage (item 1.2): the x-ratelimit-* headers are asserted on the
- * 400/404/409/413/415/422/429/500/503 responses the table provokes, and
- * Retry-After is asserted on every 429. The 500 and 503 reachability comment
+ * Header coverage (item 1.2): the x-ratelimit-* headers and X-Request-Id are asserted on the
+ * 400/404/409/413/415/422/429/500/503 responses the table provokes, and Retry-After is asserted on every 429. The 500 and 503 reachability comment
  * lives beside the exception list in the helper: 503 is exercised for POST
  * /v1/recommendations, GET /v1/meta/options and GET /v1/presets; 500 is
  * exercised for every operation except GET /v1/health, whose handler catches
@@ -33,7 +32,7 @@ const {
   statusCoverageProblems,
 } = require('../helpers/status-reachability');
 
-const CONTRACT_PATH = path.join(__dirname, '..', '..', '..', '..', 'contract', 'openapi-1.13.0.json');
+const CONTRACT_PATH = path.join(__dirname, '..', '..', '..', '..', 'contract', 'openapi-1.14.0.json');
 const ERROR_HEADER_STATUSES = new Set(['400', '404', '409', '413', '415', '422', '429', '500', '503']);
 
 function readContract() {
@@ -53,7 +52,7 @@ test('the contract fixture used by the status table is the served contract', asy
   await app.ready();
   const served = app.swagger();
   await app.close();
-  assert.deepEqual(readContract(), served, 'contract/openapi-1.13.0.json is the served OpenAPI document');
+  assert.deepEqual(readContract(), served, 'contract/openapi-1.14.0.json is the served OpenAPI document');
 });
 
 test('every declared status has a provocation or a named exception, and no entry or exception is stale', () => {
@@ -86,6 +85,9 @@ test('every table entry provokes its declared status, with rate-limit headers on
 
     if (ERROR_HEADER_STATUSES.has(status)) {
       assertRateLimitHeaders(response, pair + ' ' + status);
+      const requestId = response.headers['x-request-id'];
+      assert.equal(typeof requestId, 'string', pair + ' ' + status + ' must carry X-Request-Id');
+      assert.ok(requestId.length > 0, pair + ' ' + status + ' X-Request-Id must not be empty');
       if (status === '429') {
         const retryAfter = response.headers['retry-after'];
         assert.equal(typeof retryAfter, 'string', pair + ' 429 must carry Retry-After');

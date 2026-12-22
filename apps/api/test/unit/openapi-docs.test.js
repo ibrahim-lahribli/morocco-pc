@@ -8,7 +8,7 @@
  * output plus the enrichment in apps/api/scripts/lib/openapi-docs.js. These
  * tests fail when the committed file is stale, when the OpenAPI 3.0 structure
  * is invalid, or when any documented example stops matching its schema. They do
- * not touch the served contract (contract/openapi-1.13.0.json), which remains
+ * not touch the served contract (contract/openapi-1.14.0.json), which remains
  * pinned by openapi-snapshot.test.js.
  */
 
@@ -251,7 +251,7 @@ test('the document declares no authentication and explains status, ranking and u
   const document = readCommitted();
   assert.deepEqual(document.security, []);
   assert.equal(document.openapi, '3.0.3');
-  assert.equal(document.info.version, '1.13.0');
+  assert.equal(document.info.version, '1.14.0');
   assert.ok(document.tags.length >= 5);
   for (const snippet of [
     'No authentication',
@@ -471,6 +471,8 @@ test('the health endpoint returns rate-limit headers, and both documents declare
     assert.equal(ok.headers['x-ratelimit-limit'], '120');
     assert.equal(ok.headers['x-ratelimit-remaining'], '119');
     assert.equal(typeof ok.headers['x-ratelimit-reset'], 'string');
+    assert.equal(typeof ok.headers['x-request-id'], 'string');
+    assert.ok(ok.headers['x-request-id'].length > 0, 'health carries the request id header');
     assert.equal(ok.headers['retry-after'], undefined, 'a non-limited response sends no Retry-After');
 
     let limited = null;
@@ -503,6 +505,13 @@ test('the health endpoint returns rate-limit headers, and both documents declare
         { type: 'string' },
         label + ' health 429 declares Retry-After as a string header'
       );
+      for (const status of ['200', '429', '500']) {
+        assert.deepEqual(
+          operation.responses[status].headers['X-Request-Id'].schema,
+          { type: 'string' },
+          label + ' health ' + status + ' declares X-Request-Id as a string header'
+        );
+      }
     }
 
     for (const [pathKey, pathItem] of Object.entries(served.paths)) {
@@ -514,6 +523,10 @@ test('the health endpoint returns rate-limit headers, and both documents declare
           assert.ok(standaloneResponse, 'standalone lacks ' + method + ' ' + pathKey + ' ' + status);
           const servedHeaders = servedResponse.headers || {};
           const standaloneHeaders = standaloneResponse.headers || {};
+          assert.ok(
+            servedHeaders['X-Request-Id'],
+            'served lacks X-Request-Id on ' + method + ' ' + pathKey + ' ' + status
+          );
           for (const [name, servedHeader] of Object.entries(servedHeaders)) {
             assert.ok(
               standaloneHeaders[name],

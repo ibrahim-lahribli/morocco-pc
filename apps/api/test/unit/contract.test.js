@@ -341,8 +341,8 @@ test('the OpenAPI document is served as JSON at /v1/docs/json', async () => {
   assert.equal(document.info.title, 'morocco-pc API');
   assert.equal(
     document.info.version,
-    '1.13.0',
-    'the contract version names the current surface (adds client-error responses and observed headers)'
+    '1.14.0',
+    'the contract version names the current surface (adds the X-Request-Id response header declaration)'
   );
   assert.ok(document.paths['/v1/recommendations'], 'the recommendation path is documented');
   assert.ok(document.paths['/v1/recommendations/{id}'], 'the read path is documented');

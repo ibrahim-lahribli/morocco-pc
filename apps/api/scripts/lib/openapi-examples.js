@@ -860,7 +860,7 @@ const openApiDocumentSample = {
   openapi: '3.0.3',
   info: {
     title: 'morocco-pc API',
-    version: '1.13.0',
+    version: '1.14.0',
   },
   paths: {},
 };

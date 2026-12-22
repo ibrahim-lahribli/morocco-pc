@@ -32,7 +32,7 @@ const INFO_DESCRIPTION = `Recommendation API over the morocco-pc engine. Prices 
 ## Authentication and transport
 - **No authentication.** Every route is public and anonymous; the document declares \`security: []\`. There are no API keys, cookies or auth headers.
 - Requests and responses use JSON (\`application/json\`). POST bodies are limited to **${BODY_LIMIT_BYTES} bytes (10 KiB)**; a larger body answers \`413 PAYLOAD_TOO_LARGE\`.
-- CORS is disabled by default: no \`Access-Control-Allow-Origin\` header is sent unless the deployment configures \`ALLOWED_ORIGINS\`. When enabled, \`Retry-After\` and \`X-Request-Id\` are exposed (note: the server does not currently send an \`X-Request-Id\` response header; \`request_id\` appears in the 429/500 JSON body). Preflight requests are handled by the \`OPTIONS *\` wildcard described in \`x-route-inventory\`.
+- CORS is disabled by default: no \`Access-Control-Allow-Origin\` header is sent unless the deployment configures \`ALLOWED_ORIGINS\`. When enabled, \`Retry-After\` and \`X-Request-Id\` are exposed. Every response (including errors) carries a server-generated \`X-Request-Id\` header matching the \`request_id\` in the 429/500 JSON body; a client-supplied \`X-Request-Id\` is ignored. Preflight requests are handled by the \`OPTIONS *\` wildcard described in \`x-route-inventory\`.
 - **Rate limits** are counted per route (not shared between routes) and keyed by \`request.ip\`: \`POST /v1/recommendations\`, the swap preview and the swap commit allow **30 requests/minute**; every other GET and HEAD, including \`GET /v1/docs/json\`, allows **120 requests/minute**. The key is \`request.ip\`, which reflects \`X-Forwarded-For\` only when \`TRUST_PROXY\` is configured; \`TRUST_PROXY\` is disabled by default, so callers behind a proxy may share one bucket unless the proxy is configured. The default rate-limit store is in-memory and is not shared across separate API instances: each instance counts and enforces its own limit. Every response (including HEAD, 304, errors and docs) carries \`x-ratelimit-limit\`, \`x-ratelimit-remaining\` and \`x-ratelimit-reset\`; a 429 also carries a dynamic \`Retry-After\` equal to the seconds remaining until the current window resets (not a constant 60; 60 is illustrative only).
 
 ## Error envelope
@@ -182,6 +182,11 @@ function decorateResponseHeaders(response, code, rateLimit, extraHeaders, cacheH
       example: '60',
     };
   }
+  response.headers['X-Request-Id'] = {
+    description: 'Server-generated request id (a UUID at runtime), identical to the request id in the server logs and (on 429/500) to the body request_id. A client-supplied X-Request-Id is ignored.',
+    schema: { type: 'string' },
+    example: examples.FICTIONAL_REQUEST_ID,
+  };
 }
 
 function decorateParameters(operation, parameterMeta) {
