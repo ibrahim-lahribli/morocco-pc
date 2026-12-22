@@ -35,6 +35,12 @@
  * never stringified, because `123` or `[object Object]` would satisfy condition 4
  * as seller evidence the file never stated.
  *
+ * `product_url` is the source link reused as `store_offer.product_url`. An absent,
+ * null or blank value normalizes to null and a string is trimmed. A `product_url`
+ * that is not a string (a JSON number, boolean, object or array) rejects the row
+ * (`PRODUCT_URL_NOT_A_STRING`) instead of being stringified into a link. No URL
+ * format validation is done here.
+ *
  * Validation never silently drops or repairs a row: every rejected row is
  * returned with its line number and one or more { field, reason } errors.
  */
@@ -180,6 +186,10 @@ function validateListings(rows, ctx) {
 
     if (row.seller !== undefined && row.seller !== null && typeof row.seller !== 'string') {
       pushError(errors, 'seller', 'SELLER_NOT_A_STRING');
+    }
+
+    if (row.product_url !== undefined && row.product_url !== null && typeof row.product_url !== 'string') {
+      pushError(errors, 'product_url', 'PRODUCT_URL_NOT_A_STRING');
     }
 
     let observedAt = null;

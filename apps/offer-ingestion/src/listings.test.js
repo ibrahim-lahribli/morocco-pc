@@ -211,3 +211,37 @@ test('a non-string seller rejects the row instead of becoming seller evidence', 
     assert.deepEqual(entry.errors, [{ field: 'seller', reason: 'SELLER_NOT_A_STRING' }]);
   });
 });
+
+test('a non-string product_url rejects the row instead of becoming a link', () => {
+  const rows = [
+    baseRow({ listing_identifier: 'L-1', product_url: 123 }),
+    baseRow({ listing_identifier: 'L-2', product_url: 0 }),
+    baseRow({ listing_identifier: 'L-3', product_url: false }),
+    baseRow({ listing_identifier: 'L-4', product_url: { href: 'https://example.test/p' } }),
+    baseRow({ listing_identifier: 'L-5', product_url: ['https://example.test/p'] }),
+  ];
+  const { valid, invalid } = validateListings(rows, { now: NOW, knownStores: new Set(['Seed UltraPC']) });
+  assert.equal(valid.length, 0);
+  assert.equal(invalid.length, 5);
+  invalid.forEach((entry) => {
+    assert.deepEqual(entry.errors, [{ field: 'product_url', reason: 'PRODUCT_URL_NOT_A_STRING' }]);
+  });
+});
+
+test('an absent, null or blank product_url normalizes to null and a string is trimmed', () => {
+  const { valid, invalid } = validateListings(
+    [
+      baseRow(),
+      baseRow({ listing_identifier: 'L-2', product_url: null }),
+      baseRow({ listing_identifier: 'L-3', product_url: '' }),
+      baseRow({ listing_identifier: 'L-4', product_url: '   ' }),
+      baseRow({ listing_identifier: 'L-5', product_url: '  https://example.test/p  ' }),
+    ],
+    { now: NOW, knownStores: new Set(['Seed UltraPC']) }
+  );
+  assert.equal(invalid.length, 0);
+  assert.deepEqual(
+    valid.map((listing) => listing.product_url),
+    [null, null, null, null, 'https://example.test/p']
+  );
+});
