@@ -27,6 +27,7 @@ const path = require('node:path');
 
 const compute = require('../../../packages/recommendation-runtime/src/orchestrator/compute');
 const retention = require('../../../packages/recommendation-core/src/retention/index');
+const { filtering } = require('../../../packages/recommendation-core');
 
 const GOLDEN_DIR = path.resolve(__dirname, '..', '..', '..', 'test', 'golden');
 const FIXTURE_DIR = path.join(GOLDEN_DIR, 'fixtures');
@@ -124,6 +125,14 @@ describe('compute.golden: every frozen scenario replays to its captured output',
     it(id + ' reproduces its frozen stage outputs', () => {
       const fixture = readFixture(id);
       const expected = readJson(EXPECTED_DIR, id);
+
+      // R-50: candidate filtering replays from its raw context before the
+      // assemble/score seam. Its output is checked against the frozen
+      // filterResult and is NOT fed into computeFromLoaded, which keeps the
+      // fixture's frozen filterResult as its input (Decision 17.3).
+      const filtered = filtering.filterCandidates(fixture.filteringContext);
+      assert.deepEqual(filtered, fixture.filterResult,
+        id + ': filterCandidates moved');
 
       // The derived policy inputs the live run used.
       const derived = deriveFrom(fixture);
