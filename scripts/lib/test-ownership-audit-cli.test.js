@@ -565,9 +565,9 @@ test('the ingest inventory reconciles the manifest-recorded listings.test.js edi
   assert.ok(listings, result.stdout);
   assert.equal(listings.kind, 'moved');
   assert.equal(listings.testsBefore, 7);
-  assert.equal(listings.testsAfter, 14);
+  assert.equal(listings.testsAfter, 16);
   assert.equal(listings.assertsBefore, 34);
-  assert.equal(listings.assertsAfter, 58);
+  assert.equal(listings.assertsAfter, 63);
 
   assert.match(result.stdout, /### Manifest-recorded edits \(batch offer-ingestion-a\)/);
   assert.match(result.stdout, /offer-ingestion-a-listings-test-edit/);
@@ -579,9 +579,9 @@ test('the ingest inventory reconciles the manifest-recorded listings.test.js edi
   assert.match(result.stdout, /offer-ingestion-a-manual-test-c03-type-edit/);
   assert.match(
     result.stdout,
-    /working tree equals destination blob at HEAD \(14 tests, 58 assertions\)/
+    /working tree equals destination blob at HEAD \(16 tests, 63 assertions\)/
   );
-  assert.match(result.stdout, /reconciliation: .*\(56 == 0 \+ 56\).*: PASS/);
+  assert.match(result.stdout, /reconciliation: .*\(61 == 0 \+ 61\).*: PASS/);
   assert.match(result.stdout, /nothing is unaccounted for/);
   assert.match(result.stdout, /audit: PASS/);
 });
@@ -602,11 +602,11 @@ test('a recorded edit does not authorize working-tree drift from the certified H
     assert.equal(result.status, 1, result.stdout);
     assert.match(
       result.stderr,
-      /working-tree test count \(15\) does not match the manifest-recorded destination at HEAD \(14\)/
+      /working-tree test count \(17\) does not match the manifest-recorded destination at HEAD \(16\)/
     );
     assert.match(
       result.stderr,
-      /working-tree assertion count \(59\) does not match the manifest-recorded destination at HEAD \(58\)/
+      /working-tree assertion count \(64\) does not match the manifest-recorded destination at HEAD \(63\)/
     );
   } finally {
     require('node:fs').rmSync(tmp, { recursive: true, force: true });
