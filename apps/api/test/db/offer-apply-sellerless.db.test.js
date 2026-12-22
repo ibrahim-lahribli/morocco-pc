@@ -18,15 +18,21 @@
  *      ingestion pipeline and is stored with `store_offer.seller_name IS NULL`:
  *      the column and every constraint accept NULL, and the shared VERIFIED
  *      definition refuses the row (MISSING_SELLER_NAME).
- *   2. Re-importing the same seller-less listing is a no-op: the plan reports
- *      it UNCHANGED, the apply layer issues no statement, no duplicate
+ *   2. Re-importing a listing that no longer names a seller clears a previously
+ *      stored `seller_name` to SQL NULL: the plan reports it CHANGED, the apply
+ *      layer updates the existing row in place, appends no `price_history` row
+ *      for the seller-only change, and replaces provenance without duplicating
+ *      it.
+ *   3. Re-importing the same already-seller-less listing is a no-op: the plan
+ *      reports it UNCHANGED, the apply layer issues no statement, no duplicate
  *      `store_offer` row and no `price_history` row appear, and the stored
  *      offer stays seller-less.
  *
- * TEST DATABASE ONLY. `resolveTestDbUrl` runs at module scope and throws when
- * TEST_DATABASE_URL is missing or targets the same host as DATABASE_URL, so a
- * missing or shared environment fails this file instead of skipping it. This
- * file does not load `.env`. Every write runs inside ONE transaction on a
+ * TEST DATABASE ONLY. `resolveTestDbUrl` and the strict loopback assertion run
+ * at module scope: a missing or shared environment, or a non-loopback target,
+ * fails this file before any connection instead of skipping it. The runner
+ * (`apps/api/test/run-db-tests.js`) excludes this file from a remote target.
+ * This file does not load `.env`. Every write runs inside ONE transaction on a
  * dedicated client and is ROLLED BACK; residue is asserted LAST, scoped to this
  * test's own listing_identifier and ingestion ids.
  */
@@ -37,6 +43,7 @@ const { randomUUID } = require('node:crypto');
 const { Client } = require('pg');
 
 const { resolveTestDbUrl } = require('@morocco-pc/database-guard');
+const { targetHost, LOOPBACK_HOSTS } = require('../helpers/contract-fixture');
 const { runIngestion } = require('../../../offer-ingestion/src');
 const {
   PROVENANCE_CLASSES,
@@ -45,6 +52,12 @@ const {
 
 // Module scope on purpose: an unusable environment fails the file, not a test.
 const POOL_CONFIG = resolveTestDbUrl(process.env);
+const TARGET_HOST = targetHost(POOL_CONFIG.connectionString);
+if (!LOOPBACK_HOSTS.has(TARGET_HOST)) {
+  throw new Error(
+    'offer-apply-sellerless.db.test.js is ephemeral-PostgreSQL only: refusing a non-loopback TEST_DATABASE_URL target'
+  );
+}
 
 function createClient() {
   return new Client({
@@ -77,6 +90,11 @@ async function pickStoreAndEntry(client) {
   assert.ok(entry, 'the database must hold at least one ACTIVE variant-keyed product with a slug');
 
   return { store, entry };
+}
+
+/** A raw manual-adapter row that names a seller. */
+function listingWithSeller(store, entry, identifier, observedAt, seller) {
+  return Object.assign(sellerlessListing(store, entry, identifier, observedAt), { seller });
 }
 
 /** A raw manual-adapter row that names NO seller. */
@@ -219,8 +237,71 @@ test('R-47: a seller-less listing writes a store_offer with seller_name NULL (ap
   });
 });
 
-test('R-47: a seller-less re-import of the same listing is UNCHANGED and writes nothing (apply.js on PostgreSQL)', async () => {
-  const identifier = 'r47-sellerless-reimport-' + randomUUID();
+test('R-47: a seller-less re-import clears a stored seller_name to NULL without history (apply.js on PostgreSQL)', async () => {
+  const identifier = 'r47-sellerless-clear-' + randomUUID();
+  const ingestionIds = [];
+
+  await withRolledBackClient(identifier, ingestionIds, async (client) => {
+    const { store, entry } = await pickStoreAndEntry(client);
+    const observedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const withSeller = listingWithSeller(store, entry, identifier, observedAt, store.name);
+    const withoutSeller = sellerlessListing(store, entry, identifier, observedAt);
+
+    const first = await runIngestion(client, {
+      rows: [withSeller],
+      mode: 'commit',
+      now: new Date(),
+      sourceIdentifier: 'offer-apply-sellerless-test.csv',
+      rawText: JSON.stringify(withSeller),
+    });
+    ingestionIds.push(first.ingestionRecordId);
+    assert.deepEqual(first.applied, { inserted: 1, updated: 0, history: 0, reviews: 0 });
+
+    const before = await fetchStoredOffer(client, store.id, identifier);
+    assert.equal(before.length, 1, 'the first import wrote one store_offer row');
+    const offerBefore = before[0];
+    assert.equal(offerBefore.seller_name, store.name, 'the first import stored the named seller');
+
+    // Same listing, now without a seller: the stored seller_name must be cleared.
+    const second = await runIngestion(client, {
+      rows: [withoutSeller],
+      mode: 'commit',
+      now: new Date(),
+      sourceIdentifier: 'offer-apply-sellerless-test.csv',
+      rawText: JSON.stringify(withoutSeller),
+    });
+    ingestionIds.push(second.ingestionRecordId);
+
+    assert.equal(second.counts.changed, 1, 'the seller-only change is planned as CHANGED');
+    assert.equal(second.counts.new, 0);
+    assert.equal(second.counts.unchanged, 0);
+    assert.equal(second.counts.rejected, 0);
+    assert.deepEqual(second.applied, { inserted: 0, updated: 1, history: 0, reviews: 0 });
+
+    const after = await fetchStoredOffer(client, store.id, identifier);
+    assert.equal(after.length, 1, 'the re-import updates the existing row instead of inserting another');
+    const offerAfter = after[0];
+    assert.equal(offerAfter.id, offerBefore.id, 'the same stored offer row is updated in place');
+    assert.equal(offerAfter.seller_name, null, 'the seller-less re-import clears seller_name to SQL NULL');
+    assert.equal(offerClassOf(offerAfter, store), PROVENANCE_CLASSES.MISSING_SELLER_NAME);
+
+    const history = (await client.query(
+      'SELECT count(*)::int AS n FROM price_history WHERE store_offer_id = $1',
+      [offerAfter.id]
+    )).rows[0].n;
+    assert.equal(Number(history), 0, 'a seller-only change appends no price_history row');
+
+    const provenance = (await client.query(
+      "SELECT count(*)::int AS n FROM spec_provenance"
+        + " WHERE target_table = 'store_offer' AND target_id = $1",
+      [offerAfter.id]
+    )).rows[0].n;
+    assert.equal(Number(provenance), 1, 'the changed re-import replaces provenance without duplicating it');
+  });
+});
+
+test('R-47: a seller-less re-import of the same seller-less listing is UNCHANGED and writes nothing (apply.js on PostgreSQL)', async () => {
+  const identifier = 'r47-sellerless-noop-' + randomUUID();
   const ingestionIds = [];
 
   await withRolledBackClient(identifier, ingestionIds, async (client) => {

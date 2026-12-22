@@ -31,7 +31,11 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const { resolveTestDbUrl } = require('@morocco-pc/database-guard');
-const { assertLocalTarget } = require('./helpers/contract-fixture');
+const {
+  assertLocalTarget,
+  targetHost,
+  LOOPBACK_HOSTS,
+} = require('./helpers/contract-fixture');
 
 const DB_DIR = path.join(__dirname, 'db');
 
@@ -62,10 +66,24 @@ try {
   console.error('test:api:db: excluding contract.db.test.js - ' + error.message);
 }
 
+// offer-apply-sellerless.db.test.js is ephemeral-PostgreSQL only. It carries its
+// own strict loopback assertion, so a remote TEST branch (the recurring-gates
+// run) leaves it out rather than failing the whole suite.
+let loopbackTarget = false;
+try {
+  loopbackTarget = LOOPBACK_HOSTS.has(targetHost(testDbConfig.connectionString));
+} catch (error) {
+  fail('cannot run - ' + error.message);
+}
+if (!loopbackTarget) {
+  console.error('test:api:db: excluding offer-apply-sellerless.db.test.js - target is not loopback (ephemeral PostgreSQL only)');
+}
+
 const files = fs.existsSync(DB_DIR)
   ? fs.readdirSync(DB_DIR)
     .filter((name) => name.endsWith('.db.test.js'))
     .filter((name) => contractFixtureReachable || name !== 'contract.db.test.js')
+    .filter((name) => loopbackTarget || name !== 'offer-apply-sellerless.db.test.js')
     .sort()
     .map((name) => path.join(DB_DIR, name))
   : [];
