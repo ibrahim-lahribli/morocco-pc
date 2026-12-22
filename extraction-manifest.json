@@ -707,6 +707,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-18",
           "approval_ref": "audit e045383 C-03"
+        },
+        {
+          "id": "offer-ingestion-a-listings-product-url-edit",
+          "destination": "apps/offer-ingestion/src/listings.js",
+          "edit_commit": "a848c5135c6bc1423642687ededac34217ab4090",
+          "previous_commit": "3fba3400b71e4446b2daa6449246ed2df151c048",
+          "previous_blob": "3c64296f8674b6a71c75916c0fd6f1bb46d42a14",
+          "new_blob": "6861dd52a9d341bfa17ee31472eb241c2c57ecaa",
+          "reason": "R-47 follow-up: a non-string product_url rejects the row (PRODUCT_URL_NOT_A_STRING) instead of becoming a link",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-22",
+          "approval_ref": "R-47 product_url guard"
         }
       ]
     }
