@@ -34,7 +34,7 @@ that second date; the rows above are the original record and are not rewritten.
 | Commit | `dd73fcbd8d2ead7acfde10825f607d2c52941715` (the M-06 test commit on `fix/m06-web-error-states`) |
 | Date checked | 2026-12-23 |
 | `npm run verify` | exit 0 — final line `verify: PASS — typecheck, unit, tokens:gate, api:types, e2e` |
-| Unit tests | 52 tests, 50 pass, 0 fail, 2 skipped (`npm run test:unit`; the skips are the POSIX-signal `start` wrapper cases) |
+| Unit tests | 52 tests, 50 pass, 0 fail, 2 skipped (`npm run test:unit`; the skips are the POSIX-signal `start` wrapper cases, which run on CI's Node 22) |
 | Browser tests | 92 pass (`npx playwright test`, part of `npm run verify`) |
 | Design-token gate | 49 files scanned (`npm run check:tokens`) |
 | Contract-drift gate | contract `1.14.0`, 10 allowlisted paths, byte-equal `lib/api/schema.d.ts` (`npm run check:api-types`) |

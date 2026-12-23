@@ -149,16 +149,25 @@ test("shared read: an unresponsive upstream is abandoned at the timeout", async 
       timeoutMs: 25,
       fetchImpl: (url, init) =>
         new Promise((_, reject) => {
-          init.signal.addEventListener("abort", () =>
-            reject(init.signal.reason),
+          // A ref'd watchdog, not a bare pending promise: the signal from
+          // AbortSignal.timeout carries an unref'd timer, so a mock that never
+          // settles leaves the event loop with nothing to wait on and Node 22's
+          // test runner cancels the file instead of waiting for the abort.
+          const watchdog = setTimeout(
+            () => reject(new Error("the abort signal never fired")),
+            3_000,
           );
+          init.signal.addEventListener("abort", () => {
+            clearTimeout(watchdog);
+            reject(init.signal.reason);
+          });
         }),
     }),
   ).catch((caught) => caught);
 
   assert.ok(error instanceof ApiError);
   assert.equal(error.failure.kind, "network");
-  assert.ok(Date.now() - started < 5_000, "the timeout actually fired");
+  assert.ok(Date.now() - started < 2_000, "the timeout actually fired");
   assert.equal(
     SHARED_FETCH_TIMEOUT_MS,
     30_000,

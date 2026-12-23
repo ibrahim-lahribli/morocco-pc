@@ -126,7 +126,7 @@ instead. This is dead code, not a rule.
 | 9.3 | The forwarded response header set is exactly `content-type`, `retry-after`, `x-request-id` | `app/v1/[...path]/route.ts:12-16,74-78` | `e2e/proxy-forwarding.spec.ts:104-129` (GET status and the three headers survive), `:131-157` (POST body and content-type), `:159-178` (a 429 keeps its status, `Retry-After` and `X-Request-Id`) — **all against a mocked upstream** |
 | 9.4 | An upstream throw is refused 503 `UPSTREAM_UNAVAILABLE` | `app/v1/[...path]/route.ts:67-72` | **no gate** |
 | 9.5 | The contract-drift gate pins the contract version, the ten-path allowlist and a byte-equal regeneration | `scripts/check-api-types.mjs:28-34,36,48-53,63-75,98-110` | Runs as step 4 of `scripts/verify.mjs:19`. Path count also pinned by `test/proxy.test.mjs:22` |
-| 9.6 | The share route is the one server-side read that reaches `API_BASE_URL` directly, and it separates an unknown id from an outage | `lib/api/server-recommendation.ts:31-79` — origin `:35-43`, `encodeURIComponent` `:47`, `cache: "no-store"` + `AbortSignal.timeout` `:51-56`, 404 `:61`, every other non-ok `:64-68`, non-JSON `:70-78` | `test/server-recommendation.test.mjs:37-191` — a 200 body passes through unchanged, the id is encoded, only an upstream 404 is `not-found`, a 429 keeps its parsed wait, a refused connection / a timeout / a non-JSON 200 / an unset origin are failures and never `not-found`; `e2e/share-route.spec.ts:111-126` — the route performs exactly one such read per request |
+| 9.6 | The share route is the one server-side read that reaches `API_BASE_URL` directly, and it separates an unknown id from an outage | `lib/api/server-recommendation.ts:31-79` — origin `:35-43`, `encodeURIComponent` `:47`, `cache: "no-store"` + `AbortSignal.timeout` `:51-56`, 404 `:61`, every other non-ok `:64-68`, non-JSON `:70-78` | `test/server-recommendation.test.mjs:37-200` — a 200 body passes through unchanged, the id is encoded, only an upstream 404 is `not-found`, a 429 keeps its parsed wait, a refused connection / a timeout / a non-JSON 200 / an unset origin are failures and never `not-found`; `e2e/share-route.spec.ts:111-126` — the route performs exactly one such read per request |
 
 ## 10. Design tokens
 
@@ -182,7 +182,7 @@ These are implemented but unproven by any test. They are reported, not counted a
     at `components/step3-content.tsx:103-106` is never exercised: `e2e/share-route.spec.ts:302-330`
     waits it out in a visible tab.
 12. A real 30-second upstream hang (rule 9.6). The abort is proven against an injected `fetch`
-    (`test/server-recommendation.test.mjs:145-168`), never against a browser holding a connection
+    (`test/server-recommendation.test.mjs:145-177`), never against a browser holding a connection
     open that long.
 13. That a 429, a 503 and a 500 on `/c/[id]` render one screen (rules 7.17, 8.8). The collapse is
     asserted; nothing renders the difference, so nothing can regress it.

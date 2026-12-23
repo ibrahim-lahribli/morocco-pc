@@ -212,7 +212,7 @@ effect after a restart without a rebuild. Two modules import it — `app/v1/[...
 `lib/api/server-recommendation.ts` — and both are server-only: the first is a route handler, the
 second is imported solely by `app/c/[id]/page.tsx`. Nothing under `components/` and nothing the
 browser boots imports `base-url.ts`, so the origin never enters a client bundle.
-`test/proxy.test.mjs:43-56` and `test/server-recommendation.test.mjs:182-191` prove the unset and
+`test/proxy.test.mjs:43-56` and `test/server-recommendation.test.mjs:191-200` prove the unset and
 blank cases; the browser-facing refusal is gated by `e2e/proxy.spec.ts:27-36`.
 
 The variable was renamed from `NEXT_PUBLIC_API_BASE_URL` to `API_BASE_URL` in `5ec16b6`. Documents
@@ -318,6 +318,17 @@ Triggers on `push` and `pull_request` to `apps/web/**`, `contract/**` and
 | Browser tests | `npx playwright test` | The 92 browser tests, against a self-started server with `API_BASE_URL=""` — and, in `e2e/share-route.spec.ts`, against a local stub on 9912 so the statuses are the route's own answers |
 
 No secrets, no database, no live API.
+
+The job runs Node 22 and the development host these documents were measured on runs Node 24, so a
+unit case must pass on both. One of them depends on that difference.
+`test/server-recommendation.test.mjs:145-177` holds a ref'd watchdog timer on purpose: the signal
+from `AbortSignal.timeout` carries an **unref'd** timer, so a fetch mock that never settles leaves
+the event loop with nothing to wait on, and the Node 22 runner answers
+`Promise resolution is still pending but the event loop has already resolved`, cancelling the last
+three cases of the file (`pass 49, cancelled 3`, exit 1, run `51351754705`). The Node 24 runner keeps
+a handle of its own, so the same code passes locally and the defect is invisible there. On Node 22 the
+two POSIX `start` wrapper cases run instead of skipping, so CI reports 52 pass and 0 skipped where the
+local run above reports 50 and 2.
 
 ### 7.2 `.github/workflows/ci.yml` — no path filter, and it never touches `apps/web`
 
