@@ -5,7 +5,7 @@ application code, scoring, ranking or migrations.
 
 - Test suite: `apps/api/test/db/contract.db.test.js`
 - Deterministic fixture database: `apps/api/test/helpers/contract-fixture.js`
-- Published contract: `contract/openapi-1.13.0.json` and `apps/api/docs/CONTRACT.md`
+- Published contract: `contract/openapi-1.14.0.json` and `apps/api/docs/CONTRACT.md`
 - Schemas and route behavior: `apps/api/src/contracts/*.js`, `apps/api/src/routes/*.js`,
   `apps/api/src/app.js`, `apps/api/src/cache.js`
 
@@ -63,7 +63,7 @@ shared TEST data.
 
 | # | Case | Expected | Source |
 |---|---|---|---|
-| D1 | OpenAPI document request | 200 JSON; `openapi: 3.0.3`, `info.version: 1.13.0`, title `morocco-pc API`; exactly the ten documented API paths; `/v1/docs/json` is hidden; documented methods declare their 200/201/404/409/422/429/500/503 responses | `routes/docs.js`; `contract/openapi-1.13.0.json`; `CONTRACT.md` §Logging and the OpenAPI document |
+| D1 | OpenAPI document request | 200 JSON; `openapi: 3.0.3`, `info.version: 1.14.0`, title `morocco-pc API`; exactly the ten documented API paths; `/v1/docs/json` is hidden; documented methods declare their 200/201/404/409/422/429/500/503 responses | `routes/docs.js`; `contract/openapi-1.14.0.json`; `CONTRACT.md` §Logging and the OpenAPI document |
 | D2 | Request 121 in one minute | 429 `RATE_LIMITED` with `request_id` and numeric `Retry-After`; the route's own 120/min limit applies independently | `routes/docs.js` `DOCS_RATE_LIMIT`; `CONTRACT.md` §The 429 contract |
 
 ## POST /v1/recommendations

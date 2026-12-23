@@ -7,12 +7,13 @@
  * v1.4 the presets ribbon; Platform P2 Sprint 3: v1.5 the read-only catalog;
  * v1.6 the price history; v1.7 input effects; v1.8 the swap preview; v1.9
  * product variants on the catalog list; v1.10 the committed swap; v1.11 the
- * frontend-readiness fields; v1.12 the preset stale fallback).
+ * frontend-readiness fields; v1.12 the preset stale fallback; v1.13 the
+ * complete response/request headers; v1.14 the X-Request-Id response header).
  *
  * A committed snapshot is the only thing that makes a published contract a
  * CLAIM rather than a description: without it, the document can lose a field,
  * change a type or gain a path and every test still passes, because the tests
- * assert against the same code that generates the document. `contract/openapi-1.13.0.json`
+ * assert against the same code that generates the document. `contract/openapi-1.14.0.json`
  * is the served bytes, not a hand-written file - regenerate it, never edit it.
  *
  * WHERE it lives is step 3b's change: the contract moved out of the API's test
@@ -29,7 +30,7 @@
  *
  *   node -e "const fs=require('fs');const stub=require('./apps/api/test/helpers/stub');\
  *   stub.createTestApp().inject({method:'GET',url:'/v1/docs/json'})\
- *   .then(r=>fs.writeFileSync('contract/openapi-1.13.0.json',r.body+'\n'))"
+ *   .then(r=>fs.writeFileSync('contract/openapi-1.14.0.json',r.body+'\n'))"
  *
  * v1.7 (Decision 52) adds TWO fields and no path: `inputs_applied` on
  * GET /v1/meta/options and `input_effects` on both recommendation verbs. Both
@@ -71,7 +72,7 @@ const path = require('node:path');
 
 const stub = require('../helpers/stub');
 
-const SNAPSHOT_PATH = path.resolve(__dirname, '..', '..', '..', '..', 'contract', 'openapi-1.13.0.json');
+const SNAPSHOT_PATH = path.resolve(__dirname, '..', '..', '..', '..', 'contract', 'openapi-1.14.0.json');
 
 async function servedDocument() {
   const response = await stub.createTestApp().inject({ method: 'GET', url: '/v1/docs/json' });
@@ -87,14 +88,14 @@ function responsesFor(document) {
   ];
 }
 
-test('the served OpenAPI document is byte-identical to the committed v1.13 snapshot', async () => {
+test('the served OpenAPI document is byte-identical to the committed v1.14 snapshot', async () => {
   const { raw } = await servedDocument();
   const committed = fs.readFileSync(SNAPSHOT_PATH, 'utf8');
 
   assert.equal(
     raw,
     committed.replace(/\n$/, ''),
-    'the served document differs from contract/openapi-1.13.0.json. If the change is deliberate, regenerate the '
+    'the served document differs from contract/openapi-1.14.0.json. If the change is deliberate, regenerate the '
       + 'snapshot with the command in this file\'s header and commit it together with the schema change; '
       + 'if it is not, the contract has drifted and this is the gate that noticed.'
   );
@@ -105,9 +106,22 @@ test('the served document advertises the persisted pass facts on BOTH verbs', as
 
   assert.equal(
     document.info.version,
-    '1.13.0',
-    'the version names the current surface (adds client-error responses and observed headers)'
+    '1.14.0',
+    'the version names the current surface (adds the X-Request-Id response header declaration)'
   );
+
+  // Every declared response carries the server-generated request id header.
+  for (const [pathKey, pathItem] of Object.entries(document.paths)) {
+    for (const [method, operation] of Object.entries(pathItem)) {
+      for (const [status, response] of Object.entries(operation.responses)) {
+        assert.deepEqual(
+          response.headers && response.headers['X-Request-Id'],
+          { schema: { type: 'string' } },
+          method + ' ' + pathKey + ' ' + status + ' declares X-Request-Id'
+        );
+      }
+    }
+  }
 
   // Both verbs serve the same response schema, and that sameness is the
   // contract: a client may read either and see the same fields.

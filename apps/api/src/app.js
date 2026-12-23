@@ -333,19 +333,19 @@ function buildApp(options) {
     // `Retry-After` (the 429 countdown, V10) or `X-Request-Id` (the support
     // handle on a 500) at all: `fetch` returns them as null, which looks
     // exactly like the API never sending them. `request_id` in the error
-    // BODY still works either way; the header is what a proxy or an
-    // intermediary sets, so both paths have to reach the client.
+    // BODY still works either way; X-Request-Id is the server-generated
+    // lifecycle header, so the browser needs it exposed for correlation too.
     exposedHeaders: ['Retry-After', 'X-Request-Id'],
   });
   app.register(rateLimit, { global: false });
   app.register(swagger, {
-    // The rate limiter sends its headers on every route, including /v1/health.
-    // A route that does not declare them in its own response schema (health.js
-    // stays untouched by owner instruction) would otherwise leave them out of the
-    // served document while the standalone generator still documents them. Fill
-        // only the missing declarations here, using the same header schemas the
-    // other routes declare, so the served and standalone documents agree
-    // without changing health.js.
+    // The rate limiter sends its headers and the onRequest hook sends
+    // X-Request-Id on every route, including /v1/health. A route that does not
+    // declare them in its own response schema (health.js stays untouched by
+    // owner instruction) would otherwise leave them out of the served document
+    // while the standalone generator still documents them. Fill only the missing
+    // declarations here, using the same header schemas the other routes declare,
+    // so the served and standalone documents agree without changing health.js.
     transformObject({ openapiObject }) {
       for (const pathItem of Object.values(openapiObject.paths || {})) {
         for (const operation of Object.values(pathItem || {})) {
@@ -368,6 +368,7 @@ function buildApp(options) {
             if (status === '429' && !headers['Retry-After']) {
               headers['Retry-After'] = { schema: { type: 'string' } };
             }
+            if (!headers['X-Request-Id']) headers['X-Request-Id'] = { schema: { type: 'string' } };
           }
         }
       }
@@ -404,7 +405,7 @@ function buildApp(options) {
         // ascending order with their provenance, and a summary whose change
         // fields are null until there are two points (Decision 51). No existing
         // field or path changed. Pinned byte-for-byte by
-        // contract/openapi-1.13.0.json.
+        // contract/openapi-1.14.0.json.
         // 1.7.0 (2026-10-24): input effects (Decision 52) - two ADDITIVE fields,
         // no path or existing field changed: `inputs_applied` on
         // GET /v1/meta/options names the inputs the ACTIVE model reads at all
@@ -464,7 +465,12 @@ function buildApp(options) {
         // responses on the two POSTs, and the If-None-Match request header on
         // the four cacheable GETs. No path or response field changed; every
         // addition is ADDITIVE.
-        version: '1.13.0',
+        // 1.14.0 (2026-12-22): the X-Request-Id response header is declared on
+        // every declared response. The server has sent a server-generated
+        // X-Request-Id header on every response since PR #128; the contract now
+        // declares it. No path, status or response field changed; the addition
+        // is ADDITIVE.
+        version: '1.14.0',
       },
     },
   });

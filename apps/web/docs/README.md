@@ -75,7 +75,7 @@ changing.
 These are not negotiable inside this app. They come from the repository's root `AGENTS.md` and
 from what the app is allowed to touch.
 
-- **No API or contract change from here.** `apps/web` consumes `contract/openapi-1.13.0.json`. A
+- **No API or contract change from here.** `apps/web` consumes `contract/openapi-1.14.0.json`. A
   change to the contract, to `apps/api`, or to `packages/**` is a separate change with its own
   review. The drift gate fails if the consumed contract and `lib/api/schema.d.ts` disagree.
 - **No live `POST` without owner approval.** The browser suite and the unit tests never reach a

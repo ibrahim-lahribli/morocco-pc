@@ -7,10 +7,12 @@ behaviour, scoring, ranking, validation or migration was changed. The standalone
 validated against the vendored official OpenAPI 3.0.3 JSON Schema, separately from the structural
 and example checks.
 
-**Status 2026-12-19:** H-04 fixed findings 1, 2 and 3 in API behaviour; H-06 (contract v1.13.0)
-fixed finding 4 in the served contract. Finding 10 (`exclusiveMinimum`) remains open by owner
-decision B2, and findings 5 and 6 remain open residuals. `docs/openapi.json` was regenerated from
-the updated served contract with the repo generator.
+**Status 2026-12-22:** H-04 fixed findings 1, 2 and 3 in API behaviour; H-06 (contract v1.13.0)
+fixed finding 4 in the served contract. Finding 5 (`X-Request-Id`) is FIXED in API behaviour by
+PR #128 and declared in contract v1.14.0; the header is sent on every request-lifecycle response and declared on
+every declared response in both documents. Finding 10 (`exclusiveMinimum`) remains open by owner decision B2,
+and finding 6 remains an open residual. `docs/openapi.json` was regenerated with the repo generator
+from the API route schemas plus the standalone enrichment.
 
 ## Bugs and contract gaps
 
@@ -41,14 +43,15 @@ the updated served contract with the repo generator.
    cacheable GET/HEAD routes. **Now:** the served contract declares `Retry-After` on 429, the
    `x-ratelimit-*` headers on every declared response, `Cache-Control: no-store` on the swap preview
    200 and swap commit 201, and the optional lowercase `if-none-match` request header on the four
-   cacheable GETs; the standalone document still adds HEAD. `GET /v1/health` is unchanged and
-   declares no response headers.
-5. **`X-Request-Id` is exposed in CORS but never sent by the server.** `apps/api/src/app.js` lists
-   `X-Request-Id` in `Access-Control-Expose-Headers` and its comment describes it as the support
-   handle on a 500, and `apps/api/docs/CONTRACT.md` repeats the claim, but no response carries an
-   `X-Request-Id` header. Only the `request_id` field in 429/500 JSON bodies exists. The standalone
-   document documents `request_id` in the body and does not declare an `X-Request-Id` response
-   header.
+   cacheable GETs; the standalone document still adds HEAD. `GET /v1/health` route schema is
+   unchanged; its served responses declare the rate-limit headers and `X-Request-Id` via the
+   swagger transform (and `Retry-After` on 429), with no cache headers.
+5. **FIXED (PR #128; contract v1.14.0) — `X-Request-Id` is exposed in CORS and sent on every
+   request-lifecycle response.** `apps/api/src/app.js` lists `X-Request-Id` in `Access-Control-Expose-Headers` and
+   now sends a server-generated `X-Request-Id` response header on every response (a client-supplied
+   header is ignored), matching the request id in the server logs and the `request_id` field in
+   429/500 JSON bodies. Contract v1.14.0 declares the `X-Request-Id` response header on every
+   declared response in both the served contract and the standalone document.
 6. **`GET /v1/health` always answers `200`.** When the database is unreachable it returns `200` with
    `"db": "down"` rather than a 503. This is deliberate, but a client that only checks the status
    code will treat a degraded service as healthy.
@@ -76,8 +79,8 @@ the updated served contract with the repo generator.
     The standalone document normalizes it to
     `{"minimum":0,"exclusiveMinimum":true,"maximum":1000000,"type":"number"}` and validates
     against the official OpenAPI 3.0.3 JSON Schema. TypeBox/runtime validation and the served
-    contract are unchanged. This branch (contract v1.13.0) deliberately leaves the served shape
-    as it is, because the compatibility gate classifies the change as BREAKING; the fix is a
+    contract are unchanged. The served contract (contract v1.14.0) deliberately leaves the served
+    shape as it is, because the compatibility gate classifies the change as BREAKING; the fix is a
     stacked follow-up PR with a waiver, approval note and minor bump.
 
 ## Non-behavioural rendering and documentation issues
@@ -94,7 +97,7 @@ the updated served contract with the repo generator.
 3. **The served OpenAPI document has no `operationId`, operation descriptions, examples, tags or
    security declaration, and its response descriptions are `"Default Response"`.** The standalone
    document adds these only in `docs/openapi.json`; the served document remains byte-identical to
-   `contract/openapi-1.13.0.json`.
+   `contract/openapi-1.14.0.json`.
 4. **CORS preflight is not an OpenAPI operation.** When CORS is disabled (the default), `OPTIONS`
    on an API path returns the Fastify default 404 rather than the API error envelope (same root
    cause as the unknown-route finding). When `ALLOWED_ORIGINS` is configured, the `OPTIONS *`
@@ -109,7 +112,9 @@ the updated served contract with the repo generator.
 These changes would alter the served OpenAPI contract, response serialization, request validation
 or the pinned snapshot, so they were deliberately made only in the standalone document (or left as
 findings). The `413` response, the response headers and the `If-None-Match` request header were
-later applied to the route schemas in contract v1.13.0 (H-06) and are no longer on this list:
+later applied to the route schemas in contract v1.13.0 (H-06); the `X-Request-Id` response header is
+declared on every declared response in contract v1.14.0 through the swagger `transformObject` and
+the standalone generator rather than route schemas. None remains on this list:
 
 - Adding `operationId`, operation descriptions, examples, tags and `security` to the served Fastify
   swagger config, or replacing `"Default Response"` descriptions in route schemas.

@@ -39,6 +39,7 @@ export interface paths {
                         "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -69,6 +70,7 @@ export interface paths {
                         "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content?: never;
@@ -79,6 +81,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -102,6 +105,7 @@ export interface paths {
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
                         "Retry-After"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -124,6 +128,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -183,6 +188,7 @@ export interface paths {
                         "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -215,6 +221,7 @@ export interface paths {
                         "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content?: never;
@@ -225,6 +232,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -247,6 +255,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -270,6 +279,7 @@ export interface paths {
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
                         "Retry-After"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -292,6 +302,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -351,6 +362,7 @@ export interface paths {
                         "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -380,6 +392,7 @@ export interface paths {
                         "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content?: never;
@@ -390,6 +403,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -412,6 +426,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -435,6 +450,7 @@ export interface paths {
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
                         "Retry-After"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -457,6 +473,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -506,6 +523,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -524,6 +542,7 @@ export interface paths {
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
                         "Retry-After"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -546,6 +565,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -595,6 +615,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -626,6 +647,7 @@ export interface paths {
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
                         "Retry-After"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -648,6 +670,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -670,6 +693,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -730,6 +754,7 @@ export interface paths {
                         "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -755,6 +780,7 @@ export interface paths {
                         "x-ratelimit-reset"?: string;
                         ETag?: string;
                         "Cache-Control"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content?: never;
@@ -765,6 +791,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -788,6 +815,7 @@ export interface paths {
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
                         "Retry-After"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -810,6 +838,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -832,6 +861,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -893,6 +923,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -962,6 +993,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1030,6 +1062,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1052,6 +1085,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1074,6 +1108,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1096,6 +1131,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1119,6 +1155,7 @@ export interface paths {
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
                         "Retry-After"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1141,6 +1178,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1163,6 +1201,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1212,6 +1251,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1280,6 +1320,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1303,6 +1344,7 @@ export interface paths {
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
                         "Retry-After"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1325,6 +1367,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1382,6 +1425,7 @@ export interface paths {
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
                         "Cache-Control"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1424,6 +1468,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1446,6 +1491,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1469,6 +1515,7 @@ export interface paths {
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
                         "Retry-After"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1491,6 +1538,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1554,6 +1602,7 @@ export interface paths {
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
                         "Cache-Control"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1601,6 +1650,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1623,6 +1673,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1645,6 +1696,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1667,6 +1719,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1689,6 +1742,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1711,6 +1765,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1734,6 +1789,7 @@ export interface paths {
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
                         "Retry-After"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -1756,6 +1812,7 @@ export interface paths {
                         "x-ratelimit-limit"?: string;
                         "x-ratelimit-remaining"?: string;
                         "x-ratelimit-reset"?: string;
+                        "X-Request-Id"?: string;
                         [name: string]: unknown;
                     };
                     content: {

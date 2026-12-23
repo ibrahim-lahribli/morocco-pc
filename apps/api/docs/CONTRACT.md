@@ -5,7 +5,7 @@ specified by **Decision 36**, and owns **no engine logic**: every route calls th
 engine through its public barrels and reads or writes Layer 4 rows through one
 repository module.
 
-Status at 2026-12-19: **implemented, shipping contract v1.13.0, and running against the TEST branch.** The
+Status at 2026-12-22: **implemented, shipping contract v1.14.0, and running against the TEST branch.** The
 DB-free suite runs on every push/PR; the DB-backed suite runs in CI and in the recurring nightly job, and was
 last measured on the `DB-backed API tests` step of the `recurring-gates` job in dispatch run `49170098048`
 (2026-12-13T22:04Z, head `03480b3a`, ref `fix/recurring-gates-full-history` — a PR branch, not `master`):
@@ -19,6 +19,12 @@ on `master`), which says nothing about the DB suite. The previous record — 202
 databases now carry the schema it reads (019 + 020; shared applied 2026-10-15), while
 the write-safety default still points the API at the isolated branch - see *Database
 target*.
+
+**Contract v1.14 (2026-12-22): `X-Request-Id` response header declaration.** Purely additive: no new
+path, status, request field, or response field changed, and no HTTP runtime behavior changed. Every
+declared response in the served contract and standalone document declares the `X-Request-Id` response
+header. The API has sent a server-generated `X-Request-Id` UUID on every request-lifecycle response
+since PR #128; this release declares that existing behavior in the published contract.
 
 **Contract v1.13 (2026-12-19): complete error responses and observed headers (H-04, H-06).** Purely
 additive: no new path, no removed or renamed field, no validation constraint changed. Both POSTs
@@ -157,7 +163,7 @@ role; the owner procedure is `database/recipes/provision-the-api-role.md`.
 
 ### Where the committed contract lives
 
-The authoritative document is **`contract/openapi-1.13.0.json`**, named
+The authoritative document is **`contract/openapi-1.14.0.json`**, named
 `openapi-<major>.<minor>.<patch>.json` after its own `info.version`. Step 3b moved
 it out of `apps/api/test/unit/`: it is the API's published interface, not a test
 fixture, and both the API snapshot test and `apps/web`'s type generator read this one
@@ -173,7 +179,7 @@ The compatibility baseline is a **Git ref**, never a second committed file. An
 unapproved breaking change fails CI; an approved one needs both `--allow-breaking`
 and a reviewed `--approval-note="<who approved it and why>"`, which is printed with
 the verdict. The in-tree frontend consumer is `apps/web/` (PR #103, merge `59a8b22`): its
-`check:api-types` contract-drift gate reads `contract/openapi-1.13.0.json`, and
+`check:api-types` contract-drift gate reads `contract/openapi-1.14.0.json`, and
 `.github/workflows/web.yml` triggers on `apps/web/**` and `contract/**` (see `apps/web/docs/`).
 V1 was removed 2026-12-04 (archived at tag `archive/web-v1-final`); V2 was archived off-repo and was
 never on `master`.
@@ -857,7 +863,7 @@ observation MOMENT, oldest first.
   "may this offer be recommended now", and pruning history by it would rewrite the past.
 - **Nothing else changed.** v1.6 adds this one path - no field on the existing paths gained,
   lost or changed type - and the served document is pinned byte-for-byte by
-  `contract/openapi-1.13.0.json` (the one contract in the tree).
+  `contract/openapi-1.14.0.json` (the one contract in the tree).
 
 ## Response shape
 
@@ -1136,6 +1142,10 @@ the API lists `Retry-After` and `X-Request-Id` in `Access-Control-Expose-Headers
 a browser's `fetch` returns both as null, and a 429 countdown or a support handle silently
 disappears even though the server sent them. `apps/api/test/unit/cors.test.js` pins it.
 
+Every response carries the server-generated request id in the `X-Request-Id` response header (a
+client-supplied `X-Request-Id` is ignored), and the contract declares that header on every declared response.
+On a 429 or 500 the header equals the body's `request_id`.
+
 `INTERNAL_ERROR` returns a generic message plus `request_id` and **never** echoes
 the underlying error, which can carry a SQL fragment or a host; the detail is
 logged under that same request id. `NOT_FOUND` never reveals whether an id
@@ -1164,22 +1174,23 @@ The contract declares `400`, `413` and `415` on the two POSTs only. GET routes a
 `413` and `415` to a request with an out-of-contract body, but those operations do not declare
 those statuses.
 
-### Declared headers (contract v1.13.0, H-06)
+### Declared headers (contract v1.14.0)
 
 - Every declared response declares the `x-ratelimit-limit`, `x-ratelimit-remaining` and
   `x-ratelimit-reset` response headers; `429` also declares `Retry-After: 60`.
+- Every declared response declares the `X-Request-Id` response header (contract v1.14.0). The server
+  has sent a server-generated UUID `X-Request-Id` on every response since PR #128, matching the
+  request id in the server logs and (on 429/500) the body `request_id`; a client-supplied
+  `X-Request-Id` is ignored.
 - The swap preview `200` and the swap commit `201` declare `Cache-Control: no-store`.
 - The four cacheable GETs (`presets`, catalog list, catalog detail, price history) declare the
   optional request header `if-none-match` (lowercase). A repeated `If-None-Match` header is matched
   as a list and answers `304`; the existing ETag / weak / `*` / mismatch behaviour is unchanged.
-- `/v1/health` is unchanged: its route schema is untouched, so the served contract declares no
-  response headers on it.
+- `/v1/health` route schema is unchanged; its served responses declare the rate-limit headers and
+  `X-Request-Id` via the swagger transform (and `429` declares `Retry-After`), but no cache headers.
 
 ### Still open (recorded, not fixed here)
 
-- **`X-Request-Id`** is listed in `Access-Control-Expose-Headers` but the server never sends that
-  header; only the `request_id` field in 429/500 JSON bodies exists (finding 5 in
-  `docs/openapi-findings.md`).
 - **`GET /v1/health` always answers `200`**, with `"db": "down"` when the database is unreachable
   (finding 6; L-16, deliberately untouched).
 - **`Type.Null()`** on `price_status` still renders as a `{ type: object, nullable: true, enum: [null] }`

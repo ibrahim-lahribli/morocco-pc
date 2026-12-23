@@ -202,16 +202,17 @@ is planned.
 
 **Suggested fix.** Thread an optional `signal` through `request<T>()`, or delete the controller.
 
-### L8 — The forwarded `x-request-id` is inert against the real API
+### L8 — FIXED (PR #128; contract v1.14.0) — The forwarded `x-request-id` is live
 
-**Evidence.** `app/v1/[...path]/route.ts:12-16` forwards `x-request-id`, but `apps/api` never sets
-it as a response header: its 429 handler puts `request_id` in the JSON body only
-(`apps/api/src/app.js:379-388`), and `apps/api/src/app.js:263` merely declares
-`exposedHeaders: ['Retry-After', 'X-Request-Id']` for CORS. The forwarding is proven against a
-mocked upstream (`e2e/proxy-forwarding.spec.ts:159-178`), not against the API.
+**Evidence.** `app/v1/[...path]/route.ts:12-16` forwards `x-request-id`, and since PR #128
+`apps/api` sends a server-generated `X-Request-Id` response header on every response
+(`apps/api/src/app.js` `onRequest` hook, plus the malformed-URL `frameworkErrors` path), matching
+the request id in its logs; contract v1.14.0 declares it on every declared response. The forwarding is
+proven against a mocked upstream (`e2e/proxy-forwarding.spec.ts:159-178`), not against the API;
+`lib/api/errors.ts` already falls back to the `x-request-id` header when the body has no
+`request_id`.
 
-**Suggested fix.** Out of scope here. Either the API sets the header, or the proxy reads
-`request_id` from the body. Raise as an owner decision.
+**Suggested fix.** No action remains.
 
 ### L9 — `UPSTREAM_UNAVAILABLE` has no gate
 
