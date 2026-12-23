@@ -32,8 +32,7 @@
 
 const path = require('path');
 
-require('dotenv').config();
-
+// No `.env` load: the target variable must come from the process environment.
 const { Client } = require('pg');
 
 const {
@@ -46,7 +45,7 @@ async function main(argv) {
   const options = parseArgs(argv);
   const connectionString = process.env[options.targetEnv];
   if (!connectionString) {
-    throw new Error(options.targetEnv + ' is not set');
+    throw new Error(options.targetEnv + ' is not set in the environment');
   }
 
   const client = new Client({

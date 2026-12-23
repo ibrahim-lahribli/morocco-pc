@@ -42,7 +42,9 @@
 // corrupt every later measurement on the branch, so the cleanup path verifies
 // the row is really gone and says so loudly if it is not.
 
-require('dotenv').config();
+// No `.env` load: TEST_DATABASE_URL and DATABASE_URL must come from the process
+// environment. The guard in packages/database-guard/src/index.js reads the env
+// it is given and never loads `.env`.
 const { Client } = require('pg');
 const { getWriteTestDbUrl } = require('../packages/database-guard/src');
 const { runRecommendationSnapshot } = require('../packages/recommendation-runtime/src/orchestrator/index');
@@ -345,6 +347,9 @@ main().then(
   (code) => process.exit(cleanupFailed ? 1 : code),
   (error) => {
     console.error('PI-1 GATE FAILED:', error.message);
+    if (/is not set/.test(error.message)) {
+      console.error('  Set TEST_DATABASE_URL and DATABASE_URL in the shell; this script does not load .env.');
+    }
     process.exit(1);
   },
 );

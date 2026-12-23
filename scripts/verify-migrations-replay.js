@@ -300,7 +300,7 @@ async function main(argv, env) {
       return 1;
     }
     if (reference !== 'test' && !env.DATABASE_URL) {
-      console.error('ERROR: DATABASE_URL is not set in .env');
+      console.error('ERROR: DATABASE_URL is not set in the environment');
       return 1;
     }
     console.log(`Reference: ${reference === 'test' ? 'TEST_DATABASE_URL' : 'DATABASE_URL'}`);
@@ -353,7 +353,8 @@ module.exports = {
 };
 
 if (require.main === module) {
-  require('dotenv').config();
+  // No `.env` load: TEST_DATABASE_URL and DATABASE_URL must come from the
+  // process environment.
   main(process.argv.slice(2), process.env)
     .then((code) => process.exit(code))
     .catch((err) => {
