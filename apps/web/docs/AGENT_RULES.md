@@ -1,7 +1,7 @@
 # Agent rules — `apps/web`
 
 Read this before touching anything in `apps/web`. Checked at
-`59a8b22008ea77e4ef51a6b82e8c1aca093e3a0b` on 2026-12-16. Paths are relative to `apps/web/` unless
+`dd73fcbd8d2ead7acfde10825f607d2c52941715` on 2026-12-23. Paths are relative to `apps/web/` unless
 they start with `apps/`, `contract/`, `.github/` or the repository-root `docs/`, which are relative
 to the repository root. `docs/evidence/` and the other documents in this directory are
 `apps/web`-relative.
@@ -94,6 +94,10 @@ before relying on it.
   and never passes it; cancellation is the `active` flag. Do not add a second dead controller.
 - All five wrappers use `cache: "no-store"` and relative `/v1/**` paths. No absolute origin may
   enter a client bundle.
+- `lib/api/server-recommendation.ts` is the one module that reads `API_BASE_URL` itself. It is
+  server-only: `app/c/[id]/page.tsx` imports it and nothing under `components/` may, because that
+  would put the origin in a client bundle. If you widen its use, re-read §4.6 of
+  [ARCHITECTURE.md](ARCHITECTURE.md) first.
 - `getHealth` (`:93-95`) and the `Health` type (`:20-21`) have no caller. Do not wire them into a
   page without saying so in the PR.
 
@@ -108,7 +112,7 @@ before relying on it.
   `<h1>` in its server HTML. `e2e/frame.spec.ts:27` asserts exactly one `<h1>` and `:29` asserts
   zero `<nav>` on `/etape/1` — adding a `<nav>` to the stepper breaks that gate.
 - `main` carries `has-action-bar` on every step, including step 3, which renders no action bar
-  (`app/etape/[step]/page.tsx:34-37`, `app/c/[id]/page.tsx:21`).
+  (`app/etape/[step]/page.tsx:34-37`, `app/c/[id]/page.tsx:35`).
 
 ## 5. Tests
 
@@ -144,8 +148,10 @@ rule.
 
 ### 5.3 Accessibility
 
-Axe runs on `/etape/1` at 390×844 only (`e2e/step1.spec.ts:78-84`, `e2e/frame.spec.ts:115-125`),
-filtering `critical` and `serious`. A green axe run is not an accessibility statement about the app.
+Axe runs at 390×844 on `/etape/1` (`e2e/step1.spec.ts:78-84`, `e2e/frame.spec.ts:115-125`), on
+`/c/[id]` (`e2e/share-route.spec.ts:332-351`) and on the not-found page
+(`e2e/error-states.spec.ts:78-93`), filtering `critical` and `serious`. No other route and no other
+width has an axe gate. A green axe run is not an accessibility statement about the app.
 If you add an axe assertion, add it for the route you changed, not for `/etape/1` again.
 
 ### 5.4 The one command
@@ -188,15 +194,18 @@ the `v1` prefix, every path was refused, and the suite did not notice until a li
 
 The fix was a second suite that starts its own server against a local stub —
 `e2e/proxy-forwarding.spec.ts:46-87`, stub on 9911, app on 3411 — plus `e2e/proxy.spec.ts`, which
-is the only spec that reaches the handler at all.
+is the only spec that reaches the handler at all. `e2e/share-route.spec.ts` applies the same pattern
+to a page: stub on 9912, app on 3412, because a `page.route()` mock intercepts browser requests only
+and can never prove what status a server render answers.
 
 **The rule:** a mock that intercepts below the layer you are testing proves nothing about that
-layer. When you change the proxy, the assertion must go through the handler.
+layer. When you change the proxy, the assertion must go through the handler. When you change what a
+route *answers*, the assertion must go through the route.
 
 ### 7.2 A green gate is not proof of a rule
 
 `npm run verify` proves the rules in [UI_RULES.md](UI_RULES.md) that have a gate. It proves nothing
-about §13 of that document — the ten ungated rules — and nothing about the states listed in §8 of
+about §13 of that document — the fourteen ungated rules — and nothing about the states listed in §8 of
 [STATES_AND_ERRORS.md](STATES_AND_ERRORS.md).
 
 Two gates in this app have already reported PASS while measuring nothing:

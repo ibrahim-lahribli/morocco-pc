@@ -4,7 +4,8 @@ What the app currently serves to a crawler, the rules an agent must follow befor
 that affects indexing, the indexing policy this document recommends, and the ordered backlog that
 would implement it.
 
-Checked at `59a8b22008ea77e4ef51a6b82e8c1aca093e3a0b` on 2026-12-16.
+Checked at `dd73fcbd8d2ead7acfde10825f607d2c52941715` on 2026-12-23. The 2026-12-16 pass measured
+every route with `curl`; §1 records which rows were re-measured on 2026-12-23.
 
 **Nothing in this document has been implemented.** No robots file, sitemap, metadata, canonical or
 structured data was added. §5 is a recommendation, not a decision. §6 lists what the owner must
@@ -24,6 +25,12 @@ Then each route was fetched with `curl` and the **raw response body and headers*
 the hydrated DOM, not a screenshot. Query-string variants, the 404 paths, the metadata routes and
 the proxy refusals were fetched the same way. Both probe servers were stopped afterwards.
 
+The 404 and `/c/[id]` rows were re-measured on 2026-12-23 the same way — raw bytes from a live
+`next start` — but with the assertions committed as gates rather than as a one-off probe:
+`e2e/error-states.spec.ts` reads the served document of the not-found routes and
+`e2e/share-route.spec.ts` starts its own server against a controllable stub so the statuses are the
+route's own answers. The rest of the table still carries the 2026-12-16 measurement.
+
 Every source in §9 was opened on 2026-12-16. A rule is kept only if the source still says it. A
 source that could not be read is marked UNPROVEN and no rule depends on it alone.
 
@@ -38,10 +45,11 @@ source that could not be read is marked UNPROVEN and no rule depends on it alone
 | `/etape/1` | 200, prerendered | `Morocco-PC` | `De quoi avez-vous besoin ?` | none | none | none | none | stepper, H1, subtitle, all three usage cards with titles and descriptions, trust chips, action bar |
 | `/etape/2` | 200, prerendered | `Morocco-PC` | `Quel est votre budget ?` | none | none | none | none | stepper, H1, subtitle, then the Suspense fallback `Chargement…`. **No slider, no builds, no prices** |
 | `/etape/3` | 200, prerendered | `Morocco-PC` | **none** | none | none | none | none | stepper, then `Chargement…`. **No hero, no composition, no share controls** |
-| `/etape/9`, `/etape/0`, `/etape/abc` | 404 | `404: This page could not be found.` **and** `Morocco-PC` | — | none | none | `noindex` | none | Next's built-in English not-found page |
-| `/c/<any id>` | **200 for every id** | `Configuration partagée — Morocco-PC` | `Votre configuration` | none | none | none | none | stepper, H1, `Configuration`, `Prix indisponible`, `Budget non communiqué`, `Chargement des configurations…`, the full pricing disclaimer |
+| `/etape/9`, `/etape/0`, `/etape/abc` | 404 | `Page introuvable — Morocco-PC` — **one** | `Page introuvable` | none | none | `noindex` (2026-12-16 reading; the gate asserts status, title count and `lang`, not the tag) | none | `app/not-found.tsx`: one card, one action back to `/etape/1` |
+| `/c/<known id>` | 200, `force-dynamic` server read | `Configuration partagée — Morocco-PC` | `Votre configuration` | none | none | `noindex, nofollow` | none | stepper, H1, `Configuration`, the real total and the budget figures from the server read, the pricing disclaimer. **No component names** — the composition groups mount collapsed |
+| `/c/<unknown id>` | **404** | `Page introuvable — Morocco-PC` — **one** | `Page introuvable` (on hydration) | none | none | `noindex, nofollow` | none | the status, one title and the robots tag are in the served bytes; the not-found card is rendered by the client (§2.2) |
 | `/v1/[...path]` | 404 or 503, or the upstream status | — | — | — | — | — | — | JSON |
-| `/robots.txt`, `/sitemap.xml`, `/favicon.ico`, `/manifest.webmanifest` | 404 | as the 404 row | — | none | none | `noindex` | none | Next's built-in not-found page |
+| `/robots.txt`, `/sitemap.xml`, `/favicon.ico`, `/manifest.webmanifest` | 404 | as the 404 row | — | none | none | `noindex` | none | the French not-found document. **These four URLs were not re-measured on 2026-12-23** — the gate covers `/etape/9`, `/etape/0`, `/etape/abc` and an unknown path (`e2e/error-states.spec.ts:27-42`) |
 
 ### 2.1 What this means
 
@@ -50,17 +58,35 @@ source that could not be read is marked UNPROVEN and no rule depends on it alone
 - **Steps 2 and 3 serve no content to a crawler.** The build's content is fetched on the client
   after hydration. `/etape/2`'s server HTML contains a heading and a loading string; `/etape/3`'s
   contains neither a heading nor any configuration data.
-- **`/c/[id]` serves a page for an id that does not exist.** `app/c/[id]/page.tsx` has no
-  `generateStaticParams`, no `notFound()` and no fetch, so the status is 200 and the body is a
-  shell whose visible text includes `Prix indisponible` and `Budget non communiqué` for a
-  recommendation that was never loaded.
-- **The 404 page is English on a French site and carries two `<title>` elements**, which is invalid
-  HTML. The app has no `not-found.tsx`.
+- **`/c/[id]` now answers the upstream's own verdict.** `app/c/[id]/page.tsx:18-30` reads the
+  recommendation on the server (`lib/api/server-recommendation.ts`), calls `notFound()` for an
+  upstream 404 and lets every other failure throw, so an unknown id is 404 and an outage is 500 —
+  never a 404 (`e2e/share-route.spec.ts:182-266`). Its server HTML now holds the total and the
+  budget figures, but still no component names, because `ComponentComposition` renders its groups
+  closed until clicked (`e2e/step3.spec.ts:60-96`).
+- **The 404 page is French and carries one `<title>`.** `app/not-found.tsx` replaced Next's built-in
+  English page on 2026-12-23; the invalid two-`<title>` body is gone.
 - **A query string changes nothing.** `/etape/1` and `/etape/1?use_case=GAMING` return
   byte-identical bodies; `?use_case=BOGUS` is also 200 with the same body. The query is read by
   `useSearchParams()` after hydration.
-- **`lang` on the 404 body was not separately checked** — UNVERIFIED. The 404 body does carry the
-  root layout's `<title>Morocco-PC</title>`, so the root layout wraps it.
+- **The 404 body carries `lang="fr"`.** Verified on 2026-12-23 for the static-route 404s: the raw
+  document contains `lang="fr"` (`e2e/error-states.spec.ts:39`). The dynamic `/c/[id]` error shell
+  does not (§2.2) — it is not the app's markup.
+
+### 2.2 What the served bytes of a failed `/c/[id]` hold
+
+`e2e/error-states.spec.ts:29-41` asserts one `<title>`, one `<h1>` and one `<main>` in the raw
+document for the static-route 404s. The dynamic share route is different and the difference is
+measured, not assumed: when `notFound()` or a throw ends a dynamic segment's render, App Router
+answers with its own error document — `<html id="__next_error__">`, no `<main>`, no `lang` —
+carrying the correct status, exactly one `<title>` (the segment's own metadata, so a 404 reads
+`Page introuvable — Morocco-PC` and an outage keeps `Configuration partagée — Morocco-PC`) and
+`noindex, nofollow`. The boundary markup from `app/not-found.tsx` / `app/error.tsx` arrives on
+hydration. Measured on 2026-12-23 against a live `next start` with a stubbed upstream
+(`e2e/share-route.spec.ts:182-200,246-266`; the raw bodies were compared with the hydrated DOM in
+the same run). A crawler that executes JavaScript sees the boundary; a crawler that reads
+only the bytes sees the status, the single title and no content — which is the correct signal for a
+`noindex, nofollow` URL, and is why the status is what the route is required to get right.
 
 ## 3. What does not exist at all
 
@@ -75,10 +101,11 @@ source that could not be read is marked UNPROVEN and no rule depends on it alone
 | `application/ld+json` | absent | no JSON-LD in any body |
 | `hreflang` / `alternates.languages` | absent | no `hreflang` in any body |
 | `icons` / `manifest` | absent | `/favicon.ico` and `/manifest.webmanifest` answer 404 |
-| `app/not-found.tsx` | absent | the 404 body is Next's default |
-| `app/error.tsx` | absent | a render throw has no boundary |
 | A `viewport` export | absent | Next's default applies |
 | `llms.txt` | absent | — |
+
+`app/not-found.tsx` and `app/error.tsx` were listed in this table on 2026-12-16 and are not any
+more: both exist since 2026-12-23 (§2.2, rule 6.3). Everything still in the table is absent.
 
 ## 4. Rules
 
@@ -108,9 +135,9 @@ not be read.
 
 | # | Rule | Level | Why | Source | Status | How to test |
 |---|---|---|---|---|---|---|
-| 3.1 | Content that must be indexed must be present in the server HTML | MUST | "If the content isn't visible in the rendered HTML, Google won't be able to index it." | [javascript-seo-basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) — 2026-12-16 | CONFIRMED | `curl -s URL \| grep '<the text>'` — a miss is a fail |
+| 3.1 | Content that must be indexed must be present in the server HTML | MUST | "If the content isn't visible in the rendered HTML, Google won't be able to index it." | [javascript-seo-basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) — 2026-12-16 | CONFIRMED | `curl -s URL \| grep '<the text>'` — a miss is a fail. **`/c/[id]` now passes for the total and the budget figures with JavaScript disabled** (`e2e/share-route.spec.ts:141-156`); it still fails for the component names (rule 3.3) |
 | 3.2 | Never depend on `localStorage` or `sessionStorage` for content | MUST | Google's Web Rendering Service clears both across page loads | [fix-search-javascript](https://developers.google.com/search/docs/crawling-indexing/javascript/fix-search-javascript) — 2026-12-16 | CONFIRMED | grep `app/`, `components/`, `lib/` for `localStorage` and `sessionStorage` — currently zero hits |
-| 3.3 | Never lazy-load primary content on user interaction | MUST | Google's mobile-first indexing guidance | [mobile-first-indexing](https://developers.google.com/search/docs/crawling-indexing/mobile/mobile-sites-mobile-first-indexing) — 2026-12-16 | CONFIRMED | read the component; a click-to-load primary section is a fail |
+| 3.3 | Never lazy-load primary content on user interaction | MUST | Google's mobile-first indexing guidance | [mobile-first-indexing](https://developers.google.com/search/docs/crawling-indexing/mobile/mobile-sites-mobile-first-indexing) — 2026-12-16 | CONFIRMED | read the component; a click-to-load primary section is a fail. **`/c/[id]` fails this**: every composition group starts collapsed and its panel is not rendered until clicked (`components/component-composition.tsx:22-24,106`), so the served bytes hold the group names, counts and subtotals but no component names |
 | 3.4 | Never carry content in a URL fragment | MUST NOT | Fragments are not sent to the server and are not indexed as separate pages | [fix-search-javascript](https://developers.google.com/search/docs/crawling-indexing/javascript/fix-search-javascript) — 2026-12-16 | CONFIRMED | review any `#`-based routing |
 | 3.5 | Never let client-side JavaScript decide the HTTP status of an error page | MUST | A SPA that reports 200 for an error page can get its error pages indexed | [fix-search-javascript](https://developers.google.com/search/docs/crawling-indexing/javascript/fix-search-javascript), [javascript-seo-basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) — 2026-12-16 | CONFIRMED | `curl -o /dev/null -w '%{http_code}' URL` on an error URL |
 | 3.6 | Server-side or pre-rendered output is still worth doing even where a crawler runs JavaScript | SHOULD | It is faster for users and crawlers, and not every bot runs JavaScript | [javascript-seo-basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics), [Bing blog](https://blogs.bing.com/webmaster/2018/10/bingbot-Series-JavaScript%2C-Dynamic-Rendering%2C-and-Cloaking-Oh-My/) — 2026-12-16 | CONFIRMED | — |
@@ -143,8 +170,8 @@ not be read.
 | # | Rule | Level | Why | Source | Status | How to test |
 |---|---|---|---|---|---|---|
 | 6.1 | A URL that has no page must answer a real 404 | MUST | "Use meaningful HTTP status codes"; a 200 error page can be indexed | [javascript-seo-basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics), [fix-search-javascript](https://developers.google.com/search/docs/crawling-indexing/javascript/fix-search-javascript) — 2026-12-16 | CONFIRMED | `curl -o /dev/null -w '%{http_code}' URL` |
-| 6.2 | `notFound()` injects `<meta name="robots" content="noindex" />` and returns 404 **only if it runs before the response starts** | note | Stated in the API reference | [not-found](https://nextjs.org/docs/app/api-reference/functions/not-found) (lastUpdated 2026-10-30) — 2026-12-16 | CONFIRMED | — |
-| 6.3 | This app currently fails 6.1 on `/c/[id]` | defect | The route answers 200 for every id | `app/c/[id]/page.tsx:11-27` | — | see [OPEN_POINTS.md](OPEN_POINTS.md) |
+| 6.2 | `notFound()` injects `<meta name="robots" content="noindex" />` and returns 404 **only if it runs before the response starts** | note | Stated in the API reference | [not-found](https://nextjs.org/docs/app/api-reference/functions/not-found) (lastUpdated 2026-10-30) — 2026-12-16 | CONFIRMED | `e2e/share-route.spec.ts:193-196` — the share route calls it before any markup is emitted (`app/c/[id]/page.tsx:26-30`), and the served bytes carry both the 404 and the tag |
+| 6.3 | `/c/[id]` answered 200 for every id | **fixed 2026-12-23** | The route now reads the recommendation on the server: an upstream 404 becomes `notFound()`, every other failure throws, so 429 / 503 / 500 / a dead socket answer 500 and never render the not-found page | `app/c/[id]/page.tsx:18-30`; `lib/api/server-recommendation.ts:61-68` | — | `e2e/share-route.spec.ts:182-266`; the boundary itself at `:202-227,268-284`. Residual: the boundary body needs JavaScript (§2.2) and the outage kinds are one screen |
 
 ### 4.7 Structured data
 
@@ -184,7 +211,7 @@ not be read.
 | # | Rule | Level | Why | Source | Status | How to test |
 |---|---|---|---|---|---|---|
 | 10.1 | Google indexes the mobile version of the content | MUST (parity) | "Google uses the mobile version of a site's content, crawled with the smartphone agent, for indexing and ranking." | [mobile-first-indexing](https://developers.google.com/search/docs/crawling-indexing/mobile/mobile-sites-mobile-first-indexing) — 2026-12-16 | CONFIRMED | compare the mobile and desktop DOM |
-| 10.2 | Use the same robots meta tags on mobile and desktop | MUST | Google's guidance | [mobile-first-indexing](https://developers.google.com/search/docs/crawling-indexing/mobile/mobile-sites-mobile-first-indexing) — 2026-12-16 | CONFIRMED | one responsive codebase makes this structural; the axe gate still runs at 390 only |
+| 10.2 | Use the same robots meta tags on mobile and desktop | MUST | Google's guidance | [mobile-first-indexing](https://developers.google.com/search/docs/crawling-indexing/mobile/mobile-sites-mobile-first-indexing) — 2026-12-16 | CONFIRMED | one responsive codebase makes this structural. Every axe gate runs at 390 only: `e2e/step1.spec.ts:78-84`, `e2e/frame.spec.ts:115-125`, `e2e/share-route.spec.ts:332-351`, `e2e/error-states.spec.ts:78-93` |
 | 10.3 | Never lazy-load primary content on user interaction | MUST | Google's guidance | [mobile-first-indexing](https://developers.google.com/search/docs/crawling-indexing/mobile/mobile-sites-mobile-first-indexing) — 2026-12-16 | CONFIRMED | — |
 
 ### 4.11 `lang`, `hreflang` and RTL
@@ -205,7 +232,7 @@ not be read.
 | 12.1 | Never generate many pages whose primary purpose is manipulating rankings | MUST NOT | Scaled content abuse; Google's examples include generating many pages without adding value for users | [spam policies](https://developers.google.com/search/docs/essentials/spam-policies) — 2026-12-16 | CONFIRMED | — |
 | 12.2 | Never create substantially similar pages that are closer to search results than a browseable hierarchy | MUST NOT | Doorway abuse | [spam policies](https://developers.google.com/search/docs/essentials/spam-policies) — 2026-12-16 | CONFIRMED | — |
 | 12.3 | If such content is hosted, exclude it from Search | MUST | "If you're hosting such content on your site, exclude it from Search." | [spam policies](https://developers.google.com/search/docs/essentials/spam-policies) — 2026-12-16 | CONFIRMED | — |
-| 12.4 | An unbounded set of `/c/{id}` share URLs with near-identical content is a 12.1 / 12.2 risk | note | The route answers 200 for every id and its content is a near-empty shell | `app/c/[id]/page.tsx` | — | see §5 |
+| 12.4 | An unbounded set of `/c/{id}` share URLs with near-identical content is a 12.1 / 12.2 risk | note | Measured 2026-12-23: an unknown id answers 404 and an outage 500, so the set is no longer "200 for every id", and a known id's server HTML carries its own total and budget figures. The pages are still one template and `noindex, nofollow` today, so the risk is latent rather than live | `app/c/[id]/page.tsx:9-11,18-30` | — | `e2e/share-route.spec.ts:111-139,182-266`; see §5 |
 
 ### 4.13 Search crawlers and training crawlers
 
@@ -263,7 +290,7 @@ no AI search provider needs special markup; it stays SKIP until a provider docum
 | Surface | Recommendation | Why |
 |---|---|---|
 | `/etape/1`, `/etape/2`, `/etape/3` and every query state | `noindex, follow` | The step routes serve a shell; steps 2 and 3 serve no content to a crawler (§2). Indexing a page whose server HTML is `Chargement…` cannot rank for anything, and the query states are byte-identical to the base route |
-| `/c/{id}` | `noindex, follow` until it is server-rendered **and** distinct | It answers 200 for every id (rule 6.1) and its shell is near-identical for every id (rules 12.1, 12.2) |
+| `/c/{id}` | keep `noindex` until the component list is in the server HTML | Measured 2026-12-23: it no longer answers 200 for every id (rule 6.3) and it is not a near-empty shell — one upstream read puts the total and the budget figures in the served bytes (`e2e/share-route.spec.ts:111-156`). What still blocks indexing is rule 3.3: the composition groups are collapsed, so no component name reaches a crawler |
 | `/` | 307 to `/etape/1`; no separate indexing | It is a redirect |
 | `/v1/**` | not indexable | JSON |
 | Sitemap | only for pages the owner approves for indexing | A `noindex` URL in a sitemap is a contradiction (rule 5.4) |
@@ -280,7 +307,9 @@ These are not decided here. Each one changes what §7 can build.
 2. Whether the configurator steps should ever be indexable, which requires server rendering them
    first.
 3. Whether `/c/{id}` should be indexable, which requires a server-rendered page, a real 404 and a
-   distinct body per id.
+   distinct body per id. Measured 2026-12-23, the first two are met and the third is not: the served
+   bytes carry the id's own total and budget figures but no component name (rule 3.3), and the route
+   still has no description or canonical (rules 1.1, 2.2).
 4. Whether landing pages are wanted at all, and if so how many and how they are generated.
 5. Whether any AI training crawler should be disallowed, and which — separately from search
    crawlers (rule 13.15).
@@ -320,12 +349,17 @@ Decide §6 items 1-3 and record the decision. No code.
 
 ### PR 2 — Server-rendered `/c/[id]` with a real 404
 
-Render the configuration on the server, call `notFound()` for an id the API does not know, and add
-`app/not-found.tsx` in French.
+**Partly discharged on 2026-12-23.** `/c/[id]` reads the recommendation on the server, calls
+`notFound()` for an id the API does not know, answers 500 for every other failure, and
+`app/not-found.tsx` is in French — each gated (`e2e/share-route.spec.ts:111-284`,
+`e2e/error-states.spec.ts:27-93`).
 
-*Acceptance test:* `curl -o /dev/null -w '%{http_code}' https://host/c/<unknown-id>` returns 404;
-`curl -s https://host/c/<known-id>` contains the build's total and at least one component name
-without JavaScript; the 404 body has exactly one `<title>` and is in French.
+*Acceptance test:* `curl -o /dev/null -w '%{http_code}' https://host/c/<unknown-id>` returns 404 —
+proven locally against a stubbed upstream, **not yet against the production origin**;
+the 404 body has exactly one `<title>` and is in French — same; `curl -s https://host/c/<known-id>`
+contains the build's total — **met** (`e2e/share-route.spec.ts:141-156`) — and at least one component
+name without JavaScript — **not met**: the composition panels are unmounted until clicked
+(rule 3.3), which is the remaining half of this PR.
 
 ### PR 3 — Metadata, canonical and Open Graph
 
@@ -365,7 +399,7 @@ regression. Lighthouse cannot measure INP, so the lab gate uses TBT as a proxy (
 Run against the production origin. Every command is read-only.
 
 ```bash
-# Status and redirects
+# Status and redirects  (expect 307, 200, 404, 404 — the last two since 2026-12-23)
 curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://HOST/
 curl -s -o /dev/null -w '%{http_code}\n' https://HOST/etape/1
 curl -s -o /dev/null -w '%{http_code}\n' https://HOST/etape/9
