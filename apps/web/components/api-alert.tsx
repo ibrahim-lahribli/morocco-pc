@@ -5,6 +5,11 @@ import { COPY } from "@/lib/constants";
  * One failure rendering for every API branch: validation details inline, a
  * rate-limit countdown, one service-unavailable state, and a retry action for
  * everything transient. A request id is printed when the server sent one.
+ *
+ * `countdown` is the caller's remaining wait. When it is absent the label still
+ * states `failure.retryAfter` but the button stays enabled: an untracked wait is
+ * worse than a too-early retry, so the retry is never locked by a number nobody
+ * is counting down.
  */
 export function ApiAlert({
   failure,
@@ -30,7 +35,7 @@ export function ApiAlert({
         <button
           type="button"
           onClick={onRetry}
-          disabled={(countdown ?? 1) > 0}
+          disabled={(countdown ?? 0) > 0}
           className="mt-2 text-[12px] font-semibold text-teal underline disabled:opacity-50"
         >
           {COPY.retry}

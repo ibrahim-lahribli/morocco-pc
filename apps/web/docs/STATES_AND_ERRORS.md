@@ -1,29 +1,61 @@
 # States and errors — `apps/web`
 
 Every state a screen can be in, what produces it, and what the user sees. Checked at
-`59a8b22008ea77e4ef51a6b82e8c1aca093e3a0b` on 2026-12-16. Paths are relative to `apps/web/`.
+`dd73fcbd8d2ead7acfde10825f607d2c52941715` on 2026-12-23. Paths are relative to `apps/web/`.
 
 A state with no test is marked **no gate**. An ungated state is a claim.
 
 ## 1. How a failure becomes a screen
 
-One path, four files:
+There are two paths. A browser fetch becomes an in-page alert. A server-rendered route that cannot
+produce a page becomes a document boundary with a real status.
+
+### 1.0 The client path — four files
 
 1. `request<T>()` (`lib/api/client.ts:33-60`) calls `fetch`. A rejection becomes
    `ApiError(networkFailure())` (`:44-46`). A non-2xx becomes
    `ApiError(failureFromResponse(status, text, headers))` (`:49-53`). An empty 2xx body returns
    `undefined as T` (`:54`). A 2xx body that is not JSON becomes `ApiError(networkFailure())`
    (`:55-59`).
-2. `failureFromResponse` (`lib/api/errors.ts:55-104`) picks a `kind`, a `message`, a `details[]`,
+2. `failureFromResponse` (`lib/api/errors.ts:78-125`) picks a `kind`, a `message`, a `details[]`,
    an optional `requestId` and, for a 429, a `retryAfter`.
 3. The step's `catch` converts a non-`ApiError` throw into
    `{ kind: "network", message: "Serveur injoignable.", details: [] }`
-   (`components/step2-content.tsx:140-143`, `components/step3-content.tsx:55-58`).
-4. `ApiAlert` (`components/api-alert.tsx:9-101`) renders one of three shapes from `kind`.
+   (`components/step2-content.tsx:140-143`, `components/step3-content.tsx:68-79`).
+4. `ApiAlert` (`components/api-alert.tsx:14-106`) renders one of three shapes from `kind`.
 
 There is **no runtime schema validation** anywhere in that path: a 2xx body is cast to the
 generated type (`lib/api/client.ts:56`). An unknown key is ignored; a missing key that the view
 layer reads becomes a null.
+
+### 1.0b The server path — one reader, two boundaries
+
+1. `getSharedRecommendation(id)` (`lib/api/server-recommendation.ts:31-80`) reads the stored
+   recommendation on the server and keeps three outcomes apart: `ok`, `not-found`, throw. Only an
+   upstream 404 is `not-found` (`:61`). An unset origin throws `unavailable` (`:35-43`); a rejected
+   fetch, a timeout at 30 s (`:29`, `:51-59`) or a body that is not a JSON object throws `network`
+   (`:70-78`). Any other non-2xx goes through the same `failureFromResponse` as the client path
+   (`:64-68`).
+2. `app/c/[id]/page.tsx:26-30` calls `notFound()` for `not-found` and renders the view for `ok`.
+   Every throw escapes to the boundary.
+3. `app/not-found.tsx` is served at 404 and `app/error.tsx` at 500.
+
+On this path the `kind` decides nothing the visitor sees: App Router gives a server-component
+failure the one status 500, so a 429, a 503 and a dead upstream all render
+`Service indisponible` and only an upstream 404 becomes a distinct page. `apps/api`'s 429 and 503
+statuses do not reach the browser on `/c/[id]` — they reach it on `/etape/3`, through the proxy.
+
+**What the raw document holds.** Both boundaries are client components, and a dynamic route has
+already begun its response by the time one of them fires. Measured on 2026-12-23 against a local
+stub: the served document is Next's error shell — `<html id="__next_error__">`, no `<main>`, no
+`lang` — carrying the correct status, exactly one `<title>` (for a 404 the document title is
+`Page introuvable — Morocco-PC` from `app/not-found.tsx:4-6`) and `noindex, nofollow`. The boundary
+markup arrives on hydration. A visitor with JavaScript disabled sees an empty page with the right
+status; the shared configuration for a **known** id is genuinely server-rendered
+(`e2e/share-route.spec.ts:141-156`). `e2e/share-route.spec.ts` proves the status on raw bytes and
+the boundary in a browser, separately, because conflating the two would assert something the app
+does not do.
+
 
 ### 1.1 The failure model
 
@@ -32,21 +64,25 @@ layer reads becomes a null.
 
 | HTTP status | `kind` | `data-kind` rendered | Shape | Line |
 |---|---|---|---|---|
-| 422 | `validation` | `validation` | Default branch: `message`, then one `<li>` per `details[]` entry as `field : message`, then `Référence : <requestId>` when present, then an enabled retry | `errors.ts:70-78`; `api-alert.tsx:66-100` |
-| 429 | `rate-limited` | `rate-limited` | Countdown branch: `Trop de demandes. Réessayez dans N s`, retry **disabled** while `countdown > 0` | `errors.ts:79-90`; `api-alert.tsx:18-40` |
-| 503 | `unavailable` | `unavailable` | Unavailable branch: `Service indisponible`, a fixed explanation, an enabled retry | `errors.ts:91-93`; `api-alert.tsx:42-64` |
-| 404 | `not-found` | `not-found` | Default branch | `errors.ts:94-96` |
-| any other ≥ 500 | `server` | `server` | Default branch | `errors.ts:97-103` |
-| any other < 500 (400, 401, 403, 405, 409 …) | `network` | `network` | Default branch — **the label is wrong; the text is the server's `message`** | `errors.ts:97-103` |
-| `fetch` rejected, or a 2xx body that is not JSON | `network` | `network` | Default branch, `message` = `Impossible de joindre le serveur.` | `client.ts:44-46,55-59`; `errors.ts:106-112` |
+| 422 | `validation` | `validation` | Default branch: `message`, then one `<li>` per `details[]` entry as `field : message`, then `Référence : <requestId>` when present, then an enabled retry | `errors.ts:93-101`; `api-alert.tsx:71-105` |
+| 429 | `rate-limited` | `rate-limited` | Countdown branch: `Trop de demandes. Réessayez dans N s`, retry **disabled** while `countdown > 0` | `errors.ts:102-111`; `api-alert.tsx:23-45` |
+| 503 | `unavailable` | `unavailable` | Unavailable branch: `Service indisponible`, a fixed explanation, an enabled retry | `errors.ts:112-114`; `api-alert.tsx:47-69` |
+| 404 | `not-found` | `not-found` | Default branch | `errors.ts:115-117` |
+| any other ≥ 500 | `server` | `server` | Default branch | `errors.ts:118-124` |
+| any other < 500 (400, 401, 403, 405, 409 …) | `network` | `network` | Default branch — **the label is wrong; the text is the server's `message`** | `errors.ts:118-124` |
+| `fetch` rejected, or a 2xx body that is not JSON | `network` | `network` | Default branch, `message` = `Impossible de joindre le serveur.` | `client.ts:44-46,55-59`; `errors.ts:127-133` |
 
 `message` is the body's `message` when it is a non-empty string, otherwise
-`La requête a échoué (<status>).` (`errors.ts:61-64`). `requestId` is the body's `request_id`
-when it is a string, otherwise the `x-request-id` header (`errors.ts:65-68`).
+`La requête a échoué (<status>).` (`errors.ts:84-87`). `requestId` is the body's `request_id`
+when it is a string, otherwise the `x-request-id` header (`errors.ts:88-91`).
 
-`retryAfter` is `Math.ceil(Number(retry-after))` when that is finite and `> 0`, otherwise `60`
-(`errors.ts:80-89`). `Number(null)` is `0`, so an absent header yields 60. An HTTP-date
-`Retry-After` parses to `NaN` and also yields 60; `apps/api` sends seconds.
+`retryAfter` (`errors.ts:109`) is `parseRetryAfter(headers.get("retry-after"))` (`errors.ts:61-76`),
+whole seconds per RFC 9110 §10.2.3: a delay-seconds number is `Math.ceil`ed, an HTTP-date is measured
+against the clock, a zero delay or a date already past yields 0 so retry is offered at once, and
+anything absent, blank, unparsable or negative yields the 60-second default. `Number("-5")` is finite,
+so the numeric branch is tested before `Date.parse`, which reads `-5` as the year 5 BC. Both steps
+and the header forms are gated in Node (`test/retry-after.test.mjs`); `apps/api` sends seconds.
+
 
 ## 2. Step 1 — `/etape/1`
 
@@ -104,61 +140,95 @@ accepts no `signal`. Cancellation is the `active` flag alone.
 ## 4. Step 3 — `/etape/3` and `/c/[id]`
 
 One call: `getRecommendation(id)` where `id` is the `shareId` prop or the `rec` query
-(`components/step3-content.tsx:31`, `:40-66`).
+(`components/step3-content.tsx:42-43`, `:55-87`). On `/c/[id]` the data arrives from the server
+render as `initialData`, so no second fetch runs (`:46-47`, `:53`, `:60`).
 
 | State | Trigger | What renders | Gate |
 |---|---|---|---|
-| No id | `/etape/3` with no `rec` | `missing-recommendation`: `Aucune configuration sélectionnée.` and a link to `/etape/2`. **No fetch is made** (`:41-44`) | `e2e/step3.spec.ts:427-433` |
-| Loading | before the response | `configuration-loading` with `COPY.loading` (`:110-116`) | — |
-| Build found | 2xx, a build matches `strategy` | Hero, composition, compatibility note, excluded card, retry link, share bar and sheet (`:127-147`, `:159-175`) | `e2e/step3.spec.ts:23-44,60-96` |
-| Zero builds | 2xx with `builds: []` | `no-build`: `COPY.noBuilds` + `COPY.raiseBudget`, **no share bar** | `e2e/step3.spec.ts:414-425` |
-| 404 | unknown id on `/c/[id]` | `data-kind="not-found"`, no share bar | `e2e/step3.spec.ts:435-452` |
-| 429 | rate limit | `data-kind="rate-limited"` — see §4.1 | **no gate** |
+| No id | `/etape/3` with no `rec` | `missing-recommendation`: `Aucune configuration sélectionnée.` and a link to `/etape/2`. **No fetch is made** (`:135-149`) | `e2e/step3.spec.ts:412-418` |
+| Loading | before the response | `configuration-loading` with `COPY.loading` (`:159-165`) | — |
+| Build found | 2xx, a build matches `strategy` | Hero, composition, compatibility note, excluded card, retry link, share bar and sheet (`:124-132`, `:176-224`) | `e2e/step3.spec.ts:23-44,60-96` |
+| Server-rendered share | `/c/<known id>` | The build's total and budget figures in the server HTML, from exactly one upstream read | `e2e/share-route.spec.ts:111-156` |
+| Zero builds | 2xx with `builds: []` | `no-build`: `COPY.noBuilds` + `COPY.raiseBudget`, **no share bar** | `e2e/step3.spec.ts:399-410` |
+| 404 on `/etape/3` | unknown id in `?rec=` | `data-kind="not-found"` inside a 200 page, no share bar | `e2e/error-states.spec.ts:123-141` |
+| 404 on `/c/[id]` | upstream 404 | A real **404** document; the not-found page renders on hydration | `e2e/share-route.spec.ts:182-227` |
+| 429 | rate limit | `data-kind="rate-limited"` with a countdown that ends — see §4.1 | `e2e/step2.spec.ts:114-133`; `e2e/share-route.spec.ts:302-330` |
 | Any failure after a success | a retry that fails | The alert renders **and** the stale hero, share bar and share sheet stay mounted — see §4.2 | **no gate** |
-| Malformed `builds` | 2xx whose `builds` is not an array | A render-time throw — see §4.3 | **no gate** |
+| Malformed `builds` | 2xx whose `builds` is not an array | A render-time throw — see §4.3 | `e2e/error-states.spec.ts:97-121` |
+| Outage on `/c/[id]` | 429, 503, 500, a dead socket, an HTML body on 200 | A **500** document, never a 404 and never the configuration | `e2e/share-route.spec.ts:232-284` |
 
-### 4.1 A 429 on step 3 disables retry for ever
+### 4.1 A 429 on step 3 unlocks when the wait ends
 
-`ApiAlert` is rendered without a `countdown` prop (`step3-content.tsx:106-109`). The label falls
-back to `failure.retryAfter ?? 60` (`api-alert.tsx:27`), but the button's
-`disabled={(countdown ?? 1) > 0}` (`:33`) evaluates `1 > 0` and stays `true`. There is no tick
-effect on step 3, so nothing ever lowers it. The user reads a countdown that never moves and cannot
-press retry.
+`retryAt` is set only for a `rate-limited` failure (`step3-content.tsx:75-79`) from
+`failure.retryAfter`, and the tick effect (`:94-111`) recomputes `countdown` from that deadline every
+second and on every `visibilitychange`. A background tab throttles timers, so a countdown built from
+repeated decrements would still be holding the button after the server-side limit had lifted.
 
-Step 2 does not have this problem: it passes `countdown={countdown}` (`step2-content.tsx:209`) and
-ticks it (`:168-172`).
+`ApiAlert` disables retry only while a tracked countdown is running:
+`disabled={(countdown ?? 0) > 0}` (`api-alert.tsx:38`). It used to be `?? 1`, which locked the button
+for any caller that passed no `countdown`. Step 2 passes it (`step2-content.tsx:209`) and ticks it
+(`:168-172`); step 3 now does the same (`:151-158`).
+
+A retry press clears the deadline first (`:155`), so a second 429 starts a fresh wait instead of
+inheriting a stale one. Nothing retries on its own: `e2e/share-route.spec.ts:302-330` counts the
+upstream reads during the countdown and asserts the number does not move.
 
 ### 4.2 A failed refetch leaves the previous configuration on screen
 
-`data` is set only on success (`:50`) and is never cleared. A retry that fails sets `failure`
-(`:54-58`) while `builds` (`:68-71`) and `build` (`:72`) still resolve from the previous response.
-The alert renders inside `StepBody`; the hero (`:81-87`), `ShareBar` and `ShareSheet` (`:159-175`)
+`data` is set only on success (`:66`) and is never cleared. A retry that fails sets `failure`
+(`:68-79`) while `builds` (`:113-116`) and `build` (`:117`) still resolve from the previous response.
+The alert renders inside `StepBody`; the hero (`:126-132`), `ShareBar` and `ShareSheet` (`:208-224`)
 render outside it. The user sees an error next to a share bar for a configuration that is no
 longer the one being fetched.
 
 ### 4.3 A malformed response crashes the render
 
-`normalizeBuilds(data.builds)` runs in a `useMemo` (`:68-71`), outside the fetch's `try`. Inside
+`normalizeBuilds(data.builds)` runs in a `useMemo` (`:113-116`), outside the fetch's `try`. Inside
 `normalizeBuilds`, `build.components.map` (`lib/api/views.ts:114`) throws when `components` is
-absent, and `builds.map` (`:111`) throws when `builds` is not an array. The app has no `error.tsx`
-and no `error` boundary, so the throw reaches Next's default error page.
+absent, and `builds.map` (`:111`) throws when `builds` is not an array. The throw now reaches
+`app/error.tsx`, which renders `Service indisponible` with the production digest and a retry that
+re-runs the server render (`error.tsx:60-73`) — proven at `e2e/error-states.spec.ts:97-121`. Before
+this change there was no boundary and the throw reached Next's default error page.
 
 Step 2 calls the same function inside its `try` (`step2-content.tsx:130`), so the same shape error
 is caught at `:138` and rendered as `Serveur injoignable.` — a network label for a data error.
 
+
 ## 5. The share route — `/c/[id]`
+
+The route answers with the upstream's verdict, so `app/c/[id]/page.tsx:18` declares
+`dynamic = "force-dynamic"`: a build with an empty `API_BASE_URL` must not bake a shell into the
+output, and the origin is read per request.
 
 | State | What happens | Gate |
 |---|---|---|
-| Any id | `app/c/[id]/page.tsx` has no `generateStaticParams`, no `notFound()` and no fetch. It answers **200 for every id**, including `not-a-uuid` | — |
-| The API answers | `Step3Content` renders the same view as `/etape/3`, with no `strategy` query | `e2e/step3.spec.ts:399-412` |
-| The API 404s | `data-kind="not-found"` inside a 200 page | `e2e/step3.spec.ts:435-452` |
+| Known id | One upstream read, then the same view as `/etape/3` with no `strategy` query. The total is in the server HTML | `e2e/share-route.spec.ts:111-156` |
+| `?strategy=` present | The build named by `strategy` is the one server-rendered | `e2e/share-route.spec.ts:128-139` |
+| Unknown id | `notFound()` → **404** + `app/not-found.tsx` | `e2e/share-route.spec.ts:182-227` |
+| Malformed id | `apps/api` answers 404 NOT_FOUND for a non-UUID, so the route 404s too — not a 500 | `e2e/share-route.spec.ts:229-243` |
+| Any other upstream failure | **500** + `app/error.tsx`; the not-found page is never served for a failure | `e2e/share-route.spec.ts:232-284` |
+| `API_BASE_URL` unset | `unavailable` throws → 500, no upstream read attempted | `test/server-recommendation.test.mjs` |
 | A `?strategy=` that matches nothing | `buildForKey` falls back to `builds[0]` (`lib/api/views.ts:265-271`), so a wrong or empty strategy silently shows the first build instead of an error | **no gate** |
+| No build switcher | The share page is read-only: `build-tabs` is absent and the sheet previews its own total without refetching | `e2e/share-route.spec.ts:158-171` |
+
+### 5.1 The two document boundaries
+
+| File | Serves | Content | Gate |
+|---|---|---|---|
+| `app/not-found.tsx` | an unmatched route and an unknown `/c/[id]` | One card, one `<h1>` `Page introuvable`, one 44 px action back to `/etape/1`; `noindex` inherited from `app/layout.tsx:18-21` | `e2e/error-states.spec.ts:27-93`; `e2e/share-route.spec.ts:202-227` |
+| `app/error.tsx` | any throw during a server render or a client render failure | `role="alert"`, `Service indisponible`, the digest as `Référence : <digest>`, a retry that re-runs the server render, and a link to `/etape/1` | `e2e/error-states.spec.ts:96-141`; `e2e/share-route.spec.ts:268-284` |
+
+`error.tsx` never prints `error.message`: production replaces it with a digest and the server text is
+engineering prose, not French (`error.tsx:15-21,51-58`). A 404 and a 500 both carry
+`noindex, nofollow`, so neither can be indexed.
+
 
 ## 6. The proxy — `/v1/[...path]`
 
 The browser never sees an upstream status directly; it sees the proxy's. All three refusals are in
-[ARCHITECTURE.md](ARCHITECTURE.md) §4.3.
+[ARCHITECTURE.md](ARCHITECTURE.md) §4.3. One server-side route reaches the upstream without the
+proxy: `/c/[id]` (§1), because a page needs to tell an unknown id from an outage and the proxy answers
+both with the same shape.
 
 | State | Status | Body | Gate |
 |---|---|---|---|
@@ -185,8 +255,8 @@ These are not failures. They are shapes the view layer must survive.
 | Non-PASS compatibility | `compatibility_status` anything but `PASS`, or absent | `Compatibilité à vérifier` plus `État renvoyé par le moteur : <value>` (`views.ts:168-185`) | `test/api-views.test.mjs:153-163`; `e2e/step3.spec.ts:138-170` |
 | Missing budget | `budget_amount` not a number | `budgetFigures` returns `{share: null, remaining: null}` (`views.ts:246-263`); the hero shows `Budget non communiqué` | `e2e/step3.spec.ts:215-229` |
 | Over budget | total > budget | Real percentage and a negative remainder | `e2e/step3.spec.ts:191-213` |
-| Empty `not_included` | `[]` or absent | `ExcludedCard` receives `[]` (`step3-content.tsx:136`) | **no gate** |
-| Missing `disclaimer` | absent | `BuildCard` falls back to `Prix indicatifs.` (`step2-content.tsx:246`); step 3 prints only its own sentence (`step3-content.tsx:153`) | **no gate** |
+| Empty `not_included` | `[]` or absent | `ExcludedCard` receives `[]` (`step3-content.tsx:185`) | **no gate** |
+| Missing `disclaimer` | absent | `BuildCard` falls back to `Prix indicatifs.` (`step2-content.tsx:246`); step 3 prints only its own sentence (`step3-content.tsx:198-205`) | **no gate** |
 | Missing `generated_at` | absent | `formatGeneratedAt(null)` | **no gate** |
 
 ## 8. What no test reaches
@@ -194,12 +264,17 @@ These are not failures. They are shapes the view layer must survive.
 1. A `/v1/meta/options` failure on step 1 — the step degrades silently (§2).
 2. A presets failure on step 2 — it is overwritten before it paints (§3.1).
 3. `stale-notice`, `build-refreshing` and the 10-second `waking` message (§3).
-4. A 429 on step 3 — and with it the permanently disabled retry (§4.1).
-5. A failed refetch on step 3 leaving the previous configuration mounted (§4.2).
-6. A malformed `builds` or `components` array (§4.3).
-7. A 404 on step 2's `getRecommendation`.
-8. `UPSTREAM_UNAVAILABLE` (§6).
-9. A `?strategy=` that matches no build (§5).
-10. `strategy_label` overriding the constants; an empty `not_included`; a missing `disclaimer` or
+4. A failed refetch on step 3 leaving the previous configuration mounted (§4.2).
+5. A 404 on step 2's `getRecommendation`.
+6. `UPSTREAM_UNAVAILABLE` (§6).
+7. A `?strategy=` that matches no build (§5).
+8. `strategy_label` overriding the constants; an empty `not_included`; a missing `disclaimer` or
     `generated_at` (§7).
-11. The `data-kind="network"` mislabel for a 4xx that is not 404, 422 or 429 (§1.1).
+9. The `data-kind="network"` mislabel for a 4xx that is not 404, 422 or 429 (§1.1).
+10. A step-3 wait that expires while the tab is hidden. The deadline is recomputed on
+    `visibilitychange` (`step3-content.tsx:103-106`) because browsers throttle background timers, but
+    no gate backgrounds a tab — `e2e/share-route.spec.ts:302-330` waits it out in a visible one.
+11. A real 30-second upstream hang. `SHARED_FETCH_TIMEOUT_MS` and an aborted fetch are gated in Node
+    (`test/server-recommendation.test.mjs`); no browser test holds a connection open that long.
+12. A 429, a 503 and a 500 on `/c/[id]` are one screen (§1). The distinction is deliberate; nothing
+    renders the difference.

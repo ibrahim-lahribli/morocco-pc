@@ -1,8 +1,10 @@
 /**
  * The one place the API origin is read.
  *
- * Only the proxy route imports this module, so the value is never inlined into
- * a client bundle: the browser always calls its own origin.
+ * Only server modules import this file — the proxy route in
+ * `app/v1/[...path]/route.ts` and the share read in
+ * `lib/api/server-recommendation.ts` — so the value is never in a client bundle:
+ * the browser always calls its own origin and only the server calls the API host.
  *
  * There is no default on purpose. An unset `API_BASE_URL` is a deployment
  * error, and the proxy answers it as one on every request rather than guessing a

@@ -7,7 +7,7 @@ an SEO/GEO rule set for it would require.
 ## Verification baseline
 
 Every statement in these eight documents (all except `DEPLOY_RENDER.md`) was checked against the
-tree at this commit, on this date.
+tree at one of the two commits below, on the date shown.
 
 | Item | Value |
 |---|---|
@@ -25,8 +25,29 @@ tree at this commit, on this date.
 `5dc7b6b1dcf3cdabe1d17b11167b265c8d62b4b7` on 2026-12-17. Its local measurements and its
 unverified items are listed in its §11.
 
-`file:line` references in these documents resolve at the commit above. A later commit can move
-them; re-check before relying on one.
+The M-06 error-state work was checked against a later commit, and every file it touches was
+re-measured there. `AGENTS.md`, `ARCHITECTURE.md`, `UI_RULES.md`, `SEO_GEO.md` and this file carry
+that second date; the rows above are the original record and are not rewritten.
+
+| Item | Value |
+|---|---|
+| Commit | `dd73fcbd8d2ead7acfde10825f607d2c52941715` (the M-06 test commit on `fix/m06-web-error-states`) |
+| Date checked | 2026-12-23 |
+| `npm run verify` | exit 0 — final line `verify: PASS — typecheck, unit, tokens:gate, api:types, e2e` |
+| Unit tests | 52 tests, 50 pass, 0 fail, 2 skipped (`npm run test:unit`; the skips are the POSIX-signal `start` wrapper cases, which run on CI's Node 22) |
+| Browser tests | 92 pass (`npx playwright test`, part of `npm run verify`) |
+| Design-token gate | 49 files scanned (`npm run check:tokens`) |
+| Contract-drift gate | contract `1.14.0`, 10 allowlisted paths, byte-equal `lib/api/schema.d.ts` (`npm run check:api-types`) |
+| Production build | exit 0 with `API_BASE_URL=""` — `ƒ /c/[id]` (server-rendered on demand) and `○ /_not-found` in the route table |
+| Route probe | the raw statuses are now asserted in `e2e/error-states.spec.ts` and `e2e/share-route.spec.ts` rather than probed by hand |
+
+Items only re-checked where a claim in them changed: the `/c/[id]` status behaviour, the error and
+not-found documents, the Retry-After parse, and the file counts in `ARCHITECTURE.md` §1 and §7. The
+`robots.txt` / `sitemap.xml` rows in `SEO_GEO.md` §2 and the `Cache-Control` reading in
+`ARCHITECTURE.md` §2 were **not** re-measured on 2026-12-23 and are flagged as such where they appear.
+
+`file:line` references in these documents resolve at the commit above, unless a section says it
+carries a 2026-12-16 reading. A later commit can move them; re-check before relying on one.
 
 ## What this app is
 
@@ -37,9 +58,11 @@ A mobile-first, French-language 3-step configurator for the Moroccan PC market:
 3. `/etape/3` — the composition, the compatibility status, the excluded list and the share controls.
 
 It is a presentation layer. Builds, components, prices, totals, the budget ladder and the
-compatibility status all come from `apps/api` through a same-origin proxy at
-`app/v1/[...path]/route.ts`. Cross-step state lives in the URL. There is no authentication, no
-database contact and no server-side data fetching from the app.
+compatibility status all come from `apps/api`. Browser traffic goes through the same-origin proxy at
+`app/v1/[...path]/route.ts`; the one exception is the shared page, which reads the recommendation on
+the server through `lib/api/server-recommendation.ts` so it can answer a real 404 (§4.6 of
+[ARCHITECTURE.md](ARCHITECTURE.md)). Cross-step state lives in the URL. There is no authentication,
+no database contact, and no fetch that puts an upstream origin in a client bundle.
 
 ## The one command that proves the tree
 
@@ -50,9 +73,11 @@ npm run verify
 ```
 
 `npm run verify` runs, in order: `tsc --noEmit`, the unit tests, the design-token gate, the
-contract-drift gate, then the Playwright suite. It contacts no database and no live API — the
-browser suite starts its own server with `API_BASE_URL=""` and answers every `/v1/**` call from
-`e2e/api-mock.ts`.
+contract-drift gate, then the Playwright suite. It contacts no database and no live API. Most of the
+browser suite runs against one shared server on 3400 with `API_BASE_URL=""`, where `e2e/api-mock.ts`
+answers every `/v1/**` call in the browser. Two suites deliberately do not use that mock, because a
+browser-level mock cannot prove what status a route *answers*: `e2e/proxy-forwarding.spec.ts` and
+`e2e/share-route.spec.ts` each start their own server against a local `node:http` stub.
 
 ## Reading order
 
@@ -83,7 +108,8 @@ from what the app is allowed to touch.
   [OPEN_POINTS.md](OPEN_POINTS.md)).
 - **No database contact.** Nothing in this app reads or writes a database, and no gate here may.
 - **Fixtures for states, not live responses.** Every failure state is proven from
-  `test/fixtures/*.json`, never from a live answer.
+  `test/fixtures/*.json` or from a local `node:http` stub, never from a live answer. The fixtures
+  drive the mocked pages; the stubs drive the two suites that assert HTTP statuses.
 - **`.env` is never read, printed or copied by an agent.** Use variable names only.
   `apps/web/.env.example` is tracked and carries the live EU origin as a value; `.env.local` is
   gitignored.

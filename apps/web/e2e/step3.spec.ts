@@ -396,21 +396,6 @@ test.describe("step 3", () => {
       .toBe(before);
   });
 
-  test("the public share route renders the same view from the id alone", async ({
-    page,
-  }) => {
-    await page.goto(`/c/${RECOMMENDATION_ID}`);
-    await expect(page.getByTestId("configuration-total")).toContainText(
-      "7 977",
-    );
-    await expect(page.getByTestId("build-tabs")).toHaveCount(0);
-    await expect(page.getByTestId("share-bar-total")).toContainText("7 977");
-    await openShareSheet(page);
-    await expect(page.getByTestId("share-preview-total")).toContainText(
-      "7 977",
-    );
-  });
-
   test("zero builds render the empty-result state without a share bar", async ({
     page,
   }) => {
@@ -429,24 +414,6 @@ test.describe("step 3", () => {
   }) => {
     await page.goto("/etape/3");
     await expect(page.getByTestId("missing-recommendation")).toBeVisible();
-    await expect(page.getByTestId("share-bar")).toHaveCount(0);
-  });
-
-  test("a share route with no build returns the error state", async ({
-    page,
-  }) => {
-    await mockApi(page);
-    await page.route(/\/v1\/recommendations\/[^/]+$/, (route) =>
-      route.fulfill({
-        status: 404,
-        json: { error: "NOT_FOUND", message: "Recommendation not found" },
-      }),
-    );
-    await page.goto(`/c/${RECOMMENDATION_ID}`);
-    await expect(page.getByTestId("api-error")).toHaveAttribute(
-      "data-kind",
-      "not-found",
-    );
     await expect(page.getByTestId("share-bar")).toHaveCount(0);
   });
 

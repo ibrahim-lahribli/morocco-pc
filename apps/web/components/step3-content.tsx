@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { ApiAlert } from "./api-alert";
@@ -25,23 +25,39 @@ import { USAGE_LIST } from "@/lib/usages";
  * Step 3: fetch by recommendation id (URL `rec`, or the `/c/<id>` route), pick
  * the build named by `strategy`, and render it. No build is re-requested: a
  * share link is read-only and public.
+ *
+ * `/c/<id>` resolves the recommendation on the server and passes it as
+ * `initialData`, so the shared page has content in its server HTML and the
+ * browser does not fetch it twice. `seededFor` is what makes that skip survive a
+ * StrictMode remount: a one-shot boolean would be reset with the state while the
+ * ref persists, and the second effect run would fetch anyway.
  */
-export function Step3Content({ shareId }: { shareId?: string }) {
+export function Step3Content({
+  shareId,
+  initialData,
+}: {
+  shareId?: string;
+  initialData?: Recommendation;
+}) {
   const params = useSearchParams();
   const id = shareId ?? params.get("rec");
   const strategy = params.get("strategy");
 
-  const [data, setData] = useState<Recommendation | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<Recommendation | null>(initialData ?? null);
+  const [loading, setLoading] = useState(!initialData);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const [retryAt, setRetryAt] = useState<number | null>(null);
+  const [countdown, setCountdown] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
+  const seededFor = useRef<string | null>(initialData ? (id ?? null) : null);
 
   useEffect(() => {
     if (!id) {
       setLoading(false);
       return;
     }
+    if (retryKey === 0 && seededFor.current === id) return;
     let active = true;
     setLoading(true);
     setFailure(null);
@@ -51,10 +67,15 @@ export function Step3Content({ shareId }: { shareId?: string }) {
       })
       .catch((error) => {
         if (!active) return;
-        setFailure(
+        const apiError =
           error instanceof ApiError
             ? error.failure
-            : { kind: "network", message: "Serveur injoignable.", details: [] },
+            : { kind: "network" as const, message: "Serveur injoignable.", details: [] };
+        setFailure(apiError);
+        setRetryAt(
+          apiError.kind === "rate-limited"
+            ? Date.now() + (apiError.retryAfter ?? 60) * 1000
+            : null,
         );
       })
       .finally(() => {
@@ -64,6 +85,30 @@ export function Step3Content({ shareId }: { shareId?: string }) {
       active = false;
     };
   }, [id, retryKey]);
+
+  /**
+   * Countdown from a deadline rather than from repeated decrements: a background
+   * tab throttles timers, and a wait counted down by ticks would still be
+   * holding the retry when the server-side limit has long since lifted.
+   */
+  useEffect(() => {
+    if (retryAt === null) {
+      setCountdown(0);
+      return;
+    }
+    const tick = () =>
+      setCountdown(Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)));
+    tick();
+    const timer = setInterval(tick, 1000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [retryAt]);
 
   const builds = useMemo(
     () => (data ? normalizeBuilds(data.builds) : []),
@@ -105,7 +150,11 @@ export function Step3Content({ shareId }: { shareId?: string }) {
         ) : failure ? (
           <ApiAlert
             failure={failure}
-            onRetry={() => setRetryKey((key) => key + 1)}
+            countdown={countdown}
+            onRetry={() => {
+              setRetryAt(null);
+              setRetryKey((key) => key + 1);
+            }}
           />
         ) : loading ? (
           <p
