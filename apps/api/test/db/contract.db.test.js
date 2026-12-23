@@ -19,9 +19,10 @@
  * the contract promises and fails until the defect is fixed. BUG-1..BUG-4 are
  * no longer todos: H-04 fixed them, and each keeps its BUG-n title so a
  * regression still names the report entry that documented the defect.
+ *
+ * This file does not load `.env`: TEST_DATABASE_URL and DATABASE_URL must come
+ * from the process environment.
  */
-
-require('dotenv').config();
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

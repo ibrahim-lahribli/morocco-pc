@@ -6,7 +6,9 @@
  *
  * TEST BRANCH ONLY. `resolveTestDbUrl` runs at module scope and throws when
  * TEST_DATABASE_URL is absent or points at the shared endpoint, so a missing
- * environment fails the suite loudly instead of skipping it.
+ * environment fails the suite loudly instead of skipping it. This file does not
+ * load `.env`: TEST_DATABASE_URL and DATABASE_URL must come from the process
+ * environment.
  *
  * What only a real database can prove, and therefore what these tests are for:
  *   - the engine really produces builds through the API's one client checkout,
@@ -22,8 +24,6 @@
  * deleted, because the FK runs query -> profile with NO ACTION, so the query
  * row has to go first.
  */
-
-require('dotenv').config();
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

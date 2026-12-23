@@ -38,8 +38,8 @@
 //   node test/golden/capture.js --check --filter=S03,S01b
 //   node test/golden/capture.js --write --out=/tmp/recapture --force-recapture
 
-require('dotenv').config();
-
+// This DB test harness does not load `.env`: TEST_DATABASE_URL and DATABASE_URL
+// must come from the process environment.
 const fs = require('node:fs');
 const path = require('node:path');
 const { Client } = require('pg');

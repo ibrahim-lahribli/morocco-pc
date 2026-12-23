@@ -6,7 +6,9 @@
  *
  * TEST BRANCH ONLY. `resolveTestDbUrl` runs at module scope and throws when
  * TEST_DATABASE_URL is absent or points at the shared endpoint, so a missing
- * environment fails the file loudly instead of skipping it.
+ * environment fails the file loudly instead of skipping it. This file does not
+ * load `.env`: TEST_DATABASE_URL and DATABASE_URL must come from the process
+ * environment.
  *
  * READ-ONLY BY CONSTRUCTION: one SELECT to learn which rows exist, then calls to
  * `repository.selectActiveScoringModel` - which is SELECT-only. Nothing is
@@ -31,8 +33,6 @@
  * A skip is possible in principle (the inactive half needs an inactive row) and
  * is reported as a skip, never as a pass.
  */
-
-require('dotenv').config();
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

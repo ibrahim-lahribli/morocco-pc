@@ -5,7 +5,9 @@
  *
  * TEST BRANCH ONLY. `resolveTestDbUrl` runs at module scope and throws when
  * TEST_DATABASE_URL is absent or points at the shared endpoint, so a missing
- * environment fails the suite loudly instead of skipping it.
+ * environment fails the suite loudly instead of skipping it. This file does not
+ * load `.env`: TEST_DATABASE_URL and DATABASE_URL must come from the process
+ * environment.
  *
  * READ-ONLY BY CONSTRUCTION: this file issues SELECTs through the API and
  * SELECTs of its own for cross-checks. It inserts nothing, so it needs no
@@ -36,8 +38,6 @@
  *      own order, so the identity a swap is addressed by is the database's and
  *      not the aggregate's invention.
  */
-
-require('dotenv').config();
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
