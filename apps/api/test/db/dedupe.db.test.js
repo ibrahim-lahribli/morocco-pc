@@ -5,7 +5,9 @@
  *
  * TEST BRANCH ONLY. `resolveTestDbUrl` runs at module scope and throws when
  * TEST_DATABASE_URL is absent or points at the shared endpoint, so a missing
- * environment fails the suite loudly instead of skipping it.
+ * environment fails the suite loudly instead of skipping it. This file does not
+ * load `.env`: TEST_DATABASE_URL and DATABASE_URL must come from the process
+ * environment.
  *
  * Why this file exists next to the API's own DB suite. `recommendations.db.test.js`
  * proves the dedupe END TO END (two identical POSTs, one query row, residue 0),
@@ -28,8 +30,6 @@
  * suite keeps. The residue assertion is still made, because "it was rolled back"
  * is a claim worth checking rather than assuming.
  */
-
-require('dotenv').config();
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

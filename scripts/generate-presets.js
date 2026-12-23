@@ -89,8 +89,6 @@
  * measured a different model than it recorded would be worse than no harness.
  */
 
-require('dotenv').config();
-
 const { Client } = require('pg');
 
 const { CONNECTION_TIMEOUT_MILLIS, resolveTestDbUrl } = require('../packages/database-guard/src');
@@ -793,6 +791,9 @@ module.exports = {
 };
 
 if (require.main === module) {
+  // Load `.env` only when this file runs as the CLI. A test that requires this
+  // module must not inherit a developer's `.env` file.
+  require('dotenv').config();
   main().catch((error) => {
     console.error(error && error.message ? error.message : String(error));
     process.exit(error instanceof UsageError ? 2 : 1);

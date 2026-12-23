@@ -1,11 +1,11 @@
-require('dotenv').config();
+// DB test launcher: no `.env` load. DATABASE_URL must come from the environment.
 const { Client } = require('pg');
 
 async function testConnection() {
   const connectionString = process.env.DATABASE_URL;
 
   if (!connectionString) {
-    console.error('ERROR: DATABASE_URL is not set in .env');
+    console.error('ERROR: DATABASE_URL is not set in the environment');
     process.exit(1);
   }
 

@@ -54,8 +54,8 @@
 // when a pin does not resolve - so a second active model is measurable, never
 // guessed.
 
-require('dotenv').config();
-
+// This DB test harness does not load `.env`: TEST_DATABASE_URL and DATABASE_URL
+// must come from the process environment.
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
