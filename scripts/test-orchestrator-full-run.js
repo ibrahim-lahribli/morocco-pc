@@ -16,7 +16,8 @@
 // runner never discovers it. A NEW script (not an extension of the commit
 // script) because the fixture, preflight, and cleanup contracts differ.
 
-require('dotenv').config();
+// This DB test does not load `.env`: TEST_DATABASE_URL and DATABASE_URL must
+// come from the process environment.
 const { Client } = require('pg');
 
 const { getWriteTestDbUrl } = require('../packages/database-guard/src');

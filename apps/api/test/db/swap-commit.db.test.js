@@ -6,6 +6,8 @@
  *
  * TEST BRANCH ONLY. `resolveTestDbUrl` runs at module scope, so a missing or
  * shared-pointing TEST_DATABASE_URL FAILS this file instead of skipping it.
+ * This file does not load `.env`: TEST_DATABASE_URL and DATABASE_URL must come
+ * from the process environment.
  *
  * What only a real database can prove here, and the unit suites cannot:
  *
@@ -42,8 +44,6 @@
  * preflight, so residue is asserted zero AND whole-table counts are compared with
  * the pre-run snapshot.
  */
-
-require('dotenv').config();
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

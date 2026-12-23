@@ -23,7 +23,8 @@
 // Deliberately NOT named *.test.js: `npm run test:unit` globs src/**/*.test.js,
 // so no generic runner ever discovers a test that writes to a database.
 
-require('dotenv').config();
+// This DB test does not load `.env`: TEST_DATABASE_URL and DATABASE_URL must
+// come from the process environment.
 const { Client } = require('pg');
 
 const { getWriteTestDbUrl, describeTarget } = require('../packages/database-guard/src');
