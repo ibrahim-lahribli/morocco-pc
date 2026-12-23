@@ -21,7 +21,7 @@ export interface ApiFailure {
   message: string;
   details: ApiFieldError[];
   requestId?: string;
-  /** Seconds to wait, for a 429. Defaults to 60 when the header is absent. */
+  /** Seconds to wait, for a 429. See `parseRetryAfter`. */
   retryAfter?: number;
 }
 
@@ -52,6 +52,29 @@ function readBody(text: string): ErrorBody {
   }
 }
 
+/**
+ * A `Retry-After` value as whole seconds to wait, per RFC 9110 section 10.2.3:
+ * either a delay-seconds number or an HTTP-date measured against `now`. Absent,
+ * blank, unparsable or negative input yields the 60-second default; a zero delay
+ * or a date already in the past yields 0 so the retry is offered immediately.
+ */
+export function parseRetryAfter(
+  raw: string | null | undefined,
+  now = Date.now(),
+): number {
+  const value = typeof raw === "string" ? raw.trim() : "";
+  if (value.length === 0) return 60;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) {
+    // Checked before `Date.parse`, which reads "-5" as the year 5 BC.
+    return seconds >= 0 ? Math.ceil(seconds) : 60;
+  }
+  const date = Date.parse(value);
+  if (!Number.isFinite(date)) return 60;
+  const remaining = Math.ceil((date - now) / 1000);
+  return remaining > 0 ? remaining : 0;
+}
+
 export function failureFromResponse(
   status: number,
   text: string,
@@ -77,15 +100,13 @@ export function failureFromResponse(
     };
   }
   if (status === 429) {
-    const header = Number(headers.get("retry-after"));
     return {
       kind: "rate-limited",
       status,
       message,
       details: [],
       requestId,
-      retryAfter:
-        Number.isFinite(header) && header > 0 ? Math.ceil(header) : 60,
+      retryAfter: parseRetryAfter(headers.get("retry-after")),
     };
   }
   if (status === 503) {
