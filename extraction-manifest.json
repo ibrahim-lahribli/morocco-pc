@@ -731,6 +731,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-22",
           "approval_ref": "R-47 product_url guard"
+        },
+        {
+          "id": "offer-ingestion-a-listings-price-grammar-edit",
+          "destination": "apps/offer-ingestion/src/listings.js",
+          "edit_commit": "7553ddc4db892f89760b34f23b63b1f23d28471a",
+          "previous_commit": "e3c24c0f166ef610ef15adc920702eb95e803409",
+          "previous_blob": "6861dd52a9d341bfa17ee31472eb241c2c57ecaa",
+          "new_blob": "9a7e0bd48c8f3cb0d07060e9f197b21cbd5dfe61",
+          "reason": "price parser follow-ups: anchored six-form MAD grammar with separate-token TTC, Dirham/Dirhams and both Arabic spellings accepted, ambiguous single-separator groups of 3 rejected, JSON numbers range-checked, and a 50-100000 MAD PRICE_OUT_OF_RANGE window",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-24",
+          "approval_ref": "Owner approval 2026-12-24: price parser follow-ups (TTC, Dirhams, separators, 50-100000 MAD range)"
         }
       ]
     }
