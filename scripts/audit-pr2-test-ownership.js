@@ -1196,6 +1196,19 @@ function main(argv, inventoryRows = INVENTORY) {
         if (row.recordedTests === null) {
           // The authorization check above already recorded why.
         } else {
+          // A recorded edit may add or preserve counts, never reduce them.
+          if (row.recordedTests < row.testsBefore) {
+            failures.push(
+              row.current + ': manifest-recorded edit authorizes a test count decrease (' +
+              row.testsBefore + ' -> ' + row.recordedTests + ')'
+            );
+          }
+          if (row.recordedAsserts < row.assertsBefore) {
+            failures.push(
+              row.current + ': manifest-recorded edit authorizes an assertion count decrease (' +
+              row.assertsBefore + ' -> ' + row.recordedAsserts + ')'
+            );
+          }
           if (row.testsAfter !== row.recordedTests) {
             failures.push(
               row.current + ': ' + row.kind + ' working-tree test count (' + row.testsAfter +
