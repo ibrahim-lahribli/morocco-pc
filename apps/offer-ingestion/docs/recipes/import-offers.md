@@ -33,7 +33,7 @@ CSV (header row required) or JSON (array of objects). Auto-detected, or forced w
 | `source` | yes | adapter name, `manual` |
 | `store_name` | yes | must match an existing `store.name` exactly |
 | `listing_identifier` | yes | retailer-side stable id (site SKU or canonical URL); the offer key |
-| `raw_price` | yes | price exactly as collected (`1 299,00`, `1,299.00`, `1299 MAD`) |
+| `raw_price` | yes | price exactly as collected (`1 299,00`, `1,299.00`, `1299 MAD`, `1299 MAD TTC`, or a JSON number) |
 | `currency` | yes | must equal the expected currency (`MAD`) |
 | `availability` | yes | free text; `OUT_OF_STOCK` is the engine's sentinel |
 | `observed_at` | yes | ISO timestamp; must not be in the future |
@@ -63,8 +63,19 @@ later column, so the row arrives with the wrong `product_slug` and is rejected (
 ## Validation rules (invalid rows are reported, never dropped or fixed)
 
 - required fields present and non-empty;
-- price parses and is finite and `> 0` (negatives rejected, spaces are thousands separators, a single
-  `,`/`.` with 1-2 trailing digits is a decimal);
+- price parses as a MAD amount in `50-100000` MAD inclusive; the format is checked first, so a well-formed
+  amount outside the window is `PRICE_OUT_OF_RANGE` (`49,99`, `1,234,567`) while anything ambiguous or
+  malformed is `PRICE_UNPARSEABLE`, never guessed; a negative, a `-` anywhere in the value and zero are
+  `PRICE_NOT_POSITIVE`;
+- accepted shapes: the bare amount; `<marker> <amount>` and `<amount> <marker>` with optional whitespace
+  (`MAD1299`, `1299DH`, `د.م. 1299`); `TTC <amount>` and `<amount> TTC` with `TTC` as a separate
+  token (`1299TTC` is rejected); and `<amount> <marker> TTC` (`1299 MAD TTC`). Markers, any case: `MAD`,
+  `DH`, `DHS`, `Dirham`, `Dirhams`, `د.م` and `د.م.` (optional trailing dot). A JSON number
+  is accepted and range-checked the same way;
+- amount grouping: spaces (incl. NBSP and narrow NBSP) are thousands separators in valid groups of 3; when
+  both `,` and `.` appear the last one is the decimal with 1-2 digits; a single `,`/`.` with 1-2 trailing
+  digits is a decimal (`59,99`); a single `,`/`.` with exactly 3 trailing digits (`1.299`, `12,345`) is
+  ambiguous and rejected, as are `12.`, `1,,`, glued or duplicate markers and leftover text.
 - `store_name` is a known store (`UNKNOWN_STORE`);
 - `currency` equals the expected currency (`UNKNOWN_CURRENCY`);
 - `observed_at` is parseable and not in the future (`OBSERVED_AT_IN_FUTURE`);
