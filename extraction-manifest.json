@@ -743,6 +743,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-24",
           "approval_ref": "Owner approval 2026-12-24: price parser follow-ups (TTC, Dirhams, separators, 50-100000 MAD range)"
+        },
+        {
+          "id": "offer-ingestion-a-listings-test-price-grammar-edit",
+          "destination": "apps/offer-ingestion/src/listings.test.js",
+          "edit_commit": "80f1af67a3606e1b1f8b498235056ced4799a466",
+          "previous_commit": "5ac4aef5a80cb03092538577235930dd8f1f1e77",
+          "previous_blob": "811285e0919da7f2b3b0a9cd39bf35d396e66446",
+          "new_blob": "e902c4941dc610a3a45ae1c38195a3631d527c08",
+          "reason": "price parser follow-ups: pin the six accepted shapes, all approved markers including both Arabic spellings, separate-token TTC, structural and separator rejections, the 50-100000 MAD PRICE_OUT_OF_RANGE verdict after the format check, JSON number acceptance, and validateListings propagation",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-24",
+          "approval_ref": "Owner approval 2026-12-24: price parser follow-ups (TTC, Dirhams, separators, 50-100000 MAD range)"
         }
       ]
     }
