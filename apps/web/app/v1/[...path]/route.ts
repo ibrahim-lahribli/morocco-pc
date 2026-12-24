@@ -3,17 +3,26 @@
  * to API_BASE_URL. Only the ten contract paths are forwarded, and a
  * missing base URL is answered as a named server error instead of a guess at
  * localhost.
+ *
+ * Visitor identity is taken from `CF-Connecting-IP` ONLY and only when it is
+ * one valid IP, then sent with a server-side shared secret. This assumes
+ * public requests reach the web service through Render's Cloudflare edge;
+ * private-network requests bypass Cloudflare and can supply the header, so
+ * verify that trust boundary on the deployed service before `WEB_PROXY_SECRET`
+ * is set. A missing or invalid header sends no `X-Client-IP`; the proxy never
+ * falls back to `X-Forwarded-For` or `True-Client-IP`. Browser identity headers
+ * are dropped, upstream headers are built fresh; cache and limit headers relay.
  */
 import { apiBaseUrl } from "@/lib/api/base-url";
 import { isAllowedPath } from "@/lib/api/paths";
+import {
+  CF_CONNECTING_IP_HEADER,
+  proxyRequestHeaders,
+  proxyResponseHeaders,
+  webProxySecret,
+} from "@/lib/api/proxy-policy";
 
 export const dynamic = "force-dynamic";
-
-const FORWARDED_HEADERS = [
-  "content-type",
-  "retry-after",
-  "x-request-id",
-] as const;
 
 /**
  * The catch-all sits under `app/v1/`, so its `path` param starts AFTER the
@@ -57,10 +66,12 @@ async function proxy(
   try {
     upstream = await fetch(target, {
       method: request.method,
-      headers: {
-        Accept: "application/json",
-        ...(body ? { "Content-Type": "application/json" } : {}),
-      },
+      headers: proxyRequestHeaders({
+        ifNoneMatch: request.headers.get("if-none-match"),
+        hasBody: Boolean(body),
+        cfConnectingIp: request.headers.get(CF_CONNECTING_IP_HEADER),
+        secret: webProxySecret(),
+      }),
       body,
       cache: "no-store",
     });
@@ -71,12 +82,7 @@ async function proxy(
     );
   }
 
-  const headers = new Headers();
-  for (const name of FORWARDED_HEADERS) {
-    const value = upstream.headers.get(name);
-    if (value) headers.set(name, value);
-  }
-
+  const headers = proxyResponseHeaders(upstream.headers);
   const payload = await upstream.text();
   return new Response(payload.length > 0 ? payload : null, {
     status: upstream.status,

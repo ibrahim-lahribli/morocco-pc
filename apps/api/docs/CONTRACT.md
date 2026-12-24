@@ -436,6 +436,24 @@ default-off, separate-bucket and spoofed-prefix behaviours are pinned by
 `apps/api/test/unit/rate-limit.test.js`. The contract is **Decision 49**
 (2026-10-17).
 
+**Web-proxy visitor IP (M-05 option B, 2026-12-24).** The same-origin web proxy
+can name the visitor IP in `X-Client-IP` and authenticate with
+`X-Web-Proxy-Secret`. The proxy reads that IP from `CF-Connecting-IP` only and
+accepts one valid IP; this assumes public requests reach the web service through
+Render's Cloudflare edge. Render documents that private-network requests bypass
+Cloudflare and can supply this header themselves, so it is not trusted for
+requests that may bypass that ingress; that assumption and trust boundary must
+be verified on the deployed service before `WEB_PROXY_SECRET` is set. A missing
+or invalid `CF-Connecting-IP` sends no `X-Client-IP` and is never replaced from
+`X-Forwarded-For` or `True-Client-IP`. The API uses that IP for rate limiting only when
+`WEB_PROXY_SECRET` is configured and the header matches it in constant time.
+Otherwise it falls back to `request.ip` exactly as above, including
+`TRUST_PROXY`. A missing or wrong secret, an unset server secret, or an invalid
+IP cannot mint or move a bucket. The secret is server-side and is never logged.
+This internal header pair changes no route, response or OpenAPI document; the
+proxy also relays `Cache-Control`, `ETag`, `If-None-Match` and the
+`x-ratelimit-*` headers so browser caching and 429 handling work through it.
+
 ### POST /v1/recommendations
 
 ```json

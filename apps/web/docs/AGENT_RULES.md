@@ -73,14 +73,25 @@ before relying on it.
 
 ### 4.3 The proxy
 
-- `app/v1/[...path]/route.ts` re-adds the `v1` prefix at `:28` before both the allowlist check and
+- `app/v1/[...path]/route.ts` re-adds the `v1` prefix at `:37` before both the allowlist check and
   the upstream URL. Removing that line refuses every contract path. This was a real defect, fixed
   in `b244ec1`.
 - Adding a path means adding it to `lib/api/paths.ts:11-22` **and** to the pinned set in
   `scripts/check-api-types.mjs:63-75`. The two must agree, and `test/proxy.test.mjs:22` pins the
   count.
-- The forwarded response header set is exactly `content-type`, `retry-after`, `x-request-id`
-  (`:12-16`). Adding a fourth header is a contract change for every consumer.
+- The forwarded response header set is exactly `cache-control`, `content-type`, `etag`,
+  `retry-after`, `x-ratelimit-limit`, `x-ratelimit-remaining`, `x-ratelimit-reset`,
+  `x-request-id` (`lib/api/proxy-policy.ts:24-33,81-88`). Adding a header is a contract change
+  for every consumer.
+- Visitor identity is Cloudflare-assumed, secret-gated M-05 option B: the proxy reads
+  `CF-Connecting-IP` ONLY and accepts one valid IP address. A missing, blank, multi-value or
+  invalid value sends no `X-Client-IP`; it never falls back to `X-Forwarded-For` or
+  `True-Client-IP`. This assumes public requests reach the web service through Render's
+  Cloudflare edge; private-network requests bypass Cloudflare and can supply this header
+  themselves, so verify that trust boundary on the deployed service before `WEB_PROXY_SECRET`
+  is set. It drops every browser-supplied identity header and sends `X-Client-IP` +
+  `X-Web-Proxy-Secret` only when `WEB_PROXY_SECRET` is set. The secret is server-only: no
+  `NEXT_PUBLIC_`, never logged.
 - `API_BASE_URL` has no `NEXT_PUBLIC_` prefix on purpose: it is read at request time
   (`lib/api/base-url.ts:15-19`), so a value set on the host takes effect after a restart without a
   rebuild. A `NEXT_PUBLIC_*` name would be inlined at build time and would leak the origin into a

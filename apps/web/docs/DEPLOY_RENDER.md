@@ -19,7 +19,7 @@ service by hand in the Render Dashboard from §1. This package is not added to `
 | Instance type | **Free** for the first dev deployment (sleeps after idle, see §7). Paid always-on later. |
 | Health check path | `/etape/1` |
 | Auto-deploy | **After CI Checks Pass** on `master` (recommended, see below) |
-| Environment variables | `API_BASE_URL` only (see below) |
+| Environment variables | `API_BASE_URL` and `WEB_PROXY_SECRET` (see below) |
 
 **Start command.** `npm run start` runs `node scripts/start.mjs`. The script reads Render's
 `PORT` variable, falls back to `3300` when `PORT` is unset, and runs
@@ -37,9 +37,19 @@ set a full `major.minor.patch` version tested for this app in `NODE_VERSION` or 
 
 **Environment variables.**
 - `API_BASE_URL=https://morocco-pc-api-eu.onrender.com` — the live EU API origin (the value in
-  `apps/web/.env.example`). It is the only application environment variable. It is read at
-  request time by `lib/api/base-url.ts`, so changing it needs a restart or redeploy, not a
-  rebuild. There is no `NEXT_PUBLIC_` variable; the browser calls its own origin.
+  `apps/web/.env.example`). It is read at request time by `lib/api/base-url.ts`, so changing it
+  needs a restart or redeploy, not a rebuild. There is no `NEXT_PUBLIC_` variable; the browser
+  calls its own origin.
+- `WEB_PROXY_SECRET` — optional shared secret with the API. Set the **same** server-side value
+  on both services (this web service and `morocco-pc-api-eu`). The proxy reads the visitor IP
+  from `CF-Connecting-IP` only and accepts one valid IP address; a missing, blank, multi-value or
+  invalid value sends no `X-Client-IP`, and it never falls back to `X-Forwarded-For` or
+  `True-Client-IP`. **This assumes public requests reach the web service through Render's
+  Cloudflare edge; verify that and the private-network trust boundary on the deployed service
+  before setting `WEB_PROXY_SECRET`** (see §8). The proxy sends the IP with this secret; the API
+  uses it for rate limiting only when the secret matches. Leave it unset to keep the previous
+  single-bucket behaviour. Never commit a real value, and do not use a `NEXT_PUBLIC_` name; the
+  secret is never logged.
 - Do **not** set `ALLOWED_ORIGINS` on the API for this service. It is not needed: the browser
   calls `/v1/**` on the web service's own origin, and the Next route handler
   `app/v1/[...path]/route.ts` calls the API server-to-server. There is no cross-origin browser
@@ -74,7 +84,9 @@ Moving it into a Blueprint later is a separate change with its own review.
 1. Render Dashboard → **New** → **Web Service** → connect `ibrahim-lahribli/morocco-pc`.
 2. Set branch `master`, root directory `apps/web`, build command `npm ci && npm run build`, start
    command `npm run start`, region **Frankfurt**, instance type **Free**.
-3. Add the environment variable `API_BASE_URL` = `https://morocco-pc-api-eu.onrender.com`.
+3. Add the environment variable `API_BASE_URL` = `https://morocco-pc-api-eu.onrender.com`, and
+   (optionally, only after verifying the Cloudflare assumption in §8) `WEB_PROXY_SECRET` with a
+   secret shared with the API service.
 4. Set the Node version pin (§1), health check path `/etape/1`, and auto-deploy.
 5. Create the service and wait for the first deploy. A clean build ends with
    `Generating static pages (7/7)` and the route table.
@@ -198,16 +210,35 @@ What the UI shows while waiting:
 
 ## 8. Rate limit through the proxy
 
-The proxy forwards no client IP, and the API keys its rate-limit buckets on `request.ip`, so
-**all visitors share one API bucket**. For the routes the configurator uses:
+When `WEB_PROXY_SECRET` is set on both services, the proxy sends the visitor IP it reads from
+`CF-Connecting-IP` — one valid IP address only — in `X-Client-IP`, with `X-Web-Proxy-Secret`
+carrying the shared secret. This assumes the web service receives public traffic through
+Render's Cloudflare edge, which sets `CF-Connecting-IP`. **Verify that assumption on the
+deployed service before setting `WEB_PROXY_SECRET`**: confirm that public requests reach the web
+service through Render's Cloudflare edge, that a public request carrying a caller-supplied
+`CF-Connecting-IP` is rejected by the edge (HTTP 403, Cloudflare error 1000), and that an
+ordinary request exposes the actual visitor IP through `CF-Connecting-IP` (the current routes do
+not echo request headers, so this needs a temporary probe or log check). Render documents that
+private-network requests bypass Cloudflare and can supply `CF-Connecting-IP` themselves; do not
+treat the header as trusted for requests that may bypass the public Cloudflare ingress, and keep
+`WEB_PROXY_SECRET` unset until the deployed request paths and this trust boundary have been
+verified. A missing, blank, multi-value or invalid `CF-Connecting-IP` sends no `X-Client-IP`; the
+proxy never falls back to `X-Forwarded-For` or `True-Client-IP`. The API keys the rate-limit
+bucket on that IP only when the secret matches in constant time. Browser-supplied identity
+headers are dropped, so a visitor cannot choose another visitor's bucket. The API's
+`TRUST_PROXY` stays empty: it does not trust `X-Forwarded-For` directly, only the secret-bearing
+header pair from the web proxy.
+
+If either service leaves `WEB_PROXY_SECRET` unset, or the secret is wrong, or `CF-Connecting-IP`
+is missing/invalid, the API falls back to `request.ip` and **all visitors share one API bucket**.
+For the routes the configurator uses:
 - `POST /v1/recommendations` — 30 per minute
 - `GET /v1/recommendations/{id}` — 120 per minute
 
-The swap routes are also 30 per minute. One busy visitor can exhaust the bucket for everyone.
-**This is accepted for the dev-only deployment.** A 429 on step 2 shows a countdown and keeps
-Retry disabled during it; on step 3 the Retry button stays disabled (open point B2). Fixing the
-shared bucket needs an owner decision on `TRUST_PROXY` or forwarding a client address from the
-proxy (open point B10); it is out of scope here.
+The swap routes are also 30 per minute. A 429 on step 2 shows a countdown and keeps Retry
+disabled during it; on step 3 the Retry button stays disabled (open point B2). The proxy now
+relays `Cache-Control`, `ETag`, rate-limit headers and `If-None-Match`, so browser revalidation
+(304) works through it.
 
 ## 9. Rollback
 
@@ -226,7 +257,10 @@ frontend-only. To remove only the temporary noindex, revert commit `9ba397f`.
 - `metadataBase` and a canonical URL per route (`SEO_GEO.md` §7 PR 3).
 - Indexing policy decision and removal of the temporary noindex (`SEO_GEO.md` §6 items 1-3, 9-11).
 - `robots.txt` and sitemap only if the decision asks for them (`SEO_GEO.md` §7 PR 4).
-- Rate-limit decision: shared bucket / client IP handling (`OPEN_POINTS.md` B10).
+- Set matching `WEB_PROXY_SECRET` values on the web and API services (owner deployment step;
+  first verify on the deployed web service that public requests reach it through Render's
+  Cloudflare edge and that the private-network trust boundary holds, since the proxy trusts
+  `CF-Connecting-IP`; unset keeps the shared bucket).
 - Paid always-on plan for the web service and the API, with measured cold-start times.
 - Monitoring: uptime check, error tracking (the API's `SENTRY_DSN` is empty; the web app has no
   error tracking), and Core Web Vitals measurement (open point L15).
@@ -244,4 +278,5 @@ frontend-only. To remove only the temporary noindex, revert commit `9ba397f`.
 | `npm run verify` in `apps/web` | PASS (typecheck, unit, tokens, api-types, Playwright) |
 | The exact curl commands in §4 against a real Render URL | **UNVERIFIED** — no Render service was created and no deploy was run |
 | Render cold-start and API-wake times | **UNVERIFIED** |
+| Deployed web service public ingress is via Render's Cloudflare edge, caller-supplied `CF-Connecting-IP` is rejected, and private-network requests cannot bypass the trust boundary (required before `WEB_PROXY_SECRET`) | **UNVERIFIED** — verify on the deployed service |
 | `0.0.0.0` bind observed by `netstat` on this machine | **UNVERIFIED** — local loopback rewriting; Next logs `0.0.0.0` |

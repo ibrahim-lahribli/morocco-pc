@@ -24,6 +24,11 @@
  *     limiter keys on `request.ip`, so without it every caller behind a platform
  *     proxy shares one bucket; trusting the whole chain instead would let every
  *     caller write its own key. See `parseTrustProxy` below.
+ *   - The web proxy may supply the visitor IP in `X-Client-IP` with a shared
+ *     secret in `X-Web-Proxy-Secret`. The limiter uses that IP only when
+ *     `WEB_PROXY_SECRET` is configured and the header matches it in constant
+ *     time; otherwise it falls back to `request.ip` exactly as above. The
+ *     secret is never logged. See `rateLimitClientKey` below.
  *   - A request that cannot be READ is a client error (H-04): `400 MALFORMED_BODY`
  *     for unparseable JSON, for a body that contradicts its own `Content-Length`
  *     and for a URL the router cannot decode, `415 UNSUPPORTED_MEDIA_TYPE` for any
@@ -78,6 +83,10 @@ const BODY_LIMIT_BYTES = 10 * 1024;
 /** Conditional-request metadata shared with the standalone OpenAPI document. */
 const IF_NONE_MATCH_DESCRIPTION = 'Conditional GET or HEAD: send the weak ETag previously served (or "*") to receive 304 Not Modified with no body when the representation is unchanged.';
 const ETAG_EXAMPLE = 'W/"0123456789abcdef0123456789abcdef01234567"';
+
+/** Headers the web proxy sets; a browser-supplied value never reaches the API. */
+const WEB_PROXY_SECRET_HEADER = 'x-web-proxy-secret';
+const WEB_PROXY_CLIENT_IP_HEADER = 'x-client-ip';
 
 /**
  * What runs when the caller injects no capture collaborator. A 500 path must
@@ -220,6 +229,47 @@ function parseTrustProxy(raw) {
   return entries;
 }
 
+/** An empty or non-string `WEB_PROXY_SECRET` disables the trusted-IP path. */
+function parseWebProxySecret(raw) {
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const value = raw.trim();
+  return value.length > 0 ? value : null;
+}
+
+/** Constant-time comparison over fixed-length digests, so length is not leaked. */
+function webProxySecretMatches(provided, expected) {
+  if (typeof provided !== 'string' || typeof expected !== 'string' || expected.length === 0) {
+    return false;
+  }
+  const providedDigest = crypto.createHash('sha256').update(provided).digest();
+  const expectedDigest = crypto.createHash('sha256').update(expected).digest();
+  return crypto.timingSafeEqual(providedDigest, expectedDigest);
+}
+
+/**
+ * The browser-facing web proxy is the only caller allowed to name a visitor IP.
+ * It authenticates with `X-Web-Proxy-Secret`; only then is `X-Client-IP` read,
+ * and only when it is a single valid IP address. Anything else falls back to
+ * `request.ip` (the pre-existing behaviour, including `TRUST_PROXY`).
+ */
+function rateLimitClientKey(request, webProxySecret) {
+  if (webProxySecret !== null) {
+    const provided = request.headers[WEB_PROXY_SECRET_HEADER];
+    if (webProxySecretMatches(provided, webProxySecret)) {
+      const rawIp = request.headers[WEB_PROXY_CLIENT_IP_HEADER];
+      if (typeof rawIp === 'string') {
+        const ip = rawIp.trim();
+        if (net.isIP(ip) !== 0) {
+          return rateLimit.normalizeIP(ip);
+        }
+      }
+    }
+  }
+  return rateLimit.normalizeIP(request.ip);
+}
+
 /** ajv errors -> the `details` array of the error envelope. */
 function validationDetails(error) {
   const items = Array.isArray(error.validation) ? error.validation : [];
@@ -245,6 +295,9 @@ function buildApp(options) {
 
   const trustProxy = parseTrustProxy(
     opts.trustProxy === undefined ? env.TRUST_PROXY : opts.trustProxy
+  );
+  const webProxySecret = parseWebProxySecret(
+    opts.webProxySecret === undefined ? env.WEB_PROXY_SECRET : opts.webProxySecret
   );
 
   const app = Fastify({
@@ -337,7 +390,10 @@ function buildApp(options) {
     // lifecycle header, so the browser needs it exposed for correlation too.
     exposedHeaders: ['Retry-After', 'X-Request-Id'],
   });
-  app.register(rateLimit, { global: false });
+  app.register(rateLimit, {
+    global: false,
+    keyGenerator: (request) => rateLimitClientKey(request, webProxySecret),
+  });
   app.register(swagger, {
     // The rate limiter sends its headers and the onRequest hook sends
     // X-Request-Id on every route, including /v1/health. A route that does not
@@ -610,5 +666,8 @@ module.exports = {
   BODY_LIMIT_BYTES,
   parseOrigins,
   parseTrustProxy,
+  parseWebProxySecret,
   validationDetails,
+  WEB_PROXY_SECRET_HEADER,
+  WEB_PROXY_CLIENT_IP_HEADER,
 };
