@@ -2,14 +2,14 @@
  * Server-only policy for the same-origin proxy: visitor identity and headers.
  *
  * The proxy reads the visitor IP from `CF-Connecting-IP` ONLY and accepts one
- * valid IP address (IPv4 or IPv6). It assumes the web service is behind
- * Cloudflare (as on Render), where the edge sets that header to the connecting
- * visitor address; verify that assumption on the deployed service before
- * setting `WEB_PROXY_SECRET`. A missing, blank, multi-value or invalid header
- * yields no `X-Client-IP`, and the API falls back to `request.ip`. The proxy
- * NEVER falls back to `X-Forwarded-For` or `True-Client-IP`. Every
- * browser-supplied identity header is dropped: the upstream request is built
- * from an allowlist, never copied.
+ * valid IP address (IPv4 or IPv6). It assumes public requests reach the web
+ * service through Render's Cloudflare edge, which sets that header; private-
+ * network requests bypass Cloudflare and can supply it themselves, so verify
+ * that boundary on the deployed service before setting `WEB_PROXY_SECRET`.
+ * A missing, blank, multi-value or invalid header yields no `X-Client-IP`; the
+ * API falls back to `request.ip`. The proxy NEVER falls back to
+ * `X-Forwarded-For` or `True-Client-IP`, and every browser-supplied identity
+ * header is dropped: the upstream request is built from an allowlist.
  *
  * The secret is server-only. It is read from the environment at request time and
  * never logged or returned to the browser.
