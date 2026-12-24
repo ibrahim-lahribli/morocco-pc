@@ -578,8 +578,18 @@ test('the real manifest verifies every batch with counts derived from the manife
       'missing baseline ' + batch.baseline_sha + ' for ' + batch.id
     );
 
-    const editedDestinations = new Set((batch.edits || []).map((event) => event.destination));
-    const expectedIdentical = batch.modules.filter((module) => !editedDestinations.has(module.destination)).length;
+    const editsByDestination = new Map();
+    for (const event of batch.edits || []) {
+      const events = editsByDestination.get(event.destination) || [];
+      events.push(event);
+      editsByDestination.set(event.destination, events);
+    }
+    const expectedIdentical = batch.modules.filter((module) => {
+      const events = editsByDestination.get(module.destination) || [];
+      // Unedited modules are byte-identical; an edit chain that returns to its
+      // starting blob is also still blob-identical, as the verifier measures it.
+      return events.length === 0 || events[events.length - 1].new_blob === events[0].previous_blob;
+    }).length;
     const expectedEdits = (batch.edits || []).length;
     identicalTotal += expectedIdentical;
     moduleTotal += batch.modules.length;
