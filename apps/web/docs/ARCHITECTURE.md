@@ -139,14 +139,14 @@ of `npm run verify`:
 
 ## 4. The same-origin proxy
 
-`app/v1/[...path]/route.ts`. `export const dynamic = "force-dynamic"` at `:10`; only `GET` and
-`POST` are exported (`:87-99`).
+`app/v1/[...path]/route.ts`. `export const dynamic = "force-dynamic"` at `:25`; only `GET` and
+`POST` are exported (`:93-105`).
 
 ### 4.1 Path handling
 
 The catch-all sits under `app/v1/`, so its `path` param excludes the `/v1` prefix. The handler
 re-adds it before both the allowlist check and the upstream URL: `const segments = ["v1", ...path]`
-(`:28`). Without that line every contract path is refused — this was a real defect, fixed in
+(`:37`). Without that line every contract path is refused — this was a real defect, fixed in
 `b244ec1`.
 
 ### 4.2 The allowlist
@@ -174,9 +174,9 @@ the list is refused before the base URL is read.
 
 | Condition | Status | Body | Line |
 |---|---|---|---|
-| Path not on the allowlist | 404 | `{"error":"NOT_FOUND","message":"Chemin non autorisé."}` | `route.ts:30-35` |
-| `API_BASE_URL` unset or blank | 503 | `{"error":"API_BASE_URL_NOT_SET","message":"Configuration serveur incomplète : API_BASE_URL n'est pas défini."}` | `route.ts:37-47` |
-| Upstream `fetch` throws | 503 | `{"error":"UPSTREAM_UNAVAILABLE","message":"Service indisponible."}` | `route.ts:67-72` |
+| Path not on the allowlist | 404 | `{"error":"NOT_FOUND","message":"Chemin non autorisé."}` | `route.ts:39-44` |
+| `API_BASE_URL` unset or blank | 503 | `{"error":"API_BASE_URL_NOT_SET","message":"Configuration serveur incomplète : API_BASE_URL n'est pas défini."}` | `route.ts:46-56` |
+| Upstream `fetch` throws | 503 | `{"error":"UPSTREAM_UNAVAILABLE","message":"Service indisponible."}` | `route.ts:78-83` |
 
 The first two were observed live: `GET /v1/bogus` → 404 `NOT_FOUND`, `GET /v1/health` with
 `API_BASE_URL=""` → 503 `API_BASE_URL_NOT_SET`. The third has **no gate** (see
@@ -186,25 +186,30 @@ The first two were observed live: `GET /v1/bogus` → 404 `NOT_FOUND`, `GET /v1/
 
 | Direction | Headers | Line |
 |---|---|---|
-| Request → upstream | `Accept: application/json`, `Content-Type: application/json` when there is a body, `If-None-Match` when the browser sent it, and `X-Client-IP` + `X-Web-Proxy-Secret` when a visitor IP and `WEB_PROXY_SECRET` both exist | `route.ts:63-73`; `proxy-policy.ts:54-73` |
-| Upstream → response | `cache-control`, `content-type`, `etag`, `retry-after`, `x-ratelimit-limit`, `x-ratelimit-remaining`, `x-ratelimit-reset`, `x-request-id` — nothing else | `route.ts:81`; `proxy-policy.ts:20-29,76-83` |
+| Request → upstream | `Accept: application/json`, `Content-Type: application/json` when there is a body, `If-None-Match` when the browser sent it, and `X-Client-IP` + `X-Web-Proxy-Secret` when `CF-Connecting-IP` is one valid IP and `WEB_PROXY_SECRET` exists | `route.ts:69-74`; `proxy-policy.ts:59-78` |
+| Upstream → response | `cache-control`, `content-type`, `etag`, `retry-after`, `x-ratelimit-limit`, `x-ratelimit-remaining`, `x-ratelimit-reset`, `x-request-id` — nothing else | `route.ts:85-90`; `proxy-policy.ts:24-33,81-88` |
 
-The query string is forwarded unvalidated (`:50`). The request body is read with
-`await request.text()` with no size cap (`:52-54`). There is no timeout and no `AbortController`
-(`:63-73`). The upstream status is preserved, including 429 and 304.
+The query string is forwarded unvalidated (`:58`). The request body is read with
+`await request.text()` with no size cap (`:60-63`). There is no timeout and no `AbortController`
+(`:67-77`). The upstream status is preserved, including 429 and 304.
 
-**Visitor identity is opt-in and secret-gated (M-05 option B).** The proxy takes the visitor IP
-from the RIGHTMOST `X-Forwarded-For` entry — the one Render appends (Decision 64) — and sends it
-as `X-Client-IP` with `X-Web-Proxy-Secret` read from `WEB_PROXY_SECRET`. Browser-supplied
-identity headers are dropped because the upstream headers are built fresh. The API keys on that
-IP only when the secret matches in constant time; otherwise it falls back to `request.ip`, and
-`TRUST_PROXY` stays empty. The secret is server-only and never logged.
+**Visitor identity is opt-in, Cloudflare-assumed and secret-gated (M-05 option B).** The proxy
+reads the visitor IP from `CF-Connecting-IP` ONLY and accepts one valid IP address (IPv4 or IPv6);
+it sends that IP as `X-Client-IP` with `X-Web-Proxy-Secret` read from `WEB_PROXY_SECRET`. This
+assumes the web service is behind Cloudflare (as on Render), where the edge sets
+`CF-Connecting-IP` to the connecting visitor address; that assumption must be verified on the
+deployed service before `WEB_PROXY_SECRET` is set. A missing, blank, multi-value or invalid
+header sends no `X-Client-IP`, and the proxy never falls back to `X-Forwarded-For` or
+`True-Client-IP`. Browser-supplied identity headers are dropped because the upstream headers are
+built fresh. The API keys on that IP only when the secret matches in constant time; otherwise it
+falls back to `request.ip`, and `TRUST_PROXY` stays empty. The secret is server-only and never
+logged.
 
 `x-request-id` is in the forwarding list, and since PR #128 `apps/api` sets `X-Request-Id` on every
 response (`apps/api/src/app.js` `onRequest` hook, plus the malformed-URL `frameworkErrors` path),
 matching the request id in its logs; contract v1.14.0 declares the header on every declared response. The
 browser suite still proves the forwarding against a mocked upstream
-(`e2e/proxy-forwarding.spec.ts:159-178`), not against the API.
+(`e2e/proxy-forwarding.spec.ts:108-289`), not against the API.
 
 ### 4.5 `API_BASE_URL` is read at request time
 
@@ -255,13 +260,14 @@ set except where stated.
 | Name | Read at | Purpose | Default |
 |---|---|---|---|
 | `API_BASE_URL` | `lib/api/base-url.ts:16`, at request time | The origin the proxy forwards to, and the origin `/c/[id]` reads on the server (§4.6). Required for any `/v1/**` call to succeed | none — unset means every proxied request answers 503, and a shared page renders the error boundary |
-| `WEB_PROXY_SECRET` | `lib/api/proxy-policy.ts:32`, at request time | Shared secret with the API for `X-Client-IP` + `X-Web-Proxy-Secret`; server-only, never logged | none — unset relays no visitor identity, so the API keeps its shared bucket |
+| `WEB_PROXY_SECRET` | `lib/api/proxy-policy.ts:35`, at request time | Shared secret with the API for `X-Client-IP` + `X-Web-Proxy-Secret`; the proxy reads one valid `CF-Connecting-IP` (assumes Cloudflare, as on Render; verify the deployed service before setting); server-only, never logged | none — unset relays no visitor identity, so the API keeps its shared bucket |
 | `NEXT_DIST_DIR` | `next.config.ts:12`, at build | Build output directory | `.next` |
 | `CI` | `playwright.config.ts:14` | Sets `forbidOnly` | unset |
 
 `test/proxy.test.mjs:44-67` sets and deletes `API_BASE_URL` in-process to prove the unset, empty,
-whitespace and trailing-slash cases; `test/proxy-policy.test.mjs` pins the secret, the rightmost
-`X-Forwarded-For` rule, and the forwarded header sets.
+whitespace and trailing-slash cases; `test/proxy-policy.test.mjs` pins the secret, the single
+valid `CF-Connecting-IP` rule (no fallback to `X-Forwarded-For` or `True-Client-IP`), and the
+forwarded header sets.
 
 `apps/web/.env.example` is **tracked** and carries the live EU origin as its value. `.env.local` is
 gitignored by the repository root. An agent never reads, prints or copies `.env`; use the variable

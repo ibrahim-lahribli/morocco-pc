@@ -42,10 +42,13 @@ set a full `major.minor.patch` version tested for this app in `NODE_VERSION` or 
   calls its own origin.
 - `WEB_PROXY_SECRET` — optional shared secret with the API. Set the **same** server-side value
   on both services (this web service and `morocco-pc-api-eu`). The proxy reads the visitor IP
-  from the platform-appended (rightmost) `X-Forwarded-For` entry and sends it with this secret;
-  the API uses it for rate limiting only when the secret matches. Leave it unset to keep the
-  previous single-bucket behaviour. Never commit a real value, and do not use a `NEXT_PUBLIC_`
-  name; the secret is never logged.
+  from `CF-Connecting-IP` only and accepts one valid IP address; a missing, blank, multi-value or
+  invalid value sends no `X-Client-IP`, and it never falls back to `X-Forwarded-For` or
+  `True-Client-IP`. **This assumes the web service is behind Cloudflare (as on Render); verify
+  that on the deployed service before setting `WEB_PROXY_SECRET`** (see §8). The proxy sends the
+  IP with this secret; the API uses it for rate limiting only when the secret matches. Leave it
+  unset to keep the previous single-bucket behaviour. Never commit a real value, and do not use a
+  `NEXT_PUBLIC_` name; the secret is never logged.
 - Do **not** set `ALLOWED_ORIGINS` on the API for this service. It is not needed: the browser
   calls `/v1/**` on the web service's own origin, and the Next route handler
   `app/v1/[...path]/route.ts` calls the API server-to-server. There is no cross-origin browser
@@ -81,7 +84,8 @@ Moving it into a Blueprint later is a separate change with its own review.
 2. Set branch `master`, root directory `apps/web`, build command `npm ci && npm run build`, start
    command `npm run start`, region **Frankfurt**, instance type **Free**.
 3. Add the environment variable `API_BASE_URL` = `https://morocco-pc-api-eu.onrender.com`, and
-   (optionally) `WEB_PROXY_SECRET` with a secret shared with the API service.
+   (optionally, only after verifying the Cloudflare assumption in §8) `WEB_PROXY_SECRET` with a
+   secret shared with the API service.
 4. Set the Node version pin (§1), health check path `/etape/1`, and auto-deploy.
 5. Create the service and wait for the first deploy. A clean build ends with
    `Generating static pages (7/7)` and the route table.
@@ -206,15 +210,20 @@ What the UI shows while waiting:
 ## 8. Rate limit through the proxy
 
 When `WEB_PROXY_SECRET` is set on both services, the proxy sends the visitor IP it reads from
-the **rightmost** `X-Forwarded-For` entry — the one Render appends (Decision 64) — in
-`X-Client-IP`, with `X-Web-Proxy-Secret` carrying the shared secret. The API keys the
-rate-limit bucket on that IP only when the secret matches in constant time. Browser-supplied
-identity headers are dropped, so a visitor cannot choose another visitor's bucket. The API's
-`TRUST_PROXY` stays empty: it does not trust `X-Forwarded-For` directly, only the secret-bearing
-header pair from the web proxy.
+`CF-Connecting-IP` — one valid IP address only — in `X-Client-IP`, with `X-Web-Proxy-Secret`
+carrying the shared secret. This assumes the web service is behind Cloudflare (as on Render),
+where the edge sets `CF-Connecting-IP`; **verify that assumption on the deployed service before
+setting `WEB_PROXY_SECRET`** — confirm traffic enters through Cloudflare and that a client-supplied
+`CF-Connecting-IP` is overwritten by the edge (the current routes do not echo request headers, so
+this needs a temporary probe or log check; leave the secret unset until verified). A missing,
+blank, multi-value or invalid `CF-Connecting-IP` sends no `X-Client-IP`; the proxy never falls
+back to `X-Forwarded-For` or `True-Client-IP`. The API keys the rate-limit bucket on that IP only
+when the secret matches in constant time. Browser-supplied identity headers are dropped, so a
+visitor cannot choose another visitor's bucket. The API's `TRUST_PROXY` stays empty: it does not
+trust `X-Forwarded-For` directly, only the secret-bearing header pair from the web proxy.
 
-If either service leaves `WEB_PROXY_SECRET` unset, or the secret is wrong, or no valid visitor
-IP is present, the API falls back to `request.ip` and **all visitors share one API bucket**.
+If either service leaves `WEB_PROXY_SECRET` unset, or the secret is wrong, or `CF-Connecting-IP`
+is missing/invalid, the API falls back to `request.ip` and **all visitors share one API bucket**.
 For the routes the configurator uses:
 - `POST /v1/recommendations` — 30 per minute
 - `GET /v1/recommendations/{id}` — 120 per minute
@@ -242,7 +251,9 @@ frontend-only. To remove only the temporary noindex, revert commit `9ba397f`.
 - Indexing policy decision and removal of the temporary noindex (`SEO_GEO.md` §6 items 1-3, 9-11).
 - `robots.txt` and sitemap only if the decision asks for them (`SEO_GEO.md` §7 PR 4).
 - Set matching `WEB_PROXY_SECRET` values on the web and API services (owner deployment step;
-  the code path is implemented, but unset keeps the shared bucket).
+  first verify on the deployed web service that it sits behind Cloudflare and that
+  `CF-Connecting-IP` is edge-set, since the proxy trusts that header; unset keeps the shared
+  bucket).
 - Paid always-on plan for the web service and the API, with measured cold-start times.
 - Monitoring: uptime check, error tracking (the API's `SENTRY_DSN` is empty; the web app has no
   error tracking), and Core Web Vitals measurement (open point L15).
@@ -260,4 +271,5 @@ frontend-only. To remove only the temporary noindex, revert commit `9ba397f`.
 | `npm run verify` in `apps/web` | PASS (typecheck, unit, tokens, api-types, Playwright) |
 | The exact curl commands in §4 against a real Render URL | **UNVERIFIED** — no Render service was created and no deploy was run |
 | Render cold-start and API-wake times | **UNVERIFIED** |
+| Deployed web service is behind Cloudflare and `CF-Connecting-IP` is edge-set (required before `WEB_PROXY_SECRET`) | **UNVERIFIED** — verify on the deployed service |
 | `0.0.0.0` bind observed by `netstat` on this machine | **UNVERIFIED** — local loopback rewriting; Next logs `0.0.0.0` |

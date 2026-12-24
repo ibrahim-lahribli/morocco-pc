@@ -239,13 +239,15 @@ test.describe("proxy forwarding", () => {
     expect(await response.text()).toBe("");
   });
 
-  test("the proxy uses the platform-appended visitor IP and drops browser spoofing", async () => {
+  test("the proxy uses CF-Connecting-IP and drops browser spoofing", async () => {
     const response = await fetch(
       `${APP_ORIGIN}/v1/presets?use_case=GAMING&currency=MAD`,
       {
         headers: {
-          // The browser wrote the first entry; Render appended the second.
-          "x-forwarded-for": "192.0.2.55, 203.0.113.9",
+          "cf-connecting-ip": "203.0.113.9",
+          // The browser wrote conflicting identity headers; none may win.
+          "x-forwarded-for": "192.0.2.55, 198.51.100.9",
+          "true-client-ip": "198.51.100.3",
           "x-client-ip": "198.51.100.1",
           "x-web-proxy-secret": "wrong-browser-secret",
           "x-real-ip": "198.51.100.2",
@@ -256,7 +258,32 @@ test.describe("proxy forwarding", () => {
     expect(response.status).toBe(200);
     expect(seen[0].headers["x-client-ip"]).toBe("203.0.113.9");
     expect(seen[0].headers["x-web-proxy-secret"]).toBe(PROXY_SECRET);
+    expect(seen[0].headers["cf-connecting-ip"]).toBeUndefined();
+    expect(seen[0].headers["true-client-ip"]).toBeUndefined();
     expect(seen[0].headers["x-real-ip"]).toBeUndefined();
     expect(seen[0].headers["x-forwarded-for"]).toBeUndefined();
+  });
+
+  test("missing or invalid CF-Connecting-IP sends no client IP and never falls back to XFF or True-Client-IP", async () => {
+    for (const cfConnectingIp of [undefined, "192.0.2.55, 203.0.113.9", "not-an-ip"]) {
+      const headers: Record<string, string> = {
+        "x-forwarded-for": "203.0.113.9",
+        "true-client-ip": "203.0.113.9",
+      };
+      if (cfConnectingIp !== undefined) headers["cf-connecting-ip"] = cfConnectingIp;
+      const before = seen.length;
+
+      const response = await fetch(
+        `${APP_ORIGIN}/v1/presets?use_case=GAMING&currency=MAD`,
+        { headers },
+      );
+
+      expect(response.status).toBe(200);
+      expect(seen.length).toBe(before + 1);
+      expect(seen[before].headers["x-client-ip"]).toBeUndefined();
+      expect(seen[before].headers["x-web-proxy-secret"]).toBeUndefined();
+      expect(seen[before].headers["x-forwarded-for"]).toBeUndefined();
+      expect(seen[before].headers["true-client-ip"]).toBeUndefined();
+    }
   });
 });

@@ -7,7 +7,7 @@ import {
   WEB_PROXY_SECRET_HEADER,
   proxyRequestHeaders,
   proxyResponseHeaders,
-  visitorIpFromForwardedFor,
+  visitorIpFromCfConnectingIp,
   webProxySecret,
 } from "../lib/api/proxy-policy.ts";
 
@@ -27,18 +27,20 @@ function withSecret(value, run) {
   })();
 }
 
-test("proxy policy: the visitor IP is the rightmost X-Forwarded-For entry", () => {
+test("proxy policy: the visitor IP is one valid CF-Connecting-IP address", () => {
+  assert.equal(visitorIpFromCfConnectingIp("203.0.113.9"), "203.0.113.9");
+  assert.equal(visitorIpFromCfConnectingIp(" 203.0.113.9 "), "203.0.113.9");
+  assert.equal(visitorIpFromCfConnectingIp("2001:db8::1"), "2001:db8::1");
   assert.equal(
-    visitorIpFromForwardedFor("192.0.2.55, 203.0.113.9"),
-    "203.0.113.9",
-    "a browser-written prefix cannot replace the platform-appended entry",
+    visitorIpFromCfConnectingIp("192.0.2.55, 203.0.113.9"),
+    null,
+    "a list is not one valid IP",
   );
-  assert.equal(visitorIpFromForwardedFor(" 203.0.113.9 "), "203.0.113.9");
-  assert.equal(visitorIpFromForwardedFor("2001:db8::1"), "2001:db8::1");
-  assert.equal(visitorIpFromForwardedFor("192.0.2.55, not-an-ip"), null, "fail closed");
-  assert.equal(visitorIpFromForwardedFor("192.0.2.55,"), null, "an empty appended entry is not an IP");
-  assert.equal(visitorIpFromForwardedFor(""), null);
-  assert.equal(visitorIpFromForwardedFor(null), null);
+  assert.equal(visitorIpFromCfConnectingIp("192.0.2.55, not-an-ip"), null, "fail closed");
+  assert.equal(visitorIpFromCfConnectingIp("not-an-ip"), null);
+  assert.equal(visitorIpFromCfConnectingIp(""), null);
+  assert.equal(visitorIpFromCfConnectingIp("   "), null);
+  assert.equal(visitorIpFromCfConnectingIp(null), null);
 });
 
 test("proxy policy: the secret is read at request time and blank means unset", async () => {
@@ -52,7 +54,7 @@ test("proxy policy: upstream request headers are built fresh with proxy identity
   const headers = proxyRequestHeaders({
     ifNoneMatch: 'W/"abc"',
     hasBody: true,
-    forwardedFor: "192.0.2.55, 203.0.113.9",
+    cfConnectingIp: "203.0.113.9",
     secret: SECRET,
   });
 
@@ -61,7 +63,9 @@ test("proxy policy: upstream request headers are built fresh with proxy identity
   assert.equal(headers.get("if-none-match"), 'W/"abc"');
   assert.equal(headers.get(WEB_PROXY_CLIENT_IP_HEADER), "203.0.113.9");
   assert.equal(headers.get(WEB_PROXY_SECRET_HEADER), SECRET);
-  assert.equal(headers.get("x-forwarded-for"), null, "the platform chain is not relayed");
+  assert.equal(headers.get("cf-connecting-ip"), null, "the browser-facing header is not relayed");
+  assert.equal(headers.get("x-forwarded-for"), null);
+  assert.equal(headers.get("true-client-ip"), null);
   assert.equal(headers.get("x-real-ip"), null);
 });
 
@@ -69,20 +73,22 @@ test("proxy policy: no secret or no valid visitor IP sends no identity headers",
   const withoutSecret = proxyRequestHeaders({
     ifNoneMatch: null,
     hasBody: false,
-    forwardedFor: "203.0.113.9",
+    cfConnectingIp: "203.0.113.9",
     secret: null,
   });
   assert.equal(withoutSecret.get(WEB_PROXY_CLIENT_IP_HEADER), null);
   assert.equal(withoutSecret.get(WEB_PROXY_SECRET_HEADER), null);
 
-  const noIp = proxyRequestHeaders({
-    ifNoneMatch: null,
-    hasBody: false,
-    forwardedFor: "not-an-ip",
-    secret: SECRET,
-  });
-  assert.equal(noIp.get(WEB_PROXY_CLIENT_IP_HEADER), null);
-  assert.equal(noIp.get(WEB_PROXY_SECRET_HEADER), null);
+  for (const invalid of ["not-an-ip", "", "192.0.2.55, 203.0.113.9", null]) {
+    const noIp = proxyRequestHeaders({
+      ifNoneMatch: null,
+      hasBody: false,
+      cfConnectingIp: invalid,
+      secret: SECRET,
+    });
+    assert.equal(noIp.get(WEB_PROXY_CLIENT_IP_HEADER), null);
+    assert.equal(noIp.get(WEB_PROXY_SECRET_HEADER), null);
+  }
 });
 
 test("proxy policy: cache validators, limits and errors come back; other headers are dropped", () => {

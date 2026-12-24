@@ -4,15 +4,19 @@
  * missing base URL is answered as a named server error instead of a guess at
  * localhost.
  *
- * Visitor identity is taken from the RIGHTMOST `X-Forwarded-For` entry, which
- * Render appends (Decision 64), and sent with a server-side shared secret. Any
- * identity header from the browser is dropped; the upstream headers are built
- * fresh. Cache validators and rate-limit headers are relayed back so the browser
- * can use 304 and read the API's own limits.
+ * Visitor identity is taken from `CF-Connecting-IP` ONLY and only when it is one
+ * valid IP address, then sent with a server-side shared secret. This assumes the
+ * web service is behind Cloudflare (as on Render) and must be verified on the
+ * deployed service before `WEB_PROXY_SECRET` is set. A missing or invalid header
+ * sends no `X-Client-IP`; the proxy never falls back to `X-Forwarded-For` or
+ * `True-Client-IP`. Any identity header from the browser is dropped; the
+ * upstream headers are built fresh. Cache validators and rate-limit headers are
+ * relayed back so the browser can use 304 and read the API's own limits.
  */
 import { apiBaseUrl } from "@/lib/api/base-url";
 import { isAllowedPath } from "@/lib/api/paths";
 import {
+  CF_CONNECTING_IP_HEADER,
   proxyRequestHeaders,
   proxyResponseHeaders,
   webProxySecret,
@@ -65,7 +69,7 @@ async function proxy(
       headers: proxyRequestHeaders({
         ifNoneMatch: request.headers.get("if-none-match"),
         hasBody: Boolean(body),
-        forwardedFor: request.headers.get("x-forwarded-for"),
+        cfConnectingIp: request.headers.get(CF_CONNECTING_IP_HEADER),
         secret: webProxySecret(),
       }),
       body,

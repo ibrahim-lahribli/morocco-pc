@@ -153,19 +153,23 @@ test('spoofed headers without the secret cannot spend or mint a visitor bucket',
   assertServed(spoofA, 'spoofed A without the secret');
   assert.equal(spoofA.headers['x-ratelimit-remaining'], '29');
 
-  // A valid secret with a browser-written X-Forwarded-For prefix still counts
-  // against the X-Client-IP the proxy named, never the prefix.
+  // A valid secret with browser-written X-Forwarded-For or True-Client-IP
+  // headers still counts against the X-Client-IP the proxy named.
   const spoofPrefix = await postWith(app, validSecretHeaders(CLIENT_B, {
     'x-forwarded-for': '192.0.2.55',
+    'true-client-ip': CLIENT_A,
   }));
-  assertServed(spoofPrefix, 'valid B with spoofed XFF');
+  assertServed(spoofPrefix, 'valid B with spoofed XFF and True-Client-IP');
   assert.equal(spoofPrefix.headers['x-ratelimit-remaining'], '29');
 });
 
-test('valid secret but invalid client IP falls back to request.ip', async () => {
+test('valid secret but invalid client IP falls back to request.ip and never to XFF or True-Client-IP', async () => {
   const app = stub.createTestApp({ env: { WEB_PROXY_SECRET: SECRET } });
   assertServed(await postWith(app, validSecretHeaders('not-an-ip')), 'invalid IP first');
-  const second = await postWith(app, validSecretHeaders('198.51.100.7, 203.0.113.9'));
+  const second = await postWith(app, validSecretHeaders('198.51.100.7, 203.0.113.9', {
+    'x-forwarded-for': CLIENT_A,
+    'true-client-ip': CLIENT_B,
+  }));
   assertServed(second, 'chain in X-Client-IP');
   assert.equal(second.headers['x-ratelimit-remaining'], '28', 'both fall back to one socket bucket');
 });

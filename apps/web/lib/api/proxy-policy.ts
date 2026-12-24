@@ -1,12 +1,15 @@
 /**
  * Server-only policy for the same-origin proxy: visitor identity and headers.
  *
- * Render's edge APPENDS the connecting visitor address to `X-Forwarded-For`
- * (Decision 64), so the RIGHTMOST entry is the one the platform added. A browser
- * may send any prefix it likes, but it cannot control the entry Render appends.
- * The proxy reads only that entry, validates it as an IP, and sends it to the
- * API with the shared secret. Every browser-supplied identity header is dropped:
- * the upstream request is built from an allowlist, never copied.
+ * The proxy reads the visitor IP from `CF-Connecting-IP` ONLY and accepts one
+ * valid IP address (IPv4 or IPv6). It assumes the web service is behind
+ * Cloudflare (as on Render), where the edge sets that header to the connecting
+ * visitor address; verify that assumption on the deployed service before
+ * setting `WEB_PROXY_SECRET`. A missing, blank, multi-value or invalid header
+ * yields no `X-Client-IP`, and the API falls back to `request.ip`. The proxy
+ * NEVER falls back to `X-Forwarded-For` or `True-Client-IP`. Every
+ * browser-supplied identity header is dropped: the upstream request is built
+ * from an allowlist, never copied.
  *
  * The secret is server-only. It is read from the environment at request time and
  * never logged or returned to the browser.
@@ -15,6 +18,7 @@ import { isIP } from "node:net";
 
 export const WEB_PROXY_SECRET_HEADER = "x-web-proxy-secret";
 export const WEB_PROXY_CLIENT_IP_HEADER = "x-client-ip";
+export const CF_CONNECTING_IP_HEADER = "cf-connecting-ip";
 
 /** Response headers the browser needs: cache validators, limits and errors. */
 export const FORWARDED_RESPONSE_HEADERS = [
@@ -35,26 +39,27 @@ export function webProxySecret(): string | null {
 }
 
 /**
- * The visitor IP is the LAST entry of `X-Forwarded-For`: the address the Render
- * edge appended. Invalid, missing or multi-value input yields null, and the API
- * then falls back to its own socket-address bucketing.
+ * The visitor IP is the single address in `CF-Connecting-IP`: the address the
+ * Cloudflare edge sets. A list, blank, invalid or missing value yields null,
+ * and the API then falls back to its own socket-address bucketing.
  */
-export function visitorIpFromForwardedFor(value: string | null): string | null {
+export function visitorIpFromCfConnectingIp(value: string | null): string | null {
   if (typeof value !== "string") return null;
-  const entries = value.split(",");
-  const last = entries[entries.length - 1]?.trim() ?? "";
-  return isIP(last) !== 0 ? last : null;
+  const candidate = value.trim();
+  if (candidate.length === 0) return null;
+  return isIP(candidate) !== 0 ? candidate : null;
 }
 
 /**
  * Build the upstream request headers from scratch. `if-none-match` is the only
  * browser request header relayed; it lets the API answer 304. Identity headers
- * are set only when the proxy has BOTH a server secret and a valid visitor IP.
+ * are set only when the proxy has BOTH a server secret and a valid
+ * `CF-Connecting-IP`; `X-Forwarded-For` and `True-Client-IP` are never read.
  */
 export function proxyRequestHeaders(input: {
   ifNoneMatch: string | null;
   hasBody: boolean;
-  forwardedFor: string | null;
+  cfConnectingIp: string | null;
   secret: string | null;
 }): Headers {
   const headers = new Headers();
@@ -63,7 +68,7 @@ export function proxyRequestHeaders(input: {
   if (input.ifNoneMatch) headers.set("If-None-Match", input.ifNoneMatch);
 
   if (input.secret) {
-    const visitorIp = visitorIpFromForwardedFor(input.forwardedFor);
+    const visitorIp = visitorIpFromCfConnectingIp(input.cfConnectingIp);
     if (visitorIp) {
       headers.set(WEB_PROXY_CLIENT_IP_HEADER, visitorIp);
       headers.set(WEB_PROXY_SECRET_HEADER, input.secret);
