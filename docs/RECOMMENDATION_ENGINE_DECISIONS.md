@@ -6424,7 +6424,7 @@ PR #131 (merge 131d3ac, 2026-12-23) implements M-06: `/c/[id]` answers a real 40
 ### Decision
 
 1. M-05 is merged but NOT ACTIVE. `WEB_PROXY_SECRET` stays unset until the public and private-network paths are verified on the deployed service. While the secret is unset, the merged code keeps the earlier `request.ip` behaviour.
-2. M-06 (PR #131) is recorded as merged. Two follow-ups stay open: `normalizeBuilds` and `Retry-After` parsing.
+2. M-06 (PR #131) is recorded as merged. `Retry-After` parsing is already implemented by `parseRetryAfter` in `apps/web/lib/api/errors.ts`, with tests in `apps/web/test/retry-after.test.mjs`, so it is not a follow-up. One follow-up stays open: harden the existing `normalizeBuilds` in `apps/web/lib/api/views.ts` against malformed API response shapes (a non-array `builds` value, a build without `components`) and add regression tests.
 3. The Google Fonts build failure is fixed by PR #133.
 4. Follow-ups recorded, not fixed in this pass: the comments in `scripts/check-assessment-age.js`, `scripts/lib/assessment-age.js` and `database/seeds/029_scoring_model_launch_v2_decay_off.sql` still call Decision 66 a draft; the 2026-08-20 PERFORMANCE assessment row must be re-researched before it reaches 180 days on 2027-02-16.
 5. This entry changes no database, code, schema, migration or seed.
