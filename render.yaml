@@ -60,11 +60,11 @@ services:
       - key: ENGINE_VERSION
         sync: false
 
-      # Decision 63: the private beta serves launch-v2@2.5.0, and this pin is what makes that
-      # true - repository.js otherwise serves the NEWEST ACTIVE row, which a seed apply can
-      # change without a deploy (OG-54). The named row must be ACTIVE on the target database:
-      # a pin matching no active row, or more than one, answers 503 SCORING_MODEL_UNAVAILABLE.
-      # A malformed value fails at app construction instead. Bump this line, never a dashboard.
+      # Decision 66 (PROVISIONAL override of Decision 57 item 3; supersedes Decision 63's
+      # 2.4.0 model version, keeps Decision 62/63 pin mechanics): the private beta serves
+      # launch-v2@2.5.0 from this fixed pin, not the newest ACTIVE row (a seed apply can move
+      # that, OG-54). No ACTIVE match, or more than one, answers 503 SCORING_MODEL_UNAVAILABLE;
+      # a malformed value fails at app construction. Bump this line, never a dashboard.
       - key: SCORING_MODEL_PIN
         value: "launch-v2@2.5.0"
 

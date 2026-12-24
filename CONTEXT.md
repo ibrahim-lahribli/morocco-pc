@@ -148,14 +148,18 @@ the served shelf is the 52-preset ribbon quoted in section 3.** The repo's pin a
 
 **Owner-observed 2026-12-10:** the `2.5.0` pin is confirmed LIVE. The boot line of the deploy running
 `6c59cf0` reads `scoring_model: "launch-v2@2.5.0"`, and `/v1/health` reported `6c59cf0` once
-`ENGINE_VERSION` was set. That is a served-model fact only: Decision 66 stays a draft and `2.5.0`
-stays **not adopted**.
+`ENGINE_VERSION` was set. That is a served-model fact, and the adoption decision is now recorded:
+Decision 66 (PROVISIONAL 2026-12-24) adopts `launch-v2@2.5.0` as the private-beta pin, superseding
+Decision 63's `2.4.0` (see the adoption-status note below).
 
 **Dated evidence and adoption status.** `launch-v2@2.4.0` is the version whose committed gate record
 reads 82 PASS / 3 EXPECTED-RED / 1 UNKNOWN; that record remains valid for 2.4.0. `launch-v2@2.5.0`
-is authored by seed 029 as "Decision 66 (draft)" and is **not adopted**: Decision 66 is not in the
-decision log, seed 029 keeps it provisional, and the change is an explicit PROVISIONAL OVERRIDE of
-Decision 57 item 3, NOT a satisfaction of it — A1/A3/A4 are still `hypothesis` and OG-43 is open.
+is now recorded and adopted. Decision 66 (PROVISIONAL 2026-12-24) is in the decision log and sets
+2.5.0 as the private-beta pin in `render.yaml`, superseding Decision 63's model version `2.4.0` with
+the pin mechanics unchanged; seed 029's stored description "Decision 66 (draft):" is kept unchanged as
+historical text. The adoption is an explicit PROVISIONAL OVERRIDE of Decision 57 item 3, NOT a
+satisfaction of it — A1/A3/A4 are still `hypothesis` (A4's VRAM floors are separately the approved hard
+gate A4b) and OG-43 is open.
 
 **Release hazard (two lines).** The `launch-v2@2.5.0` pin fails CLOSED: a database without that
 ACTIVE row answers `503 SCORING_MODEL_UNAVAILABLE` on the model routes while `/v1/health` still answers
