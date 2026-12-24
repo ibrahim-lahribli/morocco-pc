@@ -8,6 +8,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const {
   STATUSES,
@@ -239,7 +241,7 @@ test('A4: equal GPU prices across resolutions FAIL; strictly increasing PASS', (
   const thresholds = {
     A4_vram_floor_gb: { value: { '1080p': 8, '1440p': 12, '2160p': 16 } },
   };
-  const assertion = { type: 'resolution_divergence', series: [['S05', 'S08', 'S09']], strict_pair: ['S05', 'S09'], vram_scenarios: [] };
+  const assertion = { id: 'A4', type: 'resolution_divergence', series: [['S05', 'S08', 'S09']], strict_pair: ['S05', 'S09'] };
   const scenarios = [
     { id: 'S05', resolution: '1080p' },
     { id: 'S08', resolution: '1440p' },
@@ -273,20 +275,154 @@ test('A4: equal GPU prices across resolutions FAIL; strictly increasing PASS', (
   assert.equal(rising[1].status, STATUSES.PASS);
 });
 
-test('A4: a selected GPU below the resolution floor FAILs; a NULL vram is UNKNOWN', () => {
+test('A4b: a selected GPU below the resolution floor FAILs; a NULL vram is UNKNOWN', () => {
   const thresholds = { A4_vram_floor_gb: { value: { '2160p': 16 } } };
-  const assertion = { type: 'resolution_divergence', series: [], vram_scenarios: ['S09'] };
+  const assertion = { id: 'A4b', type: 'vram_floor', vram_scenarios: ['S09'] };
   const scenarios = [{ id: 'S09', resolution: '2160p' }];
 
   const below = run(assertion, thresholds, scenarios, new Map([
     ['S09', art({ selected: [{ signature: 'a', has_gpu: true, gpu_vram_gb: 12, compatibility_status: 'PASS', total_price: 1, pair_key: 'p' }] })],
   ]));
   assert.equal(below[0].status, STATUSES.FAIL);
+  assert.equal(below[0].assertion, 'A4b');
 
   const unknown = run(assertion, thresholds, scenarios, new Map([
     ['S09', art({ selected: [{ signature: 'a', has_gpu: true, gpu_vram_gb: null, compatibility_status: 'PASS', total_price: 1, pair_key: 'p' }] })],
   ]));
   assert.equal(unknown[0].status, STATUSES.UNKNOWN);
+});
+
+// ---------------------------------------------------------------------------
+// Committed manifest: A4 (hypothesis) and A4b (approved VRAM floor gate)
+// ---------------------------------------------------------------------------
+
+const MANIFEST_PATH = path.resolve(__dirname, '../../test/golden/scenarios.json');
+
+function loadManifest() {
+  return JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
+}
+
+function a4Artifacts(vramOverrides) {
+  const gpuPrices = { S04: 11500, S05: 11500, S06: 12000, S07: 12000, S08: 11500, S09: 11500 };
+  const vrams = { S04: 12, S05: 16, S06: 16, S07: 12, S08: 16, S09: 16 };
+  const overrides = vramOverrides || {};
+  const map = new Map();
+  for (const id of Object.keys(gpuPrices)) {
+    map.set(id, art({
+      scenario_id: id,
+      best: {
+        signature: id + '-rank1',
+        gpu_price: gpuPrices[id],
+        total_price: 20000,
+        has_gpu: true,
+        cpu_integrated_gpu_present: false,
+      },
+      selected: [{
+        signature: id + '-sel',
+        has_gpu: true,
+        gpu_vram_gb: overrides[id] !== undefined ? overrides[id] : vrams[id],
+        compatibility_status: 'PASS',
+        total_price: 20000,
+        pair_key: id + '|p',
+      }],
+    }));
+  }
+  return map;
+}
+
+function runA4Subset(manifest, artifacts, modelPin) {
+  return evaluateSuite({
+    suite: {
+      scenarios: manifest.scenarios,
+      thresholds: manifest.thresholds,
+      assertions: manifest.assertions.filter((a) => a.id === 'A4' || a.id === 'A4b'),
+      current_epic: manifest.current_epic,
+    },
+    artifacts,
+    artifactsSecond: new Map(),
+    pi1: null,
+    modelPin,
+  });
+}
+
+for (const modelPin of [undefined, 'launch-v2@2.5.0']) {
+  test('committed manifest A4/A4b: strict-pair-only red stays EXPECTED-RED (modelPin=' + modelPin + ')', () => {
+    const manifest = loadManifest();
+    const { results, summary } = runA4Subset(manifest, a4Artifacts(), modelPin);
+
+    assert.equal(results.length, 9);
+    assert.deepEqual(results.map((r) => r.assertion), ['A4', 'A4', 'A4', 'A4b', 'A4b', 'A4b', 'A4b', 'A4b', 'A4b']);
+    assert.equal(results[0].status, STATUSES.PASS);
+    assert.equal(results[1].status, STATUSES.PASS);
+    assert.equal(results[2].status, STATUSES.FAIL);
+    assert.equal(results[2].expectation_status, EXPECTATION_STATUSES.HYPOTHESIS);
+    assert.equal(results[2].disposition, DISPOSITIONS.EXPECTED_RED);
+    for (const row of results.slice(3)) {
+      assert.equal(row.status, STATUSES.PASS);
+      assert.equal(row.expectation_status, EXPECTATION_STATUSES.APPROVED);
+    }
+    assert.equal(summary.expected_red, 1);
+    assert.equal(summary.hard_fail, 0);
+    assert.equal(summary.disposition_pass, 8);
+    assert.equal(summary.exit_ok, true);
+  });
+}
+
+test('committed manifest A4/A4b: below-floor VRAM is a HARD FAIL across resolutions', () => {
+  const manifest = loadManifest();
+  const cases = [
+    { overrides: { S04: 6 }, scenario: 'S04', label: '1080p floor 8' },
+    { overrides: { S07: 11 }, scenario: 'S07', label: '1440p floor 12' },
+    { overrides: { S09: 15 }, scenario: 'S09', label: '2160p floor 16' },
+  ];
+  for (const c of cases) {
+    const { results, summary } = runA4Subset(manifest, a4Artifacts(c.overrides), 'launch-v2@2.5.0');
+    const row = results.find((r) => r.assertion === 'A4b' && r.scenario_ids[0] === c.scenario);
+    assert.ok(row, c.label);
+    assert.equal(row.assertion, 'A4b', c.label);
+    assert.equal(row.status, STATUSES.FAIL, c.label);
+    assert.equal(row.expectation_status, EXPECTATION_STATUSES.APPROVED, c.label);
+    assert.equal(row.disposition, DISPOSITIONS.FAIL, c.label);
+    const strictPair = results.find((r) => r.assertion === 'A4' && Array.isArray(r.scenario_ids)
+      && r.scenario_ids.length === 2 && r.scenario_ids[0] === 'S05' && r.scenario_ids[1] === 'S09');
+    assert.equal(strictPair.disposition, DISPOSITIONS.EXPECTED_RED, c.label);
+    assert.equal(summary.hard_fail, 1, c.label);
+    assert.equal(summary.exit_ok, false, c.label);
+  }
+});
+
+test('committed manifest A4/A4b shape and unchanged A4_vram_floor_gb threshold', () => {
+  const manifest = loadManifest();
+  assert.equal(manifest.current_epic, 'E8');
+  assert.equal(manifest.assertions.length, 16);
+
+  const a4Entries = manifest.assertions.filter((a) => a.id === 'A4');
+  assert.equal(a4Entries.length, 1);
+  const a4 = a4Entries[0];
+  assert.equal(a4.type, 'resolution_divergence');
+  assert.equal(a4.status, 'hypothesis');
+  assert.equal(a4.vram_scenarios, undefined);
+  assert.equal(a4.model_pin, undefined);
+  assert.deepEqual(a4.series, [['S04', 'S07'], ['S05', 'S08', 'S09']]);
+  assert.deepEqual(a4.strict_pair, ['S05', 'S09']);
+
+  const a4bEntries = manifest.assertions.filter((a) => a.id === 'A4b');
+  assert.equal(a4bEntries.length, 1);
+  const a4b = a4bEntries[0];
+  assert.equal(a4b.type, 'vram_floor');
+  assert.equal(a4b.status, 'approved');
+  assert.equal(a4b.reviewer, 'Ibrahim Lahribli');
+  assert.equal(a4b.reviewed_on, '2026-12-23');
+  assert.equal(a4b.model_pin, undefined);
+  assert.deepEqual(a4b.vram_scenarios, ['S04', 'S05', 'S06', 'S07', 'S08', 'S09']);
+
+  assert.deepEqual(manifest.thresholds.A4_vram_floor_gb, {
+    value: { '1080p': 8, '1440p': 12, '2160p': 16 },
+    status: 'approved',
+    reviewer: 'Ibrahim Lahribli',
+    reviewed_on: '2026-10-24',
+    reason: 'Minimum selected-GPU VRAM per target resolution. Reviewed 2026-10-24 (H3) and now the ACTIVE policy: scoring model launch-v2@2.0.0 declares the same three floors in resolution_profiles (database/seeds/018), so the assertion judges the served model instead of a parallel hypothesis.',
+  });
 });
 
 // ---------------------------------------------------------------------------

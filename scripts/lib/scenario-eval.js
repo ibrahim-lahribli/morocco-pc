@@ -599,22 +599,20 @@ function a3(assertion, thresholds, byId, get) {
 
 /**
  * A4 - resolution divergence: top-build GPU price non-decreasing across an
- * increasing-resolution series, a strict increase for a named pair, and every
- * selected GPU meeting the resolution's VRAM floor.
+ * increasing-resolution series, and a strict increase for a named pair.
  */
-function a4(assertion, thresholds, byId, get) {
-  const floorByResolution = thresholds.A4_vram_floor_gb.value;
+function a4(assertion, byId, get) {
   const rows = [];
 
   for (const series of assertion.series) {
     const expected = 'top-build GPU price non-decreasing across increasing resolution';
     if (missing(get, series)) {
-      rows.push(row('A4', STATUSES.UNKNOWN, series, null, expected, 'artifact missing', UNMEASURED));
+      rows.push(row(assertion.id, STATUSES.UNKNOWN, series, null, expected, 'artifact missing', UNMEASURED));
       continue;
     }
     const arts = series.map((id) => get(id));
     if (arts.some((a) => a.best === null || a.best.gpu_price === null)) {
-      rows.push(row('A4', STATUSES.UNKNOWN, series, null, expected, 'a budget in the series has no GPU-priced best build'));
+      rows.push(row(assertion.id, STATUSES.UNKNOWN, series, null, expected, 'a budget in the series has no GPU-priced best build'));
       continue;
     }
     const prices = arts.map((a) => a.best.gpu_price);
@@ -623,7 +621,7 @@ function a4(assertion, thresholds, byId, get) {
       if (!(prices[i] >= prices[i - 1])) nonDecreasing = false;
     }
     rows.push(row(
-      'A4',
+      assertion.id,
       nonDecreasing ? STATUSES.PASS : STATUSES.FAIL,
       series,
       { best_gpu_prices: prices },
@@ -636,15 +634,15 @@ function a4(assertion, thresholds, byId, get) {
     const [low, high] = assertion.strict_pair;
     const expected = 'top-build GPU price strictly greater at the higher resolution, same budget';
     if (missing(get, [low, high])) {
-      rows.push(row('A4', STATUSES.UNKNOWN, [low, high], null, expected, 'artifact missing', UNMEASURED));
+      rows.push(row(assertion.id, STATUSES.UNKNOWN, [low, high], null, expected, 'artifact missing', UNMEASURED));
     } else {
       const a = get(low);
       const b = get(high);
       if (a.best === null || b.best === null || a.best.gpu_price === null || b.best.gpu_price === null) {
-        rows.push(row('A4', STATUSES.UNKNOWN, [low, high], null, expected, 'GPU price not measurable'));
+        rows.push(row(assertion.id, STATUSES.UNKNOWN, [low, high], null, expected, 'GPU price not measurable'));
       } else {
         rows.push(row(
-          'A4',
+          assertion.id,
           b.best.gpu_price > a.best.gpu_price ? STATUSES.PASS : STATUSES.FAIL,
           [low, high],
           { low: a.best.gpu_price, high: b.best.gpu_price },
@@ -654,26 +652,33 @@ function a4(assertion, thresholds, byId, get) {
       }
     }
   }
+  return rows;
+}
 
-  for (const sid of assertion.vram_scenarios) {
+/**
+ * A4b - VRAM floor: every selected GPU meets the resolution's VRAM floor.
+ */
+function a4Vram(assertion, floorByResolution, byId, get) {
+  const rows = [];
+  for (const sid of assertion.vram_scenarios || []) {
     const a = get(sid);
     const resolution = (byId.get(sid) || {}).resolution;
     const floor = floorByResolution[resolution];
     const expected = 'every selected GPU has vram_capacity_gb >= ' + floor + ' at ' + resolution;
     if (a === null) {
-      rows.push(row('A4', STATUSES.UNKNOWN, [sid], null, expected, 'artifact missing', UNMEASURED));
+      rows.push(row(assertion.id, STATUSES.UNKNOWN, [sid], null, expected, 'artifact missing', UNMEASURED));
       continue;
     }
     const withGpu = a.selected.filter((entry) => entry.has_gpu);
     if (withGpu.length === 0) {
-      rows.push(row('A4', STATUSES.UNKNOWN, [sid], null, expected, 'no selected build carries a GPU'));
+      rows.push(row(assertion.id, STATUSES.UNKNOWN, [sid], null, expected, 'no selected build carries a GPU'));
       continue;
     }
     const unknown = withGpu.some((entry) => entry.gpu_vram_gb === null);
     const tooSmall = withGpu.some((entry) => entry.gpu_vram_gb !== null && entry.gpu_vram_gb < floor);
     const status = tooSmall ? STATUSES.FAIL : (unknown ? STATUSES.UNKNOWN : STATUSES.PASS);
     rows.push(row(
-      'A4',
+      assertion.id,
       status,
       [sid],
       { vram_gb: withGpu.map((entry) => entry.gpu_vram_gb), floor },
@@ -1041,7 +1046,10 @@ function evaluateSuite({ suite, artifacts, artifactsSecond, pi1, modelPin }) {
         results.push(...a3(assertion, thresholds, byId, get));
         break;
       case 'resolution_divergence':
-        results.push(...a4(assertion, thresholds, byId, get));
+        results.push(...a4(assertion, byId, get));
+        break;
+      case 'vram_floor':
+        results.push(...a4Vram(assertion, thresholds.A4_vram_floor_gb.value, byId, get));
         break;
       case 'priority_divergence':
         results.push(...a5(assertion, byId, get));
