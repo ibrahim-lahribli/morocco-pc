@@ -14,7 +14,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 
-const { REPO_ROOT } = require('./extraction-manifest');
+const { REPO_ROOT, loadManifest, manifestFile } = require('./extraction-manifest');
 
 const SCRIPT = path.resolve(__dirname, '..', 'verify-pr2-provenance.js');
 const { verifyCharacterization } = require('../verify-pr2-provenance');
@@ -560,85 +560,63 @@ test('a symlink destination is rejected even when its blob matches the source fi
   assert.equal(/source src\/target\.js/.test(result.stderr), false, 'the valid side must not be reported');
 });
 
-test('the real manifest still verifies every batch (21/21, 7/7, 4/4, 5/5, 5/5, 5/5, 1/1, 4/4, 2/2, 3/3, 5/5, 8/8 and 4/13 + 16 recorded edits)', () => {
+test('the real manifest verifies every batch with counts derived from the manifest', () => {
+  const loaded = loadManifest(manifestFile(REPO_ROOT));
+  assert.deepEqual(loaded.errors, []);
+  assert.ok(loaded.batches.length > 0, 'the manifest must declare at least one batch');
+
   const result = run([]);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /## batch step-4b-pr2/);
-  assert.match(result.stdout, /baseline: afccc671dae5abe6df80ad56dfcbc231d7947c7a/);
-  assert.match(result.stdout, /commits touching the fixture since baseline: 1/);
-  assert.match(result.stdout, /blob-identical in 'step-4b-pr2': 21 \/ 21/);
-  // PR 3 appended a batch without disturbing PR 2's: both are still checked.
-  assert.match(result.stdout, /## batch step-4b-pr3/);
-  assert.match(result.stdout, /baseline: de659adaaf4bbde4b2e1673aae08314d07af000e/);
-  assert.match(result.stdout, /blob-identical in 'step-4b-pr3': 7 \/ 7/);
-  // PR 4 appended a third batch without disturbing either of the others: all
-  // four are checked, and the total is the measured 21 + 7 + 4 + 5.
-  assert.match(result.stdout, /## batch step-4b-pr4/);
-  assert.match(result.stdout, /baseline: 07dfd22be7170ede689da1a1637cfab1645cb209/);
-  assert.match(result.stdout, /blob-identical in 'step-4b-pr4': 4 \/ 4/);
-  // PR 5 appended a fourth batch: the retention extraction, untouched by the
-  // earlier runs' expectations.
-  assert.match(result.stdout, /## batch step-4b-pr5/);
-  assert.match(result.stdout, /baseline: 0f439e0400c6814d0a21d4ab527c462aef0f5639/);
-  assert.match(result.stdout, /blob-identical in 'step-4b-pr5': 5 \/ 5/);
-  // PR 6 appended a fifth batch: the scoring extraction, likewise additive.
-  assert.match(result.stdout, /## batch step-4b-pr6/);
-  assert.match(result.stdout, /baseline: 1a9d8cfbe2b7f3a3f7a1a17e80919575d52c326e/);
-  assert.match(result.stdout, /blob-identical in 'step-4b-pr6': 5 \/ 5/);
-  // PR 7 appended a sixth batch: the explanation and as-of extraction, the
-  // final pure-logic batch, likewise additive.
-  assert.match(result.stdout, /## batch step-4b-pr7/);
-  assert.match(result.stdout, /baseline: 268371300a2c70cc32a819f072b63f0b29d3b83d/);
-  assert.match(result.stdout, /blob-identical in 'step-4b-pr7': 5 \/ 5/);
-  // Step 5 W1 appended a seventh batch: the first RUNTIME-package move, so the
-  // manifest now spans both packages. Like the earlier batches it is additive.
-  assert.match(result.stdout, /## batch step-5-w1-offers/);
-  assert.match(result.stdout, /baseline: 0b553d28df18789c4c9d9b68744dde3bfd3ecca5/);
-  assert.match(result.stdout, /blob-identical in 'step-5-w1-offers': 1 \/ 1/);
-  // Step 5 W1 PR 1 appended an eighth batch: the query and scoring loaders.
-  assert.match(result.stdout, /## batch step-5-w1-query-scoring/);
-  assert.match(result.stdout, /baseline: 7cd170d42cd6781c66e2adae8339ea37d9e69d24/);
-  assert.match(result.stdout, /blob-identical in 'step-5-w1-query-scoring': 4 \/ 4/);
-  // Step 5 W1 PR 2 appended a ninth batch: the candidate and
-  // filtering-context loaders, the last two loaders of the W1 loaders namespace.
-  assert.match(result.stdout, /## batch step-5-w1-candidates-filtering/);
-  assert.match(result.stdout, /baseline: 0fe97e860175d68bc192d9d751b0f0f595483b66/);
-  assert.match(result.stdout, /blob-identical in 'step-5-w1-candidates-filtering': 2 \/ 2/);
-  // Step 5 W1 PR 3 appended a tenth batch: the filtering composition and the
-  // two runtime-only loaders barrels, which close the W1 loaders namespace.
-  assert.match(result.stdout, /## batch step-5-w1-final-loaders/);
-  assert.match(result.stdout, /baseline: 629d3e8d08230ecbbeb3387adffd339be33b344c/);
-  assert.match(result.stdout, /blob-identical in 'step-5-w1-final-loaders': 3 \/ 3/);
-  // Step 5 W2 appended an eleventh batch: the five persistence modules, the
-  // last runtime modules before the orchestrator itself.
-  assert.match(result.stdout, /## batch step-5-w2-persistence/);
-  assert.match(result.stdout, /baseline: 9e8d1525bf5cf3f2fddc0772fd08cd49524db380/);
-  assert.match(result.stdout, /blob-identical in 'step-5-w2-persistence': 5 \/ 5/);
-  // Step 5 W3 appended a twelfth batch: the eight orchestrator modules, moved
-  // behind identity shims against the core-entry adapter commit.
-  assert.match(result.stdout, /## batch step-5-w3-orchestrator/);
-  assert.match(result.stdout, /baseline: 598e4423d52da20479db39887aee26456a27e3d4/);
-  // Step 6c rewired four of the eight behind the recorded-edit chain (edit commit,
-  // then manifest record commit), so those four are certified by their edit pair
-  // instead of by blob identity; the other four stay byte-identical.
-  assert.ok(result.stdout.includes("blob-identical in 'step-5-w3-orchestrator': 4 / 8 (+ 4 recorded edit(s))"), result.stdout);
-  // RFC 12.3 PR A appended a thirteenth batch: the eight offer-ingestion modules
-  // and their five suites, moved out of the legacy tree into apps/offer-ingestion.
-  // It is the first batch that declares NO characterization fixture (null), so
-  // the fixture list below does not grow; its behaviour is pinned by the suites
-  // that moved with it.
-  assert.match(result.stdout, /## batch offer-ingestion-a/);
-  assert.match(result.stdout, /baseline: e070472b1241f9c46d451db343815eb882eb62af/);
-  // C-01 recorded edits to listings.js and listings.test.js, the C-03 edit
-  // pairs and the R-47 product_url edit pairs are certified by their edit
-  // commits, so only 4 / 13 stay blob-identical and the overall total is
-  // 70 / 83 with 20 recorded edits.
-  assert.match(result.stdout, /blob-identical in 'offer-ingestion-a': 4 \/ 13 \(\+ 16 recorded edit\(s\)\)/);
-  assert.ok(result.stdout.includes('blob-identical: 70 / 83'), result.stdout);
-  assert.ok(result.stdout.includes('recorded edits verified: 20'), result.stdout);
-  assert.match(
-    result.stdout,
-    /characterization verified for: step-4b-pr2, step-4b-pr3, step-4b-pr4, step-4b-pr5, step-4b-pr6, step-4b-pr7/
+
+  let identicalTotal = 0;
+  let moduleTotal = 0;
+  let editTotal = 0;
+  for (const batch of loaded.batches) {
+    assert.ok(result.stdout.includes('\n## batch ' + batch.id + '\n'), 'missing batch heading for ' + batch.id);
+    assert.ok(
+      result.stdout.includes('\nbaseline: ' + batch.baseline_sha + '\n'),
+      'missing baseline ' + batch.baseline_sha + ' for ' + batch.id
+    );
+
+    const editsByDestination = new Map();
+    for (const event of batch.edits || []) {
+      const events = editsByDestination.get(event.destination) || [];
+      events.push(event);
+      editsByDestination.set(event.destination, events);
+    }
+    const expectedIdentical = batch.modules.filter((module) => {
+      const events = editsByDestination.get(module.destination) || [];
+      // Unedited modules are byte-identical; an edit chain that returns to its
+      // starting blob is also still blob-identical, as the verifier measures it.
+      return events.length === 0 || events[events.length - 1].new_blob === events[0].previous_blob;
+    }).length;
+    const expectedEdits = (batch.edits || []).length;
+    identicalTotal += expectedIdentical;
+    moduleTotal += batch.modules.length;
+    editTotal += expectedEdits;
+    const line =
+      "blob-identical in '" + batch.id + "': " + expectedIdentical + ' / ' + batch.modules.length +
+      (expectedEdits > 0 ? ' (+ ' + expectedEdits + ' recorded edit(s))' : '');
+    assert.ok(result.stdout.includes(line), 'missing "' + line + '" in:\n' + result.stdout);
+  }
+
+  assert.ok(
+    result.stdout.includes(
+      'moves checked: ' + moduleTotal + ' declared in ' + loaded.batches.length + ' batch(es), each exactly once'
+    ),
+    result.stdout
+  );
+  assert.ok(result.stdout.includes('blob-identical: ' + identicalTotal + ' / ' + moduleTotal), result.stdout);
+  if (editTotal > 0) {
+    assert.ok(result.stdout.includes('recorded edits verified: ' + editTotal), result.stdout);
+  }
+  const characterized = loaded.batches
+    .filter((batch) => batch.characterization)
+    .map((batch) => batch.id)
+    .join(', ');
+  assert.ok(
+    result.stdout.includes('characterization verified for: ' + (characterized || 'no batch')),
+    result.stdout
   );
   assert.match(result.stdout, /verify-pr2-provenance: PASS/);
 });

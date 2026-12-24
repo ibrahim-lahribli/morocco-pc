@@ -23,9 +23,10 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 
-const { REPO_ROOT } = require('./extraction-manifest');
+const { REPO_ROOT, loadManifest, manifestFile } = require('./extraction-manifest');
 
 const SCRIPT = path.resolve(__dirname, '..', 'audit-pr2-test-ownership.js');
+const { countDeclarations } = require(SCRIPT);
 const PR2_BASELINE = 'afccc671dae5abe6df80ad56dfcbc231d7947c7a';
 
 function git(args) {
@@ -555,19 +556,53 @@ function tempCurrentTree(relativePath, transform) {
   return tmp;
 }
 
+function manifestBatch(batchId) {
+  const loaded = loadManifest(manifestFile(REPO_ROOT));
+  assert.deepEqual(loaded.errors, []);
+  const batch = loaded.batches.find((entry) => entry.id === batchId);
+  assert.ok(batch, 'manifest batch missing: ' + batchId);
+  return batch;
+}
+
+function countsAt(batch, destination) {
+  const module = batch.modules.find((entry) => entry.destination === destination);
+  assert.ok(module, 'manifest module missing: ' + destination);
+  const before = countDeclarations(git(['show', batch.baseline_sha + ':' + module.source]));
+  const edits = (batch.edits || []).filter((event) => event.destination === destination);
+  if (edits.length === 0) return { before, certified: before };
+  const certified = countDeclarations(git(['cat-file', 'blob', edits[edits.length - 1].new_blob]));
+  return { before, certified };
+}
+
+function editedTestDelta(batch) {
+  const destinations = new Set((batch.edits || []).map((event) => event.destination));
+  const totals = { tests: 0, assertions: 0 };
+  for (const destination of destinations) {
+    if (!destination.endsWith('.test.js')) continue;
+    const { before, certified } = countsAt(batch, destination);
+    totals.tests += certified.tests - before.tests;
+    totals.assertions += certified.assertions - before.assertions;
+  }
+  return totals;
+}
+
 test('the ingest inventory reconciles the manifest-recorded listings.test.js edit', () => {
   const result = run(['--inventory=ingest', '--base=' + INGEST_BASELINE]);
   assert.equal(result.status, 0, result.stderr);
+
+  const batch = manifestBatch('offer-ingestion-a');
+  const listingsCounts = countsAt(batch, LISTINGS_TEST);
+  const recordedAssertDelta = editedTestDelta(batch).assertions;
 
   const rows = tableRows(result.stdout);
   assert.equal(rows.length, 5);
   const listings = rows.find((row) => row.location.includes('`' + LISTINGS_TEST + '`'));
   assert.ok(listings, result.stdout);
   assert.equal(listings.kind, 'moved');
-  assert.equal(listings.testsBefore, 7);
-  assert.equal(listings.testsAfter, 16);
-  assert.equal(listings.assertsBefore, 34);
-  assert.equal(listings.assertsAfter, 63);
+  assert.equal(listings.testsBefore, listingsCounts.before.tests);
+  assert.equal(listings.testsAfter, listingsCounts.certified.tests);
+  assert.equal(listings.assertsBefore, listingsCounts.before.assertions);
+  assert.equal(listings.assertsAfter, listingsCounts.certified.assertions);
 
   assert.match(result.stdout, /### Manifest-recorded edits \(batch offer-ingestion-a\)/);
   assert.match(result.stdout, /offer-ingestion-a-listings-test-edit/);
@@ -577,23 +612,31 @@ test('the ingest inventory reconciles the manifest-recorded listings.test.js edi
   assert.match(result.stdout, /offer-ingestion-a-plan-test-c03-edit/);
   assert.match(result.stdout, /offer-ingestion-a-manual-test-c03-edit/);
   assert.match(result.stdout, /offer-ingestion-a-manual-test-c03-type-edit/);
-  assert.match(
-    result.stdout,
-    /working tree equals destination blob at HEAD \(16 tests, 63 assertions\)/
+  assert.ok(
+    result.stdout.includes(
+      'working tree equals destination blob at HEAD (' +
+      listingsCounts.certified.tests + ' tests, ' + listingsCounts.certified.assertions + ' assertions)'
+    ),
+    result.stdout
   );
-  assert.match(result.stdout, /reconciliation: .*\(61 == 0 \+ 61\).*: PASS/);
+  assert.ok(
+    result.stdout.includes('(' + recordedAssertDelta + ' == 0 + ' + recordedAssertDelta + ')'),
+    result.stdout
+  );
+  assert.match(result.stdout, /reconciliation: .*: PASS/);
   assert.match(result.stdout, /nothing is unaccounted for/);
   assert.match(result.stdout, /audit: PASS/);
 });
 
 test('a recorded edit does not authorize working-tree drift from the certified HEAD blob', () => {
   const audit = require(SCRIPT);
+  const fs = require('node:fs');
   const row = audit.INVENTORY.find((entry) => entry.current === LISTINGS_TEST);
   assert.ok(row, 'fixture row missing');
-  const tmp = tempCurrentTree(
-    LISTINGS_TEST,
-    (source) => source + "\ntest('extra', () => { assert.equal(1, 1); });\n"
-  );
+  const { certified } = countsAt(manifestBatch('offer-ingestion-a'), LISTINGS_TEST);
+  const extraTest = "\ntest('extra', () => { assert.equal(1, 1); });\n";
+  const drifted = countDeclarations(fs.readFileSync(path.join(REPO_ROOT, LISTINGS_TEST), 'utf8') + extraTest);
+  const tmp = tempCurrentTree(LISTINGS_TEST, (source) => source + extraTest);
   try {
     const result = runMain(
       ['--inventory=ingest', '--base=' + INGEST_BASELINE, '--current-tree=' + tmp],
@@ -602,34 +645,62 @@ test('a recorded edit does not authorize working-tree drift from the certified H
     assert.equal(result.status, 1, result.stdout);
     assert.match(
       result.stderr,
-      /working-tree test count \(17\) does not match the manifest-recorded destination at HEAD \(16\)/
+      new RegExp('working-tree test count \\(' + drifted.tests + '\\) does not match the manifest-recorded destination at HEAD \\(' + certified.tests + '\\)')
     );
     assert.match(
       result.stderr,
-      /working-tree assertion count \(64\) does not match the manifest-recorded destination at HEAD \(63\)/
+      new RegExp('working-tree assertion count \\(' + drifted.assertions + '\\) does not match the manifest-recorded destination at HEAD \\(' + certified.assertions + '\\)')
     );
   } finally {
-    require('node:fs').rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
 
 test('a moved test without a recorded edit still fails when its count changes', () => {
   const audit = require(SCRIPT);
+  const fs = require('node:fs');
   const row = audit.INVENTORY.find((entry) => entry.current === MATCHING_TEST);
   assert.ok(row, 'fixture row missing');
-  const tmp = tempCurrentTree(
-    MATCHING_TEST,
-    (source) => source + "\ntest('extra', () => { assert.equal(1, 1); });\n"
-  );
+  const { before } = countsAt(manifestBatch('offer-ingestion-a'), MATCHING_TEST);
+  const extraTest = "\ntest('extra', () => { assert.equal(1, 1); });\n";
+  const drifted = countDeclarations(fs.readFileSync(path.join(REPO_ROOT, MATCHING_TEST), 'utf8') + extraTest);
+  const tmp = tempCurrentTree(MATCHING_TEST, (source) => source + extraTest);
   try {
     const result = runMain(
       ['--inventory=ingest', '--base=' + INGEST_BASELINE, '--current-tree=' + tmp],
       [row]
     );
     assert.equal(result.status, 1, result.stdout);
-    assert.match(result.stderr, /moved changed its test count \(9 -> 10\)/);
-    assert.match(result.stderr, /moved changed its assertion count \(30 -> 31\)/);
+    assert.match(result.stderr, new RegExp('moved changed its test count \\(' + before.tests + ' -> ' + drifted.tests + '\\)'));
+    assert.match(result.stderr, new RegExp('moved changed its assertion count \\(' + before.assertions + ' -> ' + drifted.assertions + '\\)'));
   } finally {
-    require('node:fs').rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('a recorded edit cannot authorize a test or assertion count decrease', () => {
+  const audit = require(SCRIPT);
+  const row = audit.INVENTORY.find((entry) => entry.current === LISTINGS_TEST);
+  assert.ok(row, 'fixture row missing');
+  const { certified } = countsAt(manifestBatch('offer-ingestion-a'), LISTINGS_TEST);
+  // A larger baseline file makes the same certified HEAD blob look like a
+  // decrease, which the old count-equality-only path accepted.
+  const baselinePath = 'src/recommendation/assembly/assemble.test.js';
+  const before = countDeclarations(git(['show', INGEST_BASELINE + ':' + baselinePath]));
+  assert.ok(before.tests > certified.tests, 'fixture baseline must have more tests');
+  assert.ok(before.assertions > certified.assertions, 'fixture baseline must have more assertions');
+
+  const result = runMain(
+    ['--inventory=ingest', '--base=' + INGEST_BASELINE],
+    [{ ...row, baseline: baselinePath }]
+  );
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(
+    result.stderr,
+    new RegExp('manifest-recorded edit authorizes a test count decrease \\(' + before.tests + ' -> ' + certified.tests + '\\)')
+  );
+  assert.match(
+    result.stderr,
+    new RegExp('manifest-recorded edit authorizes an assertion count decrease \\(' + before.assertions + ' -> ' + certified.assertions + '\\)')
+  );
 });
