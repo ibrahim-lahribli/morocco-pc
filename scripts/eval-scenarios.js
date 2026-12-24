@@ -75,6 +75,13 @@ const DEFAULT_BASELINE_FILE = 'test/golden/baseline-2026-10.md';
 /** Decision 35 / API parity: the API always runs with this, so do we. */
 const ENGINE_OPTIONS = Object.freeze({ allow_unverified_seed_offers: true });
 
+/**
+ * Exit code for the golden suite: 1 only on a HARD FAIL unless --allow-red.
+ */
+function scenarioExitCode(summary, allowRed) {
+  return summary.hard_fail > 0 && !allowRed ? 1 : 0;
+}
+
 function parseArgs(argv) {
   const args = {
     file: DEFAULT_SCENARIO_FILE,
@@ -846,7 +853,7 @@ async function main() {
       console.log('json written: ' + args.json);
     }
 
-    if (summary.hard_fail > 0 && !args.allowRed) exitCode = 1;
+    if (scenarioExitCode(summary, args.allowRed)) exitCode = 1;
     if (summary.hard_fail > 0) {
       console.log('RESULT: RED - ' + summary.hard_fail + ' HARD FAIL(s); '
         + summary.expected_red + ' EXPECTED-RED, ' + summary.waived + ' WAIVED');
@@ -878,4 +885,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { parseArgs, preflight, renderBaseline, renderVolatile };
+module.exports = { parseArgs, preflight, renderBaseline, renderVolatile, scenarioExitCode };

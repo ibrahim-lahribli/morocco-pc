@@ -144,7 +144,14 @@
       "type": "resolution_divergence",
       "status": "hypothesis",
       "series": [["S04", "S07"], ["S05", "S08", "S09"]],
-      "strict_pair": ["S05", "S09"],
+      "strict_pair": ["S05", "S09"]
+    },
+    {
+      "id": "A4b",
+      "type": "vram_floor",
+      "status": "approved",
+      "reviewer": "Ibrahim Lahribli",
+      "reviewed_on": "2026-12-23",
       "vram_scenarios": ["S04", "S05", "S06", "S07", "S08", "S09"]
     },
     {

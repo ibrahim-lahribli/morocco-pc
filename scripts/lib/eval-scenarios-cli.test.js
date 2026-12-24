@@ -2,8 +2,64 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseArgs, preflight, renderBaseline, renderVolatile } = require('../eval-scenarios');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { parseArgs, preflight, renderBaseline, renderVolatile, scenarioExitCode } = require('../eval-scenarios');
+const { evaluateSuite } = require('./scenario-eval');
 const modelPin = require('./model-pin');
+
+test('scenarioExitCode: 1 only on an unwaived HARD FAIL', () => {
+  assert.equal(scenarioExitCode({ hard_fail: 1 }, false), 1);
+  assert.equal(scenarioExitCode({ hard_fail: 1 }, true), 0);
+  assert.equal(scenarioExitCode({ hard_fail: 0, expected_red: 3 }, false), 0);
+});
+
+const CHILD_SOURCE = [
+  "const fs = require('node:fs');",
+  "const ev = require(" + JSON.stringify(path.resolve(__dirname, './scenario-eval')) + ");",
+  "const cli = require(" + JSON.stringify(path.resolve(__dirname, '../eval-scenarios')) + ");",
+  "const manifestPath = " + JSON.stringify(path.resolve(__dirname, '../../test/golden/scenarios.json')) + ";",
+  "const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));",
+  "const c = JSON.parse(process.env.CASE_JSON);",
+  "const prices = { S04: 11500, S05: 11500, S06: 12000, S07: 12000, S08: 11500, S09: 11500 };",
+  "const vram = { S04: 12, S05: 16, S06: 16, S07: 12, S08: 16, S09: 16 };",
+  "if (c.s04Vram !== undefined) vram.S04 = c.s04Vram;",
+  "const artifacts = new Map();",
+  "for (const id of Object.keys(prices)) {",
+  "  artifacts.set(id, { scenario_id: id, best: { gpu_price: prices[id], total_price: 20000, has_gpu: true, cpu_integrated_gpu_present: false }, selected: [{ signature: id, has_gpu: true, gpu_vram_gb: vram[id], compatibility_status: 'PASS', total_price: 20000, pair_key: id }] });",
+  "}",
+  "const { summary } = ev.evaluateSuite({ suite: { scenarios: manifest.scenarios, thresholds: manifest.thresholds, assertions: manifest.assertions.filter((a) => a.id === 'A4' || a.id === 'A4b'), current_epic: manifest.current_epic }, artifacts, artifactsSecond: new Map(), pi1: null, modelPin: 'launch-v2@2.5.0' });",
+  "fs.writeSync(1, JSON.stringify(summary));",
+  "process.exit(cli.scenarioExitCode(summary, c.allowRed));",
+].join('\n');
+
+function runChild(caseJson) {
+  const child = spawnSync(process.execPath, ['-e', CHILD_SOURCE], {
+    encoding: 'utf8',
+    env: Object.assign({}, process.env, { CASE_JSON: JSON.stringify(caseJson) }),
+  });
+  assert.equal(child.error, undefined);
+  assert.equal(child.signal, null);
+  return { status: child.status, summary: JSON.parse(child.stdout) };
+}
+
+test('child process: below-floor VRAM exits 1 unless --allow-red', () => {
+  const red = runChild({ allowRed: false, s04Vram: 6 });
+  assert.equal(red.status, 1);
+  assert.equal(red.summary.hard_fail, 1);
+
+  const allowed = runChild({ allowRed: true, s04Vram: 6 });
+  assert.equal(allowed.status, 0);
+  assert.equal(allowed.summary.hard_fail, 1);
+});
+
+test('child process: strict-pair-only failure exits 0 as EXPECTED-RED', () => {
+  const child = runChild({ allowRed: false });
+  assert.equal(child.status, 0);
+  assert.equal(child.summary.expected_red, 1);
+  assert.equal(child.summary.hard_fail, 0);
+});
 
 test('preflight resolves the DEFAULT pin with bound parameters and never takes an arbitrary row', async () => {
   const calls = [];
