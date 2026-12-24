@@ -143,15 +143,17 @@ existing `node_modules`):
 | `http://127.0.0.1:9912` (local stub A) | 200 | 200, body from stub A |
 | `http://127.0.0.1:9913` (local stub B) | 200 | 200, body from stub B |
 
-**Google Fonts build dependency.** `app/layout.tsx` uses `next/font/google`
-(`Plus_Jakarta_Sans`). Next's font loader (`next/dist/compiled/@next/font/dist/google`) fetches
-the CSS from `https://fonts.googleapis.com/css2` and the `.woff2` files from Google's font host
-during `next build`, retries three times, and fails the build with
-`Failed to fetch 'Plus_Jakarta_Sans' from Google Fonts.` if the network is unavailable. A clean
-clone build therefore needs outbound HTTPS to Google Fonts. Render builds normally have network
-access, but a Google outage or a restricted build network will fail the build. The font setup is
-not changed in this PR. Mitigation for later: download the `.woff2` files, commit them in
-`apps/web`, and switch to `next/font/local`; that removes the build-time network dependency.
+**Fonts self-hosted at build time (no Google Fonts build dependency).** Since branch
+`fix/web-self-hosted-fonts`, `app/layout.tsx` uses `next/font/local` instead of
+`next/font/google`: the font is `app/fonts/plus-jakarta-sans-latin.woff2`, the `latin`-subset
+variable file of Plus Jakarta Sans (weights `400`–`800`) under SIL Open Font License 1.1
+(`app/fonts/OFL.txt`). Source URL:
+`https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yygg_vb.woff2`
+(SHA-256 `cd8db90cd950e26bc8761f65d323588bd5cd112d326d6d322bc7c8ea86771215`). `next build` no
+longer fetches from `https://fonts.googleapis.com` or `https://fonts.gstatic.com`, so a clean
+clone build needs no outbound HTTPS to Google Fonts. The build output table above (four
+`.woff2` files, including non-Latin subsets) is the 2026-12-17 measurement and is kept as the
+historical record; the local setup emits only the single Latin `.woff2` file.
 
 **Port binding on the local Windows machine.** The Freebuff desktop environment injects a Node
 preload that rewrites a `0.0.0.0` bind to `127.0.0.1` (plain `node` shows the same). The start
@@ -230,7 +232,6 @@ frontend-only. To remove only the temporary noindex, revert commit `9ba397f`.
   error tracking), and Core Web Vitals measurement (open point L15).
 - `/c/[id]` soft 404 and the French not-found page (open points B1, B3).
 - Arabic/RTL product decision (open point X2).
-- Build dependency on Google Fonts (self-hosting option in §5).
 
 ## 11. What was run and what is unverified
 
