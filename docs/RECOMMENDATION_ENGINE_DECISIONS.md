@@ -6406,3 +6406,30 @@ Decision 63's model version launch-v2@2.4.0 is superseded by launch-v2@2.5.0. It
 Statements that 2.5.0 is a draft or not adopted (CONTEXT.md, PR #92) are superseded: it is adopted as the private-beta pin, still PROVISIONAL.
 
 R-06 is closed on the owner-observed 2026-12-10 boot record; it re-opens if the pin changes or a deploy boots without it. Decisions 64 and 65 are unaffected.
+
+## Decision 67 — the web proxy forwards the visitor IP behind a shared secret (M-05, merged but NOT ACTIVE), and M-06 and the Google Fonts fix are recorded
+
+Status: PROVISIONAL 2026-12-24 — M-05 option B is merged in PR #135 (6101836) but NOT ACTIVE: `WEB_PROXY_SECRET` stays unset until the public and private-network paths are verified on the deployed service. Re-opens on that verification, on any change to the proxy headers or the secret, or when `WEB_PROXY_SECRET` is set.
+
+Date: 2026-12-24. Scope: records the merged web proxy visitor-IP mechanism (M-05), the merged web error-state work (M-06), and the Google Fonts build fix (PR #133). Documentation only: no code, schema, migration, seed or database change. Decision 66 is unchanged.
+
+### Current situation
+
+PR #135 (merge 6101836, 2026-12-24) implements M-05 option B. The web proxy reads the visitor IP from `CF-Connecting-IP` only and accepts one valid IP address. It sends `X-Client-IP` with `X-Web-Proxy-Secret` only when `WEB_PROXY_SECRET` is set. It never falls back to `X-Forwarded-For` or `True-Client-IP`, and it drops browser-supplied identity headers. The API uses `X-Client-IP` for rate limiting only when `WEB_PROXY_SECRET` is configured and the header matches it in constant time; otherwise it falls back to `request.ip`. `TRUST_PROXY` stays empty (Decision 49). The proxy also relays `cache-control`, `content-type`, `etag`, `retry-after`, the three `x-ratelimit-*` headers and `x-request-id`.
+
+The mechanism assumes that public requests reach the web service through the Cloudflare edge on Render. Private-network requests bypass Cloudflare and can supply `CF-Connecting-IP` themselves. That trust boundary is not yet verified on the deployed service. `render.yaml` sets neither `WEB_PROXY_SECRET` nor a `TRUST_PROXY` value.
+
+PR #131 (merge 131d3ac, 2026-12-23) implements M-06: `/c/[id]` answers a real 404, `app/not-found.tsx` and `app/error.tsx` exist, and step 3 has a 429 retry countdown. PR #133 (merge 3ba4eea, branch `fix/web-self-hosted-fonts`) replaces `next/font/google` with `next/font/local`, so the Google Fonts build failure is fixed.
+
+### Decision
+
+1. M-05 is merged but NOT ACTIVE. `WEB_PROXY_SECRET` stays unset until the public and private-network paths are verified on the deployed service. While the secret is unset, the merged code keeps the earlier `request.ip` behaviour.
+2. M-06 (PR #131) is recorded as merged. Two follow-ups stay open: `normalizeBuilds` and `Retry-After` parsing.
+3. The Google Fonts build failure is fixed by PR #133.
+4. Follow-ups recorded, not fixed in this pass: the comments in `scripts/check-assessment-age.js`, `scripts/lib/assessment-age.js` and `database/seeds/029_scoring_model_launch_v2_decay_off.sql` still call Decision 66 a draft; the 2026-08-20 PERFORMANCE assessment row must be re-researched before it reaches 180 days on 2027-02-16.
+5. This entry changes no database, code, schema, migration or seed.
+
+### Verification
+
+- Checked by reading only (no DB): the merged code and docs of PR #135 (6101836) and PR #131 (131d3ac), the PR #133 (3ba4eea) diff, `apps/api/docs/CONTRACT.md:439`, `apps/api/docs/OPERATIONS.md`, `render.yaml`, `scripts/check-assessment-age.js:11`, `scripts/lib/assessment-age.js:7`, `database/seeds/029_scoring_model_launch_v2_decay_off.sql:7` and `docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md:1726`.
+- NOT run: no database was contacted and no deployed service was probed. The trust-boundary verification on the deployed service is open (item 1).
