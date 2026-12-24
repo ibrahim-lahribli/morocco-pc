@@ -14,12 +14,14 @@ import { expect, test } from "@playwright/test";
 const APP_PORT = 3411;
 const STUB_PORT = 9911;
 const APP_ORIGIN = `http://127.0.0.1:${APP_PORT}`;
+const PROXY_SECRET = "test-web-proxy-secret-not-real";
 
 type Seen = {
   method: string;
   url: string;
   body: string;
   contentType: string | null;
+  headers: http.IncomingHttpHeaders;
 };
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -53,6 +55,7 @@ test.describe("proxy forwarding", () => {
           url: request.url ?? "",
           body: Buffer.concat(chunks).toString("utf8"),
           contentType: request.headers["content-type"] ?? null,
+          headers: request.headers,
         });
         response.writeHead(reply.status, reply.headers);
         response.end(reply.body);
@@ -69,6 +72,7 @@ test.describe("proxy forwarding", () => {
         ...process.env,
         NEXT_DIST_DIR: ".next-e2e",
         API_BASE_URL: `http://127.0.0.1:${STUB_PORT}`,
+        WEB_PROXY_SECRET: PROXY_SECRET,
       },
       stdio: "ignore",
       shell: true,
@@ -175,5 +179,84 @@ test.describe("proxy forwarding", () => {
     expect(response.headers.get("retry-after")).toBe("13");
     expect(response.headers.get("x-request-id")).toBe("req-ratelimit-1");
     expect(await response.json()).toEqual({ error: "RATE_LIMITED" });
+  });
+
+  test("cache headers, rate-limit headers and If-None-Match survive the proxy", async () => {
+    reply = {
+      status: 200,
+      headers: {
+        "content-type": "application/json",
+        "cache-control": "public, max-age=30, stale-while-revalidate=120",
+        etag: 'W/"abc123"',
+        "x-ratelimit-limit": "120",
+        "x-ratelimit-remaining": "119",
+        "x-ratelimit-reset": "60",
+        "x-request-id": "req-cache-1",
+        "x-not-forwarded": "drop-me",
+      },
+      body: JSON.stringify({ budget_stops: [8000] }),
+    };
+
+    const response = await fetch(
+      `${APP_ORIGIN}/v1/presets?use_case=GAMING&currency=MAD`,
+      { headers: { "if-none-match": 'W/"abc123"' } },
+    );
+
+    expect(seen[0].headers["if-none-match"]).toBe('W/"abc123"');
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe(
+      "public, max-age=30, stale-while-revalidate=120",
+    );
+    expect(response.headers.get("etag")).toBe('W/"abc123"');
+    expect(response.headers.get("x-ratelimit-limit")).toBe("120");
+    expect(response.headers.get("x-ratelimit-remaining")).toBe("119");
+    expect(response.headers.get("x-ratelimit-reset")).toBe("60");
+    expect(response.headers.get("x-request-id")).toBe("req-cache-1");
+    expect(response.headers.get("x-not-forwarded")).toBeNull();
+  });
+
+  test("a 304 from the API survives with its validators and no body", async () => {
+    reply = {
+      status: 304,
+      headers: {
+        "cache-control": "public, max-age=30, stale-while-revalidate=120",
+        etag: 'W/"abc123"',
+      },
+      body: "",
+    };
+
+    const response = await fetch(
+      `${APP_ORIGIN}/v1/presets?use_case=GAMING&currency=MAD`,
+      { headers: { "if-none-match": 'W/"abc123"' } },
+    );
+
+    expect(seen[0].headers["if-none-match"]).toBe('W/"abc123"');
+    expect(response.status).toBe(304);
+    expect(response.headers.get("cache-control")).toBe(
+      "public, max-age=30, stale-while-revalidate=120",
+    );
+    expect(response.headers.get("etag")).toBe('W/"abc123"');
+    expect(await response.text()).toBe("");
+  });
+
+  test("the proxy uses the platform-appended visitor IP and drops browser spoofing", async () => {
+    const response = await fetch(
+      `${APP_ORIGIN}/v1/presets?use_case=GAMING&currency=MAD`,
+      {
+        headers: {
+          // The browser wrote the first entry; Render appended the second.
+          "x-forwarded-for": "192.0.2.55, 203.0.113.9",
+          "x-client-ip": "198.51.100.1",
+          "x-web-proxy-secret": "wrong-browser-secret",
+          "x-real-ip": "198.51.100.2",
+        },
+      },
+    );
+
+    expect(response.status).toBe(200);
+    expect(seen[0].headers["x-client-ip"]).toBe("203.0.113.9");
+    expect(seen[0].headers["x-web-proxy-secret"]).toBe(PROXY_SECRET);
+    expect(seen[0].headers["x-real-ip"]).toBeUndefined();
+    expect(seen[0].headers["x-forwarded-for"]).toBeUndefined();
   });
 });

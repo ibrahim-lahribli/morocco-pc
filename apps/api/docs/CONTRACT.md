@@ -436,6 +436,17 @@ default-off, separate-bucket and spoofed-prefix behaviours are pinned by
 `apps/api/test/unit/rate-limit.test.js`. The contract is **Decision 49**
 (2026-10-17).
 
+**Web-proxy visitor IP (M-05 option B, 2026-12-24).** The same-origin web proxy
+can name the visitor IP in `X-Client-IP` and authenticate with
+`X-Web-Proxy-Secret`. The API uses that IP for rate limiting only when
+`WEB_PROXY_SECRET` is configured and the header matches it in constant time.
+Otherwise it falls back to `request.ip` exactly as above, including
+`TRUST_PROXY`. A missing or wrong secret, an unset server secret, or an invalid
+IP cannot mint or move a bucket. The secret is server-side and is never logged.
+This internal header pair changes no route, response or OpenAPI document; the
+proxy also relays `Cache-Control`, `ETag`, `If-None-Match` and the
+`x-ratelimit-*` headers so browser caching and 429 handling work through it.
+
 ### POST /v1/recommendations
 
 ```json

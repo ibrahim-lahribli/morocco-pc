@@ -186,15 +186,19 @@ The first two were observed live: `GET /v1/bogus` → 404 `NOT_FOUND`, `GET /v1/
 
 | Direction | Headers | Line |
 |---|---|---|
-| Request → upstream | `Accept: application/json`, plus `Content-Type: application/json` when there is a body | `route.ts:58-66` |
-| Upstream → response | `content-type`, `retry-after`, `x-request-id` — nothing else | `route.ts:12-16`, `:74-78` |
+| Request → upstream | `Accept: application/json`, `Content-Type: application/json` when there is a body, `If-None-Match` when the browser sent it, and `X-Client-IP` + `X-Web-Proxy-Secret` when a visitor IP and `WEB_PROXY_SECRET` both exist | `route.ts:63-73`; `proxy-policy.ts:54-73` |
+| Upstream → response | `cache-control`, `content-type`, `etag`, `retry-after`, `x-ratelimit-limit`, `x-ratelimit-remaining`, `x-ratelimit-reset`, `x-request-id` — nothing else | `route.ts:81`; `proxy-policy.ts:20-29,76-83` |
 
-The query string is forwarded unvalidated (`:49`). The request body is read with
-`await request.text()` with no size cap (`:51-54`). There is no timeout and no `AbortController`
-(`:58-66`). The upstream status is preserved, including 429.
+The query string is forwarded unvalidated (`:50`). The request body is read with
+`await request.text()` with no size cap (`:52-54`). There is no timeout and no `AbortController`
+(`:63-73`). The upstream status is preserved, including 429 and 304.
 
-**No client IP and no `X-Forwarded-For` / `X-Real-IP` header is relayed.** See
-[OPEN_POINTS.md](OPEN_POINTS.md) for what that costs.
+**Visitor identity is opt-in and secret-gated (M-05 option B).** The proxy takes the visitor IP
+from the RIGHTMOST `X-Forwarded-For` entry — the one Render appends (Decision 64) — and sends it
+as `X-Client-IP` with `X-Web-Proxy-Secret` read from `WEB_PROXY_SECRET`. Browser-supplied
+identity headers are dropped because the upstream headers are built fresh. The API keys on that
+IP only when the secret matches in constant time; otherwise it falls back to `request.ip`, and
+`TRUST_PROXY` stays empty. The secret is server-only and never logged.
 
 `x-request-id` is in the forwarding list, and since PR #128 `apps/api` sets `X-Request-Id` on every
 response (`apps/api/src/app.js` `onRequest` hook, plus the malformed-URL `frameworkErrors` path),
@@ -245,17 +249,19 @@ proves the route makes exactly one such read per request (`:111-126`).
 
 ## 5. Environment variables
 
-Exactly three are read by `apps/web` source. `npm run verify` and every gate here need none of them
+Exactly four are read by `apps/web` source. `npm run verify` and every gate here need none of them
 set except where stated.
 
 | Name | Read at | Purpose | Default |
 |---|---|---|---|
 | `API_BASE_URL` | `lib/api/base-url.ts:16`, at request time | The origin the proxy forwards to, and the origin `/c/[id]` reads on the server (§4.6). Required for any `/v1/**` call to succeed | none — unset means every proxied request answers 503, and a shared page renders the error boundary |
+| `WEB_PROXY_SECRET` | `lib/api/proxy-policy.ts:32`, at request time | Shared secret with the API for `X-Client-IP` + `X-Web-Proxy-Secret`; server-only, never logged | none — unset relays no visitor identity, so the API keeps its shared bucket |
 | `NEXT_DIST_DIR` | `next.config.ts:12`, at build | Build output directory | `.next` |
 | `CI` | `playwright.config.ts:14` | Sets `forbidOnly` | unset |
 
 `test/proxy.test.mjs:44-67` sets and deletes `API_BASE_URL` in-process to prove the unset, empty,
-whitespace and trailing-slash cases.
+whitespace and trailing-slash cases; `test/proxy-policy.test.mjs` pins the secret, the rightmost
+`X-Forwarded-For` rule, and the forwarded header sets.
 
 `apps/web/.env.example` is **tracked** and carries the live EU origin as its value. `.env.local` is
 gitignored by the repository root. An agent never reads, prints or copies `.env`; use the variable

@@ -3,17 +3,22 @@
  * to API_BASE_URL. Only the ten contract paths are forwarded, and a
  * missing base URL is answered as a named server error instead of a guess at
  * localhost.
+ *
+ * Visitor identity is taken from the RIGHTMOST `X-Forwarded-For` entry, which
+ * Render appends (Decision 64), and sent with a server-side shared secret. Any
+ * identity header from the browser is dropped; the upstream headers are built
+ * fresh. Cache validators and rate-limit headers are relayed back so the browser
+ * can use 304 and read the API's own limits.
  */
 import { apiBaseUrl } from "@/lib/api/base-url";
 import { isAllowedPath } from "@/lib/api/paths";
+import {
+  proxyRequestHeaders,
+  proxyResponseHeaders,
+  webProxySecret,
+} from "@/lib/api/proxy-policy";
 
 export const dynamic = "force-dynamic";
-
-const FORWARDED_HEADERS = [
-  "content-type",
-  "retry-after",
-  "x-request-id",
-] as const;
 
 /**
  * The catch-all sits under `app/v1/`, so its `path` param starts AFTER the
@@ -57,10 +62,12 @@ async function proxy(
   try {
     upstream = await fetch(target, {
       method: request.method,
-      headers: {
-        Accept: "application/json",
-        ...(body ? { "Content-Type": "application/json" } : {}),
-      },
+      headers: proxyRequestHeaders({
+        ifNoneMatch: request.headers.get("if-none-match"),
+        hasBody: Boolean(body),
+        forwardedFor: request.headers.get("x-forwarded-for"),
+        secret: webProxySecret(),
+      }),
       body,
       cache: "no-store",
     });
@@ -71,12 +78,7 @@ async function proxy(
     );
   }
 
-  const headers = new Headers();
-  for (const name of FORWARDED_HEADERS) {
-    const value = upstream.headers.get(name);
-    if (value) headers.set(name, value);
-  }
-
+  const headers = proxyResponseHeaders(upstream.headers);
   const payload = await upstream.text();
   return new Response(payload.length > 0 ? payload : null, {
     status: upstream.status,
