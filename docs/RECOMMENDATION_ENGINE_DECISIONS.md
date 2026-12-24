@@ -6347,3 +6347,62 @@ Measured behaviour change today: none on shared or EU (0 VERIFIED offers there).
 - **Decision 8's total order** is extended, not superseded: inside one provenance class `ORDER BY price ASC, store_offer.id ASC` stands exactly as written. Decision 8's body was **NOT** edited; this entry is the record.
 - **Decision 50** (the catalog price surface) is amended in place with a dated `### UPDATE` block and an amended `Status:` line, because its `from_price` and offer list now use the class-first order. The eligibility predicate it documents does not change.
 - Decision 7 (freshness) and Decision 35 (waiver, provenance labelling) are unchanged and are relied on as written.
+
+## Decision 66 — launch-v2@2.5.0 turns assessment decay off and is adopted as the private-beta pin, with assessment age reported instead
+
+Status: PROVISIONAL 2026-12-24 — launch-v2@2.5.0 (staleness { "max_age_days": 180, "per_day_decay": 0 }, seed 029) is adopted for the private beta through SCORING_MODEL_PIN in render.yaml; this is an explicit PROVISIONAL OVERRIDE of Decision 57 item 3 and NOT a satisfaction of it. It re-opens on a reviewer ruling on A1, A3 or A4; an independent R-12 review ruling; OG-43 / R-11 closing or being amended; the budget-utilisation epic landing (Decision 60 item 5); any change to build_score or to a served model version; catalogue parity divergence between EU and shared; an OVERDUE row not covered by the waiver in item 11; or the expiry of that waiver on 2027-02-28.
+
+Date: 2026-12-24. Scope: adoption of the scoring model and pin already authored by seed 029 and set in render.yaml, and disposition of R-28 and Decision 63's pin clause. It amends Decision 63's model version from launch-v2@2.4.0 to launch-v2@2.5.0. It is NOT a schema migration, a new seed or a database apply: it writes nothing to any database, flips no is_active flag and changes no scoring, retention, assembly or ranking code. It follows the row and the pin instead of preceding them (order inverted by PR #18 and PR #92).
+
+### Current situation
+
+launch-v2@2.4.0 carries staleness: { "max_age_days": 180, "per_day_decay": 0.005 }. In packages/recommendation-core/src/scoring/effective-score.js the multiplier is max(0, 1 - per_day_decay * min(ageDays, max_age_days)), so 2.4.0 reaches a 0.1 factor at 180 days and stays there. A read-only study of the 319-row corpus on 2026-11-08 (R-28) found that age alone reduced median effective score from 55.23 (2026-11-07) to 24.38 (2027-05-07), moved rank-1 price in all 6 measured series by 2027-02-05, and created an age bias between a refreshed and an unrefreshed SSD_BOOT twin.
+
+database/seeds/029_scoring_model_launch_v2_decay_off.sql inserts launch-v2@2.5.0 (is_active = true) as 2.4.0's configuration with staleness replaced by { "max_age_days": 180, "per_day_decay": 0 } and a description beginning Decision 66 (draft): ....
+
+render.yaml:68-69 sets SCORING_MODEL_PIN to "launch-v2@2.5.0" (introduced by e0004bf). CONTEXT.md carries dated owner-observed records of 2026-12-09 and 2026-12-10 for the EU service morocco-pc-api-eu: 52 presets at catalog_version 37103c17c7797a2586ad8a02c6bb034a whose generated_at is 2026-11-23, with seed 029 already applied on EU and the shelf regenerated after it, though the applier and the regeneration date are not recorded in the repo (CONTEXT.md:77-81, 107-108); the boot line of the second 2026-12-10 deploy (6c59cf0) reads scoring_model "launch-v2@2.5.0" (CONTEXT.md:90-92). These are dated observations, not re-verified live in this pass. The old shared-database demo origin morocco-pc was suspended on 2026-11-06 with deletion pending (R-05) and is a different service from morocco-pc-api-eu; it is not recorded as removed. Decision 63 pinned launch-v2@2.4.0. A1, A3 and A4 remain hypothesis; A4's VRAM floors are now the separate approved hard gate A4b. OG-43 (R-11) is OPEN. A10's 2.5.0 scope is a carry-over reviewed by the change's owner.
+
+### Problem
+
+Assessment decay silently lowers scores and re-orders builds as the corpus ages, while the API response carries no assessment age. The 2.5.0 row and pin are authored, but without this entry they are an unadopted override of Decision 57 item 3, Decision 63's written pin contradicts render.yaml, and R-28's terms and review schedule are undefined.
+
+### Decision
+
+1. launch-v2@2.5.0 is ratified as launch-v2@2.4.0 with one configuration block replaced: staleness = { "max_age_days": 180, "per_day_decay": 0 }. Every other configuration key is equal by jsonb value: (a.configuration - 'staleness') = (b.configuration - 'staleness').
+2. max_age_days stays 180 because the validator in packages/recommendation-core/src/scoring/configuration.js (validateStaleness at :257-285, max_age_days required at :274-280) demands it even when the rate is zero; with per_day_decay: 0 the block is inert. At zero decay the effective assessment score still uses the model's fixed neutral_baseline and confidence multiplier and depends on score and confidence, not on assessed_at.
+3. 2.4.0 and the other launch-v2 rows are not updated or deactivated. --model=launch-v2@2.4.0 still resolves 2.4.0 and its committed evidence. Seed 029's NOT EXISTS guard makes re-application a no-op.
+4. seed-minimal-v1@1.0.0 was made INACTIVE by seed 013 (database/seeds/013_scoring_model_launch_v2.sql:92-100), not seed 029. Without a pin the newest ACTIVE row is served (apps/api/src/repository.js:54-60); with a pin only an ACTIVE match resolves (:72-77), and a pin that matches no active row or matches more than one throws SCORING_MODEL_UNAVAILABLE (:922-931), served as HTTP 503, and never falls back.
+5. launch-v2@2.5.0 is the private-beta model, pinned as a fixed value: SCORING_MODEL_PIN: "launch-v2@2.5.0" in render.yaml:68-69. Decision 62's pin semantics are unchanged: the pin is a selector, not an activation, and fails closed.
+6. This is an explicit PROVISIONAL OVERRIDE of Decision 57 item 3. Unmet: A1, A3 and A4 are hypothesis, and OG-43 is OPEN. A4's VRAM floors moved into the separate approved hard gate A4b, but that approval does not discharge Decision 57 item 3 — A1, A3 and A4 remain hypothesis. A10's carry-over carries R-12's reviewer-independence limitation.
+7. The stored description beginning Decision 66 (draft): ... is kept unchanged in seed 029, applied databases and golden fixtures, as historical text. This entry supersedes the word (draft); it is not a live status.
+8. Seed 029 writes 0 rows without error if 2.4.0 is absent (or 2.5.0 is already present), so an apply is never accepted on exit code alone: read back both rows and their staleness values. Applying it changes catalog_version, so it follows the release order in docs/RECIPES/release-in-two-stages.md:127 (restore point, seed, import, pin and deploy, regenerate presets, gates, accept).
+9. The replacement age signal is the read-only assessment-age report (scripts/check-assessment-age.js): OK (no row older than 90 days), DUE (older than 90, none older than 180), OVERDUE (older than 180), with exclusive boundaries — an exact 90-day row is OK and an exact 180-day row is DUE. It changes no data, exits 0 by default, and --strict exits 1 on an OVERDUE row only (connection or usage errors still fail non-zero).
+10. R-28: the per_day_decay: 0 branch of option B is selected, and R-28 is DECIDED, not CLOSED. The full golden rebaseline is NOT waived. The A10 carry-over, the frozen fixtures and the pinned ephemeral CI gate are regression protection, not that rebaseline. R-28 closes only after the overdue row is re-researched and the rebaseline is done or separately waived by the owner. R-11 and R-12 stay OPEN.
+11. Review schedule (R-28 option A): the corpus owner runs the age check read-only monthly and before each release. DUE rows are re-researched before they reach 180 days. Re-assessment means re-researching the evidence and writing a new assessed row, never re-stamping assessed_at. The nightly report stays warning-only. One waiver applies and is narrow: only the 2026-03-03 PERFORMANCE row is accepted as OVERDUE, until 2027-02-28; --strict stays off while the waiver stands; expiry re-opens this decision. The waiver is not a prediction that no other row reaches OVERDUE first — the RFC records a second PERFORMANCE / 2026-08-20 row (docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md:1726) that crosses 180 days on 2027-02-16 — so it covers only the named row, and any other row that reaches OVERDUE is not waived; the cadence requires re-research before 180 days.
+
+### Rejected alternatives
+
+- Review schedule alone, without turning decay off: age alone already moved scores and rankings in the 2026-11-08 study.
+- Softer decay ({ max_age_days: 365, per_day_decay: 0.0015 }): still cuts a score by 54.75% at day 365.
+- Keep decay and stop comparing build_score across months: the served API compares builds by score and cannot separate age from quality.
+- Update 2.4.0 in place, or edit the stored description: the first falsifies 2.4.0 evidence; the second is a no-op on applied databases and breaks fixture parity on new ones.
+- Enable --strict now: the nightly run would fail on the known overdue row.
+- Close R-28 now by waiving the rebaseline: a carry-over is not a rebaseline.
+- Declare Decision 57 item 3 satisfied: its conditions are not met.
+
+### Verdict for this pass
+
+- **Ran locally this pass (DB-free), all exit 0:** `node scripts/gen-decision-index.js --check` (index up to date after `npm run gen:decisions`); `npm run verify:docs -- --offline` (decisions-parse 64 headings + 5 nested = 66 global, 70 Status lines; agents-decision-range cites "Decisions 1-66"; doc-links, doc-ownership, engine-enforcement-claims and the other checks PASS; live DB checks skipped in offline mode); `npm run check:doc-links` (70 active files, 205 links resolved, 75 docs owned); `npm run test:scripts` (961 pass / 0 fail, covers the `scripts/lib` suites including `ci-workflow.test.js`); `npm run test:unit` (781 pass / 0 fail).
+- **Checked by reading only (no DB):** the pin at `render.yaml:68-69` (`launch-v2@2.5.0`, set by `e0004bf`); seed 029's `is_active = true` insert, jsonb config copy, `NOT EXISTS` guard and `Decision 66 (draft):` description; seed 013 making `seed-minimal-v1@1.0.0` INACTIVE; `apps/api/src/repository.js` unpinned newest-ACTIVE (`:54-60`), pinned ACTIVE-only (`:72-77`) and `SCORING_MODEL_UNAVAILABLE` throw (`:922-931`); the `effective-score.js` decay formula and the `configuration.js` `validateStaleness` requirement of `max_age_days`; the assessment-age bands and `--strict` exit rule in `scripts/lib/assessment-age.js`; the second `PERFORMANCE / 2026-08-20` row at `docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md:1726`; and `test/golden/scenarios.json` `A1`/`A3`/`A4` as `hypothesis` with `A4b` `approved`.
+- **Recorded evidence, not re-verified here:** the 2026-12-09 and 2026-12-10 owner-observed EU facts (52 presets at catalog `37103c...` with `generated_at` 2026-11-23, and the `6c59cf0` boot line reading `scoring_model: "launch-v2@2.5.0"`) are quoted from `CONTEXT.md` as dated records.
+- **NOT run and NOT claimed:** no database was contacted (no `--live`, no seed apply, no migration, no `eval:scenarios`/golden harness, no `test:api:db`, no read-back query); no live HTTP check was made against any deployed origin; no CI run exists at authoring time — the draft PR and its checks are the next step and their outcome is UNKNOWN here.
+
+### Supersedes / superseded by
+
+Recorded here only; Decision 57 and Decision 63 are not edited.
+
+Decision 63's model version launch-v2@2.4.0 is superseded by launch-v2@2.5.0. Its pin mechanics carry over.
+
+Statements that 2.5.0 is a draft or not adopted (CONTEXT.md, PR #92) are superseded: it is adopted as the private-beta pin, still PROVISIONAL.
+
+R-06 is closed on the owner-observed 2026-12-10 boot record; it re-opens if the pin changes or a deploy boots without it. Decisions 64 and 65 are unaffected.

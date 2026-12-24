@@ -69,7 +69,7 @@ Node's real resolver from a throwaway consumer. The three legacy composite seam 
 5. [`packages/recommendation-core/docs/ARCHITECTURE.md`](packages/recommendation-core/docs/ARCHITECTURE.md) — the core contract (pipeline,
    HARD/SOFT rules, compatibility policy, scoring, budget, known gaps).
 6. [`docs/RECOMMENDATION_ENGINE_DECISIONS.md`](docs/RECOMMENDATION_ENGINE_DECISIONS.md) — Decisions
-   1-65. Every entry opens with a `Status:` line, so `grep -n "^Status:"` answers "is X decided, and
+   1-66. Every entry opens with a `Status:` line, so `grep -n "^Status:"` answers "is X decided, and
    how?". Adding an entry follows [`docs/decisions/TEMPLATE.md`](docs/decisions/TEMPLATE.md).
 7. [`docs/DECISION_INDEX.md`](docs/DECISION_INDEX.md) — GENERATED lookup (number/title/status/date/
    line). Never edit it by hand; `node scripts/gen-decision-index.js --check` fails when stale.
@@ -109,7 +109,7 @@ picking a side.
 | `docs/OPEN_POINTS.md`, `docs/OPEN_GAPS.md` | open-points register and its evidence trail |
 | `docs/ROADMAP.md` | programme, sprint ledger, owner-gated backlog |
 | `docs/GLOSSARY.md`, `docs/TEST_MAP.md` | load-bearing vocabulary; which test pins which contract |
-| `docs/RECOMMENDATION_ENGINE_DECISIONS.md` | append-only decision log (Decisions 1-65) |
+| `docs/RECOMMENDATION_ENGINE_DECISIONS.md` | append-only decision log (Decisions 1-66) |
 | `packages/recommendation-core/` | pure engine: `README.md`, `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/MODULES.md`, `docs/TESTING.md`, `docs/recipes/` |
 | `packages/recommendation-runtime/` | loaders, orchestrator and persistence: `README.md`, `AGENTS.md`, `docs/*` |
 | `packages/database-guard/` | write-target guard: `README.md`, `src/index.js`, `test/` |

@@ -133,6 +133,8 @@ function readRepo(rel) {
 // heading/status => 62 headings, 68 Status lines.
 // Decision 65 (verified-first offer precedence, 2026-11-07) adds one
 // heading/status => 63 headings, 69 Status lines.
+// Decision 66 (launch-v2@2.5.0 decay off adopted as the private-beta pin, 2026-12-24) adds one
+// heading/status => 64 headings, 70 Status lines.
 const decisions = (function checkDecisions() {
   const raw = readRepo('docs/RECOMMENDATION_ENGINE_DECISIONS.md');
   // Line-ending tolerant: the log is stored CRLF, but a Linux checkout
@@ -149,9 +151,9 @@ const decisions = (function checkDecisions() {
     if (inEngine3 && /^### Decision \d+/.test(line)) nested += 1;
     if (/^Status:/.test(line)) status += 1;
   }
-  const ok = global === 63 && nested === 5 && status === 69;
+  const ok = global === 64 && nested === 5 && status === 70;
   if (!ok) {
-    fail('decisions-parse', 'global=' + global + ' (want 62), nested=' + nested + ' (want 5), Status:=' + status + ' (want 68)');
+    fail('decisions-parse', 'global=' + global + ' (want 64), nested=' + nested + ' (want 5), Status:=' + status + ' (want 70)');
     return null;
   }
   pass('decisions-parse', global + ' headings + ' + nested + ' nested = ' + (global + 2) + ' global, ' + status + ' Status: lines');
