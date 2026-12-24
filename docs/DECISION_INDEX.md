@@ -3,7 +3,7 @@
 **GENERATED FILE — do not edit by hand.** Regenerate with `node scripts/gen-decision-index.js`
 (or `npm run gen:decisions`) after any change to `docs/RECOMMENDATION_ENGINE_DECISIONS.md`.
 `node scripts/gen-decision-index.js --check` exits non-zero when this file is stale.
-Generated 2026-12-24 from RECOMMENDATION_ENGINE_DECISIONS.md (6409 lines).
+Generated 2026-12-24 from RECOMMENDATION_ENGINE_DECISIONS.md (6436 lines).
 
 Generated for audit finding **D5** (decision-log navigability): one row per decision with number,
 title, status, date and line anchor. Every status comes from the normalized `Status:` line at the
@@ -17,9 +17,9 @@ section's Decision 5 for the budget rule). Engine-3-local `### Decision 1–3` a
 
 ## Open decisions
 
-Open / not-RESOLVED: #57 (production keeps the model it serves, and `launch-v2@2.0.0` is the version evaluated for release); #60 (OG-38's remaining half is ACCEPTED for the current release evaluation, and the budget term gets its own epic); #61 (Two catalog defects stay deliberately unverified instead of being filled in); #63 (the private beta serves `launch-v2@2.4.0`, pinned at deploy); #66 (launch-v2@2.5.0 turns assessment decay off and is adopted as the private-beta pin, with assessment age reported instead).
+Open / not-RESOLVED: #57 (production keeps the model it serves, and `launch-v2@2.0.0` is the version evaluated for release); #60 (OG-38's remaining half is ACCEPTED for the current release evaluation, and the budget term gets its own epic); #61 (Two catalog defects stay deliberately unverified instead of being filled in); #63 (the private beta serves `launch-v2@2.4.0`, pinned at deploy); #66 (launch-v2@2.5.0 turns assessment decay off and is adopted as the private-beta pin, with assessment age reported instead); #67 (the web proxy forwards the visitor IP behind a shared secret (M-05, merged but NOT ACTIVE), and M-06 and the Google Fonts fix are recorded).
 
-## Global decisions (64 `## Decision` headings + 2 nested 4/5 aliases = 66)
+## Global decisions (65 `## Decision` headings + 2 nested 4/5 aliases = 67)
 
 | # | Title | Status | Date | DECISIONS.md line |
 |---|---|---|---|---|
@@ -87,6 +87,7 @@ Open / not-RESOLVED: #57 (production keeps the model it serves, and `launch-v2@2
 | 64 | Render's inbound proxy cannot be pinned, so the beta accepts one shared rate-limit bucket | RESOLVED 2026-11-03 — `TRUST_PROXY` stays EMPTY on the Render-hosted EU service, because Render publishes no inbound proxy or load-balancer range to pin and its edge APPENDS to a client-supplied `X-Forwarded-For`; the accepted cost is one rate-limit bucket for the whole internet (30/min POST, 30/min swap commit and preview, 120/min GET), and this re-opens on a published inbound range, a move to a host with a pinnable proxy, or a Render plan that makes inbound IP rules available. | 2026-11-03 | 6245 |
 | 65 | VERIFIED offers outrank SEED_UNVERIFIED offers regardless of price | RESOLVED 2026-11-07; IMPLEMENTED 2026-11-07 — Stage 1 ranks a VERIFIED offer ahead of any SEED_UNVERIFIED one regardless of price, with the cheapest and then `store_offer.id` breaking ties inside a class; the catalog's `from_price` and detail offer list use the same total order, while eligibility, Decision 7's 30-day window and Decision 35's waiver and provenance labelling are unchanged. | 2026-11-07 | 6290 |
 | 66 | launch-v2@2.5.0 turns assessment decay off and is adopted as the private-beta pin, with assessment age reported instead | PROVISIONAL 2026-12-24 — launch-v2@2.5.0 (staleness { "max_age_days": 180, "per_day_decay": 0 }, seed 029) is adopted for the private beta through SCORING_MODEL_PIN in render.yaml; this is an explicit PROVISIONAL OVERRIDE of Decision 57 item 3 and NOT a satisfaction of it. It re-opens on a reviewer ruling on A1, A3 or A4; an independent R-12 review ruling; OG-43 / R-11 closing or being amended; the budget-utilisation epic landing (Decision 60 item 5); any change to build_score or to a served model version; catalogue parity divergence between EU and shared; an OVERDUE row not covered by the waiver in item 11; or the expiry of that waiver on 2027-02-28. | 2026-12-24 | 6351 |
+| 67 | the web proxy forwards the visitor IP behind a shared secret (M-05, merged but NOT ACTIVE), and M-06 and the Google Fonts fix are recorded | PROVISIONAL 2026-12-24 — M-05 option B is merged in PR #135 (6101836) but NOT ACTIVE: `WEB_PROXY_SECRET` stays unset until the public and private-network paths are verified on the deployed service. Re-opens on that verification, on any change to the proxy headers or the secret, or when `WEB_PROXY_SECRET` is set. | 2026-12-24 | 6410 |
 
 ## Engine 3 contract decisions (Engine-3-local numbering; local 4–5 ARE global Decisions 4–5)
 
@@ -100,12 +101,12 @@ Open / not-RESOLVED: #57 (production keeps the model it serves, and `launch-v2@2
 
 ## Reconciliation
 
-- Global decisions: 66 = 64 `## Decision` headings + the 2 Engine-3-local contracts that fill global 4/5.
+- Global decisions: 67 = 65 `## Decision` headings + the 2 Engine-3-local contracts that fill global 4/5.
 - Engine-3-local contracts: 5 (`### Decision 1–5` under "Engine 3 contract decisions"; local 1–3 are NOT global 1–3, local 4/5 ARE global 4/5 — AGENTS.md §2).
-- Parsed headings: 64 `## Decision` + 5 `### Decision` (Engine 3 section only; `### Decision 18 addendum` is an implementation record, not an entry).
+- Parsed headings: 65 `## Decision` + 5 `### Decision` (Engine 3 section only; `### Decision 18 addendum` is an implementation record, not an entry).
 - Status source: each entry’s normalized `Status:` line (first content line). The generator exits
   non-zero if a decision is added without one, so this table cannot go stale silently.
-- Open decisions: #57, #60, #61, #63, #66.
+- Open decisions: #57, #60, #61, #63, #66, #67.
 
 Precedence when sources conflict: `AGENTS.md` §9. This file is a **lookup aid**, never a source of truth.
 
