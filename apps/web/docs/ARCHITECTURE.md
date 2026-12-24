@@ -196,14 +196,16 @@ The query string is forwarded unvalidated (`:58`). The request body is read with
 **Visitor identity is opt-in, Cloudflare-assumed and secret-gated (M-05 option B).** The proxy
 reads the visitor IP from `CF-Connecting-IP` ONLY and accepts one valid IP address (IPv4 or IPv6);
 it sends that IP as `X-Client-IP` with `X-Web-Proxy-Secret` read from `WEB_PROXY_SECRET`. This
-assumes the web service is behind Cloudflare (as on Render), where the edge sets
-`CF-Connecting-IP` to the connecting visitor address; that assumption must be verified on the
-deployed service before `WEB_PROXY_SECRET` is set. A missing, blank, multi-value or invalid
-header sends no `X-Client-IP`, and the proxy never falls back to `X-Forwarded-For` or
-`True-Client-IP`. Browser-supplied identity headers are dropped because the upstream headers are
-built fresh. The API keys on that IP only when the secret matches in constant time; otherwise it
-falls back to `request.ip`, and `TRUST_PROXY` stays empty. The secret is server-only and never
-logged.
+assumes public requests reach the web service through Render's Cloudflare edge, which sets
+`CF-Connecting-IP` to the connecting visitor address. Render documents that private-network
+requests bypass Cloudflare and can supply this header themselves, so it is not trusted for
+requests that may bypass the public Cloudflare ingress; that assumption and trust boundary must
+be verified on the deployed service before `WEB_PROXY_SECRET` is set. A missing, blank,
+multi-value or invalid header sends no `X-Client-IP`, and the proxy never falls back to
+`X-Forwarded-For` or `True-Client-IP`. Browser-supplied identity headers are dropped because the
+upstream headers are built fresh. The API keys on that IP only when the secret matches in
+constant time; otherwise it falls back to `request.ip`, and `TRUST_PROXY` stays empty. The secret
+is server-only and never logged.
 
 `x-request-id` is in the forwarding list, and since PR #128 `apps/api` sets `X-Request-Id` on every
 response (`apps/api/src/app.js` `onRequest` hook, plus the malformed-URL `frameworkErrors` path),
@@ -260,7 +262,7 @@ set except where stated.
 | Name | Read at | Purpose | Default |
 |---|---|---|---|
 | `API_BASE_URL` | `lib/api/base-url.ts:16`, at request time | The origin the proxy forwards to, and the origin `/c/[id]` reads on the server (§4.6). Required for any `/v1/**` call to succeed | none — unset means every proxied request answers 503, and a shared page renders the error boundary |
-| `WEB_PROXY_SECRET` | `lib/api/proxy-policy.ts:35`, at request time | Shared secret with the API for `X-Client-IP` + `X-Web-Proxy-Secret`; the proxy reads one valid `CF-Connecting-IP` (assumes Cloudflare, as on Render; verify the deployed service before setting); server-only, never logged | none — unset relays no visitor identity, so the API keeps its shared bucket |
+| `WEB_PROXY_SECRET` | `lib/api/proxy-policy.ts:35`, at request time | Shared secret with the API for `X-Client-IP` + `X-Web-Proxy-Secret`; the proxy reads one valid `CF-Connecting-IP` (assumes public requests via Render's Cloudflare edge; private-network requests bypass Cloudflare and are not trusted; verify before setting); server-only, never logged | none — unset relays no visitor identity, so the API keeps its shared bucket |
 | `NEXT_DIST_DIR` | `next.config.ts:12`, at build | Build output directory | `.next` |
 | `CI` | `playwright.config.ts:14` | Sets `forbidOnly` | unset |
 

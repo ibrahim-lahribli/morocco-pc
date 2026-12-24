@@ -86,10 +86,12 @@ before relying on it.
 - Visitor identity is Cloudflare-assumed, secret-gated M-05 option B: the proxy reads
   `CF-Connecting-IP` ONLY and accepts one valid IP address. A missing, blank, multi-value or
   invalid value sends no `X-Client-IP`; it never falls back to `X-Forwarded-For` or
-  `True-Client-IP`. This assumes the web service is behind Cloudflare (as on Render); verify that
-  on the deployed service before `WEB_PROXY_SECRET` is set. It drops every browser-supplied
-  identity header and sends `X-Client-IP` + `X-Web-Proxy-Secret` only when `WEB_PROXY_SECRET` is
-  set. The secret is server-only: no `NEXT_PUBLIC_`, never logged.
+  `True-Client-IP`. This assumes public requests reach the web service through Render's
+  Cloudflare edge; private-network requests bypass Cloudflare and can supply this header
+  themselves, so verify that trust boundary on the deployed service before `WEB_PROXY_SECRET`
+  is set. It drops every browser-supplied identity header and sends `X-Client-IP` +
+  `X-Web-Proxy-Secret` only when `WEB_PROXY_SECRET` is set. The secret is server-only: no
+  `NEXT_PUBLIC_`, never logged.
 - `API_BASE_URL` has no `NEXT_PUBLIC_` prefix on purpose: it is read at request time
   (`lib/api/base-url.ts:15-19`), so a value set on the host takes effect after a restart without a
   rebuild. A `NEXT_PUBLIC_*` name would be inlined at build time and would leak the origin into a

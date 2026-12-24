@@ -44,11 +44,12 @@ set a full `major.minor.patch` version tested for this app in `NODE_VERSION` or 
   on both services (this web service and `morocco-pc-api-eu`). The proxy reads the visitor IP
   from `CF-Connecting-IP` only and accepts one valid IP address; a missing, blank, multi-value or
   invalid value sends no `X-Client-IP`, and it never falls back to `X-Forwarded-For` or
-  `True-Client-IP`. **This assumes the web service is behind Cloudflare (as on Render); verify
-  that on the deployed service before setting `WEB_PROXY_SECRET`** (see §8). The proxy sends the
-  IP with this secret; the API uses it for rate limiting only when the secret matches. Leave it
-  unset to keep the previous single-bucket behaviour. Never commit a real value, and do not use a
-  `NEXT_PUBLIC_` name; the secret is never logged.
+  `True-Client-IP`. **This assumes public requests reach the web service through Render's
+  Cloudflare edge; verify that and the private-network trust boundary on the deployed service
+  before setting `WEB_PROXY_SECRET`** (see §8). The proxy sends the IP with this secret; the API
+  uses it for rate limiting only when the secret matches. Leave it unset to keep the previous
+  single-bucket behaviour. Never commit a real value, and do not use a `NEXT_PUBLIC_` name; the
+  secret is never logged.
 - Do **not** set `ALLOWED_ORIGINS` on the API for this service. It is not needed: the browser
   calls `/v1/**` on the web service's own origin, and the Next route handler
   `app/v1/[...path]/route.ts` calls the API server-to-server. There is no cross-origin browser
@@ -211,16 +212,22 @@ What the UI shows while waiting:
 
 When `WEB_PROXY_SECRET` is set on both services, the proxy sends the visitor IP it reads from
 `CF-Connecting-IP` — one valid IP address only — in `X-Client-IP`, with `X-Web-Proxy-Secret`
-carrying the shared secret. This assumes the web service is behind Cloudflare (as on Render),
-where the edge sets `CF-Connecting-IP`; **verify that assumption on the deployed service before
-setting `WEB_PROXY_SECRET`** — confirm traffic enters through Cloudflare and that a client-supplied
-`CF-Connecting-IP` is overwritten by the edge (the current routes do not echo request headers, so
-this needs a temporary probe or log check; leave the secret unset until verified). A missing,
-blank, multi-value or invalid `CF-Connecting-IP` sends no `X-Client-IP`; the proxy never falls
-back to `X-Forwarded-For` or `True-Client-IP`. The API keys the rate-limit bucket on that IP only
-when the secret matches in constant time. Browser-supplied identity headers are dropped, so a
-visitor cannot choose another visitor's bucket. The API's `TRUST_PROXY` stays empty: it does not
-trust `X-Forwarded-For` directly, only the secret-bearing header pair from the web proxy.
+carrying the shared secret. This assumes the web service receives public traffic through
+Render's Cloudflare edge, which sets `CF-Connecting-IP`. **Verify that assumption on the
+deployed service before setting `WEB_PROXY_SECRET`**: confirm that public requests reach the web
+service through Render's Cloudflare edge, that a public request carrying a caller-supplied
+`CF-Connecting-IP` is rejected by the edge (HTTP 403, Cloudflare error 1000), and that an
+ordinary request exposes the actual visitor IP through `CF-Connecting-IP` (the current routes do
+not echo request headers, so this needs a temporary probe or log check). Render documents that
+private-network requests bypass Cloudflare and can supply `CF-Connecting-IP` themselves; do not
+treat the header as trusted for requests that may bypass the public Cloudflare ingress, and keep
+`WEB_PROXY_SECRET` unset until the deployed request paths and this trust boundary have been
+verified. A missing, blank, multi-value or invalid `CF-Connecting-IP` sends no `X-Client-IP`; the
+proxy never falls back to `X-Forwarded-For` or `True-Client-IP`. The API keys the rate-limit
+bucket on that IP only when the secret matches in constant time. Browser-supplied identity
+headers are dropped, so a visitor cannot choose another visitor's bucket. The API's
+`TRUST_PROXY` stays empty: it does not trust `X-Forwarded-For` directly, only the secret-bearing
+header pair from the web proxy.
 
 If either service leaves `WEB_PROXY_SECRET` unset, or the secret is wrong, or `CF-Connecting-IP`
 is missing/invalid, the API falls back to `request.ip` and **all visitors share one API bucket**.
@@ -251,9 +258,9 @@ frontend-only. To remove only the temporary noindex, revert commit `9ba397f`.
 - Indexing policy decision and removal of the temporary noindex (`SEO_GEO.md` §6 items 1-3, 9-11).
 - `robots.txt` and sitemap only if the decision asks for them (`SEO_GEO.md` §7 PR 4).
 - Set matching `WEB_PROXY_SECRET` values on the web and API services (owner deployment step;
-  first verify on the deployed web service that it sits behind Cloudflare and that
-  `CF-Connecting-IP` is edge-set, since the proxy trusts that header; unset keeps the shared
-  bucket).
+  first verify on the deployed web service that public requests reach it through Render's
+  Cloudflare edge and that the private-network trust boundary holds, since the proxy trusts
+  `CF-Connecting-IP`; unset keeps the shared bucket).
 - Paid always-on plan for the web service and the API, with measured cold-start times.
 - Monitoring: uptime check, error tracking (the API's `SENTRY_DSN` is empty; the web app has no
   error tracking), and Core Web Vitals measurement (open point L15).
@@ -271,5 +278,5 @@ frontend-only. To remove only the temporary noindex, revert commit `9ba397f`.
 | `npm run verify` in `apps/web` | PASS (typecheck, unit, tokens, api-types, Playwright) |
 | The exact curl commands in §4 against a real Render URL | **UNVERIFIED** — no Render service was created and no deploy was run |
 | Render cold-start and API-wake times | **UNVERIFIED** |
-| Deployed web service is behind Cloudflare and `CF-Connecting-IP` is edge-set (required before `WEB_PROXY_SECRET`) | **UNVERIFIED** — verify on the deployed service |
+| Deployed web service public ingress is via Render's Cloudflare edge, caller-supplied `CF-Connecting-IP` is rejected, and private-network requests cannot bypass the trust boundary (required before `WEB_PROXY_SECRET`) | **UNVERIFIED** — verify on the deployed service |
 | `0.0.0.0` bind observed by `netstat` on this machine | **UNVERIFIED** — local loopback rewriting; Next logs `0.0.0.0` |
