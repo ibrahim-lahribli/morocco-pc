@@ -731,6 +731,54 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-22",
           "approval_ref": "R-47 product_url guard"
+        },
+        {
+          "id": "offer-ingestion-a-listings-price-grammar-edit",
+          "destination": "apps/offer-ingestion/src/listings.js",
+          "edit_commit": "7553ddc4db892f89760b34f23b63b1f23d28471a",
+          "previous_commit": "e3c24c0f166ef610ef15adc920702eb95e803409",
+          "previous_blob": "6861dd52a9d341bfa17ee31472eb241c2c57ecaa",
+          "new_blob": "9a7e0bd48c8f3cb0d07060e9f197b21cbd5dfe61",
+          "reason": "price parser follow-ups: anchored six-form MAD grammar with separate-token TTC, Dirham/Dirhams and both Arabic spellings accepted, ambiguous single-separator groups of 3 rejected, JSON numbers range-checked, and a 50-100000 MAD PRICE_OUT_OF_RANGE window",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-24",
+          "approval_ref": "Owner approval 2026-12-24: price parser follow-ups (TTC, Dirhams, separators, 50-100000 MAD range)"
+        },
+        {
+          "id": "offer-ingestion-a-listings-test-price-grammar-edit",
+          "destination": "apps/offer-ingestion/src/listings.test.js",
+          "edit_commit": "80f1af67a3606e1b1f8b498235056ced4799a466",
+          "previous_commit": "5ac4aef5a80cb03092538577235930dd8f1f1e77",
+          "previous_blob": "811285e0919da7f2b3b0a9cd39bf35d396e66446",
+          "new_blob": "e902c4941dc610a3a45ae1c38195a3631d527c08",
+          "reason": "price parser follow-ups: pin the six accepted shapes, all approved markers including both Arabic spellings, separate-token TTC, structural and separator rejections, the 50-100000 MAD PRICE_OUT_OF_RANGE verdict after the format check, JSON number acceptance, and validateListings propagation",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-24",
+          "approval_ref": "Owner approval 2026-12-24: price parser follow-ups (TTC, Dirhams, separators, 50-100000 MAD range)"
+        },
+        {
+          "id": "offer-ingestion-a-listings-price-overflow-edit",
+          "destination": "apps/offer-ingestion/src/listings.js",
+          "edit_commit": "820cde57c46bde9aa94f0d66d9115f3ba0b733d5",
+          "previous_commit": "7e79bf07e8b64d7b8cf6a23ecd45d02697c7f301",
+          "previous_blob": "9a7e0bd48c8f3cb0d07060e9f197b21cbd5dfe61",
+          "new_blob": "428c09e85996eaa13f79dc11d45826dc13e1480f",
+          "reason": "price parser follow-ups review fix: a syntactically valid string amount that overflows Number() to Infinity gets PRICE_OUT_OF_RANGE (format first, range second), not PRICE_UNPARSEABLE",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-25",
+          "approval_ref": "Owner direction 2026-12-25: keep the 50 MAD floor, treat existing under-floor fixtures as PRICE_OUT_OF_RANGE, and fix overflowing string amounts to PRICE_OUT_OF_RANGE (review follow-up)"
+        },
+        {
+          "id": "offer-ingestion-a-listings-test-price-overflow-edit",
+          "destination": "apps/offer-ingestion/src/listings.test.js",
+          "edit_commit": "ac530f1d7835995eb07b198b3f505e5899fbcd64",
+          "previous_commit": "328f75da09929a71c513da0b51b6f924ec5e3cbd",
+          "previous_blob": "e902c4941dc610a3a45ae1c38195a3631d527c08",
+          "new_blob": "cd2b725331adfaf6958f78c6abaeec9fc902ac4f",
+          "reason": "price parser follow-ups review fix: pin that an extremely long syntactically valid positive digit string, bare or with a MAD marker or decimal, returns PRICE_OUT_OF_RANGE; propagate through validateListings",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-25",
+          "approval_ref": "Owner direction 2026-12-25: keep the 50 MAD floor, treat existing under-floor fixtures as PRICE_OUT_OF_RANGE, and fix overflowing string amounts to PRICE_OUT_OF_RANGE (review follow-up)"
         }
       ]
     }

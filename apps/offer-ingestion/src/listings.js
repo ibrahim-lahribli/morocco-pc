@@ -13,8 +13,8 @@
  *   seller              the seller named by the file, never derived (string|null)
  *   listing_identifier  retailer-side stable id (SKU or canonical URL) (string)
  *   product_url         source URL, reused as store_offer.product_url (string|null)
- *   raw_price           the price EXACTLY as collected              (string)
- *   price               parsed MAD amount, finite and > 0           (number)
+ *   raw_price           the price EXACTLY as collected         (string|number)
+ *   price               parsed MAD amount, 50-100000 MAD range      (number)
  *   currency            ISO-ish currency code, must equal expected  (string)
  *   availability        free text; 'OUT_OF_STOCK' is the engine's sentinel (string)
  *   observed_at         ISO timestamp, never in the future          (string)
@@ -41,6 +41,10 @@
  * (`PRODUCT_URL_NOT_A_STRING`) instead of being stringified into a link. No URL
  * format validation is done here.
  *
+ * `raw_price` may be a string or a JSON number. A number is parsed and
+ * range-checked like any other input; a boolean, object or array rejects the row
+ * (`PRICE_UNPARSEABLE`) instead of being stringified into a guessed amount.
+ *
  * Validation never silently drops or repairs a row: every rejected row is
  * returned with its line number and one or more { field, reason } errors.
  */
@@ -63,72 +67,139 @@ const REQUIRED_FIELDS = [
 /** Optional fields, defaulted to null when absent. */
 const OPTIONAL_FIELDS = ['product_url', 'title', 'sku', 'mpn', 'source_note', 'product_slug', 'variant_sku', 'seller'];
 
+/** Accepted price bounds, in MAD, inclusive (owner decision 2026-12-24). */
+const MIN_PRICE_MAD = 50;
+const MAX_PRICE_MAD = 100000;
+
 /**
- * Parse a MAD price string into a finite positive number.
+ * Amount syntax: plain digits; space/NBSP/narrow-NBSP thousands groups of 3
+ * with an optional 1-2 digit decimal; both '.' and ',' with valid thousands
+ * grouping where the last separator is the decimal; and a repeated single
+ * separator with >=2 groups of 3. A single '.' or ',' followed by exactly 3
+ * digits is ambiguous and is deliberately absent: it must be rejected, never
+ * guessed. Malformed grouping, stray separators and >2 decimals never match.
+ */
+const AMOUNT_PATTERN =
+  '[0-9]{1,3}(?:\\.[0-9]{3})+,[0-9]{1,2}' +
+  '|[0-9]{1,3}(?:,[0-9]{3})+\\.[0-9]{1,2}' +
+  '|[0-9]{1,3}(?:[ \\u00A0\\u202F][0-9]{3})+(?:[.,][0-9]{1,2})?' +
+  '|[0-9]{1,3}(?:\\.[0-9]{3}){2,}' +
+  '|[0-9]{1,3}(?:,[0-9]{3}){2,}' +
+  '|[0-9]+[.,][0-9]{1,2}' +
+  '|[0-9]+';
+
+/** Accepted MAD currency markers, matched case-insensitively. */
+const MARKER_PATTERN = 'Dirhams|Dirham|DHS|DH|MAD|\\u062F\\.\\u0645\\.|\\u062F\\.\\u0645';
+
+/**
+ * The six accepted shapes, anchored so a marker can only sit at the start or
+ * end of the amount, never inside it: the bare amount; '<marker> <amount>' and
+ * '<amount> <marker>' with optional whitespace; 'TTC <amount>' and
+ * '<amount> TTC' with TTC as a separate token; and '<amount> <marker> TTC'.
+ * Exactly one group (the amount) participates in a match.
+ */
+const PRICE_PATTERN = new RegExp(
+  '^(?:' +
+    '(' + AMOUNT_PATTERN + ')' +
+    '|(?:' + MARKER_PATTERN + ') *(' + AMOUNT_PATTERN + ')' +
+    '|(' + AMOUNT_PATTERN + ') *(?:' + MARKER_PATTERN + ')' +
+    '|TTC +(' + AMOUNT_PATTERN + ')' +
+    '|(' + AMOUNT_PATTERN + ') +TTC' +
+    '|(' + AMOUNT_PATTERN + ') *(?:' + MARKER_PATTERN + ') +TTC' +
+  ')$',
+  'i'
+);
+
+/**
+ * Parse a MAD price into a finite amount within the accepted range.
  *
- * Accepts the forms a Moroccan retailer actually publishes: '1 299',
- * '1 299,00', '1,299.00', '1.234,56', '1299', '1299 MAD', '1 299 DH'.
- * The only currency markers accepted are MAD, DH, DHS and د.م. (with optional
- * trailing dot). Spaces (including non-breaking) are thousands separators. When
- * both '.' and ',' appear the LAST one is the decimal separator; with a single
- * separator a group of exactly 3 trailing digits is read as thousands,
- * otherwise as a decimal. Any other currency marker, symbol or letter left after
- * removing an accepted MAD marker is rejected, never stripped or guessed.
+ * Accepts the forms a Moroccan retailer actually publishes: '1299', '1 299',
+ * '1 299,00', '1,299.00', '1.234,56', '1299 MAD', '1299DH', 'MAD1299',
+ * '1 299 Dirhams', 'د.م. 1299', 'TTC 1299', '1299 TTC', '1299 MAD TTC', and a
+ * JSON number. The accepted markers (any case) are MAD, DH, DHS, Dirham,
+ * Dirhams and the Arabic د.م or د.م. (optional trailing dot); TTC is accepted
+ * only as a separate token, whitespace before it never optional when the
+ * amount precedes it. Any other currency marker, symbol, glued or misplaced
+ * marker, duplicate or mixed marker, unapproved ordering, leftover text,
+ * ambiguous single-separator group of 3 or malformed separator use is
+ * rejected, never stripped or guessed. A well-formed amount outside
+ * 50-100000 MAD (inclusive) is PRICE_OUT_OF_RANGE; the format is checked
+ * first, so only a syntactically valid amount can reach the range verdict,
+ * including a digit string whose value overflows to Infinity.
  *
  * @returns {{ ok: boolean, amount: number|null, reason: string|null }}
  */
 function parseMadAmount(raw) {
   if (raw === null || raw === undefined) {
-    return { ok: false, amount: null, reason: 'PRICE_EMPTY' };
+    return priceFailure('PRICE_EMPTY');
   }
-  let s = String(raw).trim();
-  if (s === '') {
-    return { ok: false, amount: null, reason: 'PRICE_EMPTY' };
-  }
-  s = s.replace(/MAD|DHS?|د\.م\.?/gi, '').trim();
-  if (s.includes('-')) {
-    return { ok: false, amount: null, reason: 'PRICE_NOT_POSITIVE' };
-  }
-  if (!/^[0-9.,\s\u00A0\u202F]+$/.test(s)) {
-    return { ok: false, amount: null, reason: 'PRICE_UNPARSEABLE' };
-  }
-  s = s.replace(/[\s\u00A0\u202F]/g, '');
-  if (s === '') {
-    return { ok: false, amount: null, reason: 'PRICE_UNPARSEABLE' };
-  }
-
-  const hasDot = s.includes('.');
-  const hasComma = s.includes(',');
-  let normalized = s;
-
-  if (hasDot && hasComma) {
-    const lastDot = s.lastIndexOf('.');
-    const lastComma = s.lastIndexOf(',');
-    const decimal = lastDot > lastComma ? '.' : ',';
-    const thousands = decimal === '.' ? ',' : '.';
-    normalized = s.split(thousands).join('');
-    if (decimal === ',') normalized = normalized.replace(',', '.');
-  } else if (hasComma) {
-    const parts = s.split(',');
-    if (parts.length === 2 && parts[1].length > 0 && parts[1].length <= 2) {
-      normalized = parts[0] + '.' + parts[1];
-    } else {
-      normalized = s.split(',').join('');
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw)) {
+      return priceFailure('PRICE_UNPARSEABLE');
     }
-  } else if (hasDot) {
-    const parts = s.split('.');
-    const looksLikeThousands = parts.length > 2 || (parts.length === 2 && parts[1].length === 3);
-    if (looksLikeThousands) normalized = s.split('.').join('');
+    if (raw <= 0) {
+      return priceFailure('PRICE_NOT_POSITIVE');
+    }
+    return priceInRange(raw);
   }
-
-  const amount = Number(normalized);
-  if (!Number.isFinite(amount)) {
-    return { ok: false, amount: null, reason: 'PRICE_UNPARSEABLE' };
+  if (typeof raw !== 'string') {
+    return priceFailure('PRICE_UNPARSEABLE');
   }
+  const s = raw.trim();
+  if (s === '') {
+    return priceFailure('PRICE_EMPTY');
+  }
+  if (s.includes('-')) {
+    return priceFailure('PRICE_NOT_POSITIVE');
+  }
+  const match = PRICE_PATTERN.exec(s);
+  if (!match) {
+    return priceFailure('PRICE_UNPARSEABLE');
+  }
+  const amount = toNumericAmount(match.slice(1).find((group) => group !== undefined));
+  // The grammar matched, so the format is valid: an amount that overflows
+  // Number() to Infinity falls through to the range verdict below.
   if (amount <= 0) {
-    return { ok: false, amount: null, reason: 'PRICE_NOT_POSITIVE' };
+    return priceFailure('PRICE_NOT_POSITIVE');
+  }
+  return priceInRange(amount);
+}
+
+function priceFailure(reason) {
+  return { ok: false, amount: null, reason };
+}
+
+function priceInRange(amount) {
+  if (amount < MIN_PRICE_MAD || amount > MAX_PRICE_MAD) {
+    return priceFailure('PRICE_OUT_OF_RANGE');
   }
   return { ok: true, amount, reason: null };
+}
+
+/**
+ * Convert an AMOUNT_PATTERN-matched string to a number. The grammar already
+ * pinned which separator is the decimal, so this only removes thousands
+ * separators and points the decimal at '.'.
+ */
+function toNumericAmount(amountStr) {
+  let s = amountStr.replace(/[ \u00A0\u202F]/g, '');
+  const hasDot = s.includes('.');
+  const hasComma = s.includes(',');
+  if (hasDot && hasComma) {
+    const decimal = s.lastIndexOf('.') > s.lastIndexOf(',') ? '.' : ',';
+    s = s.split(decimal === '.' ? ',' : '.').join('');
+    if (decimal === ',') s = s.replace(',', '.');
+  } else if (hasComma) {
+    const parts = s.split(',');
+    if (parts.length === 2 && parts[1].length <= 2) {
+      s = parts.join('.');
+    } else {
+      s = parts.join('');
+    }
+  } else if (hasDot && s.split('.').length > 2) {
+    s = s.split('.').join('');
+  }
+  return Number(s);
 }
 
 function isNonEmptyString(value) {
@@ -170,6 +241,9 @@ function validateListings(rows, ctx) {
     const errors = [];
 
     for (const field of REQUIRED_FIELDS) {
+      // A JSON number raw_price is typed input, not a missing string: it is
+      // parsed, range-checked and reported by parseMadAmount below.
+      if (field === 'raw_price' && typeof row[field] === 'number') continue;
       if (!isNonEmptyString(row[field])) pushError(errors, field, 'REQUIRED');
     }
 
