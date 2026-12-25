@@ -9,7 +9,7 @@ Seeds are DML-only and **idempotent** (`COALESCE`-based updates; re-running is s
    - `COALESCE` existing values; `INSERT ... ON CONFLICT DO UPDATE` where a key exists;
    - note forward-looking data explicitly ("seeded but NOT consumed by any engine code").
 3. **Trigger check:** if the seed touches cooler/RAM/case/motherboard rows, Decision 26's
-   binding trigger applies. All four rules are enforced (Decision 45): run
+   trigger applies. All four rules are ENFORCED (Decision 45): run
    `node scripts/check-deferred-rules.js` (OG-09…12) BEFORE merging; a non-zero count is a live
    data defect, not a deferral.
 4. Dry-run first: `node scripts/run-seeds.js --dry-run` (note: statement counting uses a
