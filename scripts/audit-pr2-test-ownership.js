@@ -984,13 +984,25 @@ function readAtBaseline(baseline, file, failures) {
 }
 
 /**
+ * Run the delegated L2/L3 provenance verifier as a child process. The real CLI
+ * always uses this default. `main` accepts a runner as an in-process test seam
+ * only; there is deliberately no CLI flag or environment variable that skips
+ * provenance.
+ */
+function runProvenance() {
+  return spawnSync(process.execPath, [PROVENANCE_SCRIPT], { cwd: REPO_ROOT, encoding: 'utf8' });
+}
+
+/**
  * Run the audit. `argv` is the command line; `inventoryRows` is the inventory to
  * measure and defaults to INVENTORY. The second parameter exists for the test
  * suite: the command-level negative cases inject a mutated inventory and assert
  * the exit code, and there is deliberately no CLI flag for it, so the gate CI
- * runs always measures the committed inventory.
+ * runs always measures the committed inventory. `provenanceRunner` is the same
+ * kind of in-process test seam for the delegated verifier; the CLI passes
+ * neither parameter and always runs the real subprocess.
  */
-function main(argv, inventoryRows = INVENTORY) {
+function main(argv, inventoryRows = INVENTORY, provenanceRunner = runProvenance) {
   const options = parseArgs(argv);
   if (options.errors.length > 0) {
     process.stderr.write('audit-pr2-test-ownership: ' + options.errors.join('\n  ') + '\n');
@@ -1520,7 +1532,7 @@ function main(argv, inventoryRows = INVENTORY) {
   );
 
   // --- provenance, delegated ---------------------------------------------
-  const provenance = spawnSync(process.execPath, [PROVENANCE_SCRIPT], { cwd: REPO_ROOT, encoding: 'utf8' });
+  const provenance = provenanceRunner();
   const provenanceVerdict = provenance.status === 0 ? 'PASS' : 'FAIL';
   if (provenance.status !== 0) {
     failures.push('scripts/verify-pr2-provenance.js failed (L2/L3)');

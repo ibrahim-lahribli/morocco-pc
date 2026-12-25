@@ -41,7 +41,7 @@ function run(args) {
 // negative case can assert the exit code and the exact failure line. main()
 // takes the inventory as an argument and there is no CLI flag for it, so the
 // gate CI runs always measures the committed inventory.
-function runMain(args, rows) {
+function runMain(args, rows, provenance) {
   const audit = require(SCRIPT);
   const stdout = [];
   const stderr = [];
@@ -51,7 +51,7 @@ function runMain(args, rows) {
   process.stderr.write = (chunk) => { stderr.push(String(chunk)); return true; };
   try {
     return {
-      status: audit.main(args, rows),
+      status: audit.main(args, rows, provenance),
       stdout: stdout.join(''),
       stderr: stderr.join(''),
     };
@@ -59,6 +59,14 @@ function runMain(args, rows) {
     process.stdout.write = writeStdout;
     process.stderr.write = writeStderr;
   }
+}
+
+// Most cases exercise the audit's own argument, inventory and accounting rules,
+// not the delegated Git-history scan. They run in process with a passing
+// provenance runner; the dedicated delegation test below still drives the real
+// CLI and the real scripts/verify-pr2-provenance.js subprocess end to end.
+function runStubbed(args, rows) {
+  return runMain(args, rows, () => ({ status: 0 }));
 }
 
 function tableRows(stdout) {
@@ -79,7 +87,7 @@ function tableRows(stdout) {
 }
 
 test('the default baseline is the manifest PR 2 batch baseline', () => {
-  const result = run([]);
+  const result = runStubbed([]);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, new RegExp('^baseline: ' + PR2_BASELINE + '$', 'm'));
   assert.match(result.stdout, /^baseline source: manifest batch step-4b-pr2 \(default\)$/m);
@@ -93,7 +101,7 @@ test('the default baseline is the manifest PR 2 batch baseline', () => {
 });
 
 test('the default baseline is the same commit the L2 fixture was captured at', () => {
-  const result = run([]);
+  const result = runStubbed([]);
   assert.equal(result.status, 0, result.stderr);
   const fixtureSha = JSON.parse(
     require('node:fs').readFileSync(
@@ -106,7 +114,7 @@ test('the default baseline is the same commit the L2 fixture was captured at', (
 });
 
 test('moved and stayed rows keep their counts, and split rows keep their assertions', () => {
-  const result = run(['--base=' + PR2_BASELINE]);
+  const result = runStubbed(['--base=' + PR2_BASELINE]);
   assert.equal(result.status, 0, result.stderr);
 
   const rows = tableRows(result.stdout);
@@ -131,7 +139,7 @@ test('moved and stayed rows keep their counts, and split rows keep their asserti
 
 test('--base selects another revision explicitly and prints the resolved SHA', () => {
   const explicit = git(['rev-parse', '581ee73']);
-  const result = run(['--base=581ee73']);
+  const result = runStubbed(['--base=581ee73']);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, new RegExp('^baseline: ' + explicit + '$', 'm'));
   assert.match(result.stdout, /^baseline source: --base=581ee73$/m);
@@ -146,7 +154,7 @@ test('an unresolvable --base is refused', () => {
 });
 
 test('a --base that cannot contain the baseline inventory fails closed', () => {
-  const result = run(['--base=HEAD']);
+  const result = runStubbed(['--base=HEAD']);
   assert.equal(result.status, 1);
   assert.match(
     result.stderr,
@@ -365,6 +373,11 @@ test('the audit delegates provenance instead of re-implementing it', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /### Provenance \(delegated to scripts\/verify-pr2-provenance\.js\)/);
   assert.match(result.stdout, /: \*\*PASS\*\*/);
+
+  const failed = runMain([], undefined, () => ({ status: 1 }));
+  assert.equal(failed.status, 1, failed.stdout);
+  assert.match(failed.stdout, /extraction-manifest\.json\): \*\*FAIL\*\*/);
+  assert.match(failed.stderr, /scripts\/verify-pr2-provenance\.js failed \(L2\/L3\)/);
 });
 
 
@@ -413,7 +426,7 @@ test('PR 2 selects the retired row of its own batch, and no other batch\'s', () 
 });
 
 test('the real PR 2 run accounts for the retired runtime half', () => {
-  const result = run([]);
+  const result = runStubbed([]);
   assert.equal(result.status, 0, result.stderr);
   assert.ok(
     result.stdout.includes('files: 19 (moved 11, stayed 5, split 0, added 3); retired 1'),
@@ -462,7 +475,7 @@ test('the command fails when a PR 2 row is tagged live and its file is gone', ()
     false,
     'the fixture must be a row PR 2 does not select'
   );
-  const result = runMain([], rows);
+  const result = runStubbed([], rows);
   assert.equal(result.status, 1, result.stdout);
   assert.match(
     result.stderr,
@@ -471,7 +484,7 @@ test('the command fails when a PR 2 row is tagged live and its file is gone', ()
 });
 
 test('the command fails when a retired row has no recorded reason', () => {
-  const result = runMain([], mutatePr2RetiredRow({ reason: '   ' }));
+  const result = runStubbed([], mutatePr2RetiredRow({ reason: '   ' }));
   assert.equal(result.status, 1, result.stdout);
   assert.match(
     result.stderr,
@@ -480,7 +493,7 @@ test('the command fails when a retired row has no recorded reason', () => {
 });
 
 test('the command fails when a retired row still exists', () => {
-  const result = runMain(
+  const result = runStubbed(
     [],
     mutatePr2RetiredRow({ current: 'packages/recommendation-core/test/filtering-barrel.test.js' })
   );
@@ -491,7 +504,7 @@ test('the command fails when a retired row still exists', () => {
 test('the command fails when a baseline test file has no row at all', () => {
   const audit = require(SCRIPT);
   const rows = audit.INVENTORY.filter((row) => row.baseline !== RETIRED_HALF);
-  const result = runMain([], rows);
+  const result = runStubbed([], rows);
   assert.equal(result.status, 1, result.stdout);
   assert.match(
     result.stderr,
@@ -514,7 +527,7 @@ test('the core half of the split is checked after the runtime half is retired', 
     assert.ok(source.includes('  it('), 'the fixture expects it() declarations');
     fs.writeFileSync(coreTest, source.replace('  it(', '  xit('));
 
-    const result = run(['--current-tree=' + tmp]);
+    const result = runStubbed(['--current-tree=' + tmp]);
     assert.equal(
       result.status,
       1,
@@ -587,7 +600,7 @@ function editedTestDelta(batch) {
 }
 
 test('the ingest inventory reconciles the manifest-recorded listings.test.js edit', () => {
-  const result = run(['--inventory=ingest', '--base=' + INGEST_BASELINE]);
+  const result = runStubbed(['--inventory=ingest', '--base=' + INGEST_BASELINE]);
   assert.equal(result.status, 0, result.stderr);
 
   const batch = manifestBatch('offer-ingestion-a');
@@ -638,7 +651,7 @@ test('a recorded edit does not authorize working-tree drift from the certified H
   const drifted = countDeclarations(fs.readFileSync(path.join(REPO_ROOT, LISTINGS_TEST), 'utf8') + extraTest);
   const tmp = tempCurrentTree(LISTINGS_TEST, (source) => source + extraTest);
   try {
-    const result = runMain(
+    const result = runStubbed(
       ['--inventory=ingest', '--base=' + INGEST_BASELINE, '--current-tree=' + tmp],
       [row]
     );
@@ -666,7 +679,7 @@ test('a moved test without a recorded edit still fails when its count changes', 
   const drifted = countDeclarations(fs.readFileSync(path.join(REPO_ROOT, MATCHING_TEST), 'utf8') + extraTest);
   const tmp = tempCurrentTree(MATCHING_TEST, (source) => source + extraTest);
   try {
-    const result = runMain(
+    const result = runStubbed(
       ['--inventory=ingest', '--base=' + INGEST_BASELINE, '--current-tree=' + tmp],
       [row]
     );
@@ -690,7 +703,7 @@ test('a recorded edit cannot authorize a test or assertion count decrease', () =
   assert.ok(before.tests > certified.tests, 'fixture baseline must have more tests');
   assert.ok(before.assertions > certified.assertions, 'fixture baseline must have more assertions');
 
-  const result = runMain(
+  const result = runStubbed(
     ['--inventory=ingest', '--base=' + INGEST_BASELINE],
     [{ ...row, baseline: baselinePath }]
   );
