@@ -38,16 +38,6 @@
       "kind": "agent-instructions"
     },
     {
-      "path": "API_CONTRACT_CASES.md",
-      "owner": "api",
-      "kind": "reference"
-    },
-    {
-      "path": "BUG_REPORT.md",
-      "owner": "api",
-      "kind": "reference"
-    },
-    {
       "path": "CLAUDE.md",
       "owner": "cross-layer",
       "kind": "agent-instructions"
@@ -81,6 +71,16 @@
       "path": "apps/api/README.md",
       "owner": "api",
       "kind": "index"
+    },
+    {
+      "path": "apps/api/docs/API_CONTRACT_CASES.md",
+      "owner": "api",
+      "kind": "reference"
+    },
+    {
+      "path": "apps/api/docs/BUG_REPORT.md",
+      "owner": "api",
+      "kind": "reference"
     },
     {
       "path": "apps/api/docs/CONTRACT.md",
@@ -185,16 +185,6 @@
       "kind": "recipe"
     },
     {
-      "path": "docs/RECIPES/step-5-database-acceptance.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
-      "path": "docs/RECIPES/step-5-runtime-surface-acceptance.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
       "path": "docs/RECIPES/add-an-agent-visible-status-claim.md",
       "owner": "cross-layer",
       "kind": "recipe"
@@ -241,22 +231,7 @@
       "kind": "reference"
     },
     {
-      "path": "docs/api/CONTRACT.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
       "path": "docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md",
-      "owner": "cross-layer",
-      "kind": "reference"
-    },
-    {
-      "path": "docs/architecture/MASTER_SEPARATION_AUDIT_2026-11-28.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
-      "path": "docs/briefs/FRONTEND_RESET_REQUIREMENTS.md",
       "owner": "cross-layer",
       "kind": "reference"
     },
@@ -264,21 +239,6 @@
       "path": "docs/briefs/engine.md",
       "owner": "cross-layer",
       "kind": "history"
-    },
-    {
-      "path": "docs/database/recipes/add-a-migration.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
-      "path": "docs/database/recipes/add-a-seed.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
-      "path": "docs/database/recipes/provision-the-api-role.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
     },
     {
       "path": "docs/decisions/TEMPLATE.md",
@@ -289,46 +249,6 @@
       "path": "docs/development/extraction-workflow.md",
       "owner": "cross-layer",
       "kind": "reference"
-    },
-    {
-      "path": "docs/engine/AGENTS.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
-      "path": "docs/engine/ARCHITECTURE.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
-      "path": "docs/engine/recipes/add-a-pair-evaluator.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
-      "path": "docs/engine/recipes/add-a-pipeline-stage.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
-      "path": "docs/engine/recipes/add-a-scoring-model-version.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
-      "path": "docs/ingestion/AGENTS.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
-      "path": "docs/ingestion/PIPELINE_DESIGN.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
-    },
-    {
-      "path": "docs/ingestion/recipes/import-offers.md",
-      "owner": "cross-layer",
-      "kind": "redirect-stub"
     },
     {
       "path": "docs/openapi-findings.md",

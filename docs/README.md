@@ -56,11 +56,12 @@ and the link checker (the frontend tree is excluded); their index is
 | [`ROADMAP.md`](ROADMAP.md) | programme, sprint ledger, owner-gated backlog |
 | [`GLOSSARY.md`](GLOSSARY.md) | cross-layer vocabulary and identifier conventions |
 | [`TEST_MAP.md`](TEST_MAP.md) | contract → test mapping |
+| [`openapi-findings.md`](openapi-findings.md) | known findings and schemas intentionally not applied to the standalone OpenAPI document |
 | [`RECOMMENDATION_ENGINE_DECISIONS.md`](RECOMMENDATION_ENGINE_DECISIONS.md) | append-only immutable decision log |
 | [`DECISION_INDEX.md`](DECISION_INDEX.md) | generated decision index (do not edit) |
 | [`decisions/TEMPLATE.md`](decisions/TEMPLATE.md) | decision-entry template and placement notes |
-| [`architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md`](architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md) | architecture and separation rationale record |
-| [`briefs/FRONTEND_RESET_REQUIREMENTS.md`](briefs/FRONTEND_RESET_REQUIREMENTS.md) | frontend-reset requirements baseline (delivered frontend and docs: [`../apps/web/docs/`](../apps/web/docs/)) |
+| [`architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md`](architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md) | active summary of architecture and separation decisions (full RFC archived) |
+| [`archive/briefs/FRONTEND_RESET_REQUIREMENTS.md`](archive/briefs/FRONTEND_RESET_REQUIREMENTS.md) | archived frontend-reset requirements baseline (current frontend docs: [`../apps/web/docs/`](../apps/web/docs/)) |
 | [`briefs/engine.md`](briefs/engine.md) | dated E0–E8 epic brief (golden fixture metadata cites this path; historical) |
 | [`ENGINE_HYPOTHESIS_REVIEW_2026-10-24.md`](ENGINE_HYPOTHESIS_REVIEW_2026-10-24.md) | dated H3 review cited by golden approvals (historical) |
 | [`development/extraction-workflow.md`](development/extraction-workflow.md) | extraction evidence and procedure |
@@ -68,13 +69,14 @@ and the link checker (the frontend tree is excluded); their index is
 
 ## 5. Generated documents
 
-Three documents are generated; never hand-edit them:
+Four documents are generated; never hand-edit them:
 
 | Document | Generator | Freshness / check |
 |---|---|---|
 | [`SCHEMA_REFERENCE.md`](SCHEMA_REFERENCE.md) | `npm run gen:schema` (`scripts/gen-schema-reference.js`) | `node scripts/gen-schema-reference.js --check` (needs a DB); `verify:docs` checks the banner offline and the digest with `--live` |
 | [`DATA_STATE.md`](DATA_STATE.md) | `npm run gen:schema` (`scripts/gen-schema-reference.js`) | same generator; `verify:docs` checks the banner offline |
 | [`DECISION_INDEX.md`](DECISION_INDEX.md) | `npm run gen:decisions` (`scripts/gen-decision-index.js`) | `node scripts/gen-decision-index.js --check` (DB-free; also run by `verify:docs`) |
+| [`openapi.json`](openapi.json) | `npm run export:openapi` (`apps/api/scripts/export-openapi.js`) | `apps/api/test/unit/openapi-docs.test.js` in `npm run test:api` fails if stale |
 
 ## 6. Operations and recipes index
 
@@ -91,13 +93,17 @@ Three documents are generated; never hand-edit them:
 
 ## 7. Old paths and redirects
 
-Files moved on 2026-12-16 to live beside their owners. Pointer stubs remain at the old paths for
-one migration cycle; the redirect table below is permanent. Citations inside the decision log,
+Files moved on 2026-12-16 to live beside their owners. The pointer stubs were removed on
+2026-12-25, except `database/LAYER4_RECONCILIATION_PLAN.md` (a committed migration comment cites it);
+the redirect table below is permanent. Citations inside the decision log,
 `DEVELOPMENT_NOTES.md`, `docs/archive/**` and `OPEN_GAPS.md` evidence rows are historical and are
 deliberately not rewritten.
 
 | Old path | New path / disposition |
 |---|---|
+| `API_CONTRACT_CASES.md` | `apps/api/docs/API_CONTRACT_CASES.md` |
+| `BUG_REPORT.md` | `apps/api/docs/BUG_REPORT.md` |
+| `docs/briefs/FRONTEND_RESET_REQUIREMENTS.md` | `docs/archive/briefs/FRONTEND_RESET_REQUIREMENTS.md` |
 | `docs/engine/AGENTS.md` | `packages/recommendation-core/AGENTS.md` |
 | `docs/engine/ARCHITECTURE.md` | `packages/recommendation-core/docs/ARCHITECTURE.md` |
 | `docs/engine/recipes/add-a-pipeline-stage.md` | `packages/recommendation-core/docs/recipes/add-a-pipeline-stage.md` |
@@ -147,8 +153,9 @@ deliberately not rewritten.
    `packages/recommendation-core/docs/ARCHITECTURE.md` UTF-8 BOM.
 8. **History preservation.** Move files with `git mv` so `git log --follow` reaches original
    history.
-9. **No silent deletion.** Superseded content either stays archived with a header, or its content
-   is merged into the new owner and the old path points to it.
+9. **No silent deletion.** Superseded content stays archived with a header. A moved document keeps
+   a pointer stub only while an active reference needs the old path; otherwise the redirect table
+   is the record of the move.
 
 After changing docs, run:
 
@@ -160,4 +167,5 @@ npm run test:scripts
 ```
 
 When a document moves, add or update its `docs/ownership.json` entry and the redirect table here
-in the same change, and leave a pointer stub at the old path for one release cycle.
+in the same change. Leave a pointer stub at the old path only while an active link, code, script,
+CI or committed comment needs it; remove the stub once no active reference cites it.

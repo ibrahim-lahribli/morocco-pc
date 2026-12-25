@@ -1,3 +1,5 @@
+Superseded by: apps/web/docs/README.md on 2026-12-04 (V1 was removed; kept as the dated starting baseline).
+
 # Frontend reset — STARTING requirements baseline (V1 inventory)
 
 **Status: STARTING requirements baseline adopted under owner decision D2 (2026-12-02, RFC Revision 22

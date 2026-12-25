@@ -68,15 +68,21 @@ Node's real resolver from a throwaway consumer. The three legacy composite seam 
 4. [`docs/ROADMAP.md`](docs/ROADMAP.md) — the programme and sprint ledger.
 5. [`packages/recommendation-core/docs/ARCHITECTURE.md`](packages/recommendation-core/docs/ARCHITECTURE.md) — the core contract (pipeline,
    HARD/SOFT rules, compatibility policy, scoring, budget, known gaps).
-6. [`docs/RECOMMENDATION_ENGINE_DECISIONS.md`](docs/RECOMMENDATION_ENGINE_DECISIONS.md) — Decisions
-   1-67. Every entry opens with a `Status:` line, so `grep -n "^Status:"` answers "is X decided, and
-   how?". Adding an entry follows [`docs/decisions/TEMPLATE.md`](docs/decisions/TEMPLATE.md).
-7. [`docs/DECISION_INDEX.md`](docs/DECISION_INDEX.md) — GENERATED lookup (number/title/status/date/
+6. [`docs/DECISION_INDEX.md`](docs/DECISION_INDEX.md) — GENERATED lookup (number/title/status/date/
    line). Never edit it by hand; `node scripts/gen-decision-index.js --check` fails when stale.
-8. `database/migrations/*.sql` — THE authoritative schema (`001` … `023`, applied in filename order,
+7. `database/migrations/*.sql` — THE authoritative schema (`001` … `023`, applied in filename order,
    tracked in `schema_migrations`). Column-level truth is the SQL, not prose.
-9. [`DEVELOPMENT_NOTES.md`](DEVELOPMENT_NOTES.md) — dated operational evidence: verified commands and
-   failure modes. Read it before touching migrations, seeds or DB scripts.
+
+**Reading rules for large files.**
+
+- Start with [`docs/DECISION_INDEX.md`](docs/DECISION_INDEX.md), then read only the decision entry you
+  need in `docs/RECOMMENDATION_ENGINE_DECISIONS.md` (Decisions 1-67; every entry opens with a `Status:`
+  line). Do not read the whole decision log. Adding an entry follows
+  [`docs/decisions/TEMPLATE.md`](docs/decisions/TEMPLATE.md).
+- Search large files instead of reading them whole (`docs/RECOMMENDATION_ENGINE_DECISIONS.md`,
+  [`DEVELOPMENT_NOTES.md`](DEVELOPMENT_NOTES.md), `apps/api/docs/CONTRACT.md`). Before touching
+  migrations, seeds or DB scripts, search `DEVELOPMENT_NOTES.md` for the relevant operational evidence.
+- Do not read `docs/archive/` unless the task needs archived history.
 
 ## 3. Source of truth
 
@@ -114,10 +120,10 @@ picking a side.
 | `packages/recommendation-runtime/` | loaders, orchestrator and persistence: `README.md`, `AGENTS.md`, `docs/*` |
 | `packages/database-guard/` | write-target guard: `README.md`, `src/index.js`, `test/` |
 | `docs/development/` | the extraction workflow (`extraction-workflow.md`): the evidence a future module move must produce, and what each gate proves |
-| `docs/api/`, `docs/engine/`, `docs/ingestion/`, `docs/database/` | pointer stubs to the layer-owned docs; see the redirect table in `docs/README.md` |
+| old layer-doc paths (`docs/api/`, `docs/engine/`, `docs/ingestion/`, `docs/database/`) | the pointer stubs were removed on 2026-12-25; see the permanent redirect table in [`docs/README.md`](docs/README.md) §7 |
 | `docs/RECIPES/` | deployment, release and documentation-governance recipes |
 | `docs/decisions/`, `docs/briefs/`, `docs/architecture/`, `docs/archive/` | templates, epic briefs, the RFC, superseded documents |
-| `docs/DECISION_INDEX.md`, `docs/SCHEMA_REFERENCE.md`, `docs/DATA_STATE.md` | GENERATED — never hand-edit |
+| `docs/DECISION_INDEX.md`, `docs/SCHEMA_REFERENCE.md`, `docs/DATA_STATE.md`, `docs/openapi.json` | GENERATED — never hand-edit |
 | `extraction-manifest.json` | versioned extraction provenance (schema: `scripts/lib/extraction-manifest.js`): one batch per extraction PR, each with its immutable baseline SHA, source/destination pairs, identity policy and optional characterization record (fixture, capture command, capture-commit subject, and any `capture_paths` the capture commit may add - each proven absent at the baseline) |
 | `database/migrations/` | authoritative schema, `001`–`023` |
 | `database/seeds/` | idempotent DML-only seed data |
@@ -233,7 +239,8 @@ These are the traps that have cost the most time; detail and evidence live in
   it in an outer transaction. See `database/AGENTS.md`.
 - **Old documentation paths.** `docs/ARCHITECTURE.md`, `docs/API.md` and `docs/PIPELINE_DESIGN.md`
   moved on 2026-11-11; on 2026-12-16 layer docs moved beside their owners (engine/core,
-  runtime, API, ingestion, database) with pointer stubs and a permanent redirect table in
-  [`docs/README.md`](docs/README.md). Citations of the old paths in the append-only decision log,
+  runtime, API, ingestion, database) with a permanent redirect table in [`docs/README.md`](docs/README.md);
+  the pointer stubs were removed on 2026-12-25 (one remains: `database/LAYER4_RECONCILIATION_PLAN.md`).
+  Citations of the old paths in the append-only decision log,
   `DEVELOPMENT_NOTES.md`, `docs/OPEN_GAPS.md` evidence and `docs/archive/**` are historical and
   deliberately left as written.
