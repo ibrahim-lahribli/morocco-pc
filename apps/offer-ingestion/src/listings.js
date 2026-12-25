@@ -124,7 +124,8 @@ const PRICE_PATTERN = new RegExp(
  * ambiguous single-separator group of 3 or malformed separator use is
  * rejected, never stripped or guessed. A well-formed amount outside
  * 50-100000 MAD (inclusive) is PRICE_OUT_OF_RANGE; the format is checked
- * first, so only a syntactically valid amount can reach the range verdict.
+ * first, so only a syntactically valid amount can reach the range verdict,
+ * including a digit string whose value overflows to Infinity.
  *
  * @returns {{ ok: boolean, amount: number|null, reason: string|null }}
  */
@@ -156,9 +157,8 @@ function parseMadAmount(raw) {
     return priceFailure('PRICE_UNPARSEABLE');
   }
   const amount = toNumericAmount(match.slice(1).find((group) => group !== undefined));
-  if (!Number.isFinite(amount)) {
-    return priceFailure('PRICE_UNPARSEABLE');
-  }
+  // The grammar matched, so the format is valid: an amount that overflows
+  // Number() to Infinity falls through to the range verdict below.
   if (amount <= 0) {
     return priceFailure('PRICE_NOT_POSITIVE');
   }
