@@ -19,6 +19,24 @@ there byte-identically) plus, since PR B, the CLI (`bin/ingest-offers.js`), the 
 - **Freshness is a gate, not an opinion.** Offers age out of the Decision 7 window; a beta on seed data
   fails loud rather than re-stamping to stay green.
 
+## Do not read in full
+
+- This layer has no file over 500 lines. Read only the section for your adapter or gate in
+  `docs/PIPELINE_DESIGN.md` (408 lines) and `docs/recipes/import-offers.md` (270 lines); search the
+  app source and tests for the module or test name.
+- Shared cross-layer large files: start with `docs/DECISION_INDEX.md`, then read only the needed
+  decision in `docs/RECOMMENDATION_ENGINE_DECISIONS.md`; search `DEVELOPMENT_NOTES.md` by topic;
+  search `docs/SCHEMA_REFERENCE.md`, `docs/openapi.json`, lockfiles, manifests and golden fixtures
+  only; never hand-edit generated files; use `docs/archive/` only when the task needs history.
+- If the task changes a file, read every affected section.
+
+## Tests to run
+
+- `apps/offer-ingestion/**`: `npm run test:ingestion` (or `cd apps/offer-ingestion && npm test`).
+- Workflow or manifest wiring changes: also `node --test scripts/lib/ci-workflow.test.js`.
+- Docs only: `npm run verify:docs -- --offline`, `npm run check:doc-links`,
+  `node scripts/gen-decision-index.js --check`.
+
 ## Commands
 
 ```bash

@@ -29,6 +29,10 @@
     "database": {
       "doc": "database/README.md",
       "scope": "database/"
+    },
+    "scripts": {
+      "doc": "scripts/AGENTS.md",
+      "scope": "scripts/"
     }
   },
   "documents": [
@@ -261,6 +265,11 @@
       "kind": "agent-instructions"
     },
     {
+      "path": "packages/database-guard/AGENTS.md",
+      "owner": "database-guard",
+      "kind": "agent-instructions"
+    },
+    {
       "path": "packages/database-guard/README.md",
       "owner": "database-guard",
       "kind": "index"
@@ -329,6 +338,11 @@
       "path": "packages/recommendation-runtime/docs/ORCHESTRATOR_ENTRY_POINTS.md",
       "owner": "runtime",
       "kind": "reference"
+    },
+    {
+      "path": "scripts/AGENTS.md",
+      "owner": "scripts",
+      "kind": "agent-instructions"
     }
   ]
 }

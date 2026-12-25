@@ -172,18 +172,29 @@ Read the owning file before changing that layer:
 |---|---|---|
 | Core (pure stages) | [`packages/recommendation-core/AGENTS.md`](packages/recommendation-core/AGENTS.md) | `packages/recommendation-core/docs/ARCHITECTURE.md` |
 | Runtime (loaders, orchestrator, persistence) | [`packages/recommendation-runtime/AGENTS.md`](packages/recommendation-runtime/AGENTS.md) | `packages/recommendation-runtime/docs/LOADERS_AND_TRANSACTIONS.md`, `ORCHESTRATOR_ENTRY_POINTS.md` |
-| Database guard | [`packages/database-guard/README.md`](packages/database-guard/README.md) (no `AGENTS.md`) | `packages/database-guard/README.md` + `src/index.js` |
+| Database guard | [`packages/database-guard/AGENTS.md`](packages/database-guard/AGENTS.md) | `packages/database-guard/README.md` + `src/index.js` |
 | API | [`apps/api/AGENTS.md`](apps/api/AGENTS.md) | `apps/api/docs/CONTRACT.md` + `apps/api/docs/OPERATIONS.md` |
 | Database (schema, seeds, role) | [`database/AGENTS.md`](database/AGENTS.md) | `database/migrations/` |
 | Offer ingestion | [`apps/offer-ingestion/AGENTS.md`](apps/offer-ingestion/AGENTS.md) | `apps/offer-ingestion/docs/PIPELINE_DESIGN.md` |
+| Web (frontend) | [`apps/web/AGENTS.md`](apps/web/AGENTS.md) | `apps/web/docs/AGENT_RULES.md` + `apps/web/docs/README.md` |
+| Scripts (root CLIs, gates, libs) | [`scripts/AGENTS.md`](scripts/AGENTS.md) | root `package.json` scripts + the owning layer's `AGENTS.md` |
+
+### Common test rules
+
+- Before editing a layer, read its `AGENTS.md`. Each layer file has a `Do not read in full` section and a `Tests to run` section.
+- A task touching several layers runs the union of their commands.
+- A change to root package files (`package.json`, `package-lock.json`) or an unmapped path runs the full DB-free set: `npm run test:unit`, `npm run test:ingestion`, `npm run test:scripts`, `npm run test:database-guard`, `npm run test:core`, `node packages/recommendation-core/test/hermetic-run.js`, `npm run test:runtime`, `npm run test:api`, `npm run lint:boundaries`, `npm run check:contract`, `node scripts/check-openapi-compatibility.js --base=origin/master`, `npm run verify:docs -- --offline`, `npm run check:doc-links`, `node scripts/gen-decision-index.js --check`.
+- DB suites run only in CI or on a disposable database. Never use `--confirm-shared` outside CI's throwaway database.
+- On Windows, skip `scripts/lib/test-ownership-audit-cli.test.js` and `scripts/lib/extraction-provenance-cli.test.js` unless their tested code changed, also during full local runs.
+- CI is the full check. Report the commands you ran, and what you left to CI.
 
 ## 7. Verification
 
 | Command | Purpose |
 |---|---|
-| `npm run test:unit` | engine unit tests (`src/**/*.test.js`, no DB) |
+| `npm run test:unit` | legacy engine stage tests (`src/**/*.test.js`, no DB) |
 | `npm run test:ingestion` | offer-ingestion unit tests (`apps/offer-ingestion/src/**/*.test.js`, no DB) |
-| `npm run test:scripts` | every `scripts/lib/*.test.js` suite (run after touching `scripts/`) |
+| `npm run test:scripts` | every `scripts/lib/*.test.js` suite: run matching files for a path change, full only for shared script libs, workflows, package wiring or extraction tooling (see `scripts/AGENTS.md`) |
 | `npm run test:database-guard` | the extracted guard's own suite (`packages/database-guard/test/*.test.js`) |
 | `npm run test:runtime` | the runtime package harness (`packages/recommendation-runtime/test/*.test.js`); discovery runs first, so an empty glob cannot pass |
 | `npm run test:core` | the pure core's boundary harness (`packages/recommendation-core/test/*.test.js`): loader, export snapshot, purity scan, hermetic reachability fixtures |

@@ -27,23 +27,51 @@ decision log outranks it where they disagree. See `README.md` and `docs/MODULES.
   composites were deleted by step 6c (PR #87); `packages/recommendation-runtime/src/` holds the
   runtime-only `offers` and `query` barrels.
 
-## Commands
+## Do not read in full
 
-```bash
-npm run test:core                                  # core package suite, no DB
-node packages/recommendation-core/test/hermetic-run.js  # hermetic no-node_modules run
-npm run test:unit                                  # legacy stage tests under src/recommendation/, no DB
-node --test src/recommendation/<stage>/<file>.test.js   # one legacy stage test file
-npm run test:coverage                              # Node's own coverage (no devDependency)
-npm run eval:scenarios -- --model=<name@version>    # the 20-scenario golden matrix (TEST branch)
-npm run verify:pi1                             # decision 23 criterion 3, pool independence
-node scripts/measure-platform-cost.js               # read-only retention/assembly measurement
-npm run verify:docs -- --offline                   # documentation checks
-```
+- `packages/recommendation-core/docs/ARCHITECTURE.md` (782 lines) is a design baseline: read only
+  the section for the stage you change; the code and the decision log outrank it.
+- Large source files: `src/assembly/assemble.js` (1161), `src/filtering/filter.js` (839),
+  `src/retention/retain.js` (674), `src/scoring/configuration.js` (605),
+  `src/explanation/reasons.js` (522). Read the exported function and its tests; when editing, read
+  every affected section.
+- Large tests and fixtures: `packages/recommendation-core/test/filter.test.js` (1252),
+  `retention-retain.test.js` (1273), `purity.test.js` (843), `purity-scanner.js` (986),
+  `ranking-rank.test.js` (736), `explanation-reasons.test.js` (716),
+  `scoring-configuration.test.js` (634), `retention-budget-floor.test.js` (576),
+  `candidates.test.js` (533), `scoring-build-score.test.js` (510),
+  `compatibility-case-radiator-memory.test.js` (509), and the characterization fixtures
+  `test/fixtures/pr2-characterization.json` … `pr7-characterization.json` (802-5562). Legacy stage
+  tests under `src/recommendation/<stage>/` are also large (for example
+  `src/recommendation/assembly/assemble.test.js` 2780, `input.test.js` 847,
+  `pipeline.test.js` 799, `gpu-input.test.js` 552, `prices.test.js` 550). Search for the test or
+  contract name and read only that test block.
+- Shared cross-layer files: start with `docs/DECISION_INDEX.md`, then read only the needed decision
+  in `docs/RECOMMENDATION_ENGINE_DECISIONS.md`; search `DEVELOPMENT_NOTES.md` by topic; search
+  `docs/SCHEMA_REFERENCE.md`, `docs/openapi.json`, lockfiles, manifests and golden fixtures
+  (`test/golden/**`) only; never hand-edit generated files; use `docs/archive/` only when the task
+  needs history.
+
+## Tests to run
+
+- `packages/recommendation-core/**` (pure logic or tests): `npm run test:core`;
+  `node packages/recommendation-core/test/hermetic-run.js`; `npm run test:unit`;
+  `npm run test:runtime`; `npm run test:api`; `npm run lint:boundaries`.
+- Scoring, ranking, filtering, retention, explanation or compatibility behavior changes: also
+  `npm run eval:scenarios -- --model=launch-v2@2.5.0 --no-baseline --no-volatile`, in CI or on a
+  disposable database only (never the shared database).
+- Public surface changes (`src/index.js`, `test/export-surface.json`, `package.json` exports): also
+  `node --test scripts/lib/core-package-exports.test.js scripts/lib/core-package-surface.test.js`.
+- One legacy stage test: `node --test src/recommendation/<stage>/<file>.test.js`.
+- Docs only: `npm run verify:docs -- --offline`, `npm run check:doc-links`,
+  `node scripts/gen-decision-index.js --check`.
 
 Comparison harnesses select a scoring model by a `name@version` **pin** (`scripts/lib/model-pin.js`;
 override `--model=` or `SCORING_MODEL_PIN`). The pin fails closed on a malformed, ambiguous, INACTIVE
 or unmatched pin. A pin is a selector, never an activation.
+
+Other useful local commands: `npm run test:coverage`, `npm run verify:pi1`, and
+`node scripts/measure-platform-cost.js` (read-only).
 
 ## Gotchas that cost real time
 
