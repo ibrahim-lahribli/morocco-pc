@@ -45,7 +45,6 @@ opens with a one-line header naming the file that replaced it and the date. Noth
 | `superpowers/plans/2026-10-05-structural-drift-gates.md` | `docs/OPEN_POINTS.md` | the gates landed; the register tracks what is left |
 | `superpowers/plans/2026-10-31-og59-clear-the-red-gate.md` | `docs/OPEN_POINTS.md` | OG-59 closed 2026-10-31 |
 | `superpowers/plans/2026-11-01-catalogue-identity-and-served-model-pin.md` | `docs/OPEN_POINTS.md` | its two halves are R-06 and R-07 |
-| `superpowers/specs/2026-11-02-web-v2-design.md` | `docs/ROADMAP.md` | frontend design spec |
 
 ## Deliberately NOT archived
 

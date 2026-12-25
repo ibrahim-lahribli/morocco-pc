@@ -1,16 +1,16 @@
 # AGENTS.md — packages
 
 Scope: `packages/**`. Each directory here is a package with its own manifest, version and tests,
-consumed by commit from inside this repository (no registry, no npm workspaces before the roadmap's
-step 6). Read the owning package's own instructions first; this file states the rules that apply to
-all of them.
+consumed by commit from inside this repository (no registry, no npm workspaces; roadmap step 6 is
+executed). Read the owning package's own instructions first; this file states the rules that apply
+to all of them.
 
 ## What lives here
 
 | Package | Responsibility | May import |
 |---|---|---|
 | `recommendation-core/` (step 4B: harness, plus the pure candidates, compatibility, filtering, assembly, ranking, retention, scoring, explanation and offers/as-of modules moved) | pure recommendation logic: selection, filtering, assembly, scoring, retention, ranking, explanation | relative paths inside itself, and nothing else |
-| `recommendation-runtime/` (step 5: harness, eight loaders, five persistence modules, eight orchestrator modules) | SQL, loaders, persistence and orchestration over an injected `pg`-compatible handle | core's public entry points, and `database-guard` in tests |
+| `recommendation-runtime/` (step 5: harness, eight loaders, five persistence modules, eight orchestrator modules) | SQL, loaders, persistence and orchestration over an injected `pg`-compatible handle | the core package root only (`src` through `src/core-entry.js`; tests reach the root directly) |
 | `database-guard/` (implemented, step 3a) | the write-target guard: normalised-host comparison, target descriptors, direct-host derivation | nothing at all |
 
 `database-guard` is implemented (step 3a), and `recommendation-core` carries its boundary harness (step 4B
@@ -54,8 +54,21 @@ into core modules is complete. Layer docs live with each package: `recommendatio
 The guard's contract, fail-closed rules, dependents and tests live in
 [`database-guard/README.md`](database-guard/README.md). The hard rules that apply across packages:
 seven exports and no others; zero third-party runtime dependencies; never loads `.env`; fixed
-messages that never include a URL, host, credential or connection string; consumers import it by
-package specifier (`@morocco-pc/database-guard`); and the API's pool test stays in the API.
+messages that never include a URL, host, credential or connection string; package and app consumers
+import it by package specifier (`@morocco-pc/database-guard`) while `scripts/` CLIs reach it by
+relative path into `packages/database-guard/src` (see "Scripts and specifier depth" below); and the
+API's pool test stays in the API.
+
+## Scripts and specifier depth
+
+Package and app consumers (the API, offer-ingestion, runtime) reach packages through the manifest
+entry or the declared `exports` subpaths. `scripts/` is different: root scripts are repo tooling,
+and the root manifest has no npm workspaces and lists none of these packages as dependencies (it does
+declare runtime and development dependencies for the root scripts), so scripts require package files
+by relative path, including deep paths such as `../packages/database-guard/src` and
+`../packages/recommendation-core/src/<module>`. `.dependency-cruiser.js` (`npm run lint:boundaries`)
+polices dependency DIRECTION only; specifier depth is deliberately not a rule (DECISIONS.md E1).
+Runtime's single core reach is still pinned (`test/core-reach.test.js`, R-44).
 
 ## Commands
 

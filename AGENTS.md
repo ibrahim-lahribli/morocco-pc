@@ -63,7 +63,7 @@ Node's real resolver from a throwaway consumer. The three legacy composite seam 
    changed files since the session started.
 1. [`README.md`](README.md) — one page: what this is, safe quick start, navigation.
 2. [`CONTEXT.md`](CONTEXT.md) — the current state: what exists, which environment is which.
-3. [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) — what is still open (R-01 … R-46). This is the ONLY
+3. [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) — what is still open. This is the ONLY
    answer to "what is left"; never reconstruct a backlog from a dated report.
 4. [`docs/ROADMAP.md`](docs/ROADMAP.md) — the programme and sprint ledger.
 5. [`packages/recommendation-core/docs/ARCHITECTURE.md`](packages/recommendation-core/docs/ARCHITECTURE.md) — the core contract (pipeline,

@@ -13,6 +13,8 @@ no randomness and no environment reads; the runtime loaders, persistence and orc
   (`../../recommendation-core` from `src/core-entry.js`, the single adapter), never by deep `src/`
   paths; `packages/recommendation-runtime/test/core-reach.test.js` pins that reach (R-44). That
   path resolves through `main`, so the `exports` map is not consulted for it (accepted limitation).
+- `scripts/` CLIs and characterization harnesses are repo tooling, not package consumers: they
+  require package files by relative path, including deep `src/` paths (see `packages/AGENTS.md`).
 - The API's single engine-reaching module is `apps/api/src/engine.js`; it imports the assembly,
   candidates, retention and scoring namespaces plus the runtime orchestrator and loaders.
 
