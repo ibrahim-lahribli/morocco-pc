@@ -755,6 +755,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-24",
           "approval_ref": "Owner approval 2026-12-24: price parser follow-ups (TTC, Dirhams, separators, 50-100000 MAD range)"
+        },
+        {
+          "id": "offer-ingestion-a-listings-price-overflow-edit",
+          "destination": "apps/offer-ingestion/src/listings.js",
+          "edit_commit": "820cde57c46bde9aa94f0d66d9115f3ba0b733d5",
+          "previous_commit": "7e79bf07e8b64d7b8cf6a23ecd45d02697c7f301",
+          "previous_blob": "9a7e0bd48c8f3cb0d07060e9f197b21cbd5dfe61",
+          "new_blob": "428c09e85996eaa13f79dc11d45826dc13e1480f",
+          "reason": "price parser follow-ups review fix: a syntactically valid string amount that overflows Number() to Infinity gets PRICE_OUT_OF_RANGE (format first, range second), not PRICE_UNPARSEABLE",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-25",
+          "approval_ref": "Owner direction 2026-12-25: keep the 50 MAD floor, treat existing under-floor fixtures as PRICE_OUT_OF_RANGE, and fix overflowing string amounts to PRICE_OUT_OF_RANGE (review follow-up)"
         }
       ]
     }
