@@ -1,7 +1,7 @@
 # docs/archive
 
 Superseded documents, kept because history belongs in the repo. **Nothing here is current.** Each file
-opens with a one-line header naming the file that replaced it and the date. Nothing was deleted.
+opens with a one-line header naming the file that replaced it and the date. Nothing archived here was deleted.
 
 ## Index
 
@@ -32,6 +32,9 @@ opens with a one-line header naming the file that replaced it and the date. Noth
 | `PLAN_PLATFORM_STATUS.md` | `docs/ROADMAP.md` | the roll-up became the ledger |
 | `briefs/requests.md` | `docs/ROADMAP.md` | cross-agent request table; the one open item is R-23 |
 | `briefs/step2-launch-v2-runbook.md` | `docs/ROADMAP.md` | the run completed 2026-10-09; only its reversal steps remain |
+| `briefs/FRONTEND_RESET_REQUIREMENTS.md` | `apps/web/docs/` | V1 frontend-reset requirements baseline; V1 was removed 2026-12-04 |
+| `architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md` | `docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md` | full RFC record; the active summary keeps decisions, status, open items and cited sections |
+| `recipes/deploy-free-host.md` | `docs/RECIPES/deploy-free-host.md` | full free-host survey, host steps and dated measurements; the active recipe keeps current options and warnings |
 | `plans/agent3-web-plan.md` | `docs/ROADMAP.md` | frontend plan; the web track section replaces it |
 | `plans/agent3-web-sprints.md` | `docs/ROADMAP.md` | frontend sprint list |
 | `design/ACCESSIBILITY_AUDIT.md` | `docs/ROADMAP.md` | frontend design record |

@@ -4,7 +4,7 @@ Observed while adding boundary contract tests on 2026-12-17 against a fresh data
 from migrations `001`-`023`, `database/seeds/001_minimal_builds.sql` and the deterministic
 fixture in `apps/api/test/helpers/contract-fixture.js`.
 
-The tests assert the contract behavior in `docs/api/CONTRACT.md` and the TypeBox schemas in
+The tests assert the contract behavior in `CONTRACT.md` and the TypeBox schemas in
 `apps/api/src/contracts/`. Suspected defects were originally pinned as `todo` tests in
 `apps/api/test/db/contract.db.test.js`; H-04 (2026-12-19) fixed them, so all ten are now regular
 tests with their `BUG-n` titles kept, and DB-free coverage lives in

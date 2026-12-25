@@ -143,7 +143,7 @@ packages/database-guard/         README.md
 apps/api/                        README.md, AGENTS.md, docs/ (CONTRACT, OPERATIONS)
 apps/offer-ingestion/            README.md, AGENTS.md, docs/ (PIPELINE_DESIGN, recipes/)
 database/                        README.md, AGENTS.md, migrations/, seeds/, recipes/
-docs/                            cross-layer registers, decisions, RFC, briefs, recipes, archive; redirect stubs for old paths
+docs/                            cross-layer registers, decisions, RFC, briefs, recipes, archive; redirect table for old paths
 ```
 
 The 2026-11-11 paths (`docs/ARCHITECTURE.md`, `docs/API.md`, `docs/PIPELINE_DESIGN.md`), the

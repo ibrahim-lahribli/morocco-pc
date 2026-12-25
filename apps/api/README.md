@@ -11,6 +11,8 @@ repository module, and presents persisted results. It owns no engine logic and s
 - [docs/OPERATIONS.md](docs/OPERATIONS.md) — running, environment variables, database target,
   Docker, production mode and database role, region/latency, logging/OpenAPI, observability,
   testing and known limitations.
+- [docs/API_CONTRACT_CASES.md](docs/API_CONTRACT_CASES.md) — boundary contract cases for the API.
+- [docs/BUG_REPORT.md](docs/BUG_REPORT.md) — API contract bug report (all findings fixed).
 - [AGENTS.md](AGENTS.md) — working rules, commands and traps.
 - [`contract/openapi-1.14.0.json`](../../contract/openapi-1.14.0.json) — authoritative OpenAPI
   document served by `GET /v1/docs/json` and byte-compared by the snapshot test.
@@ -29,7 +31,7 @@ repository module, and presents persisted results. It owns no engine logic and s
 | `src/meta.js`, `src/inputs.js`, `src/cache.js`, `src/monitoring.js`, `src/scoring-model-pin.js` | Options, input effects, cache headers, Sentry gate, served-model pin |
 | `test/unit/` | DB-free suite (`npm run test:api`) |
 | `test/db/` | End-to-end suite (`npm run test:api:db`, TEST branch only) |
-| `docs/` | `CONTRACT.md`, `OPERATIONS.md` |
+| `docs/` | `CONTRACT.md`, `OPERATIONS.md`, `API_CONTRACT_CASES.md`, `BUG_REPORT.md` |
 
 ## Run and test
 

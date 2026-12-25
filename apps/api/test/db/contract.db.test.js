@@ -15,7 +15,7 @@
  * SQL and filesystem paths are never allowed in a response body.
  *
  * Suspected product defects are pinned as `todo` tests with a BUG-n reference
- * in the option string; see BUG_REPORT.md. A todo test asserts the behaviour
+ * in the option string; see apps/api/docs/BUG_REPORT.md. A todo test asserts the behaviour
  * the contract promises and fails until the defect is fixed. BUG-1..BUG-4 are
  * no longer todos: H-04 fixed them, and each keeps its BUG-n title so a
  * regression still names the report entry that documented the defect.

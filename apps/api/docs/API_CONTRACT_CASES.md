@@ -34,14 +34,14 @@ shared TEST data.
 
 | # | Case | Expected | Source |
 |---|---|---|---|
-| G1 | Error envelope for app errors | `{ error, message }`; `details` optional per-field validation; `request_id` on 429/500; no stack, SQL, filesystem path or relation name | `docs/api/CONTRACT.md` §Errors; `apps/api/src/contracts/errors.js`; `apps/api/src/app.js` error handler |
-| G2 | Unexpected server failure | 500 `INTERNAL_ERROR`, generic message and `request_id`; original error captured once with same request id; secret message never echoed | `apps/api/src/app.js:356-406`; `docs/api/CONTRACT.md` §Errors / §Observability |
-| G3 | Body over 10 KB | 413 `PAYLOAD_TOO_LARGE` in app envelope | `apps/api/src/app.js:52-53,364-369`; `docs/api/CONTRACT.md` §Endpoints |
-| G4 | Rate limit (GET, 120/min; `/v1/docs/json` has its own 120/min limit) | First 120 requests succeed; 121st is 429 `RATE_LIMITED` with `request_id` and numeric `Retry-After` header | `apps/api/src/app.js:20-22`; `apps/api/src/routes/docs.js`; `docs/api/CONTRACT.md` §The 429 contract |
-| G5 | Unknown routes / malformed route shapes | 404 `NOT_FOUND` in app envelope, no default Fastify `statusCode` field | `docs/api/CONTRACT.md` §Errors; BUG-2 pins current defect |
-| G6 | Invalid JSON / empty JSON / absent or unsupported content type | 400 or 415 client error in app envelope, never 500 | `docs/api/CONTRACT.md` §Errors; BUG-1/BUG-3 pin current defects |
+| G1 | Error envelope for app errors | `{ error, message }`; `details` optional per-field validation; `request_id` on 429/500; no stack, SQL, filesystem path or relation name | `CONTRACT.md` §Errors; `apps/api/src/contracts/errors.js`; `apps/api/src/app.js` error handler |
+| G2 | Unexpected server failure | 500 `INTERNAL_ERROR`, generic message and `request_id`; original error captured once with same request id; secret message never echoed | `apps/api/src/app.js:356-406`; `CONTRACT.md` §Errors / §Observability |
+| G3 | Body over 10 KB | 413 `PAYLOAD_TOO_LARGE` in app envelope | `apps/api/src/app.js:52-53,364-369`; `CONTRACT.md` §Endpoints |
+| G4 | Rate limit (GET, 120/min; `/v1/docs/json` has its own 120/min limit) | First 120 requests succeed; 121st is 429 `RATE_LIMITED` with `request_id` and numeric `Retry-After` header | `apps/api/src/app.js:20-22`; `apps/api/src/routes/docs.js`; `CONTRACT.md` §The 429 contract |
+| G5 | Unknown routes / malformed route shapes | 404 `NOT_FOUND` in app envelope, no default Fastify `statusCode` field | `CONTRACT.md` §Errors; BUG-2 pins current defect |
+| G6 | Invalid JSON / empty JSON / absent or unsupported content type | 400 or 415 client error in app envelope, never 500 | `CONTRACT.md` §Errors; BUG-1/BUG-3 pin current defects |
 | G7 | Path parameters longer than Fastify default limit | Schema-defined behavior (404 for a 101-character slug, 422 for >200-character slug, 404 for long id), in app envelope | `apps/api/src/contracts/catalog.js:140-142`; `apps/api/src/contracts/recommendations.js:200-202`; BUG-4 pins current defect |
-| G8 | Internal leakage guard on every error assertion | Bodies contain no SQL keywords (case-insensitive), stack frames, `node_modules`, `.js:<line>`, `/srv/`, `/data/`, `/tmp/` or `relation "`; a unit test proves lowercase SQL and path/stack leakage are rejected | `docs/api/CONTRACT.md` §Errors; `assertNoInternalLeak` in test file |
+| G8 | Internal leakage guard on every error assertion | Bodies contain no SQL keywords (case-insensitive), stack frames, `node_modules`, `.js:<line>`, `/srv/`, `/data/`, `/tmp/` or `relation "`; a unit test proves lowercase SQL and path/stack leakage are rejected | `CONTRACT.md` §Errors; `assertNoInternalLeak` in test file |
 
 ## GET /v1/health
 
