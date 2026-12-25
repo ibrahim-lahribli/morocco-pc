@@ -18,8 +18,8 @@ Schema change = **new sequential file**, never edit a committed one (`database/A
    a timestamp) in `database/migration-applies.jsonl`, one line per applied file. Add
    `--note="<what this apply is for>"` whenever the target is NOT the shared dev database: the
    log's `target` field is a `db:<12 hex>` digest of the database actually opened (see below), so
-   the note is the human reason for the apply; add it whenever the target is NOT the shared dev
-   database. The value is kept verbatim; a blank `--note=` is a usage error, exit 2. A
+   the note is the human reason for the apply.
+   The value is kept verbatim; a blank `--note=` is a usage error, exit 2. A
    `--test-db` run writes no audit line, so the flag does nothing there.
    *Why a log file and not migration `019` adding `applied_by`/`notes` to `schema_migrations`:*
    `verify-migrations-replay.js` replays the raw files into an empty database and NEVER creates

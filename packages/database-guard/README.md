@@ -37,7 +37,8 @@ target and nothing more; a caller authorizing a write still needs its own operat
 - `apps/api` and `apps/offer-ingestion` depend on the guard by package specifier
   (`@morocco-pc/database-guard`, declared as a `file:` dependency in their manifests).
 - `scripts/` CLIs use it for write-capable test and seed runs, by relative path into
-  `packages/database-guard/src` (the root manifest declares no dependencies).
+  `packages/database-guard/src` (the root manifest has no npm workspaces and does not declare this
+  package as a dependency).
 - `apps/api/test/unit/db-guard.test.js` stays in the API: it validates the API's pool configuration
   (`resolvePoolConfig`, `STATEMENT_TIMEOUT_MS`, `APPLICATION_NAME`), not this package.
 

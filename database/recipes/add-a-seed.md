@@ -15,9 +15,9 @@ Seeds are DML-only and **idempotent** (`COALESCE`-based updates; re-running is s
 4. Dry-run first: `node scripts/run-seeds.js --dry-run` (note: statement counting uses a
    naive `split(';')` — a semicolon in a comment inflates the count; harmless).
 5. Apply to TEST first: `node scripts/run-seeds.js --test-db --confirm-test-db`; seeds must never be
-   destructive. A shared `DATABASE_URL` apply needs the owner's approval and a recorded restore
-   point: `node scripts/run-seeds.js --restore-point=<id>` (or `--confirm-shared` after the owner
-   approves). The runner refuses a plain `npm run seed` against `DATABASE_URL`.
+   destructive. A shared `DATABASE_URL` apply requires explicit owner authorization: either
+   `node scripts/run-seeds.js --restore-point=<id>` or `--confirm-shared`. The runner refuses a
+   plain `npm run seed` against `DATABASE_URL`.
 
 Verify:
 

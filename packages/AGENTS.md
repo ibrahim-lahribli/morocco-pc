@@ -63,7 +63,8 @@ API's pool test stays in the API.
 
 Package and app consumers (the API, offer-ingestion, runtime) reach packages through the manifest
 entry or the declared `exports` subpaths. `scripts/` is different: root scripts are repo tooling,
-and the root manifest declares no dependencies and no workspaces, so scripts require package files
+and the root manifest has no npm workspaces and lists none of these packages as dependencies (it does
+declare runtime and development dependencies for the root scripts), so scripts require package files
 by relative path, including deep paths such as `../packages/database-guard/src` and
 `../packages/recommendation-core/src/<module>`. `.dependency-cruiser.js` (`npm run lint:boundaries`)
 polices dependency DIRECTION only; specifier depth is deliberately not a rule (DECISIONS.md E1).
