@@ -767,6 +767,18 @@
           "approved_by": "ibrahim lahribli",
           "approved_on": "2026-12-25",
           "approval_ref": "Owner direction 2026-12-25: keep the 50 MAD floor, treat existing under-floor fixtures as PRICE_OUT_OF_RANGE, and fix overflowing string amounts to PRICE_OUT_OF_RANGE (review follow-up)"
+        },
+        {
+          "id": "offer-ingestion-a-listings-test-price-overflow-edit",
+          "destination": "apps/offer-ingestion/src/listings.test.js",
+          "edit_commit": "ac530f1d7835995eb07b198b3f505e5899fbcd64",
+          "previous_commit": "328f75da09929a71c513da0b51b6f924ec5e3cbd",
+          "previous_blob": "e902c4941dc610a3a45ae1c38195a3631d527c08",
+          "new_blob": "cd2b725331adfaf6958f78c6abaeec9fc902ac4f",
+          "reason": "price parser follow-ups review fix: pin that an extremely long syntactically valid positive digit string, bare or with a MAD marker or decimal, returns PRICE_OUT_OF_RANGE; propagate through validateListings",
+          "approved_by": "ibrahim lahribli",
+          "approved_on": "2026-12-25",
+          "approval_ref": "Owner direction 2026-12-25: keep the 50 MAD floor, treat existing under-floor fixtures as PRICE_OUT_OF_RANGE, and fix overflowing string amounts to PRICE_OUT_OF_RANGE (review follow-up)"
         }
       ]
     }
