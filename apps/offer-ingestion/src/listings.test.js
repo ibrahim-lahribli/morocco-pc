@@ -193,6 +193,24 @@ test('checks the 50-100000 MAD range after the format check', () => {
   }
 });
 
+test('treats an overflowing syntactically valid string amount as PRICE_OUT_OF_RANGE', () => {
+  // A matched digit string can exceed the IEEE-754 double range and become
+  // Infinity in Number(); the format is valid, so the range verdict applies
+  // instead of PRICE_UNPARSEABLE.
+  const cases = [
+    '9'.repeat(400),
+    '9'.repeat(400) + ' MAD',
+    '1' + '.000'.repeat(200),
+    '9'.repeat(400) + ',99',
+  ];
+  cases.forEach((raw, index) => {
+    const result = parseMadAmount(raw);
+    assert.equal(result.ok, false, 'overflow case ' + index + ' is out of range');
+    assert.equal(result.amount, null, 'overflow case ' + index + ' produces no amount');
+    assert.equal(result.reason, 'PRICE_OUT_OF_RANGE', 'overflow case ' + index + ' rejection reason');
+  });
+});
+
 test('treats negative and zero strings as PRICE_NOT_POSITIVE', () => {
   for (const raw of ['-5', '-1299', '1299-5', '0', '0,00', '00']) {
     const result = parseMadAmount(raw);
@@ -449,6 +467,7 @@ test('validateListings propagates string price rejections on the raw_price field
     ['MAD 1299 TTC', 'PRICE_UNPARSEABLE'],
     ['1299 USD', 'PRICE_UNPARSEABLE'],
     ['1299 MAD MAD', 'PRICE_UNPARSEABLE'],
+    ['9'.repeat(400), 'PRICE_OUT_OF_RANGE'],
   ];
   const rows = cases.map(([rawPrice], index) =>
     baseRow({ listing_identifier: 'S-' + index, raw_price: rawPrice })
