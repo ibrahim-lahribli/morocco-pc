@@ -51,7 +51,7 @@ and the link checker (the frontend tree is excluded); their index is
 |---|---|
 | [`../CONTEXT.md`](../CONTEXT.md) | current state only: environments, scoring models, measured status, HTTP surface, commands |
 | [`../DEVELOPMENT_NOTES.md`](../DEVELOPMENT_NOTES.md) | dated operational evidence and failure modes (append-only history) |
-| [`OPEN_POINTS.md`](OPEN_POINTS.md) | canonical open-points register (R-01 … R-46) |
+| [`OPEN_POINTS.md`](OPEN_POINTS.md) | canonical open-points register |
 | [`OPEN_GAPS.md`](OPEN_GAPS.md) | legacy gap-evidence register; shape parsed by `verify-docs` |
 | [`ROADMAP.md`](ROADMAP.md) | programme, sprint ledger, owner-gated backlog |
 | [`GLOSSARY.md`](GLOSSARY.md) | cross-layer vocabulary and identifier conventions |

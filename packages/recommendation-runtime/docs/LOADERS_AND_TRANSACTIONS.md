@@ -13,7 +13,8 @@ are authoritative where they disagree.
 
 ## Transaction and loader ownership (TARGET boundary)
 
-The pure stages never touch the database. Everything below is the responsibility of the `recommendation-runtime` project. The loaders and their public barrels - offers, query, scoring, candidates, filtering-context and the `filterCandidatesForRecommendation` composition - already live in `packages/recommendation-runtime/src/` (W1, batches `step-5-w1-offers`, `step-5-w1-query-scoring`, `step-5-w1-candidates-filtering` and `step-5-w1-final-loaders`), and so do the five persistence modules (W2, batch `step-5-w2-persistence`: the three writers and the two validators, moved behind identity shims; W3 publishes them as the `persistence` namespace, RFC section 11.5), and so do the eight orchestrator modules including every read/write transaction owner (W3, batch `step-5-w3-orchestrator`: `run`, `snapshot`, `full-run`, `commit`, `swap-preview`, `swap-commit`, `compute`, `index`, each behind an identity shim at its old path). Every path named below now resolves inside `packages/recommendation-runtime/src/`:
+The pure stages never touch the database. Everything below is the responsibility of the `recommendation-runtime` project. The loaders and their public barrels - offers, query, scoring, candidates, filtering-context and the `filterCandidatesForRecommendation` composition - already live in `packages/recommendation-runtime/src/` (W1, batches `step-5-w1-offers`, `step-5-w1-query-scoring`, `step-5-w1-candidates-filtering` and `step-5-w1-final-loaders`), and so do the five persistence modules (W2, batch `step-5-w2-persistence`: the three writers and the two
+validators; W3 publishes them as the `persistence` namespace, RFC section 11.5), and so do the eight orchestrator modules including every read/write transaction owner (W3, batch `step-5-w3-orchestrator`: `run`, `snapshot`, `full-run`, `commit`, `swap-preview`, `swap-commit`, `compute`, `index`). The 57 old-path identity shims in `src/recommendation/**` were deleted in step 6d (R-35), so each module exists only here. Every path named below resolves inside `packages/recommendation-runtime/src/`:
 
 - **Loaders** read the tables listed in section 1 and hand plain rows/objects to the stages:
   `candidates/loader`, `filtering/context-loader`, `scoring/load-*`, `offers/`, `query/`.
@@ -27,9 +28,11 @@ The pure stages never touch the database. Everything below is the responsibility
 - **Environment and credentials** are read by the API/CLI bootstrap, not by these modules: the
   runtime receives a connected client and never reads `process.env`.
 
-The step 5 harness enforces this boundary before any module moves:
-`test/boundary.test.js` statically rejects a pool, an environment read, a deep reach into core and
-any clock read other than `new Date(value)`, and `test/transaction-ownership.test.js` checks each
+The runtime's test harness enforces this boundary:
+`test/boundary.test.js` statically rejects a pool, an environment read, a forbidden module, a deep
+path into core and any clock read other than `new Date(value)`; `test/core-reach.test.js` pins the
+single core reach (`src/core-entry.js` to `../../recommendation-core`, R-44); and
+`test/transaction-ownership.test.js` checks each
 orchestrator file against [`ORCHESTRATOR_ENTRY_POINTS.md`](ORCHESTRATOR_ENTRY_POINTS.md). The three
 mixed barrels (`candidates`, `filtering`, `scoring`) were split by publication, and their temporary
 relocated composites were deleted in step 6c/6d - see [`MIXED_BARRELS.md`](MIXED_BARRELS.md).

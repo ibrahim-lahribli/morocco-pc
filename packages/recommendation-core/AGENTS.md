@@ -36,7 +36,7 @@ npm run test:unit                                  # legacy stage tests under sr
 node --test src/recommendation/<stage>/<file>.test.js   # one legacy stage test file
 npm run test:coverage                              # Node's own coverage (no devDependency)
 npm run eval:scenarios -- --model=<name@version>    # the 20-scenario golden matrix (TEST branch)
-node scripts/verify:pi1                             # decision 23 criterion 3, pool independence
+npm run verify:pi1                             # decision 23 criterion 3, pool independence
 node scripts/measure-platform-cost.js               # read-only retention/assembly measurement
 npm run verify:docs -- --offline                   # documentation checks
 ```

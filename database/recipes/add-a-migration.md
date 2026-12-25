@@ -17,9 +17,9 @@ Schema change = **new sequential file**, never edit a committed one (`database/A
    runner prints the pending files and exits non-zero. The id is recorded (with the git SHA and
    a timestamp) in `database/migration-applies.jsonl`, one line per applied file. Add
    `--note="<what this apply is for>"` whenever the target is NOT the shared dev database: the
-   log's `target` field can only be `shared` or `test`, so the note is the one field that says
-   which database the line is about (a P1 EU-project apply would otherwise be logged as
-   `shared`). The value is kept verbatim; a blank `--note=` is a usage error, exit 2. A
+   log's `target` field is a `db:<12 hex>` digest of the database actually opened (see below), so
+   the note is the human reason for the apply; add it whenever the target is NOT the shared dev
+   database. The value is kept verbatim; a blank `--note=` is a usage error, exit 2. A
    `--test-db` run writes no audit line, so the flag does nothing there.
    *Why a log file and not migration `019` adding `applied_by`/`notes` to `schema_migrations`:*
    `verify-migrations-replay.js` replays the raw files into an empty database and NEVER creates
@@ -29,7 +29,7 @@ Schema change = **new sequential file**, never edit a committed one (`database/A
    regenerated-docs dependency too.
 5. Never add a migration *just* to make a test pass. Keep enums in sync; never drop or
    destructively alter one.
-6. Update `docs/SCHEMA_REFERENCE.md` with `npm run gen:schema` (needs `DATABASE_URL`).
+6. Regenerate `docs/SCHEMA_REFERENCE.md` and `docs/DATA_STATE.md` with `npm run gen:schema` (needs `DATABASE_URL`).
 7. If the change touches Layer 4, re-check the archived ledger at `docs/archive/database/LAYER4_RECONCILIATION_PLAN.md`.
 
 ## The shared-apply audit log

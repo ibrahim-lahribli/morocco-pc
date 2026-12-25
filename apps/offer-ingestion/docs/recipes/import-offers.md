@@ -238,10 +238,12 @@ stale. Seed 006 re-stamps the timestamp without touching prices (OG-37 stays ope
    or the first expiry is near). CI uses `--fail-days=14` - the EQUALS form is mandatory.
 2. Dry-run: `node scripts/run-seeds.js --dry-run` (006 must appear; the naive `split(';')` count is
    approximate when comments hold semicolons).
-3. Branch-first: apply 006 to `TEST_DATABASE_URL`, then `node scripts/test-orchestrator-full-run.js`
+3. Branch-first: apply 006 to `TEST_DATABASE_URL` with
+   `node scripts/run-seeds.js --test-db --confirm-test-db`, then `node scripts/test-orchestrator-full-run.js`
    green before touching shared.
-4. Apply to the shared DB (`npm run seed` applies all seeds in order; 006 only touches `Seed %` rows
-   older than 7 days, so it is a no-op for fresh rows). Never UPDATE price/currency/availability here -
+4. Apply to the shared DB with `npm run seed -- --restore-point=<id>` (or `--confirm-shared` with the
+   owner's approval; the runner refuses a plain `npm run seed` against `DATABASE_URL`). It applies all
+   seeds in order; 006 only touches `Seed %` rows older than 7 days, so it is a no-op for fresh rows. Never UPDATE price/currency/availability here -
    a price correction INSERTs a second offer. Never append `price_history` rows on a no-change refresh.
 5. `npm run gen:schema`, then `node scripts/verify-docs.js --live` and
    `node apps/offer-ingestion/gates/check-offer-freshness.js` (expect PASS, blackout ~+30d).

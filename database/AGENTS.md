@@ -59,7 +59,7 @@ node scripts/run-migrations.js --check                 # pending files
 node scripts/run-migrations.js --test-db               # apply pending to the TEST branch
 node scripts/run-seeds.js --dry-run                    # count statements (no execution)
 node scripts/run-seeds.js --test-db --confirm-test-db   # TEST branch, after verifying the destination
-node scripts/verify-replay.js --test-db                # replay 001..023 into an empty DB, diff by definition
+node scripts/verify-migrations-replay.js --test-db     # replay 001..023 into an empty DB, diff by definition
 node scripts/check-target-parity.js --a=env:DATABASE_URL --b=env:TARGET_DATABASE_URL
 node scripts/check-deferred-rules.js                    # Decision 26 item B data gate
 node scripts/check-catalog-identity.js                  # every ACTIVE product has display_name + slug

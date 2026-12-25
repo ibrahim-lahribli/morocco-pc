@@ -9,12 +9,12 @@ error-state rows again at `dd73fcbd8d2ead7acfde10825f607d2c52941715` on 2026-12-
 
 | Path | Contents | Count |
 |---|---|---|
-| `app/` | 8 files: `layout.tsx`, `page.tsx`, `globals.css`, `error.tsx`, `not-found.tsx`, `etape/[step]/page.tsx`, `c/[id]/page.tsx`, `v1/[...path]/route.ts` | 8 |
+| `app/` | 8 route and style files: `layout.tsx`, `page.tsx`, `globals.css`, `error.tsx`, `not-found.tsx`, `etape/[step]/page.tsx`, `c/[id]/page.tsx`, `v1/[...path]/route.ts`; plus `fonts/` (`plus-jakarta-sans-latin.woff2`, `OFL.txt`) | 10 files |
 | `components/` | Frame, step and state components | 29 files |
 | `lib/` | `api/`, `budget-labels.ts`, `configuration.ts`, `constants.ts`, `format.ts`, `steps.ts`, `usages.ts` | 7 entries |
-| `lib/api/` | `base-url.ts`, `client.ts`, `errors.ts`, `paths.ts`, `schema.d.ts`, `server-recommendation.ts`, `views.ts` | 7 files |
+| `lib/api/` | `base-url.ts`, `client.ts`, `errors.ts`, `paths.ts`, `proxy-policy.ts`, `schema.d.ts`, `server-recommendation.ts`, `views.ts` | 8 files |
 | `e2e/` | 11 Playwright specs plus `api-mock.ts` | 12 files |
-| `test/` | 8 unit suites, `tokens.snapshot.json`, 11 fixtures under `test/fixtures/` | — |
+| `test/` | 9 unit suites, `tokens.snapshot.json`, 11 fixtures under `test/fixtures/` | — |
 | `scripts/` | `check-api-types.mjs`, `check-tokens.mjs`, `start.mjs`, `verify.mjs` | 4 files |
 | `docs/` | These documents, plus `docs/evidence/` screenshots | — |
 

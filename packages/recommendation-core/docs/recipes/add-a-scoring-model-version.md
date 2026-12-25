@@ -20,7 +20,8 @@ Scoring policy lives in a **versioned `scoring_model` row**, never in code const
 Verify:
 
 ```bash
-node scripts/run-seeds.js --dry-run && npm run seed
+node scripts/run-seeds.js --dry-run
+node scripts/run-seeds.js --test-db --confirm-test-db   # TEST branch; shared needs --restore-point=<id>
 node scripts/measure-orchestrator.js    # behavior change measured, not assumed (TEST branch)
 npm run test:core
 npm run test:unit
