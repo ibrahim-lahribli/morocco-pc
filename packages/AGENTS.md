@@ -81,8 +81,10 @@ node packages/recommendation-core/test/hermetic-run.js          # the hermetic r
 cd packages/recommendation-core && npm test                    # the same suite, from the package
 ```
 
-`test:scripts` no longer covers the guard: its test moved out of `scripts/lib/`. If you touch
-`scripts/`, run `npm run test:scripts`; if you touch this package, run `npm run test:database-guard`.
+`test:scripts` no longer covers the guard: its test moved out of `scripts/lib/`. Each package's
+`AGENTS.md` gives the path-based test set and the large files not to read in full. Run
+`npm run test:database-guard` for the guard package, and only matching script tests for a
+`scripts/` change (see `scripts/AGENTS.md`).
 
 ## Adding a package
 

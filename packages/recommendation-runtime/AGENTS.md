@@ -24,15 +24,40 @@ Pure logic lives in `@morocco-pc/recommendation-core`. The loader/transaction co
 - **Public surface is hand-written and pinned.** `src/index.js`, `test/export-surface.json` and
   the per-namespace suites gate additions; deep `src/` paths are not exported.
 
-## Commands
+## Do not read in full
 
-```bash
-npm run test:runtime                              # assert-discovery + package suite, DB-free
-cd packages/recommendation-runtime && npm test    # same suite from the package
-npm run lint:boundaries                           # dependency-cruiser rules
-npm run verify:docs -- --offline                  # doc checks (includes runtime doc reads)
-npm run test:scripts                              # includes runtime-package-exports.test.js
-```
+- Large source files: `src/filtering/context-loader.js`, `src/orchestrator/swap-commit.js`,
+  `src/orchestrator/swap-preview.js`. Read the needed function; when editing, read every affected
+  section.
+- Large tests and helpers: `test/composite-lifecycle.test.js`, `test/boundary-scanner.js`,
+  `test/composite-lifecycle-scanner.js`, `test/transaction-behavior.test.js`,
+  `test/boundary.test.js`, `test/golden/loaders.test.js`, `test/golden/loader-identity.js`, and
+  the legacy runtime tests `src/recommendation/orchestrator/run.test.js`, `full-run.test.js`,
+  `commit.test.js`, `swap-commit.test.js`, `swap-preview.test.js`,
+  `src/recommendation/filtering/context-loader.test.js`,
+  `src/recommendation/persistence/persist-rejections.test.js` and
+  `src/recommendation/candidates/loader.test.js`. Search for the test name and read only that
+  block.
+- Contract snapshot: `test/export-surface.json` pins the published namespaces; update it in the
+  same commit only for an approved public-surface change.
+- Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
+- `test/transaction-ownership.test.js` reads `docs/ORCHESTRATOR_ENTRY_POINTS.md`; read the affected
+  table there when changing transaction keywords.
+
+## Tests to run
+
+- `packages/recommendation-runtime/**`: `npm run test:runtime`, `npm run test:unit`,
+  `npm run test:api`, `npm run lint:boundaries` (or `cd packages/recommendation-runtime && npm test`
+  for the package suite only).
+- Loaders, persistence or SQL behavior: also the DB suites `npm run test:api:db`,
+  `npm run test:loaders:ephemeral` and
+  `npm run eval:scenarios -- --model=launch-v2@2.5.0 --no-baseline --no-volatile`, in CI or on a
+  disposable database only (never the shared database).
+- Package manifest, `src/index.js` or exports-map changes: also
+  `node --test scripts/lib/runtime-package-exports.test.js`; run the full `npm run test:scripts`
+  only for shared script libs, workflows, package wiring or extraction tooling.
+- Docs only: `npm run verify:docs -- --offline`, `npm run check:doc-links`,
+  `node scripts/gen-decision-index.js --check`.
 
 ## Gotchas
 

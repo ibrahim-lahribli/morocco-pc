@@ -52,6 +52,29 @@ Scope: `database/migrations/`, `database/seeds/`, `database/migration-applies.js
 - **A `|` inside any `docs/OPEN_GAPS.md` table cell breaks that row silently** (`gap-register-shape`
   fails with `ROW_CELL_COUNT`). Keep pipes out of cells 1-6.
 
+## Do not read in full
+
+- `DEVELOPMENT_NOTES.md`: search by topic before touching migrations, seeds or DB scripts.
+  `docs/SCHEMA_REFERENCE.md` and `docs/DATA_STATE.md` are generated mirrors: search only, never
+  hand-edit; regenerate with `npm run gen:schema` after a schema change.
+- Large seed files: `database/seeds/002_catalog_expansion.sql`, `001_minimal_builds.sql`,
+  `004b_case_cooler.sql`. Search for the product or row and read the affected block.
+  `database/migrations/*.sql` is the authoritative schema: list and search the relevant migration
+  instead of reading all files.
+- Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
+  If the task changes a file, read every affected section.
+
+## Tests to run
+
+- `database/**` (migrations, seeds, role scripts): the DB suites `npm run test:api:db`,
+  `npm run test:loaders:ephemeral`,
+  `npm run eval:scenarios -- --model=launch-v2@2.5.0 --no-baseline --no-volatile`, and migration
+  replay `node scripts/verify-migrations-replay.js --test-db`. Run them in CI or on a disposable
+  database only (never the shared database). `node scripts/run-migrations.js --check` is read-only;
+  `--test-db` applies on a disposable database.
+- Docs only: `npm run verify:docs -- --offline`, `npm run check:doc-links`,
+  `node scripts/gen-decision-index.js --check`.
+
 ## Commands
 
 ```bash

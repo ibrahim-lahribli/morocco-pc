@@ -25,20 +25,23 @@ below.
 
 ```bash
 npm install
-npm run test:unit        # engine suite, no database needed (725)
-npm run test:core        # extracted pure core, no database needed (697)
-npm run test:runtime     # runtime package harness, no database needed (284)
-npm run test:scripts     # gate/CLI suites (940)
-npm run test:api         # HTTP contract suites, DB-free (222)
+npm run test:unit        # legacy engine stage tests, no database needed
+npm run test:core        # extracted pure core, no database needed
+npm run test:runtime     # runtime package harness, no database needed
+npm run test:scripts     # gate/CLI suites (path-scoped; full only for shared tooling)
+npm run test:api         # HTTP contract suites, DB-free
 npm run test:db          # connectivity + table listing
 npm run start:api        # TEST branch, or API_ALLOW_SHARED=1
 ```
 
-Every figure above is measured, **as of `59a8b22`, run `49829737832`** (`ci`, `master`, 2026-12-16, Linux, Node 22):
-`test:unit` **725 / 725**, `test:scripts` **940 / 940**, `test:core` **697 / 697**, `test:runtime`
-**284 / 284**, `test:api` **222 / 222**, `test:database-guard` **15 / 15**, and the hermetic run
-**697 / 697**. On a Windows checkout the symlink-dependent cases in `test:core` and `test:runtime`
-are skipped; CI on Node 22 reports the full pass.
+Each layer's `AGENTS.md` gives the exact commands for the paths you changed and the files not to
+read in full. Run only the commands for the changed layers (or the full DB-free set for root package
+files and unmapped paths); CI runs the full check. Test counts change over time: read the current
+number from a CI run or from the suite output, and never cite a stale one. On a Windows checkout the
+symlink-dependent cases in `test:core` and `test:runtime` are skipped. The two slow Git-history
+script suites do not auto-skip: `npm run test:scripts` runs them, so for a full local Windows scripts
+run use the filtered PowerShell command in root `AGENTS.md` §6 instead; run the two files explicitly
+only when their tested code changed. CI on Node 22 reports the full pass with `npm run test:scripts`.
 `CONTEXT.md` §5 keeps the earlier measurements as dated history.
 
 `DATABASE_URL` (shared dev), `TEST_DATABASE_URL` (an isolated Neon branch) and
@@ -139,10 +142,12 @@ layer keeps its README, `AGENTS.md` and docs beside its code:
 ```
 packages/recommendation-core/    README.md, AGENTS.md, docs/ (ARCHITECTURE, MODULES, TESTING, recipes/)
 packages/recommendation-runtime/ README.md, AGENTS.md, docs/ (LOADERS_AND_TRANSACTIONS, ORCHESTRATOR_ENTRY_POINTS, MIXED_BARRELS)
-packages/database-guard/         README.md
+packages/database-guard/         README.md, AGENTS.md
 apps/api/                        README.md, AGENTS.md, docs/ (CONTRACT, OPERATIONS)
 apps/offer-ingestion/            README.md, AGENTS.md, docs/ (PIPELINE_DESIGN, recipes/)
+apps/web/                        own manifest and lockfile; AGENTS.md, docs/ (AGENT_RULES, README, ...)
 database/                        README.md, AGENTS.md, migrations/, seeds/, recipes/
+scripts/                         AGENTS.md (root CLIs, gates, libs)
 docs/                            cross-layer registers, decisions, RFC, briefs, recipes, archive; redirect table for old paths
 ```
 

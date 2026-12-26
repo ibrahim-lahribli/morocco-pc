@@ -73,16 +73,39 @@ Node's real resolver from a throwaway consumer. The three legacy composite seam 
 7. `database/migrations/*.sql` — THE authoritative schema (`001` … `023`, applied in filename order,
    tracked in `schema_migrations`). Column-level truth is the SQL, not prose.
 
-**Reading rules for large files.**
+**Reading rules for large files.** Each layer's `AGENTS.md` names the large files that layer meets
+and how to read them.
 
-- Start with [`docs/DECISION_INDEX.md`](docs/DECISION_INDEX.md), then read only the decision entry you
-  need in `docs/RECOMMENDATION_ENGINE_DECISIONS.md` (Decisions 1-67; every entry opens with a `Status:`
-  line). Do not read the whole decision log. Adding an entry follows
-  [`docs/decisions/TEMPLATE.md`](docs/decisions/TEMPLATE.md).
-- Search large files instead of reading them whole (`docs/RECOMMENDATION_ENGINE_DECISIONS.md`,
-  [`DEVELOPMENT_NOTES.md`](DEVELOPMENT_NOTES.md), `apps/api/docs/CONTRACT.md`). Before touching
-  migrations, seeds or DB scripts, search `DEVELOPMENT_NOTES.md` for the relevant operational evidence.
-- Do not read `docs/archive/` unless the task needs archived history.
+- **Generated files.** `docs/DECISION_INDEX.md`, `docs/SCHEMA_REFERENCE.md`, `docs/DATA_STATE.md`,
+  `docs/openapi.json` and `apps/web/lib/api/schema.d.ts` are generated. Never hand-edit them;
+  regenerate them with the owning command. Search them only.
+- **Contract snapshots.** The two `test/export-surface.json` files pin the published package
+  exports. They are maintained by hand: update a snapshot in the same commit only when an approved
+  public-surface change adds or removes an export.
+- **Lockfiles and OpenAPI JSON.** Root and app `package-lock.json` files and
+  `contract/openapi-1.14.0.json` are not reading material. Search them only and never hand-edit
+  them; the OpenAPI contract changes only through the API contract workflow.
+- **Captured fixtures and golden outputs.** The characterization fixtures
+  (`packages/recommendation-core/test/fixtures/pr*-characterization.json`), the captured golden
+  inputs (`test/golden/fixtures/**`) and outputs (`test/golden/expected/**`,
+  `test/golden/second-half/expected/**`) are frozen capture data. Search for the case you need;
+  never hand-edit them except through the capture workflow (`test/golden/capture.js`,
+  `test/golden/second-half/capture.js`).
+- **Other test assets.** Under `test/golden/`, the capture scripts (`capture.js`,
+  `second-half/capture.js`), the tests and helpers (`loaders.test.js`, `loader-identity.js`,
+  `loader-order.js`, `explanation-facts.js`), scenario definitions (`scenarios.json`,
+  `second-half/scenarios.json`), `CHANGELOG.md` and baseline/scratch documents are maintained
+  files. Application test fixtures (for example `apps/web/test/fixtures/*.json`) are maintained
+  test inputs. Read and edit them according to their own tests; record a threshold change in
+  `test/golden/CHANGELOG.md`.
+- **The decision log and long docs.** Start with [`docs/DECISION_INDEX.md`](docs/DECISION_INDEX.md),
+  then read only the decision entry you need in `docs/RECOMMENDATION_ENGINE_DECISIONS.md`
+  (Decisions 1-67; every entry opens with a `Status:` line). Do not read the whole decision log.
+  Adding an entry follows [`docs/decisions/TEMPLATE.md`](docs/decisions/TEMPLATE.md). Search other
+  long documents instead of reading them whole (`DEVELOPMENT_NOTES.md`,
+  `apps/api/docs/CONTRACT.md`); before touching migrations, seeds or DB scripts, search
+  `DEVELOPMENT_NOTES.md` for the relevant operational evidence.
+- **`docs/archive/`.** Do not read it unless the task needs archived history.
 
 ## 3. Source of truth
 
@@ -172,18 +195,33 @@ Read the owning file before changing that layer:
 |---|---|---|
 | Core (pure stages) | [`packages/recommendation-core/AGENTS.md`](packages/recommendation-core/AGENTS.md) | `packages/recommendation-core/docs/ARCHITECTURE.md` |
 | Runtime (loaders, orchestrator, persistence) | [`packages/recommendation-runtime/AGENTS.md`](packages/recommendation-runtime/AGENTS.md) | `packages/recommendation-runtime/docs/LOADERS_AND_TRANSACTIONS.md`, `ORCHESTRATOR_ENTRY_POINTS.md` |
-| Database guard | [`packages/database-guard/README.md`](packages/database-guard/README.md) (no `AGENTS.md`) | `packages/database-guard/README.md` + `src/index.js` |
+| Database guard | [`packages/database-guard/AGENTS.md`](packages/database-guard/AGENTS.md) | `packages/database-guard/README.md` + `src/index.js` |
 | API | [`apps/api/AGENTS.md`](apps/api/AGENTS.md) | `apps/api/docs/CONTRACT.md` + `apps/api/docs/OPERATIONS.md` |
 | Database (schema, seeds, role) | [`database/AGENTS.md`](database/AGENTS.md) | `database/migrations/` |
 | Offer ingestion | [`apps/offer-ingestion/AGENTS.md`](apps/offer-ingestion/AGENTS.md) | `apps/offer-ingestion/docs/PIPELINE_DESIGN.md` |
+| Web (frontend) | [`apps/web/AGENTS.md`](apps/web/AGENTS.md) | `apps/web/docs/AGENT_RULES.md` + `apps/web/docs/README.md` |
+| Scripts (root CLIs, gates, libs) | [`scripts/AGENTS.md`](scripts/AGENTS.md) | root `package.json` scripts + the owning layer's `AGENTS.md` |
+
+### Common test rules
+
+- Before editing a layer, read its `AGENTS.md`. Each layer file has a `Do not read in full` section and a `Tests to run` section.
+- A task touching several layers runs the union of their commands.
+- A change to root package files (`package.json`, `package-lock.json`) or an unmapped path runs the full DB-free set: `npm run test:unit`, `npm run test:ingestion`, `npm run test:scripts`, `npm run test:database-guard`, `npm run test:core`, `node packages/recommendation-core/test/hermetic-run.js`, `npm run test:runtime`, `npm run test:api`, `npm run lint:boundaries`, `npm run check:contract`, `node scripts/check-openapi-compatibility.js --base=origin/master`, `npm run verify:docs -- --offline`, `npm run check:doc-links`, `node scripts/gen-decision-index.js --check`.
+- DB suites run only in CI or on a disposable database. Never use `--confirm-shared` outside CI's throwaway database.
+- CI's ordinary `npm run test:scripts` runs every `scripts/lib/*.test.js`, including `scripts/lib/test-ownership-audit-cli.test.js` and `scripts/lib/extraction-provenance-cli.test.js`. Neither file auto-skips on Windows. For a full local scripts run on Windows, replace `npm run test:scripts` with this explicit PowerShell command, which excludes those two Git-history-heavy files:
+  ```powershell
+  node --test (Get-ChildItem scripts/lib/*.test.js | Where-Object { $_.Name -notin @('test-ownership-audit-cli.test.js', 'extraction-provenance-cli.test.js') } | ForEach-Object FullName)
+  ```
+  Run those two excluded files explicitly (`node --test scripts/lib/test-ownership-audit-cli.test.js scripts/lib/extraction-provenance-cli.test.js`) only when their tested code changed; CI still runs both via `npm run test:scripts`.
+- CI is the full check. Report the commands you ran, and what you left to CI.
 
 ## 7. Verification
 
 | Command | Purpose |
 |---|---|
-| `npm run test:unit` | engine unit tests (`src/**/*.test.js`, no DB) |
-| `npm run test:ingestion` | offer-ingestion unit tests (`apps/offer-ingestion/src/**/*.test.js`, no DB) |
-| `npm run test:scripts` | every `scripts/lib/*.test.js` suite (run after touching `scripts/`) |
+| `npm run test:unit` | legacy engine stage tests (`src/**/*.test.js`, no DB) |
+| `npm run test:ingestion` | offer-ingestion unit tests (`apps/offer-ingestion/src/**/*.test.js` and `apps/offer-ingestion/test/**/*.test.js`, no DB) |
+| `npm run test:scripts` | every `scripts/lib/*.test.js` suite: run matching files for a path change, full only for shared script libs, workflows, package wiring or extraction tooling (see `scripts/AGENTS.md`) |
 | `npm run test:database-guard` | the extracted guard's own suite (`packages/database-guard/test/*.test.js`) |
 | `npm run test:runtime` | the runtime package harness (`packages/recommendation-runtime/test/*.test.js`); discovery runs first, so an empty glob cannot pass |
 | `npm run test:core` | the pure core's boundary harness (`packages/recommendation-core/test/*.test.js`): loader, export snapshot, purity scan, hermetic reachability fixtures |

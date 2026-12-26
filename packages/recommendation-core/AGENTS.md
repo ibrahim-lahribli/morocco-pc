@@ -27,23 +27,47 @@ decision log outranks it where they disagree. See `README.md` and `docs/MODULES.
   composites were deleted by step 6c (PR #87); `packages/recommendation-runtime/src/` holds the
   runtime-only `offers` and `query` barrels.
 
-## Commands
+## Do not read in full
 
-```bash
-npm run test:core                                  # core package suite, no DB
-node packages/recommendation-core/test/hermetic-run.js  # hermetic no-node_modules run
-npm run test:unit                                  # legacy stage tests under src/recommendation/, no DB
-node --test src/recommendation/<stage>/<file>.test.js   # one legacy stage test file
-npm run test:coverage                              # Node's own coverage (no devDependency)
-npm run eval:scenarios -- --model=<name@version>    # the 20-scenario golden matrix (TEST branch)
-npm run verify:pi1                             # decision 23 criterion 3, pool independence
-node scripts/measure-platform-cost.js               # read-only retention/assembly measurement
-npm run verify:docs -- --offline                   # documentation checks
-```
+- `packages/recommendation-core/docs/ARCHITECTURE.md` is a design baseline: read only the section
+  for the stage you change; the code and the decision log outrank it.
+- Large source files: `src/assembly/assemble.js`, `src/filtering/filter.js`,
+  `src/retention/retain.js`, `src/scoring/configuration.js`, `src/explanation/reasons.js`. Read the
+  exported function and its tests; when editing, read every affected section.
+- Large tests and helpers: `test/filter.test.js`, `test/retention-retain.test.js`,
+  `test/purity-scanner.js`, `test/purity.test.js`, `test/ranking-rank.test.js`,
+  `test/explanation-reasons.test.js`, `test/scoring-configuration.test.js`,
+  `test/retention-budget-floor.test.js`, `test/candidates.test.js`,
+  `test/scoring-build-score.test.js`, `test/compatibility-case-radiator-memory.test.js`, and the
+  legacy pure-stage tests `src/recommendation/assembly/assemble.test.js`, `input.test.js`,
+  `pipeline.test.js`, `gpu-input.test.js` and `prices.test.js`. Search for the test or contract
+  name and read only that test block.
+- Fixtures: the six `test/fixtures/pr*-characterization.json` files are frozen capture data.
+  Search for the case; never hand-edit them.
+- Contract snapshot: `test/export-surface.json` pins the published namespaces; update it in the
+  same commit only for an approved public-surface change.
+- Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
+
+## Tests to run
+
+- `packages/recommendation-core/**` (pure logic or tests): `npm run test:core`;
+  `node packages/recommendation-core/test/hermetic-run.js`; `npm run test:unit`;
+  `npm run test:runtime`; `npm run test:api`; `npm run lint:boundaries`.
+- Scoring, ranking, filtering, retention, explanation or compatibility behavior changes: also
+  `npm run eval:scenarios -- --model=launch-v2@2.5.0 --no-baseline --no-volatile`, in CI or on a
+  disposable database only (never the shared database).
+- Public surface changes (`src/index.js`, `test/export-surface.json`, `package.json` exports): also
+  `node --test scripts/lib/core-package-exports.test.js scripts/lib/core-package-surface.test.js`.
+- One legacy stage test: `node --test src/recommendation/<stage>/<file>.test.js`.
+- Docs only: `npm run verify:docs -- --offline`, `npm run check:doc-links`,
+  `node scripts/gen-decision-index.js --check`.
 
 Comparison harnesses select a scoring model by a `name@version` **pin** (`scripts/lib/model-pin.js`;
 override `--model=` or `SCORING_MODEL_PIN`). The pin fails closed on a malformed, ambiguous, INACTIVE
 or unmatched pin. A pin is a selector, never an activation.
+
+Other useful local commands: `npm run test:coverage`, `npm run verify:pi1`, and
+`node scripts/measure-platform-cost.js` (read-only).
 
 ## Gotchas that cost real time
 
