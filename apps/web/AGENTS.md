@@ -16,10 +16,12 @@ database or a live API in its tests.
 - Read only the section for the changed route or rule in the larger app documents
   (`docs/SEO_GEO.md`, `docs/ARCHITECTURE.md`, `docs/OPEN_POINTS.md`,
   `docs/STATES_AND_ERRORS.md`), and search `e2e/step3.spec.ts` for the matching spec.
-- Shared cross-layer large files: start with `docs/DECISION_INDEX.md`, then read only the needed
-  decision in `docs/RECOMMENDATION_ENGINE_DECISIONS.md`; search `DEVELOPMENT_NOTES.md` by topic;
-  search only generated `docs/SCHEMA_REFERENCE.md` and `docs/openapi.json`, root lockfiles and
-  manifests; use `docs/archive/` only when the task needs history.
+- Shared cross-layer, historical and generated files (with line counts and ownership) are
+  inventoried in root `AGENTS.md` §2. Start with `docs/DECISION_INDEX.md`, then read only the
+  needed decision in `docs/RECOMMENDATION_ENGINE_DECISIONS.md` (6435); search
+  `DEVELOPMENT_NOTES.md` by topic; search only generated `docs/SCHEMA_REFERENCE.md` (982) and
+  `docs/openapi.json` (10820), root lockfiles and manifests; use `docs/archive/` only when the
+  task needs history.
 - If the task changes a file, read every affected section.
 
 ## Tests to run
@@ -31,6 +33,6 @@ Run from `apps/web/`:
   contract drift): also `npm run check:api-types`.
 - UI behavior changes: also `npm run build` and the relevant Playwright tests
   (`npx playwright test e2e/<file>.spec.ts`; or the full `npx playwright test` / `npm run verify`).
-- Docs only (`apps/web/docs/**`, README or AGENTS files): run the root doc gates
+- Docs only (`apps/web/docs/**`, README or AGENTS files): run from the repository root:
   `npm run verify:docs -- --offline`, `npm run check:doc-links` and
   `node scripts/gen-decision-index.js --check`. The web workflow still runs on `apps/web/**`.

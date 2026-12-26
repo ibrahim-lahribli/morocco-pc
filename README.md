@@ -38,8 +38,10 @@ Each layer's `AGENTS.md` gives the exact commands for the paths you changed and 
 read in full. Run only the commands for the changed layers (or the full DB-free set for root package
 files and unmapped paths); CI runs the full check. Test counts change over time: read the current
 number from a CI run or from the suite output, and never cite a stale one. On a Windows checkout the
-symlink-dependent cases in `test:core` and `test:runtime` are skipped, and two slow Git-history script
-suites are skipped unless their tested code changed; CI on Node 22 reports the full pass.
+symlink-dependent cases in `test:core` and `test:runtime` are skipped. The two slow Git-history
+script suites do not auto-skip: `npm run test:scripts` runs them, so for a full local Windows scripts
+run use the filtered PowerShell command in root `AGENTS.md` §6 instead; run the two files explicitly
+only when their tested code changed. CI on Node 22 reports the full pass with `npm run test:scripts`.
 `CONTEXT.md` §5 keeps the earlier measurements as dated history.
 
 `DATABASE_URL` (shared dev), `TEST_DATABASE_URL` (an isolated Neon branch) and
@@ -140,10 +142,12 @@ layer keeps its README, `AGENTS.md` and docs beside its code:
 ```
 packages/recommendation-core/    README.md, AGENTS.md, docs/ (ARCHITECTURE, MODULES, TESTING, recipes/)
 packages/recommendation-runtime/ README.md, AGENTS.md, docs/ (LOADERS_AND_TRANSACTIONS, ORCHESTRATOR_ENTRY_POINTS, MIXED_BARRELS)
-packages/database-guard/         README.md
+packages/database-guard/         README.md, AGENTS.md
 apps/api/                        README.md, AGENTS.md, docs/ (CONTRACT, OPERATIONS)
 apps/offer-ingestion/            README.md, AGENTS.md, docs/ (PIPELINE_DESIGN, recipes/)
+apps/web/                        own manifest and lockfile; AGENTS.md, docs/ (AGENT_RULES, README, ...)
 database/                        README.md, AGENTS.md, migrations/, seeds/, recipes/
+scripts/                         AGENTS.md (root CLIs, gates, libs)
 docs/                            cross-layer registers, decisions, RFC, briefs, recipes, archive; redirect table for old paths
 ```
 

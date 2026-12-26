@@ -9,11 +9,12 @@ workspace or a dependency on `pg`, `dotenv`, the API or the engine packages.
 
 - This package has no layer-local file over 500 lines. Read `README.md` and the relevant
   function in `src/index.js`.
-- Shared cross-layer large files: start with [`docs/DECISION_INDEX.md`](../../docs/DECISION_INDEX.md),
-  then read only the needed decision in `docs/RECOMMENDATION_ENGINE_DECISIONS.md`. Search
+- Shared cross-layer, historical and generated files (with line counts and ownership) are
+  inventoried in root `AGENTS.md` §2. Start with [`docs/DECISION_INDEX.md`](../../docs/DECISION_INDEX.md),
+  then read only the needed decision in `docs/RECOMMENDATION_ENGINE_DECISIONS.md` (6435). Search
   `DEVELOPMENT_NOTES.md` by topic. Search only (never hand-edit) generated files such as
-  `docs/SCHEMA_REFERENCE.md` and `docs/openapi.json`, lockfiles, manifests and golden fixtures.
-  Do not read `docs/archive/` unless the task needs history.
+  `docs/SCHEMA_REFERENCE.md` (982) and `docs/openapi.json` (10820), lockfiles, manifests and
+  golden fixtures. Do not read `docs/archive/` unless the task needs history.
 - If the task changes a file, read every affected section.
 
 ## Tests to run

@@ -61,10 +61,12 @@ Scope: `database/migrations/`, `database/seeds/`, `database/migration-applies.js
   `001_minimal_builds.sql` (560), `004b_case_cooler.sql` (516). Search for the product or row and
   read the affected block. `database/migrations/*.sql` is the authoritative schema: list and search
   the relevant migration instead of reading all files.
-- Shared cross-layer large files: start with `docs/DECISION_INDEX.md`, then read only the needed
-  decision in `docs/RECOMMENDATION_ENGINE_DECISIONS.md`; search `docs/openapi.json`, lockfiles,
-  manifests and golden fixtures only; never hand-edit generated files; use `docs/archive/` only
-  when the task needs history. If the task changes a file, read every affected section.
+- Shared cross-layer, historical and generated files (with line counts and ownership) are
+  inventoried in root `AGENTS.md` §2. Start with `docs/DECISION_INDEX.md`, then read only the
+  needed decision in `docs/RECOMMENDATION_ENGINE_DECISIONS.md` (6435); search
+  `docs/openapi.json`, lockfiles, manifests and golden fixtures only; never hand-edit generated
+  files; use `docs/archive/` only when the task needs history. If the task changes a file, read
+  every affected section.
 
 ## Tests to run
 

@@ -19,14 +19,16 @@ behavior: read its source first.
   `openapi-compat.test.js` (2706), `scenario-eval.js` (1119) and `scenario-eval.test.js` (1079),
   `extraction-provenance-cli.test.js` (1147), `ci-workflow.test.js` (951),
   `extraction-edits-cli.test.js` (781), `test-ownership-audit-cli.test.js` (718),
-  `extraction-manifest.js` (615), and `extraction-manifest.json` (786). Search for the function,
-  argument or test name and read only that section.
+  `extraction-manifest.js` (615), `generate-presets-cli.test.js` (527) and
+  `extraction-manifest.test.js` (519). Search for the function, argument or test name and read only
+  that section.
 - Never hand-edit generated files: `docs/SCHEMA_REFERENCE.md` (982), `docs/DECISION_INDEX.md`
   (112), `docs/DATA_STATE.md` (90), `docs/openapi.json` (10820),
-  `contract/openapi-1.14.0.json`, `apps/web/lib/api/schema.d.ts` (1851), lockfiles,
-  `extraction-manifest.json` and golden fixtures. Search them only.
-- Decision log: start with `docs/DECISION_INDEX.md`, then read only the needed decision in
-  `docs/RECOMMENDATION_ENGINE_DECISIONS.md`. Search `DEVELOPMENT_NOTES.md` by topic. Use
+  `contract/openapi-1.14.0.json` (1 line), `apps/web/lib/api/schema.d.ts` (1851), lockfiles,
+  `extraction-manifest.json` (786) and golden fixtures. Search them only.
+- Decision log and shared cross-layer, historical and generated files: the complete inventory is in
+  root `AGENTS.md` §2. Start with `docs/DECISION_INDEX.md`, then read only the needed decision in
+  `docs/RECOMMENDATION_ENGINE_DECISIONS.md` (6435); search `DEVELOPMENT_NOTES.md` by topic; use
   `docs/archive/` only when the task needs history.
 - If the task changes a file, read every affected section.
 
@@ -35,10 +37,15 @@ behavior: read its source first.
 - Matching test files only: `node --test scripts/lib/<name>.test.js` for the changed module or CLI
   (and its `*-cli.test.js` where one exists).
 - Full `npm run test:scripts` only for shared script libraries, `.github/workflows/**`, package
-  wiring or extraction tooling.
-- On Windows, skip `scripts/lib/test-ownership-audit-cli.test.js` and
-  `scripts/lib/extraction-provenance-cli.test.js` locally unless their tested code changed, also
-  during full local runs.
+  wiring or extraction tooling. This is the ordinary CI command and it runs every
+  `scripts/lib/*.test.js`, including `test-ownership-audit-cli.test.js` and
+  `extraction-provenance-cli.test.js`; neither file auto-skips on Windows.
+- On Windows, do not use `npm run test:scripts` for a full local run. Use this explicit PowerShell
+  command, which runs the full suite minus those two Git-history-heavy files:
+  ```powershell
+  node --test (Get-ChildItem scripts/lib/*.test.js | Where-Object { $_.Name -notin @('test-ownership-audit-cli.test.js', 'extraction-provenance-cli.test.js') } | ForEach-Object FullName)
+  ```
+  Run the two excluded files explicitly (`node --test scripts/lib/test-ownership-audit-cli.test.js scripts/lib/extraction-provenance-cli.test.js`) only when their tested code changed; CI still runs both via `npm run test:scripts`.
 - `npm run lint:boundaries` when imports or dependencies change.
 - Extraction tooling changes: `npm run verify:extraction`, `npm run verify:ownership -- --base=<sha>`
   (add `--inventory=<batch>`), and `npm run check:characterization` plus `:pr3` … `:pr7`; prefer CI

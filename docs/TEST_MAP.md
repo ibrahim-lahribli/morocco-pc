@@ -3,9 +3,10 @@
 Which test pins which contract, in both directions â "is it safe to change this?"
 is a lookup, not an archaeology project. Each row cites the file that enforces
 the contract. Which commands to run after a change is owned by each layer's `AGENTS.md`
-(the `Tests to run` section) and by the common rules in root `AGENTS.md`; do not duplicate the
-command list here. The test count grows over time: check the current number, never cite a stale
-one).
+(the `Tests to run` section; linked from [`AGENTS.md`](../AGENTS.md) §6 and
+[`docs/README.md`](README.md) §3) and by the common rules in root [`AGENTS.md`](../AGENTS.md); do
+not duplicate the command list here. The test count grows over time: check the current number,
+never cite a stale one.
 
 ## Data-semantics contracts
 
