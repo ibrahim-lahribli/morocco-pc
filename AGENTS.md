@@ -86,16 +86,18 @@ and how to read them.
   `contract/openapi-1.14.0.json` are not reading material. Search them only and never hand-edit
   them; the OpenAPI contract changes only through the API contract workflow.
 - **Captured fixtures and golden outputs.** The characterization fixtures
-  (`packages/recommendation-core/test/fixtures/pr*-characterization.json`) and the captured golden
-  outputs (`test/golden/expected/**`, `test/golden/second-half/expected/**`) are frozen capture
-  data. Search for the case you need; never hand-edit them except through the capture workflow.
+  (`packages/recommendation-core/test/fixtures/pr*-characterization.json`), the captured golden
+  inputs (`test/golden/fixtures/**`) and outputs (`test/golden/expected/**`,
+  `test/golden/second-half/expected/**`) are frozen capture data. Search for the case you need;
+  never hand-edit them except through the capture workflow (`test/golden/capture.js`,
+  `test/golden/second-half/capture.js`).
 - **Other test assets.** Under `test/golden/`, the capture scripts (`capture.js`,
   `second-half/capture.js`), the tests and helpers (`loaders.test.js`, `loader-identity.js`,
-  `loader-order.js`, `explanation-facts.js`), scenario and request definitions (`scenarios.json`,
-  `second-half/scenarios.json`, `fixtures/**`), `CHANGELOG.md` and baseline/scratch documents are
-  maintained files. Application test fixtures (for example `apps/web/test/fixtures/*.json`) are
-  maintained test inputs. Read and edit them according to their own tests; record a threshold
-  change in `test/golden/CHANGELOG.md`.
+  `loader-order.js`, `explanation-facts.js`), scenario definitions (`scenarios.json`,
+  `second-half/scenarios.json`), `CHANGELOG.md` and baseline/scratch documents are maintained
+  files. Application test fixtures (for example `apps/web/test/fixtures/*.json`) are maintained
+  test inputs. Read and edit them according to their own tests; record a threshold change in
+  `test/golden/CHANGELOG.md`.
 - **The decision log and long docs.** Start with [`docs/DECISION_INDEX.md`](docs/DECISION_INDEX.md),
   then read only the decision entry you need in `docs/RECOMMENDATION_ENGINE_DECISIONS.md`
   (Decisions 1-67; every entry opens with a `Status:` line). Do not read the whole decision log.
