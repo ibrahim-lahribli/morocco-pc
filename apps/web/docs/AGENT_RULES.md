@@ -34,6 +34,9 @@ need one, stop and say so.
 
 ## 3. Read before you change
 
+Agent reading order: [`../AGENTS.md`](../AGENTS.md) → this file (`AGENT_RULES.md`) →
+[`README.md`](README.md) → the document for the layer you are changing.
+
 | Order | Document | Why |
 |---|---|---|
 | 1 | [README.md](README.md) | the verification baseline and the conventions |

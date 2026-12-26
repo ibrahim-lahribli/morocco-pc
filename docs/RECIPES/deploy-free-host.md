@@ -30,7 +30,7 @@ No application code changes are needed for either host. The image carries no con
 
 | Host | Free plan | Always on? | Card | Verdict |
 |---|---|---|---|---|
-| **Northflank** Developer Sandbox | 2 services, 2 jobs, 1 add-on; up to $20/mo of resources on Northflank Cloud | **Yes, no sleeping** | **Yes, hour zero.** The pricing page says "No card needed", but creating a service answers `409 Please complete your account by adding a default payment method` until one is on file (measured 2026-10-28) | **Recommended.** The only free option that keeps the always-on requirement |
+| **Northflank** Developer Sandbox | 2 services, 2 jobs, 1 add-on; up to $20/mo of resources on Northflank Cloud | **Yes, no sleeping** | **Yes, hour zero.** The pricing page says "No card needed", but creating a service answers `409 Please complete your account by adding a default payment method` until one is on file (measured 2026-10-28) | **Superseded (2026-12-25): no free host is a launch target.** The only free option that kept the always-on requirement |
 | **Render** Free | 1 free web service, 750 instance-hours per workspace per month, no persistent disk | **No** — spins down after 15 minutes idle, ~1 minute cold start | **Yes** — a card is required even for a Free instance (measured 2026-10-28: the Add Card modal appears before `Deploy web service`, for a **$1 temporary authorization**, not a charge) | A demo origin. **Every latency number taken here is invalid** |
 
 - Fly has no free tier: its always-on settings describe a paid host. Render is recommended with owner
@@ -44,7 +44,10 @@ No application code changes are needed for either host. The image carries no con
   Back4App, Koyeb, Hugging Face Spaces, SnapDeploy, Railway, Fly.io, Heroku/Vercel/Netlify) are in
   the archived survey; none is both card-free and always-on.
 
-## 3. Option A — Northflank Developer Sandbox (recommended)
+## 3. Option A — Northflank Developer Sandbox (superseded — historical option)
+
+**Superseded (2026-12-25):** no free host is a launch target; do not deploy a free host for launch.
+See the status note at the top of this file.
 
 Use the existing `Default` project (a Sandbox team may hold exactly one free project). Deploy in
 `europe-west` or `us-central` (not Frankfurt; the region list was measured on 2026-10-28). Create a

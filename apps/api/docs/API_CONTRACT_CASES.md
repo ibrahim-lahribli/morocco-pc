@@ -1,7 +1,7 @@
 # API Contract Cases
 
-This branch adds boundary contract tests for the morocco-pc Fastify API without changing
-application code, scoring, ranking or migrations.
+This document records the boundary contract tests for the morocco-pc Fastify API. The tests pin
+the API boundary without changing application code, scoring, ranking or migrations.
 
 - Test suite: `apps/api/test/db/contract.db.test.js`
 - Deterministic fixture database: `apps/api/test/helpers/contract-fixture.js`

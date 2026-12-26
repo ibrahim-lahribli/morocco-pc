@@ -306,7 +306,7 @@ Deliberately **not** set yet:
   way; per-IP fairness is not, until 8.4 is done.**
 - `ALLOWED_ORIGINS` — empty disables CORS. Set it to the frontend origin when one exists.
 
-### 8.3 Verify on the deployed origin (not locally)
+### 8.3 Verify on the deployed origin (not locally) — host-agnostic (repeat with the Render origin per §12 step 6)
 
 ```bash
 APP="https://morocco-pc-api.fly.dev"
@@ -542,6 +542,10 @@ remain per process (Decision 49 item 7), so this pin does not make the limits mu
 exact.
 
 ### 8.5 Rotate the app onto the database role (P3 Sprint 2 Step 5, second half)
+
+**Host-agnostic steps: 0 (preconditions), 1 (build the role's URL), 3 (origin health), 4
+(`check-deployed-role.js`) and 5 (write path). Step 2 and the rollback below use `fly` commands and
+are Fly history; the Render dashboard equivalent is not scripted here (UNVERIFIED).**
 
 The role exists on this database. The app does not use it yet: its `DATABASE_URL` secret still
 carries the owner's URL, so every request runs with credentials that could drop a table. This is

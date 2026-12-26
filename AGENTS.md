@@ -10,52 +10,26 @@ working instructions live in its own `AGENTS.md` (section 6).
 query (budget, currency, use case, resolution), the engine selects compatible components, assembles
 builds, scores them, ranks them, picks a diverse top set, explains them and persists the pass.
 
-The engine is a Node.js library plus a PostgreSQL schema. Its stages are separable into pure logic
-and SQL-executing loaders/persistence (the architecture RFC §6.2 records that 15 non-ingestion
-modules execute SQL). One thin layer sits on it and owns no
-engine logic: `apps/api/` (Fastify, the HTTP contract, the connection pool). The frontend is
-`apps/web/` (own manifest and lockfile, `.github/workflows/web.yml`, contract-drift gate; see
-`apps/web/docs/`). V1 was removed on 2026-12-04 and is archived at the annotated tag
-`archive/web-v1-final`. There is no authentication anywhere in the tree.
-Offer ingestion's eight modules and their five suites live in `apps/offer-ingestion/src/` (RFC §12.3
-PR A, manifest batch `offer-ingestion-a`); its CLI (`bin/`) and the three offer gates (`gates/`)
-live in the app, and nothing under `scripts/` reaches it (RFC §12.3 PR B).
+The engine is a Node.js library plus a PostgreSQL schema. Pure recommendation logic lives in
+`packages/recommendation-core/` and the database-facing loaders, persistence and orchestrator in
+`packages/recommendation-runtime/`, each behind its own boundary harness. `apps/api/` is a thin
+Fastify layer that owns the HTTP contract and no engine logic; `apps/web/` is the frontend (own
+manifest and lockfile, `.github/workflows/web.yml`, contract-drift gate; see `apps/web/docs/`);
+`apps/offer-ingestion/` owns offer ingestion's pipeline modules, CLI helpers, CLI (`bin/`), the
+three offer gates (`gates/`) and their suites; `packages/database-guard/` is the write-target guard;
+`scripts/` holds the root CLIs, gates, libraries and tests (see [`scripts/README.md`](scripts/README.md)).
+There is no authentication anywhere in the tree. V1 was removed on 2026-12-04 and is archived at the
+annotated tag `archive/web-v1-final`.
 
-The repository's layout follows the architecture RFC
+The repository layout follows the architecture RFC
 ([`docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md`](docs/architecture/SYSTEM_ARCHITECTURE_AND_PROJECT_SEPARATION_RFC.md)):
-architecture decisions A1-A6 are approved. **The separation steps are implemented: 3a, 3b, 4, 5 and 6.** The database-guard package
-boundary: the write-target guard lives in `packages/database-guard/` (PR #27, merged 2026-11-11). The
-`recommendation-core` boundary harness (step 4B PR 1, PR #29, merged 2026-11-15 as `56cbb69`): a loadable
-`src/index.js` whose surface grows one namespace per extraction batch, a purity gate with its regression suites over every file under `src/`
-(`npm run test:core`), the committed export snapshot at `test/export-surface.json`, and the hermetic runner
-`test/hermetic-run.js` that proves the suite passes with no `node_modules` reachable — `npm run test:core`
-and the hermetic run are both wired into `ci.yml`. **The harness is a boundary gate, and steps 4B PR 2-7 have completed the extraction of pure logic behind it**: the pure
-`candidates` modules, the Engine 1 `compatibility` tree, the pure half of `filtering`, the pure Engine 3
-`assembly` stage, the Engine 5a `ranking` stage, the Engine 2D `retention` stage, the pure Engine 4
-scoring half, Engine 6 `explanation` and `offers/as-of` now live in `packages/recommendation-core/src/`
-(the old-path identity shims those moves left behind were **deleted by step 6d**, R-35), and `test/export-surface.json` records the nine
-namespaces they publish (added in batch order: PR 2, PR 3, PR 4, PR 5, PR 6 then PR 7), with the RFC
-§11.4 `exports` map declared in `packages/recommendation-core/package.json`.
+separation steps 3a, 3b, 4, 5 and 6 are implemented (steps 4B PR 2-7, step 5 PR #75 `a74539a`,
+step 6 and RFC §12.3 PR A/B). Step 6d deleted the old-path identity shims (R-35). Extraction
+provenance is checked by `npm run verify:extraction`; this file quotes no living extraction count.
 
-`packages/recommendation-runtime/` is the impure half, and **step 5's move is complete and merged** (PR #72
-merged 2026-11-27, re-merged as PR #75 on 2026-11-28 as `a74539a`, the audited code baseline; steps 6 and RFC §12.3 PR A/B merged after it): the W0 boundary harness (`test/boundary.test.js`
-with its scanner, `test/surface.test.js`, `test/transaction-ownership.test.js`, the export snapshot at
-`test/export-surface.json`), W1's eight loaders, W2's five persistence modules (the three writers and
-the two validators) and W3's eight orchestrator modules all live under `packages/recommendation-runtime/src/`;
-the identity re-export shims that move left at every old path in `src/recommendation/**` are gone — **step 6d
-deleted all 57** (R-35), leaving only the stage test files in the legacy tree; the `ingestion/`
-modules it still held moved to `apps/offer-ingestion/src/` in RFC §12.3 PR A. Its entry point publishes the
-RFC §11.5 namespaces `{ loaders, orchestrator, persistence }` — pinned by `test/index.test.js`,
-`test/loaders-surface.test.js`, `test/orchestrator-index.test.js` and `test/persistence-surface.test.js` —
-and `package.json` declares the §11.5 `exports` map (`.`, `./loaders`, `./orchestrator`, `./persistence`;
-no `./package.json`, no deep `src` path), enforced by `scripts/lib/runtime-package-exports.test.js` through
-Node's real resolver from a throwaway consumer. The three legacy composite seam files
-(`src/{candidates,filtering,scoring}/index.js`) were the **owner-approved temporary exception** (Option A,
-2026-11-26; RFC §21.4, `packages/recommendation-runtime/docs/MIXED_BARRELS.md` §5); step 6c discharged it
-(PR #87) and they are gone.
-**Current state**: `apps/api/src/engine.js` imports the engine and the guard by package specifier (PR #83). The Step 5 acceptance review is settled (A2 approved the §11.5 surface as written on 2026-11-11; `master` implements it), and runtime characterization and provenance pass (`verify:extraction` 83 moves in 13 batches, 79 blob-identical plus 4 recorded edits; `check:characterization` pr2-pr7 OK on the merged head).
-
-**Open items**: the isolated TEST-branch database suite is UNKNOWN (not run); B1 and B3-B7 remain open (B2 is superseded, B8 retired; B6/B7 wait on the hosting decision). See [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md) for the register. Do not start the extraction from a documentation task.
+Read [`CONTEXT.md`](CONTEXT.md) for current state. Read [`docs/OPEN_POINTS.md`](docs/OPEN_POINTS.md)
+for open work — it is the ONLY answer to "what is left". Do not start the extraction from a
+documentation task.
 
 ## 2. Read order
 
@@ -84,7 +58,13 @@ and how to read them.
   public-surface change adds or removes an export.
 - **Lockfiles and OpenAPI JSON.** Root and app `package-lock.json` files and
   `contract/openapi-1.14.0.json` are not reading material. Search them only and never hand-edit
-  them; the OpenAPI contract changes only through the API contract workflow.
+  them; the OpenAPI contract changes only through the
+  [API contract workflow](apps/api/docs/CONTRACT.md#the-api-contract-workflow).
+- **CI workflow.** `.github/workflows/ci.yml` is long: search it only for the job or step you
+  need; read that step and its pinning test (`scripts/lib/ci-workflow.test.js`).
+- **Extraction manifest.** `extraction-manifest.json` is provenance data: search it only, and
+  change it only through the extraction workflow (`docs/development/extraction-workflow.md`
+  §3.13 records a moved-file edit as two commits).
 - **Captured fixtures and golden outputs.** The characterization fixtures
   (`packages/recommendation-core/test/fixtures/pr*-characterization.json`), the captured golden
   inputs (`test/golden/fixtures/**`) and outputs (`test/golden/expected/**`,
@@ -237,9 +217,9 @@ Read the owning file before changing that layer:
 | `npm run verify:extraction` | manifest-driven extraction provenance: every declared move is blob-identical to its batch baseline (L3) and each characterized batch's fixture predates its move (L2); a recorded post-extraction edit is proven from its two commits (edit, then manifest record) in `docs/development/extraction-workflow.md` §3.13 |
 | `npm run verify:ownership` | test-ownership audit against the PR 2 baseline; `--base=<git-ref>` selects another revision explicitly |
 | `node scripts/gen-decision-index.js --check` | decision index freshness |
-| `npm run verify:replay -- --test-db` | replay every migration into an empty DB and diff by definition |
+| `npm run verify:replay` | replay every migration into an empty DB and diff by definition |
 | `node scripts/run-migrations.js --check` | pending migrations |
-| `npm run check:whitespace` | whitespace errors against a base ref (`git diff --check`); a blank-at-EOF finding is exempt ONLY for a manifest-proven byte-identical extraction destination |
+| `npm run check:whitespace` | whitespace errors against a base ref (`git diff --check`); a blank-at-EOF finding is exempt ONLY for a manifest-proven byte-identical extraction destination. **Not run by CI** — run it locally before pushing |
 
 There is no build or typecheck at the repository root; `lint:boundaries` is the only root lint gate — do not invent another. `apps/web/` owns its own typecheck and build (see `apps/web/docs/`).
 

@@ -5,8 +5,10 @@ API: the first EU deploy, the rotation of the app onto `morocco_pc_api`, and OG-
 residues. Each of them is closed on its own evidence, and none of them before the thing it depends
 on exists.
 
-The step DETAIL lives in `deploy-eu-colocation.md` (§8.2 deploy, §8.3 verify, §8.4 trust proxy,
-§8.5 rotate) and `provision-the-api-role.md`. This page supplies the sequence, what each step must
+The step DETAIL lives in `deploy-eu-colocation.md` §12 (the current Render deploy), §8.3 (the
+host-agnostic verify, repeated with the Render origin per §12 step 6), the host-agnostic steps in
+§8.5 (rotation) and `provision-the-api-role.md`. The `fly` commands in §8.2, §8.4 and §8.5 are
+Fly history; §8 is not the path to run. This page supplies the sequence, what each step must
 PRINT, and the conditions that say stop.
 
 **Who runs it:** the repository owner. Every step touches a real database, a real app or a real
@@ -51,7 +53,7 @@ The EU-targeted reads below need `EU_DATABASE_URL` from `.env.eu`. That file is 
 variable is read only by the `dotenv/config` PRELOAD (measured 2026-10-23). Use the preload form:
 
 ```bash
-export APP="https://morocco-pc-api.fly.dev"
+export APP="https://morocco-pc-api-eu.onrender.com"   # Render service origin; use the owner's deployed origin if different
 
 # TEST <-> EU: expect ledger-files, tables and schema-shape MATCH, and the DATA checks to DIFF by
 # design. Measured 2026-10-29 after both sides reached ledger 23: 44 tables and an identical shape,
@@ -77,7 +79,11 @@ nobody measured.
 
 ## 1. Deploy on the owner's credentials
 
-Follow §8.2 and §8.3. The checklist form, with what each step must print:
+Follow `deploy-eu-colocation.md` §12 for the Render deploy, then §8.3 for the host-agnostic verify
+with `APP` set to the Render origin. The Fly checklist below is the original plan, retained as
+history — do not run its `fly` commands. On Render, the matching evidence steps are
+`check-origin-readiness.js --platform=render --origin="$APP"`, the POST read-back below, and
+`check-deployed-role.js`. The checklist form, with what each step must print:
 
 - [ ] `fly auth login`, then `fly apps create morocco-pc-api` (once; if the name is taken, change
       `app` in `fly.toml` and the `--app` values in the commands below).
@@ -107,18 +113,21 @@ and compare the printed start times with the deploy time before treating a sessi
 
 ## 2. Rotate onto the role
 
-Follow §8.5 steps 0–5. Its preconditions again, because each one is a real stop:
+Follow the host-agnostic steps of §8.5 (preconditions, step 1, and steps 3–5); its step 2
+`fly secrets set`/`fly deploy` commands and rollback are Fly history. On Render, set the service's
+environment in the Render dashboard and redeploy (that exact Render rotation command is not recorded
+in §8.5 — UNVERIFIED). Its preconditions again, because each one is a real stop:
 
 - [ ] Smoke test GREEN first: `node scripts/smoke-api-role.js --confirm-shared --target-env=EU_DATABASE_URL`.
       A red smoke test is a grant problem, and rotating onto it turns a working app into a failing one.
 - [ ] Build the role's URL without printing it, and confirm `user: morocco_pc_api` (§8.5 step 1).
-- [ ] `fly secrets set DATABASE_URL="$ROLE_DATABASE_URL" --app morocco-pc-api`, then
-      `fly deploy --app morocco-pc-api`.
-- [ ] `node scripts/check-origin-readiness.js --app=morocco-pc-api --origin="$APP"` → `PREFLIGHT OK`.
+- [ ] On Render, set `DATABASE_URL` to the role URL in the service environment and redeploy the
+      service (the `fly secrets set`/`fly deploy` pair in §8.5 step 2 is history).
+- [ ] `node scripts/check-origin-readiness.js --platform=render --origin="$APP"` → `PREFLIGHT OK`.
       `db: "down"` means the new credential is wrong; fix step 1 of §8.5, not the role.
 - [ ] **The after-evidence:** `check-deployed-role.js` (same command as §1) →
       `RESULT: PASS - every morocco-pc-api session is authenticated as morocco_pc_api`.
-- [ ] One POST and its read-back → `201` then `200`, with no `42501` in `fly logs`.
+- [ ] One POST and its read-back → `201` then `200`, with no `42501` in the Render logs.
 
 ## 3. Close OG-54 item (1)
 
@@ -136,8 +145,8 @@ from §2, and on nothing else:
       remain open. Do not change the class or the row's other claims.
 
 **A green `smoke-api-role.js` is not evidence for this item.** It connects as the role from this
-machine and never observes the app's credential. Neither is a `fly secrets list` digest, which
-cannot be compared to anything.
+machine and never observes the app's credential. Neither is a host environment-variable digest,
+which cannot be compared to anything.
 
 ## 4. Decide, then act on OG-54 item (2)
 

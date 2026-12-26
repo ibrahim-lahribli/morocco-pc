@@ -92,8 +92,8 @@ browser-level mock cannot prove what status a route *answers*: `e2e/proxy-forwar
 | 7 | [REDESIGN_REPORT.md](REDESIGN_REPORT.md) | You want the 2026-12-07 sprint record — historical, partly superseded |
 | 8 | [DEPLOY_RENDER.md](DEPLOY_RENDER.md) | You are deploying the app to Render, or checking a first deployment |
 
-An agent should read [AGENT_RULES.md](AGENT_RULES.md) first, then the document for the layer it is
-changing.
+Agent reading order: [`../AGENTS.md`](../AGENTS.md) → [`AGENT_RULES.md`](AGENT_RULES.md) → this
+file → the document for the layer you are changing.
 
 ## Hard limits
 

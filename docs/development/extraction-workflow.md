@@ -1,16 +1,16 @@
 # Extraction workflow — proving a recommendation-module move
 
 Status: current at `master` `bfcc7b3` (2026-12-13), after steps 4, 5 and 6 and RFC §12.3 PR A/B merged.
-The repository holds all 13 extraction batches — six core batches (`step-4b-pr2` through `step-4b-pr7`,
-merged through PR #49 `2569647`), six runtime batches (step 5, PR #72 re-merged as PR #75 `a74539a`)
-and the offer-ingestion batch (`apps/offer-ingestion/`) — 83 moves in total, 79 blob-identical plus
-4 recorded edits at `bfcc7b3`. `packages/recommendation-core/src/` publishes nine namespaces;
-`packages/recommendation-runtime/src/` holds all 23 runtime modules; and the eight ingestion modules,
-CLI and gates live under `apps/offer-ingestion/`. Step 6c deleted the three composite barrels and step
-6d deleted the 57 old-path identity shims (R-35, PR #90), so the legacy `src/recommendation/<stage>/`
-directories hold only their `*.test.js` files. Earlier batch measurements (assembly at `89b0bb2`,
-retention at `0bd7e6f`, scoring at branch head PR #45/#49, ranking at `64edd94`) are dated history;
-re-measure before quoting any figure against a later commit.
+`extraction-manifest.json` records the extraction batches (core batches `step-4b-pr2` through
+`step-4b-pr7`, merged through PR #49 `2569647`; runtime batches, step 5 PR #72 re-merged as
+PR #75 `a74539a`; and the offer-ingestion batch). `npm run verify:extraction` is the authority for
+the current move totals; this page quotes no living count. `packages/recommendation-core/src/`
+publishes nine namespaces; `packages/recommendation-runtime/src/` holds the runtime modules; and the
+ingestion modules, CLI and gates live under `apps/offer-ingestion/`. Step 6c deleted the three
+composite barrels and step 6d deleted the old-path identity shims (R-35, PR #90), so the legacy
+`src/recommendation/<stage>/` directories hold only their `*.test.js` files. Earlier batch
+measurements (assembly at `89b0bb2`, retention at `0bd7e6f`, scoring at branch head PR #45/#49,
+ranking at `64edd94`) are dated history; re-measure before quoting any figure against a later commit.
 
 Scope: how to plan, capture, move and **prove** a module extraction out of `src/recommendation/` into
 `packages/recommendation-core/`. This document changes no engine behaviour and authorises no move: each

@@ -1,9 +1,9 @@
 # AGENTS.md — web frontend
 
 Scope: `apps/web/**`. This app has its own manifest, lockfile and `.github/workflows/web.yml`.
-Read [`docs/AGENT_RULES.md`](docs/AGENT_RULES.md) first, then [`docs/README.md`](docs/README.md)
-for the reading order and verification baseline. The app consumes the contract and never reaches a
-database or a live API in its tests.
+Agent reading order: this file, then [`docs/AGENT_RULES.md`](docs/AGENT_RULES.md), then
+[`docs/README.md`](docs/README.md) for the verification baseline and document index. The app
+consumes the contract and never reaches a database or a live API in its tests.
 
 ## Do not read in full
 
