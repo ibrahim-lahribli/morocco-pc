@@ -7,29 +7,22 @@ behavior: read its source first.
 
 ## Do not read in full
 
-- Large script and test files over 500 lines: `scripts/audit-pr2-test-ownership.js` (1590),
-  `scripts/verify-pr2-provenance.js` (1185), `scripts/characterize-pr4.js` (1436),
-  `scripts/characterize-pr5.js` (1186), `scripts/characterize-pr3.js` (852),
-  `scripts/characterize-pr6.js` (775), `scripts/characterize-pr7.js` (668),
-  `scripts/characterize-pr2.js` (643), `scripts/eval-scenarios.js` (888),
-  `scripts/measure-orchestrator.js` (1025), `scripts/generate-presets.js` (801),
-  `scripts/test-orchestrator-commit.js` (810), `scripts/measure-platform-cost.js` (651),
-  `scripts/test-compatibility.js` (628), `scripts/smoke-api-role.js` (623),
-  `scripts/test-layer4.js` (602); `scripts/lib/openapi-compat.js` (2336) and
-  `openapi-compat.test.js` (2706), `scenario-eval.js` (1119) and `scenario-eval.test.js` (1079),
-  `extraction-provenance-cli.test.js` (1147), `ci-workflow.test.js` (951),
-  `extraction-edits-cli.test.js` (781), `test-ownership-audit-cli.test.js` (718),
-  `extraction-manifest.js` (615), `generate-presets-cli.test.js` (527) and
-  `extraction-manifest.test.js` (519). Search for the function, argument or test name and read only
-  that section.
-- Never hand-edit generated files: `docs/SCHEMA_REFERENCE.md` (982), `docs/DECISION_INDEX.md`
-  (112), `docs/DATA_STATE.md` (90), `docs/openapi.json` (10820),
-  `contract/openapi-1.14.0.json` (1 line), `apps/web/lib/api/schema.d.ts` (1851), lockfiles,
-  `extraction-manifest.json` (786) and golden fixtures. Search them only.
-- Decision log and shared cross-layer, historical and generated files: the complete inventory is in
-  root `AGENTS.md` §2. Start with `docs/DECISION_INDEX.md`, then read only the needed decision in
-  `docs/RECOMMENDATION_ENGINE_DECISIONS.md` (6435); search `DEVELOPMENT_NOTES.md` by topic; use
-  `docs/archive/` only when the task needs history.
+- Large script and test files: `scripts/audit-pr2-test-ownership.js`,
+  `scripts/verify-pr2-provenance.js`, `scripts/characterize-pr2.js` through
+  `scripts/characterize-pr7.js`, `scripts/eval-scenarios.js`, `scripts/measure-orchestrator.js`,
+  `scripts/generate-presets.js`, `scripts/test-orchestrator-commit.js`,
+  `scripts/measure-platform-cost.js`, `scripts/test-compatibility.js`, `scripts/smoke-api-role.js`,
+  `scripts/test-layer4.js`; `scripts/lib/openapi-compat.js`, `openapi-compat.test.js`,
+  `scenario-eval.js`, `scenario-eval.test.js`, `extraction-provenance-cli.test.js`,
+  `ci-workflow.test.js`, `extraction-edits-cli.test.js`, `test-ownership-audit-cli.test.js`,
+  `extraction-manifest.js`, `generate-presets-cli.test.js` and `extraction-manifest.test.js`.
+  Search for the function, argument or test name and read only that section.
+- Never hand-edit generated files: `docs/SCHEMA_REFERENCE.md`, `docs/DECISION_INDEX.md`,
+  `docs/DATA_STATE.md`, `docs/openapi.json`, `contract/openapi-1.14.0.json`,
+  `apps/web/lib/api/schema.d.ts`, lockfiles, `extraction-manifest.json` and golden fixtures. Search
+  them only.
+- Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
+  If the task changes a file, read every affected section.
 - If the task changes a file, read every affected section.
 
 ## Tests to run

@@ -29,34 +29,24 @@ decision log outranks it where they disagree. See `README.md` and `docs/MODULES.
 
 ## Do not read in full
 
-- `packages/recommendation-core/docs/ARCHITECTURE.md` (782 lines) is a design baseline: read only
-  the section for the stage you change; the code and the decision log outrank it.
-- Large source files: `src/assembly/assemble.js` (1161), `src/filtering/filter.js` (839),
-  `src/retention/retain.js` (674), `src/scoring/configuration.js` (605),
-  `src/explanation/reasons.js` (522). Read the exported function and its tests; when editing, read
-  every affected section.
-- Large tests and fixtures: `packages/recommendation-core/test/filter.test.js` (1252),
-  `retention-retain.test.js` (1273), `purity-scanner.js` (986), `purity.test.js` (843),
-  `ranking-rank.test.js` (736), `explanation-reasons.test.js` (716),
-  `scoring-configuration.test.js` (634), `retention-budget-floor.test.js` (576),
-  `candidates.test.js` (533), `scoring-build-score.test.js` (510),
-  `compatibility-case-radiator-memory.test.js` (509). The six characterization fixtures are each
-  listed separately: `test/fixtures/pr2-characterization.json` (1781),
-  `test/fixtures/pr3-characterization.json` (2556), `test/fixtures/pr4-characterization.json`
-  (5562), `test/fixtures/pr5-characterization.json` (2481),
-  `test/fixtures/pr6-characterization.json` (872), `test/fixtures/pr7-characterization.json`
-  (802). The legacy pure-stage tests over 500 lines under `src/recommendation/<stage>/` are
-  `src/recommendation/assembly/assemble.test.js` (2780), `input.test.js` (847),
-  `pipeline.test.js` (799), `gpu-input.test.js` (552) and `prices.test.js` (550). Search for the
-  test or contract name and read only that test block.
-- Generated/derived snapshot: `test/export-surface.json` (16 lines) pins the published namespaces;
-  search it only and never hand-edit it except to record an approved surface change.
-- Shared cross-layer, historical and generated files (with line counts and ownership) are
-  inventoried in root `AGENTS.md` §2. Start with `docs/DECISION_INDEX.md`, then read only the
-  needed decision in `docs/RECOMMENDATION_ENGINE_DECISIONS.md` (6435); search
-  `DEVELOPMENT_NOTES.md` by topic; search `docs/SCHEMA_REFERENCE.md`, `docs/openapi.json`,
-  lockfiles, manifests and golden fixtures (`test/golden/**`) only; never hand-edit generated
-  files; use `docs/archive/` only when the task needs history.
+- `packages/recommendation-core/docs/ARCHITECTURE.md` is a design baseline: read only the section
+  for the stage you change; the code and the decision log outrank it.
+- Large source files: `src/assembly/assemble.js`, `src/filtering/filter.js`,
+  `src/retention/retain.js`, `src/scoring/configuration.js`, `src/explanation/reasons.js`. Read the
+  exported function and its tests; when editing, read every affected section.
+- Large tests and helpers: `test/filter.test.js`, `test/retention-retain.test.js`,
+  `test/purity-scanner.js`, `test/purity.test.js`, `test/ranking-rank.test.js`,
+  `test/explanation-reasons.test.js`, `test/scoring-configuration.test.js`,
+  `test/retention-budget-floor.test.js`, `test/candidates.test.js`,
+  `test/scoring-build-score.test.js`, `test/compatibility-case-radiator-memory.test.js`, and the
+  legacy pure-stage tests `src/recommendation/assembly/assemble.test.js`, `input.test.js`,
+  `pipeline.test.js`, `gpu-input.test.js` and `prices.test.js`. Search for the test or contract
+  name and read only that test block.
+- Fixtures: the six `test/fixtures/pr*-characterization.json` files are frozen capture data.
+  Search for the case; never hand-edit them.
+- Generated/derived snapshot: `test/export-surface.json` pins the published namespaces; search it
+  only and never hand-edit it except to record an approved surface change.
+- Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
 
 ## Tests to run
 

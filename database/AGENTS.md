@@ -54,19 +54,15 @@ Scope: `database/migrations/`, `database/seeds/`, `database/migration-applies.js
 
 ## Do not read in full
 
-- `DEVELOPMENT_NOTES.md` (2194 lines): search by topic before touching migrations, seeds or DB
-  scripts. `docs/SCHEMA_REFERENCE.md` (982 lines) and `docs/DATA_STATE.md` (90 lines) are generated
-  mirrors: search only, never hand-edit; regenerate with `npm run gen:schema` after a schema change.
-- Large seed files: `database/seeds/002_catalog_expansion.sql` (1082),
-  `001_minimal_builds.sql` (560), `004b_case_cooler.sql` (516). Search for the product or row and
-  read the affected block. `database/migrations/*.sql` is the authoritative schema: list and search
-  the relevant migration instead of reading all files.
-- Shared cross-layer, historical and generated files (with line counts and ownership) are
-  inventoried in root `AGENTS.md` §2. Start with `docs/DECISION_INDEX.md`, then read only the
-  needed decision in `docs/RECOMMENDATION_ENGINE_DECISIONS.md` (6435); search
-  `docs/openapi.json`, lockfiles, manifests and golden fixtures only; never hand-edit generated
-  files; use `docs/archive/` only when the task needs history. If the task changes a file, read
-  every affected section.
+- `DEVELOPMENT_NOTES.md`: search by topic before touching migrations, seeds or DB scripts.
+  `docs/SCHEMA_REFERENCE.md` and `docs/DATA_STATE.md` are generated mirrors: search only, never
+  hand-edit; regenerate with `npm run gen:schema` after a schema change.
+- Large seed files: `database/seeds/002_catalog_expansion.sql`, `001_minimal_builds.sql`,
+  `004b_case_cooler.sql`. Search for the product or row and read the affected block.
+  `database/migrations/*.sql` is the authoritative schema: list and search the relevant migration
+  instead of reading all files.
+- Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
+  If the task changes a file, read every affected section.
 
 ## Tests to run
 

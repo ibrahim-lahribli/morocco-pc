@@ -21,16 +21,11 @@ there byte-identically) plus, since PR B, the CLI (`bin/ingest-offers.js`), the 
 
 ## Do not read in full
 
-- This layer has no file over 500 lines. Read only the section for your adapter or gate in
-  `docs/PIPELINE_DESIGN.md` (408 lines) and `docs/recipes/import-offers.md` (270 lines); search the
-  app source and tests for the module or test name. Generated lockfile: `package-lock.json` (192
-  lines); search only, never hand-edit.
-- Shared cross-layer, historical and generated files (with line counts and ownership) are
-  inventoried in root `AGENTS.md` §2. Start with `docs/DECISION_INDEX.md`, then read only the
-  needed decision in `docs/RECOMMENDATION_ENGINE_DECISIONS.md` (6435); search
-  `DEVELOPMENT_NOTES.md` by topic; search `docs/SCHEMA_REFERENCE.md`, `docs/openapi.json`,
-  lockfiles, manifests and golden fixtures only; never hand-edit generated files; use
-  `docs/archive/` only when the task needs history.
+- This layer has no large file. Read only the section for your adapter or gate in
+  `docs/PIPELINE_DESIGN.md` and `docs/recipes/import-offers.md`; search the app source and tests
+  for the module or test name. Generated lockfile: `package-lock.json`; search only, never
+  hand-edit.
+- Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
 - If the task changes a file, read every affected section.
 
 ## Tests to run

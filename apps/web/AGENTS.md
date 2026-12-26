@@ -7,21 +7,16 @@ database or a live API in its tests.
 
 ## Do not read in full
 
-- `lib/api/schema.d.ts` (1851 lines) is generated from `contract/openapi-1.14.0.json`: search for
-  the type you need; never hand-edit it; regenerate with `npm run gen:api-types`.
-- `package-lock.json` (2275 lines), manifests, `test/fixtures/*.json` and golden fixtures: search
-  only. Never hand-edit generated files.
+- `lib/api/schema.d.ts` is generated from `contract/openapi-1.14.0.json`: search for the type you
+  need; never hand-edit it; regenerate with `npm run gen:api-types`.
+- `package-lock.json`, manifests, `test/fixtures/*.json` and golden fixtures: search only. Never
+  hand-edit generated files.
 - `docs/REDESIGN_REPORT.md` is a historical record; read it only when the task needs history.
   `docs/evidence/` images are evidence, not reading material.
 - Read only the section for the changed route or rule in the larger app documents
   (`docs/SEO_GEO.md`, `docs/ARCHITECTURE.md`, `docs/OPEN_POINTS.md`,
   `docs/STATES_AND_ERRORS.md`), and search `e2e/step3.spec.ts` for the matching spec.
-- Shared cross-layer, historical and generated files (with line counts and ownership) are
-  inventoried in root `AGENTS.md` §2. Start with `docs/DECISION_INDEX.md`, then read only the
-  needed decision in `docs/RECOMMENDATION_ENGINE_DECISIONS.md` (6435); search
-  `DEVELOPMENT_NOTES.md` by topic; search only generated `docs/SCHEMA_REFERENCE.md` (982) and
-  `docs/openapi.json` (10820), root lockfiles and manifests; use `docs/archive/` only when the
-  task needs history.
+- Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
 - If the task changes a file, read every affected section.
 
 ## Tests to run

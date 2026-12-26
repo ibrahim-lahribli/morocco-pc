@@ -26,27 +26,21 @@ Pure logic lives in `@morocco-pc/recommendation-core`. The loader/transaction co
 
 ## Do not read in full
 
-- Large source files: `src/filtering/context-loader.js` (745), `src/orchestrator/swap-commit.js`
-  (573), `src/orchestrator/swap-preview.js` (550). Read the needed function; when editing, read every
-  affected section.
-- Large tests and helpers: `test/composite-lifecycle.test.js` (1405),
-  `test/boundary-scanner.js` (1376), `test/composite-lifecycle-scanner.js` (1034),
-  `test/transaction-behavior.test.js` (755), `test/boundary.test.js` (633),
-  `test/golden/loaders.test.js` (909), `test/golden/loader-identity.js` (579). The legacy runtime
-  tests over 500 lines are `src/recommendation/orchestrator/run.test.js` (1252),
-  `full-run.test.js` (726), `commit.test.js` (693), `swap-commit.test.js` (690),
-  `swap-preview.test.js` (672), `src/recommendation/filtering/context-loader.test.js` (658),
-  `src/recommendation/persistence/persist-rejections.test.js` (528) and
-  `src/recommendation/candidates/loader.test.js` (516). Search for the test name and read only
-  that block.
-- Generated/derived snapshot: `test/export-surface.json` (6 lines) pins the published namespaces;
-  search it only and never hand-edit it except to record an approved surface change.
-- Shared cross-layer, historical and generated files (with line counts and ownership) are
-  inventoried in root `AGENTS.md` §2. Start with `docs/DECISION_INDEX.md`, then read only the
-  needed decision in `docs/RECOMMENDATION_ENGINE_DECISIONS.md` (6435); search
-  `DEVELOPMENT_NOTES.md` by topic; search `docs/SCHEMA_REFERENCE.md`, `docs/openapi.json`,
-  lockfiles, manifests and golden fixtures only; never hand-edit generated files; use
-  `docs/archive/` only when the task needs history.
+- Large source files: `src/filtering/context-loader.js`, `src/orchestrator/swap-commit.js`,
+  `src/orchestrator/swap-preview.js`. Read the needed function; when editing, read every affected
+  section.
+- Large tests and helpers: `test/composite-lifecycle.test.js`, `test/boundary-scanner.js`,
+  `test/composite-lifecycle-scanner.js`, `test/transaction-behavior.test.js`,
+  `test/boundary.test.js`, `test/golden/loaders.test.js`, `test/golden/loader-identity.js`, and
+  the legacy runtime tests `src/recommendation/orchestrator/run.test.js`, `full-run.test.js`,
+  `commit.test.js`, `swap-commit.test.js`, `swap-preview.test.js`,
+  `src/recommendation/filtering/context-loader.test.js`,
+  `src/recommendation/persistence/persist-rejections.test.js` and
+  `src/recommendation/candidates/loader.test.js`. Search for the test name and read only that
+  block.
+- Generated/derived snapshot: `test/export-surface.json` pins the published namespaces; search it
+  only and never hand-edit it except to record an approved surface change.
+- Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
 - `test/transaction-ownership.test.js` reads `docs/ORCHESTRATOR_ENTRY_POINTS.md`; read the affected
   table there when changing transaction keywords.
 
