@@ -7,9 +7,9 @@ on exists.
 
 The step DETAIL lives in `deploy-eu-colocation.md` §12 (the current Render deploy), §8.3 (the
 host-agnostic verify, repeated with the Render origin per §12 step 6), the host-agnostic steps in
-§8.5 (rotation) and `provision-the-api-role.md`. The `fly` commands in §8.2, §8.4 and §8.5 are
-Fly history; §8 is not the path to run. This page supplies the sequence, what each step must
-PRINT, and the conditions that say stop.
+§8.5 (steps 0, 1 and 3–6; rotation) and `provision-the-api-role.md`. The `fly` commands in §8.1,
+§8.2, §8.4 and §8.5 are Fly history; §8 is not the path to run. This page supplies the sequence,
+what each step must PRINT, and the conditions that say stop.
 
 **Who runs it:** the repository owner. Every step touches a real database, a real app or a real
 secret.
@@ -82,7 +82,8 @@ nobody measured.
 Follow `deploy-eu-colocation.md` §12 for the Render deploy, then §8.3 for the host-agnostic verify
 with `APP` set to the Render origin. The Fly checklist below is the original plan, retained as
 history — do not run its `fly` commands. On Render, the matching evidence steps are
-`check-origin-readiness.js --platform=render --origin="$APP"`, the POST read-back below, and
+`check-origin-readiness.js --platform=render --origin="$APP"` (prints `PREFLIGHT OK - origin:
+<url>`; Render assigns the hostname, so there is no address list), the POST read-back below, and
 `check-deployed-role.js`. The checklist form, with what each step must print:
 
 - [ ] `fly auth login`, then `fly apps create morocco-pc-api` (once; if the name is taken, change
@@ -113,10 +114,10 @@ and compare the printed start times with the deploy time before treating a sessi
 
 ## 2. Rotate onto the role
 
-Follow the host-agnostic steps of §8.5 (preconditions, step 1, and steps 3–5); its step 2
-`fly secrets set`/`fly deploy` commands and rollback are Fly history. On Render, set the service's
-environment in the Render dashboard and redeploy (that exact Render rotation command is not recorded
-in §8.5 — UNVERIFIED). Its preconditions again, because each one is a real stop:
+Follow the host-agnostic steps of §8.5 (steps 0, 1 and 3–6); its step 2 `fly secrets set`/`fly
+deploy` commands and rollback are Fly history. On Render, set the service's environment in the
+Render dashboard and redeploy (that exact Render rotation command is not recorded in §8.5 —
+UNVERIFIED). Its preconditions again, because each one is a real stop:
 
 - [ ] Smoke test GREEN first: `node scripts/smoke-api-role.js --confirm-shared --target-env=EU_DATABASE_URL`.
       A red smoke test is a grant problem, and rotating onto it turns a working app into a failing one.

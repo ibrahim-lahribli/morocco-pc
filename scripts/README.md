@@ -43,8 +43,10 @@ change data when invoked with an unknown argument (root `AGENTS.md` §5).
 - No script reaches into `apps/offer-ingestion/`; offer gates and their suites live in the app
   (RFC §12.3 PR B, enforced by `.dependency-cruiser.js`).
 - Never hand-edit generated files (`docs/SCHEMA_REFERENCE.md`, `docs/DATA_STATE.md`,
-  `docs/DECISION_INDEX.md`, `docs/openapi.json`, `contract/openapi-1.14.0.json`, lockfiles);
-  extract-manifest and golden-capture changes go through their owning workflows.
+  `docs/DECISION_INDEX.md`, `docs/openapi.json`, `apps/web/lib/api/schema.d.ts`,
+  `contract/openapi-1.14.0.json`, lockfiles). `extraction-manifest.json` changes only through the
+  extraction workflow (`docs/development/extraction-workflow.md`); golden-capture changes go
+  through their owning capture workflow.
 - Preserve `.gitattributes` line endings; docs under `docs/**` are CRLF.
 
 ## Tests

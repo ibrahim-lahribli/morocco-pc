@@ -195,16 +195,19 @@ they rely on review rather than a check.
    `apps/api/src/**` and its tests. Bump the version in `apps/api/src/app.js` (the served
    `version` and its header comment) and in `apps/api/scripts/lib/openapi-examples.js`, plus the
    version assertions in `apps/api/test/unit/contract.test.js`, `openapi-docs.test.js`,
-   `openapi-snapshot.test.js`, `status-reachability.test.js` and
-   `apps/api/test/db/contract.db.test.js`. Use the compatibility rules below to pick the number
+   `openapi-snapshot.test.js` and `apps/api/test/db/contract.db.test.js`. Use the compatibility
+   rules below to pick the number
    (additive → minor, breaking → major). There is no version-bump script; verify with the
    API test suite.
 2. **Regenerate the authoritative wire contract.** Rename the single file to
    `contract/openapi-<major>.<minor>.<patch>.json` (delete the previous version; `check:contract`
-   fails on a second copy) and write the served document with the command in
-   `apps/api/test/unit/openapi-snapshot.test.js`'s header (it injects `GET /v1/docs/json` and
-   writes the response body plus a trailing newline). Never hand-edit it; the snapshot test
-   byte-compares it with what the API serves.
+   fails on a second copy). Two tests hard-code the old filename and must be updated to the new
+   one: `CONTRACT_PATH` in `apps/api/test/unit/status-reachability.test.js` and `SNAPSHOT_PATH` in
+   `apps/api/test/unit/openapi-snapshot.test.js`. Then write the served document with the
+   regeneration command in `apps/api/test/unit/openapi-snapshot.test.js`'s header (it injects
+   `GET /v1/docs/json` and writes the response body plus a trailing newline; update the filename
+   in that command too). Never hand-edit it; the snapshot test byte-compares it with what the API
+   serves.
 3. **Check compatibility and obtain approval.** Run
    `node scripts/check-openapi-compatibility.js --base=origin/master`. The baseline comes from
    that Git ref, never a second committed file; ADDITIVE and NEUTRAL pass, and an unapproved

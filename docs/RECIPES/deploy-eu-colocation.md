@@ -95,8 +95,8 @@ Copy the commands as written; do not "normalise" them.
 1. `git status` — this is a shared checkout. Record `git rev-parse HEAD`; `ENGINE_VERSION`
    uses its short form.
 2. A Neon account that can create a project, and a hosting account with a payment method.
-3. `flyctl` on `PATH` (`fly version`), and `curl`. `docker` is optional — the deploy builds
-   remotely; a local build is only a smoke test.
+3. `curl`. The historical Fly path also needs `flyctl` on `PATH` (`fly version`); Render needs no
+   CLI (`docker` is optional — the deploy builds remotely; a local build is only a smoke test).
 4. The current branch values to replay against. Record them once, in this shell:
 
    ```bash
@@ -309,7 +309,7 @@ Deliberately **not** set yet:
 ### 8.3 Verify on the deployed origin (not locally) — host-agnostic (repeat with the Render origin per §12 step 6)
 
 ```bash
-APP="https://morocco-pc-api.fly.dev"
+: "${APP:?Set APP to the deployed service origin}"
 
 curl -sS -w '\nHTTP %{http_code}\n' "$APP/v1/health"
 # {"status":"ok","db":"ok","engine_version":"<short HEAD>"} — db:"down" means the pool target,
@@ -544,8 +544,9 @@ exact.
 ### 8.5 Rotate the app onto the database role (P3 Sprint 2 Step 5, second half)
 
 **Host-agnostic steps: 0 (preconditions), 1 (build the role's URL), 3 (origin health), 4
-(`check-deployed-role.js`) and 5 (write path). Step 2 and the rollback below use `fly` commands and
-are Fly history; the Render dashboard equivalent is not scripted here (UNVERIFIED).**
+(`check-deployed-role.js`), 5 (write path) and 6 (record the outcome). Step 2 and the rollback
+below use `fly` commands and are Fly history; on Render, set the service environment variable in
+the dashboard and redeploy (UNVERIFIED — the repository has no Render CLI or script for it).**
 
 The role exists on this database. The app does not use it yet: its `DATABASE_URL` secret still
 carries the owner's URL, so every request runs with credentials that could drop a table. This is
@@ -554,8 +555,8 @@ its own section because it needs its own deploy, its own evidence and its own ro
 **Two proofs, and only one of them is the smoke test.** `scripts/smoke-api-role.js` runs the API
 *from the operator's machine* as `morocco_pc_api`. Green there means the role's grants are
 sufficient for a whole pass. It does NOT mean the deployed app presents that credential — the
-smoke test opens its own connection. The app's secret is unreadable too: `fly secrets list` prints
-a digest, never a value. The one place the answer is visible is the database. The API tags every
+smoke test opens its own connection. The app's secret is unreadable too: the host shows no
+readable value (a digest at most). The one place the answer is visible is the database. The API tags every
 pooled connection `application_name = 'morocco-pc-api'` (`apps/api/src/db.js`), so
 `pg_stat_activity` names the user each live app session authenticated as, and
 `scripts/check-deployed-role.js` reads exactly that. Measured 2026-10-23: Neon's pooler preserves
@@ -576,7 +577,7 @@ as the running app.
 
 **Step 0 — the preconditions, each of which fails loudly.**
 
-- The app is deployed and answering (§8.2, §8.3). Rotating a secret on an app that has never
+- The app is deployed and answering (§12, §8.3). Rotating a credential on an app that has never
   started proves nothing, because there is no session to observe.
 - The role exists on the target AND is at the current contract: EU was applied 2026-10-23 and
   re-granted to **21/21** on 2026-10-29 (procedure `provision-the-api-role.md`). `apply-api-role.js`
@@ -610,27 +611,34 @@ node -e "const u = new URL(process.env.ROLE_DATABASE_URL); console.log('user:', 
 Expected: `user: morocco_pc_api | host: ep-…-pooler.…neon.tech | db: /neondb`. If `user` is not the
 role, stop — the secret you would set is the owner's again.
 
-**Step 2 — set the secret and deploy.**
+**Step 2 — set the credential and deploy (host-specific).** On Render, set `DATABASE_URL` to
+`$ROLE_DATABASE_URL` in the service environment in the dashboard and redeploy the service
+(UNVERIFIED: the repository has no Render CLI or script for this). The block below is the
+historical Fly path:
 
 ```bash
-fly secrets set DATABASE_URL="$ROLE_DATABASE_URL" --app morocco-pc-api
-fly deploy --app morocco-pc-api
+fly secrets set DATABASE_URL="$ROLE_DATABASE_URL" --app morocco-pc-api   # Fly history
+fly deploy --app morocco-pc-api                                           # Fly history
 ```
 
-`fly secrets set` restarts the machines by itself; the explicit `fly deploy` makes that restart
-deterministic and is the image section 9's numbers are recorded against. The value does pass
-through `fly`'s argv, so run this from the owner's own terminal, not a shared session, and never
-paste the URL into a chat, an issue or a commit.
+On Fly, `fly secrets set` restarts the machines by itself; the explicit `fly deploy` makes that
+restart deterministic and is the image section 9's numbers are recorded against. The value passes
+through an argv or a dashboard field, so set it from the owner's own terminal, not a shared
+session, and never paste the URL into a chat, an issue or a commit.
 
 **Step 3 — the origin must still be healthy on the new credential.** The health probe runs
-`SELECT 1` through the pool, so this is the first proof the role can connect from Fly at all:
+`SELECT 1` through the pool, so this is the first proof the role can connect from the deployed
+host at all:
 
 ```bash
-node scripts/check-origin-readiness.js --app=morocco-pc-api --origin="https://morocco-pc-api.fly.dev"
+: "${APP:?Set APP to the deployed service origin}"
+node scripts/check-origin-readiness.js --platform=render --origin="$APP"
 ```
 
-Expected `PREFLIGHT OK`. A `db: "down"` here means the new credential is wrong (a bad password, a
-typo'd user, or a URL that lost its `-pooler` suffix) — fix step 1, not the role.
+Expected `PREFLIGHT OK - origin: <url>`. Render assigns the hostname, so `--platform=render`
+checks the health probe only and prints no address list. A `db: "down"` here means the new
+credential is wrong (a bad password, a typo'd user, or a URL that lost its `-pooler` suffix) — fix
+step 1, not the role.
 
 **Step 4 — the check that decides it: which user is the app's session?**
 
@@ -643,9 +651,9 @@ Three outcomes, three meanings:
 - **`RESULT: PASS - every morocco-pc-api session is authenticated as morocco_pc_api`** — the
   rotation landed. The report prints session counts per user, so the evidence is quotable;
 - **`RESULT: FAIL - … authenticated as another role: neondb_owner`** — the app is still on the
-  owner. Either step 2 did not restart the machines, a second machine kept the old secret, or the
-  secret landed on the wrong app. `fly status` and `fly secrets list` (digest only) are the next
-  reads;
+  owner. Either step 2 did not restart the service, a second instance kept the old credential, or
+  the change landed on the wrong service. On Render, the service's Events and logs in the
+dashboard are the next reads (UNVERIFIED — no repo script);
 - **`RESULT: INCONCLUSIVE - no session tagged morocco-pc-api was observed`** — NOT a pass. Nothing
   was observed, so nothing was proved: the app may be stopped, freshly restarted, or holding no
   server connection. Send a request (`curl -sS "$APP/v1/health"`), wait ~20 s for the 15 s health
@@ -654,8 +662,9 @@ Three outcomes, three meanings:
 **Step 5 — prove the write path on the deployed origin.** Rotation is a credential change, and the
 write path is what it can break: the role may INSERT into the seven Layer 4 tables (`recommendation_swap`
 joined them in Decision 56) and UPDATE exactly three columns (Decision 46 item 7). One POST and its read-back (§8.3) must still answer `201` with
-builds, then a `200` whose builds match. A `42501` in `fly logs` means the grant set is wrong and
-the rotation is the moment it surfaced; a `500` with no `42501` is a different bug.
+builds, then a `200` whose builds match. A `42501` in the deployed service logs (on Render, the
+dashboard log stream) means the grant set is wrong and the rotation is the moment it surfaced; a
+`500` with no `42501` is a different bug.
 
 **Step 6 — record it, then close the gap item.** Record in `DEVELOPMENT_NOTES.md`, dated: the app,
 the audit-target digest of the database (`db:2d66f26d7ddc` for EU), that the secret was rotated,
@@ -665,11 +674,14 @@ deploy, rotate, item (1), item (2) on shared, item (3) — is `docs/RECIPES/firs
 Items (2) and (3) of that row are different owner actions — a seed apply on shared, and a real
 retailer source — and nothing here closes them.
 
-**Rollback.** Setting the owner's URL back IS the rollback, and step 4 is how you see it land:
+**Rollback.** Setting the owner's URL back IS the rollback, and step 4 is how you see it land. On
+Render, set `DATABASE_URL` back to the owner URL in the service environment in the dashboard and
+redeploy the service (UNVERIFIED: the repository has no Render CLI or script for it). The first
+two lines below are the historical Fly path; the `check-deployed-role.js` line is host-agnostic:
 
 ```bash
-fly secrets set DATABASE_URL="$TARGET_DATABASE_URL" --app morocco-pc-api   # the owner url again
-fly deploy --app morocco-pc-api
+fly secrets set DATABASE_URL="$TARGET_DATABASE_URL" --app morocco-pc-api   # Fly history: owner url again
+fly deploy --app morocco-pc-api                                           # Fly history
 node scripts/check-deployed-role.js --target=env:TARGET_DATABASE_URL        # expect FAIL naming neondb_owner
 ```
 
@@ -735,7 +747,7 @@ Two things the 2026-10-07 baseline did not have to deal with, and this run does:
   way.
 
 ```bash
-APP="https://morocco-pc-api.fly.dev"
+: "${APP:?Set APP to the deployed service origin}"
 node - "$APP" <<'NODE'
 const { execFileSync } = require('child_process');
 const base = process.argv[2];

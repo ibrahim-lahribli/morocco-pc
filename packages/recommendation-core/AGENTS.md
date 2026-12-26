@@ -70,9 +70,10 @@ Other useful local commands: `npm run test:coverage`, `npm run verify:pi1`, and
 `node scripts/measure-platform-cost.js` (read-only).
 
 **`npm run verify:pi1` is not run by CI.** It requires both `TEST_DATABASE_URL` and
-`DATABASE_URL` in the environment (it loads no `.env`), and it writes a probe product row on the
-TEST branch (removed in a `finally`). It must never target the shared database; follow the
-write-safety rules in root `AGENTS.md` §5.
+`DATABASE_URL` in the environment (it loads no `.env`), and it writes a probe product row and two
+temporary `recommendation_query` rows (one per profile) on the TEST branch (both are removed in a
+`finally`). It must never target the shared database; follow the write-safety rules in root
+`AGENTS.md` §5.
 
 ## Gotchas that cost real time
 
