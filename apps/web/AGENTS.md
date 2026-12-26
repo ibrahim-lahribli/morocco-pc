@@ -9,8 +9,8 @@ database or a live API in its tests.
 
 - `lib/api/schema.d.ts` is generated from `contract/openapi-1.14.0.json`: search for the type you
   need; never hand-edit it; regenerate with `npm run gen:api-types`.
-- `package-lock.json`, manifests, `test/fixtures/*.json` and golden fixtures: search only. Never
-  hand-edit generated files.
+- `package-lock.json` is generated: search only, never hand-edit. `test/fixtures/*.json` are
+  maintained test inputs: read the fixture and its consuming test; change them together.
 - `docs/REDESIGN_REPORT.md` is a historical record; read it only when the task needs history.
   `docs/evidence/` images are evidence, not reading material.
 - Read only the section for the changed route or rule in the larger app documents

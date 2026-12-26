@@ -38,8 +38,8 @@ Pure logic lives in `@morocco-pc/recommendation-core`. The loader/transaction co
   `src/recommendation/persistence/persist-rejections.test.js` and
   `src/recommendation/candidates/loader.test.js`. Search for the test name and read only that
   block.
-- Generated/derived snapshot: `test/export-surface.json` pins the published namespaces; search it
-  only and never hand-edit it except to record an approved surface change.
+- Contract snapshot: `test/export-surface.json` pins the published namespaces; update it in the
+  same commit only for an approved public-surface change.
 - Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
 - `test/transaction-ownership.test.js` reads `docs/ORCHESTRATOR_ENTRY_POINTS.md`; read the affected
   table there when changing transaction keywords.

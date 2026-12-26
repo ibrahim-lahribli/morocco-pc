@@ -77,15 +77,25 @@ Node's real resolver from a throwaway consumer. The three legacy composite seam 
 and how to read them.
 
 - **Generated files.** `docs/DECISION_INDEX.md`, `docs/SCHEMA_REFERENCE.md`, `docs/DATA_STATE.md`,
-  `docs/openapi.json`, the `test/export-surface.json` snapshots and `apps/web/lib/api/schema.d.ts`
-  are generated. Never hand-edit them; regenerate them with the owning command. Search them only.
+  `docs/openapi.json` and `apps/web/lib/api/schema.d.ts` are generated. Never hand-edit them;
+  regenerate them with the owning command. Search them only.
+- **Contract snapshots.** The two `test/export-surface.json` files pin the published package
+  exports. They are maintained by hand: update a snapshot in the same commit only when an approved
+  public-surface change adds or removes an export.
 - **Lockfiles and OpenAPI JSON.** Root and app `package-lock.json` files and
   `contract/openapi-1.14.0.json` are not reading material. Search them only and never hand-edit
   them; the OpenAPI contract changes only through the API contract workflow.
-- **Fixtures and golden data.** Characterization fixtures
-  (`packages/recommendation-core/test/fixtures/pr*-characterization.json`), `test/golden/**` and app
-  test fixtures are frozen capture data. Search for the case you need; never hand-edit them except
-  through the capture workflow.
+- **Captured fixtures and golden outputs.** The characterization fixtures
+  (`packages/recommendation-core/test/fixtures/pr*-characterization.json`) and the captured golden
+  outputs (`test/golden/expected/**`, `test/golden/second-half/expected/**`) are frozen capture
+  data. Search for the case you need; never hand-edit them except through the capture workflow.
+- **Other test assets.** Under `test/golden/`, the capture scripts (`capture.js`,
+  `second-half/capture.js`), the tests and helpers (`loaders.test.js`, `loader-identity.js`,
+  `loader-order.js`, `explanation-facts.js`), scenario and request definitions (`scenarios.json`,
+  `second-half/scenarios.json`, `fixtures/**`), `CHANGELOG.md` and baseline/scratch documents are
+  maintained files. Application test fixtures (for example `apps/web/test/fixtures/*.json`) are
+  maintained test inputs. Read and edit them according to their own tests; record a threshold
+  change in `test/golden/CHANGELOG.md`.
 - **The decision log and long docs.** Start with [`docs/DECISION_INDEX.md`](docs/DECISION_INDEX.md),
   then read only the decision entry you need in `docs/RECOMMENDATION_ENGINE_DECISIONS.md`
   (Decisions 1-67; every entry opens with a `Status:` line). Do not read the whole decision log.

@@ -19,8 +19,8 @@ behavior: read its source first.
   Search for the function, argument or test name and read only that section.
 - Never hand-edit generated files: `docs/SCHEMA_REFERENCE.md`, `docs/DECISION_INDEX.md`,
   `docs/DATA_STATE.md`, `docs/openapi.json`, `contract/openapi-1.14.0.json`,
-  `apps/web/lib/api/schema.d.ts`, lockfiles, `extraction-manifest.json` and golden fixtures. Search
-  them only.
+  `apps/web/lib/api/schema.d.ts` and lockfiles. Search them only. Update `extraction-manifest.json`
+  and captured golden outputs only through their owning workflows.
 - Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
   If the task changes a file, read every affected section.
 - If the task changes a file, read every affected section.

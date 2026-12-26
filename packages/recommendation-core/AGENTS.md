@@ -44,8 +44,8 @@ decision log outranks it where they disagree. See `README.md` and `docs/MODULES.
   name and read only that test block.
 - Fixtures: the six `test/fixtures/pr*-characterization.json` files are frozen capture data.
   Search for the case; never hand-edit them.
-- Generated/derived snapshot: `test/export-surface.json` pins the published namespaces; search it
-  only and never hand-edit it except to record an approved surface change.
+- Contract snapshot: `test/export-surface.json` pins the published namespaces; update it in the
+  same commit only for an approved public-surface change.
 - Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
 
 ## Tests to run
