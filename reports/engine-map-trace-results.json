@@ -1,0 +1,808 @@
+[
+  {
+    "id": "S03",
+    "query": {
+      "use_case": "GAMING",
+      "budget_amount": 12000,
+      "currency": "MAD",
+      "resolution": "1080p",
+      "priority": 3,
+      "scoring_model": "launch-v2",
+      "required_roles": [
+        "CPU",
+        "MOTHERBOARD",
+        "RAM",
+        "GPU",
+        "PSU",
+        "CASE",
+        "CPU_COOLER",
+        "SSD_BOOT"
+      ]
+    },
+    "caps": {
+      "candidate_caps": {
+        "top_k_per_role": 5,
+        "max_builds_per_query": 25,
+        "max_builds_per_pair": 2,
+        "top_k_by_role": {
+          "CPU": 10
+        }
+      },
+      "apply_archetype_objectives": true
+    },
+    "derived": {
+      "gpu_policy": "REQUIRED",
+      "role_targets": {
+        "CPU": {
+          "target": 2040.0000000000002,
+          "ceiling": 4080.0000000000005
+        },
+        "GPU": {
+          "target": 4560,
+          "ceiling": 9120
+        },
+        "PSU": {
+          "target": 840.0000000000001,
+          "ceiling": 1680.0000000000002
+        },
+        "RAM": {
+          "target": 840.0000000000001,
+          "ceiling": 1680.0000000000002
+        },
+        "CASE": {
+          "target": 840.0000000000001,
+          "ceiling": 1680.0000000000002
+        },
+        "SSD_BOOT": {
+          "target": 840.0000000000001,
+          "ceiling": 1680.0000000000002
+        },
+        "CPU_COOLER": {
+          "target": 480,
+          "ceiling": 960
+        },
+        "MOTHERBOARD": {
+          "target": 1200,
+          "ceiling": 2400
+        }
+      },
+      "vram_floor_gb": 8,
+      "archetype_objectives": {
+        "VALUE": 0.2,
+        "BALANCED": 0.3,
+        "PERFORMANCE": 0.5
+      }
+    },
+    "stages": {
+      "pool_after_offer_selection": 114,
+      "filter": {
+        "verdicts": 114,
+        "by_status": {
+          "PASS": 94,
+          "UNKNOWN": 18,
+          "REJECT": 2
+        },
+        "by_role_status": {
+          "CPU:PASS": 19,
+          "CPU:UNKNOWN": 3,
+          "GPU:PASS": 16,
+          "GPU:UNKNOWN": 6,
+          "GPU:REJECT": 2,
+          "MOTHERBOARD:PASS": 6,
+          "MOTHERBOARD:UNKNOWN": 5,
+          "RAM:PASS": 10,
+          "SSD_BOOT:PASS": 17,
+          "PSU:UNKNOWN": 2,
+          "PSU:PASS": 9,
+          "CASE:PASS": 10,
+          "CPU_COOLER:PASS": 7,
+          "CPU_COOLER:UNKNOWN": 2
+        },
+        "rejected_reasons": {
+          "GPU:GPU_TOO_THICK": 2
+        }
+      },
+      "excluded_cpu_ids": {
+        "count": null,
+        "excluded_candidate_verdicts": null
+      },
+      "candidate_scores": {
+        "count": 114,
+        "range": [
+          40,
+          75.4
+        ]
+      },
+      "retention": {
+        "in": 114,
+        "eligible_before_k": 112,
+        "out": 45,
+        "by_role_out": {
+          "CPU": 10,
+          "GPU": 5,
+          "MOTHERBOARD": 5,
+          "RAM": 5,
+          "SSD_BOOT": 5,
+          "PSU": 5,
+          "CASE": 5,
+          "CPU_COOLER": 5
+        },
+        "by_status_out": {
+          "PASS": 41,
+          "UNKNOWN": 4
+        },
+        "dropped_eligible_not_retained": 67,
+        "dropped_eligible_by_role": {
+          "CPU": 12,
+          "GPU": 17,
+          "MOTHERBOARD": 6,
+          "RAM": 5,
+          "SSD_BOOT": 12,
+          "PSU": 6,
+          "CASE": 5,
+          "CPU_COOLER": 4
+        },
+        "retained_top_score_by_role": {
+          "CPU": 10,
+          "GPU": 5,
+          "MOTHERBOARD": 5,
+          "RAM": 5,
+          "SSD_BOOT": 5,
+          "PSU": 5,
+          "CASE": 5,
+          "CPU_COOLER": 5
+        }
+      },
+      "budget_floor": {
+        "cheapest_total": 4277,
+        "currency": "MAD",
+        "budget_amount": 12000,
+        "within_budget": true,
+        "cheapest_by_role": {
+          "CPU": 899,
+          "GPU": 3200,
+          "MOTHERBOARD": 582,
+          "RAM": 399,
+          "SSD_BOOT": 599,
+          "PSU": 599,
+          "CASE": 849,
+          "CPU_COOLER": 350
+        },
+        "missing_roles": []
+      },
+      "assembly": {
+        "builds_out": 25,
+        "distinct_pairs": 13,
+        "max_builds_per_pair_observed": 2,
+        "builds_with_omitted_gpu": 0,
+        "max_builds_per_query_cap": 25,
+        "max_builds_per_pair_cap": 2,
+        "price_range": [
+          11796,
+          11998
+        ],
+        "within_budget": true
+      },
+      "build_scores": {
+        "count": 25,
+        "range": [
+          45.915755627009645,
+          65.24501607717042
+        ],
+        "contributions_count": 25
+      },
+      "ranking": {
+        "ranked_out": 25,
+        "top_n_out": 10,
+        "statuses": {
+          "PASS": 8,
+          "UNKNOWN": 17
+        },
+        "first": {
+          "rank": 1,
+          "build_score": 65.25,
+          "total_price": 11996,
+          "status": "PASS",
+          "signature": "CPU:d21d5d2e-37c3-4397-80a0-1c1910c4c67b:|MOTHERBOARD:fed0f38a-a5d8-47c5-bd80-36e7896ea347:|RAM:41a1e5e7-67b1-48e1-944a-17da91d68b1e:|GPU:334c751e-aa44-438d-9777-8db96275aa0e:5a03e672-cb10-42c6-84bc-075e72a2985f|PSU:19c255bd-3aeb-4258-9ec0-fe86adce6f3b:|CASE:64e04a3b-ec51-41b4-8a99-96771a3ffb18:|CPU_COOLER:33415039-593f-446d-acfa-fe8d020f2436:|SSD_BOOT:80ebbeed-9e72-41ef-9355-c9befd902174:"
+        }
+      },
+      "archetypes": {
+        "out": 3,
+        "strategies": [
+          "PERFORMANCE",
+          "BALANCED",
+          "VALUE"
+        ],
+        "reason_codes": [],
+        "archetypes": [
+          {
+            "strategy_key": "PERFORMANCE",
+            "persisted_rank": 1,
+            "build_score": 65.25,
+            "total_price": 11996,
+            "compatibility_status": "PASS",
+            "explanation": null
+          },
+          {
+            "strategy_key": "BALANCED",
+            "persisted_rank": 2,
+            "build_score": 63.78,
+            "total_price": 11996,
+            "compatibility_status": "PASS",
+            "explanation": null
+          },
+          {
+            "strategy_key": "VALUE",
+            "persisted_rank": 3,
+            "build_score": 61.36,
+            "total_price": 11997,
+            "compatibility_status": "PASS",
+            "explanation": null
+          }
+        ]
+      },
+      "explanation": {
+        "count": 3,
+        "first_explanation": "Ranked 1: best weighted score 65.25; PASS compatibility; 11996 MAD of 12000 MAD budget; GPU PERFORMANCE dominant"
+      }
+    },
+    "cross_check": {
+      "expected_retention_out": 45,
+      "expected_assembly_builds": 25,
+      "expected_ranked": 25,
+      "expected_second_half_keys": [
+        "scenario_id",
+        "ranked",
+        "top_n",
+        "archetypes",
+        "reason_codes",
+        "explained",
+        "explanation_facts"
+      ],
+      "expected_strategies": [
+        "PERFORMANCE",
+        "BALANCED",
+        "VALUE"
+      ],
+      "expected_reason_codes": null,
+      "matches_fixture_filter_result": true
+    }
+  },
+  {
+    "id": "S14",
+    "query": {
+      "use_case": "WORKSTATION",
+      "budget_amount": 12000,
+      "currency": "MAD",
+      "resolution": "1080p",
+      "priority": 3,
+      "scoring_model": "launch-v2",
+      "required_roles": [
+        "CPU",
+        "MOTHERBOARD",
+        "RAM",
+        "GPU",
+        "PSU",
+        "CASE",
+        "CPU_COOLER",
+        "SSD_BOOT"
+      ]
+    },
+    "caps": {
+      "candidate_caps": {
+        "top_k_per_role": 5,
+        "max_builds_per_query": 25,
+        "max_builds_per_pair": 2,
+        "top_k_by_role": {
+          "CPU": 10
+        }
+      },
+      "apply_archetype_objectives": true
+    },
+    "derived": {
+      "gpu_policy": "REQUIRED",
+      "role_targets": {
+        "CPU": {
+          "target": 2880,
+          "ceiling": 5760
+        },
+        "GPU": {
+          "target": 3000,
+          "ceiling": 6000
+        },
+        "PSU": {
+          "target": 840.0000000000001,
+          "ceiling": 1680.0000000000002
+        },
+        "RAM": {
+          "target": 1440,
+          "ceiling": 2880
+        },
+        "CASE": {
+          "target": 840.0000000000001,
+          "ceiling": 1680.0000000000002
+        },
+        "SSD_BOOT": {
+          "target": 960,
+          "ceiling": 1920
+        },
+        "CPU_COOLER": {
+          "target": 600,
+          "ceiling": 1200
+        },
+        "MOTHERBOARD": {
+          "target": 1200,
+          "ceiling": 2400
+        }
+      },
+      "vram_floor_gb": 8,
+      "archetype_objectives": {
+        "VALUE": 0.2,
+        "BALANCED": 0.4,
+        "PERFORMANCE": 0.4
+      }
+    },
+    "stages": {
+      "pool_after_offer_selection": 114,
+      "filter": {
+        "verdicts": 114,
+        "by_status": {
+          "PASS": 94,
+          "UNKNOWN": 18,
+          "REJECT": 2
+        },
+        "by_role_status": {
+          "CPU:PASS": 19,
+          "CPU:UNKNOWN": 3,
+          "GPU:PASS": 16,
+          "GPU:UNKNOWN": 6,
+          "GPU:REJECT": 2,
+          "MOTHERBOARD:PASS": 6,
+          "MOTHERBOARD:UNKNOWN": 5,
+          "RAM:PASS": 10,
+          "SSD_BOOT:PASS": 17,
+          "PSU:UNKNOWN": 2,
+          "PSU:PASS": 9,
+          "CASE:PASS": 10,
+          "CPU_COOLER:PASS": 7,
+          "CPU_COOLER:UNKNOWN": 2
+        },
+        "rejected_reasons": {
+          "GPU:GPU_TOO_THICK": 2
+        }
+      },
+      "excluded_cpu_ids": {
+        "count": null,
+        "excluded_candidate_verdicts": null
+      },
+      "candidate_scores": {
+        "count": 114,
+        "range": [
+          40,
+          75.4
+        ]
+      },
+      "retention": {
+        "in": 114,
+        "eligible_before_k": 112,
+        "out": 45,
+        "by_role_out": {
+          "CPU": 10,
+          "GPU": 5,
+          "MOTHERBOARD": 5,
+          "RAM": 5,
+          "SSD_BOOT": 5,
+          "PSU": 5,
+          "CASE": 5,
+          "CPU_COOLER": 5
+        },
+        "by_status_out": {
+          "PASS": 39,
+          "UNKNOWN": 6
+        },
+        "dropped_eligible_not_retained": 67,
+        "dropped_eligible_by_role": {
+          "CPU": 12,
+          "GPU": 17,
+          "MOTHERBOARD": 6,
+          "RAM": 5,
+          "SSD_BOOT": 12,
+          "PSU": 6,
+          "CASE": 5,
+          "CPU_COOLER": 4
+        },
+        "retained_top_score_by_role": {
+          "CPU": 10,
+          "GPU": 5,
+          "MOTHERBOARD": 5,
+          "RAM": 5,
+          "SSD_BOOT": 5,
+          "PSU": 5,
+          "CASE": 5,
+          "CPU_COOLER": 5
+        }
+      },
+      "budget_floor": {
+        "cheapest_total": 4277,
+        "currency": "MAD",
+        "budget_amount": 12000,
+        "within_budget": true,
+        "cheapest_by_role": {
+          "CPU": 899,
+          "GPU": 3200,
+          "MOTHERBOARD": 582,
+          "RAM": 399,
+          "SSD_BOOT": 599,
+          "PSU": 599,
+          "CASE": 849,
+          "CPU_COOLER": 350
+        },
+        "missing_roles": []
+      },
+      "assembly": {
+        "builds_out": 25,
+        "distinct_pairs": 13,
+        "max_builds_per_pair_observed": 2,
+        "builds_with_omitted_gpu": 0,
+        "max_builds_per_query_cap": 25,
+        "max_builds_per_pair_cap": 2,
+        "price_range": [
+          11696,
+          11999
+        ],
+        "within_budget": true
+      },
+      "build_scores": {
+        "count": 25,
+        "range": [
+          45.915755627009645,
+          65.00836012861737
+        ],
+        "contributions_count": 25
+      },
+      "ranking": {
+        "ranked_out": 25,
+        "top_n_out": 10,
+        "statuses": {
+          "PASS": 8,
+          "UNKNOWN": 17
+        },
+        "first": {
+          "rank": 1,
+          "build_score": 65.01,
+          "total_price": 11897,
+          "status": "PASS",
+          "signature": "CPU:d21d5d2e-37c3-4397-80a0-1c1910c4c67b:|MOTHERBOARD:fed0f38a-a5d8-47c5-bd80-36e7896ea347:|RAM:41a1e5e7-67b1-48e1-944a-17da91d68b1e:|GPU:334c751e-aa44-438d-9777-8db96275aa0e:5a03e672-cb10-42c6-84bc-075e72a2985f|PSU:19c255bd-3aeb-4258-9ec0-fe86adce6f3b:|CASE:64e04a3b-ec51-41b4-8a99-96771a3ffb18:|CPU_COOLER:33415039-593f-446d-acfa-fe8d020f2436:|SSD_BOOT:1355a4ae-6847-44ad-a210-a8977fbfaf56:"
+        }
+      },
+      "archetypes": {
+        "out": 3,
+        "strategies": [
+          "BALANCED",
+          "PERFORMANCE",
+          "VALUE"
+        ],
+        "reason_codes": [],
+        "archetypes": [
+          {
+            "strategy_key": "BALANCED",
+            "persisted_rank": 1,
+            "build_score": 65.01,
+            "total_price": 11897,
+            "compatibility_status": "PASS",
+            "explanation": null
+          },
+          {
+            "strategy_key": "PERFORMANCE",
+            "persisted_rank": 2,
+            "build_score": 63.78,
+            "total_price": 11996,
+            "compatibility_status": "PASS",
+            "explanation": null
+          },
+          {
+            "strategy_key": "VALUE",
+            "persisted_rank": 3,
+            "build_score": 60.73,
+            "total_price": 11897,
+            "compatibility_status": "PASS",
+            "explanation": null
+          }
+        ]
+      },
+      "explanation": {
+        "count": 3,
+        "first_explanation": "Ranked 1: best weighted score 65.01; PASS compatibility; 11897 MAD of 12000 MAD budget; GPU PERFORMANCE dominant"
+      }
+    },
+    "cross_check": {
+      "expected_retention_out": 45,
+      "expected_assembly_builds": 25,
+      "expected_ranked": 25,
+      "expected_second_half_keys": [
+        "scenario_id",
+        "ranked",
+        "top_n",
+        "archetypes",
+        "reason_codes",
+        "explained",
+        "explanation_facts"
+      ],
+      "expected_strategies": [
+        "BALANCED",
+        "PERFORMANCE",
+        "VALUE"
+      ],
+      "expected_reason_codes": null,
+      "matches_fixture_filter_result": true
+    }
+  },
+  {
+    "id": "S19",
+    "query": {
+      "use_case": "OFFICE",
+      "budget_amount": 10000,
+      "currency": "MAD",
+      "resolution": null,
+      "priority": 3,
+      "scoring_model": "launch-v2",
+      "required_roles": [
+        "CPU",
+        "MOTHERBOARD",
+        "RAM",
+        "GPU",
+        "PSU",
+        "CASE",
+        "CPU_COOLER",
+        "SSD_BOOT"
+      ]
+    },
+    "caps": {
+      "candidate_caps": {
+        "top_k_per_role": 5,
+        "max_builds_per_query": 25,
+        "max_builds_per_pair": 2,
+        "top_k_by_role": {
+          "CPU": 10
+        }
+      },
+      "apply_archetype_objectives": true
+    },
+    "derived": {
+      "gpu_policy": "IGPU_ALLOWED",
+      "role_targets": {
+        "CPU": {
+          "target": 2200,
+          "ceiling": 4400
+        },
+        "GPU": {
+          "target": 1000,
+          "ceiling": 2000
+        },
+        "PSU": {
+          "target": 900,
+          "ceiling": 1800
+        },
+        "RAM": {
+          "target": 1000,
+          "ceiling": 2000
+        },
+        "CASE": {
+          "target": 1100,
+          "ceiling": 2200
+        },
+        "SSD_BOOT": {
+          "target": 1000,
+          "ceiling": 2000
+        },
+        "CPU_COOLER": {
+          "target": 500,
+          "ceiling": 1000
+        },
+        "MOTHERBOARD": {
+          "target": 1200,
+          "ceiling": 2400
+        }
+      },
+      "vram_floor_gb": null,
+      "archetype_objectives": {
+        "VALUE": 0.4,
+        "BALANCED": 0.4,
+        "PERFORMANCE": 0.2
+      }
+    },
+    "stages": {
+      "pool_after_offer_selection": 114,
+      "filter": {
+        "verdicts": 114,
+        "by_status": {
+          "PASS": 94,
+          "UNKNOWN": 18,
+          "REJECT": 2
+        },
+        "by_role_status": {
+          "CPU:PASS": 19,
+          "CPU:UNKNOWN": 3,
+          "GPU:PASS": 16,
+          "GPU:UNKNOWN": 6,
+          "GPU:REJECT": 2,
+          "MOTHERBOARD:PASS": 6,
+          "MOTHERBOARD:UNKNOWN": 5,
+          "RAM:PASS": 10,
+          "SSD_BOOT:PASS": 17,
+          "PSU:UNKNOWN": 2,
+          "PSU:PASS": 9,
+          "CASE:PASS": 10,
+          "CPU_COOLER:PASS": 7,
+          "CPU_COOLER:UNKNOWN": 2
+        },
+        "rejected_reasons": {
+          "GPU:GPU_TOO_THICK": 2
+        }
+      },
+      "excluded_cpu_ids": {
+        "count": 12,
+        "excluded_candidate_verdicts": 12
+      },
+      "candidate_scores": {
+        "count": 114,
+        "range": [
+          40,
+          75.4
+        ]
+      },
+      "retention": {
+        "in": 114,
+        "eligible_before_k": 100,
+        "out": 45,
+        "by_role_out": {
+          "CPU": 10,
+          "GPU": 5,
+          "MOTHERBOARD": 5,
+          "RAM": 5,
+          "SSD_BOOT": 5,
+          "PSU": 5,
+          "CASE": 5,
+          "CPU_COOLER": 5
+        },
+        "by_status_out": {
+          "PASS": 41,
+          "UNKNOWN": 4
+        },
+        "dropped_eligible_not_retained": 55,
+        "dropped_eligible_by_role": {
+          "GPU": 17,
+          "MOTHERBOARD": 6,
+          "RAM": 5,
+          "SSD_BOOT": 12,
+          "PSU": 6,
+          "CASE": 5,
+          "CPU_COOLER": 4
+        },
+        "retained_top_score_by_role": {
+          "CPU": 10,
+          "GPU": 5,
+          "MOTHERBOARD": 5,
+          "RAM": 5,
+          "SSD_BOOT": 5,
+          "PSU": 5,
+          "CASE": 5,
+          "CPU_COOLER": 5
+        }
+      },
+      "budget_floor": {
+        "cheapest_total": 4777,
+        "currency": "MAD",
+        "budget_amount": 10000,
+        "within_budget": true,
+        "cheapest_by_role": {
+          "CPU": 1399,
+          "GPU": 3200,
+          "MOTHERBOARD": 582,
+          "RAM": 399,
+          "SSD_BOOT": 599,
+          "PSU": 599,
+          "CASE": 849,
+          "CPU_COOLER": 350
+        },
+        "missing_roles": []
+      },
+      "assembly": {
+        "builds_out": 20,
+        "distinct_pairs": 10,
+        "max_builds_per_pair_observed": 2,
+        "builds_with_omitted_gpu": 20,
+        "max_builds_per_query_cap": 25,
+        "max_builds_per_pair_cap": 2,
+        "price_range": [
+          9077,
+          9998
+        ],
+        "within_budget": true
+      },
+      "build_scores": {
+        "count": 20,
+        "range": [
+          55.142372881355925,
+          66.99736346516009
+        ],
+        "contributions_count": 20
+      },
+      "ranking": {
+        "ranked_out": 20,
+        "top_n_out": 10,
+        "statuses": {
+          "PASS": 9,
+          "UNKNOWN": 11
+        },
+        "first": {
+          "rank": 1,
+          "build_score": 67,
+          "total_price": 9248,
+          "status": "PASS",
+          "signature": "CPU:246239d4-a556-4530-a4a8-c2ed0bf31640:|MOTHERBOARD:fed0f38a-a5d8-47c5-bd80-36e7896ea347:|RAM:41a1e5e7-67b1-48e1-944a-17da91d68b1e:|GPU::|PSU:19c255bd-3aeb-4258-9ec0-fe86adce6f3b:|CASE:68dbea22-fbbb-44f9-aff9-868c5cc011a3:|CPU_COOLER:a3d6ad99-6985-4950-9ba9-c93afa23c9ce:|SSD_BOOT:66f73b8a-083c-4220-9805-f434f261efe2:"
+        }
+      },
+      "archetypes": {
+        "out": 3,
+        "strategies": [
+          "BALANCED",
+          "VALUE",
+          "PERFORMANCE"
+        ],
+        "reason_codes": [],
+        "archetypes": [
+          {
+            "strategy_key": "BALANCED",
+            "persisted_rank": 1,
+            "build_score": 67,
+            "total_price": 9248,
+            "compatibility_status": "PASS",
+            "explanation": null
+          },
+          {
+            "strategy_key": "VALUE",
+            "persisted_rank": 2,
+            "build_score": 65.99,
+            "total_price": 9996,
+            "compatibility_status": "PASS",
+            "explanation": null
+          },
+          {
+            "strategy_key": "PERFORMANCE",
+            "persisted_rank": 3,
+            "build_score": 64.83,
+            "total_price": 9998,
+            "compatibility_status": "PASS",
+            "explanation": null
+          }
+        ]
+      },
+      "explanation": {
+        "count": 3,
+        "first_explanation": "Ranked 1: best weighted score 67; PASS compatibility; 9248 MAD of 10000 MAD budget; SSD_BOOT PERFORMANCE dominant"
+      }
+    },
+    "cross_check": {
+      "expected_retention_out": 45,
+      "expected_assembly_builds": 20,
+      "expected_ranked": 20,
+      "expected_second_half_keys": [
+        "scenario_id",
+        "ranked",
+        "top_n",
+        "archetypes",
+        "reason_codes",
+        "explained",
+        "explanation_facts"
+      ],
+      "expected_strategies": [
+        "BALANCED",
+        "VALUE",
+        "PERFORMANCE"
+      ],
+      "expected_reason_codes": null,
+      "matches_fixture_filter_result": true
+    }
+  }
+]
