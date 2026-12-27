@@ -23,7 +23,6 @@ behavior: read its source first.
   and captured golden outputs only through their owning workflows.
 - Shared cross-layer long or generated documents: follow the reading rules in root `AGENTS.md` §2.
   If the task changes a file, read every affected section.
-- If the task changes a file, read every affected section.
 
 ## Tests to run
 

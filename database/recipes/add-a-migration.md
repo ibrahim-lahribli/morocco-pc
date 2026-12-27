@@ -75,7 +75,7 @@ Verify:
 npm run gen:schema                              # regenerates both generated docs
 npm run verify:docs                             # migrations-contiguous must stay PASS
 node scripts/run-migrations.js --check          # no pending migrations (ledger gate)
-npm run verify:replay -- --test-db --reference=test   # fresh replay vs the TEST branch: 0 drift
+npm run verify:replay -- --reference=test   # fresh replay vs the TEST branch: 0 drift
 npm run test:unit                               # 0 failures
 ```
 

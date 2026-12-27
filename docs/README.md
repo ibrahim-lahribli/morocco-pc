@@ -37,11 +37,14 @@ lockfile, `.github/workflows/web.yml`; docs in `apps/web/docs/`). See
 | Offer ingestion | `apps/offer-ingestion/` | [`../apps/offer-ingestion/README.md`](../apps/offer-ingestion/README.md) | [`../apps/offer-ingestion/AGENTS.md`](../apps/offer-ingestion/AGENTS.md) | [`../apps/offer-ingestion/docs/PIPELINE_DESIGN.md`](../apps/offer-ingestion/docs/PIPELINE_DESIGN.md) (historical design record + current status) | [`../apps/offer-ingestion/docs/recipes/import-offers.md`](../apps/offer-ingestion/docs/recipes/import-offers.md) | `test:ingestion`, three offer gates | — |
 | Database | `database/` | [`../database/README.md`](../database/README.md) | [`../database/AGENTS.md`](../database/AGENTS.md) | `database/migrations/*.sql` (the schema) | [`../database/recipes/`](../database/recipes/) | `run-migrations.js`, `verify:replay`, `seed` | `docs/SCHEMA_REFERENCE.md`, `docs/DATA_STATE.md` (generated — do not edit) |
 | Frontend | `apps/web/` | [`../apps/web/docs/README.md`](../apps/web/docs/README.md) | [`../apps/web/AGENTS.md`](../apps/web/AGENTS.md), [`../apps/web/docs/AGENT_RULES.md`](../apps/web/docs/AGENT_RULES.md) | [`ARCHITECTURE.md`](../apps/web/docs/ARCHITECTURE.md), [`STATES_AND_ERRORS.md`](../apps/web/docs/STATES_AND_ERRORS.md), [`UI_RULES.md`](../apps/web/docs/UI_RULES.md), [`SEO_GEO.md`](../apps/web/docs/SEO_GEO.md), [`OPEN_POINTS.md`](../apps/web/docs/OPEN_POINTS.md) | — | own typecheck/build; `check:api-types` contract-drift gate | own manifest, lockfile and `.github/workflows/web.yml` |
-| Scripts | `scripts/` | — | [`../scripts/AGENTS.md`](../scripts/AGENTS.md) | root `package.json` scripts and the owning layer's `AGENTS.md` | — | matching `node --test scripts/lib/<name>.test.js`; full `test:scripts` only for shared tooling | — |
+| Scripts | `scripts/` | [`../scripts/README.md`](../scripts/README.md) | [`../scripts/AGENTS.md`](../scripts/AGENTS.md) | root `package.json` scripts and the owning layer's `AGENTS.md` | — | matching `node --test scripts/lib/<name>.test.js`; full `test:scripts` only for shared tooling | — |
 
 `docs/ownership.json` is the machine-readable form of this map; `scripts/check-doc-links.js` and
 `npm run verify:docs` fail when an active document is missing from it or its links do not resolve. The checker resolves Markdown link targets only: a path written inside a backtick span, an anchor, a reference-style link or a non-Markdown file is not read, and a link to a redirect stub resolves, so a stale backticked citation is not caught.
 Generated documents are marked `generated: true` there and carry the `GENERATED FILE` banner.
+`test/export-surface.json` (in `packages/recommendation-core/` and `packages/recommendation-runtime/`)
+is hand-maintained, not generated: update it in the same commit only when an approved public-surface
+change adds or removes an export.
 Frontend documents live under `apps/web/docs/` and are intentionally outside `docs/ownership.json`
 and the link checker (the frontend tree is excluded); their index is
 [`../apps/web/docs/README.md`](../apps/web/docs/README.md).
@@ -70,7 +73,7 @@ and the link checker (the frontend tree is excluded); their index is
 
 ## 5. Generated documents
 
-Four documents are generated; never hand-edit them:
+Five documents are generated; never hand-edit them:
 
 | Document | Generator | Freshness / check |
 |---|---|---|
@@ -78,6 +81,7 @@ Four documents are generated; never hand-edit them:
 | [`DATA_STATE.md`](DATA_STATE.md) | `npm run gen:schema` (`scripts/gen-schema-reference.js`) | same generator; `verify:docs` checks the banner offline |
 | [`DECISION_INDEX.md`](DECISION_INDEX.md) | `npm run gen:decisions` (`scripts/gen-decision-index.js`) | `node scripts/gen-decision-index.js --check` (DB-free; also run by `verify:docs`) |
 | [`openapi.json`](openapi.json) | `npm run export:openapi` (`apps/api/scripts/export-openapi.js`) | `apps/api/test/unit/openapi-docs.test.js` in `npm run test:api` fails if stale |
+| [`apps/web/lib/api/schema.d.ts`](../apps/web/lib/api/schema.d.ts) | `cd apps/web && npm run gen:api-types` (`apps/web/scripts/check-api-types.mjs --write`) | `cd apps/web && npm run check:api-types` (also in `.github/workflows/web.yml`) fails if stale |
 
 ## 6. Operations and recipes index
 
@@ -164,8 +168,11 @@ After changing docs, run:
 node scripts/verify-docs.js --offline
 npm run check:doc-links
 node scripts/gen-decision-index.js --check
-npm run test:scripts
 ```
+
+A docs-only change does not require the full `npm run test:scripts` suite. Run the matching
+`node --test scripts/lib/<name>.test.js` only if the change also touches a script or script library
+that reads the document.
 
 When a document moves, add or update its `docs/ownership.json` entry and the redirect table here
 in the same change. Leave a pointer stub at the old path only while an active link, code, script,

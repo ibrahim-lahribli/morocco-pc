@@ -184,6 +184,56 @@ the verdict. The in-tree frontend consumer is `apps/web/` (PR #103, merge `59a8b
 V1 was removed 2026-12-04 (archived at tag `archive/web-v1-final`); V2 was archived off-repo and was
 never on `master`.
 
+### The API contract workflow
+
+This is the one procedure for changing the published HTTP contract. It is reconstructed from the
+scripts and gates in the tree at `462eacd` (2026-12-26). **No script bumps the version and no gate
+records an approval in the repository** — those steps are manual and are marked UNVERIFIED where
+they rely on review rather than a check.
+
+1. **Change the API and bump the version (manual).** Change the route/schema code under
+   `apps/api/src/**` and its tests. Bump the version in `apps/api/src/app.js` (the served
+   `version` and its header comment) and in `apps/api/scripts/lib/openapi-examples.js`, plus the
+   version assertions in `apps/api/test/unit/contract.test.js`, `openapi-docs.test.js`,
+   `openapi-snapshot.test.js` and `apps/api/test/db/contract.db.test.js`. Use the compatibility
+   rules below to pick the number
+   (additive → minor, breaking → major). There is no version-bump script; verify with the
+   API test suite.
+2. **Regenerate the authoritative wire contract.** Rename the single file to
+   `contract/openapi-<major>.<minor>.<patch>.json` (delete the previous version; `check:contract`
+   fails on a second copy). Two tests hard-code the old filename and must be updated to the new
+   one: `CONTRACT_PATH` in `apps/api/test/unit/status-reachability.test.js` and `SNAPSHOT_PATH` in
+   `apps/api/test/unit/openapi-snapshot.test.js`. Then write the served document with the
+   regeneration command in `apps/api/test/unit/openapi-snapshot.test.js`'s header (it injects
+   `GET /v1/docs/json` and writes the response body plus a trailing newline; update the filename
+   in that command too). Never hand-edit it; the snapshot test byte-compares it with what the API
+   serves.
+3. **Check compatibility and obtain approval.** Run
+   `node scripts/check-openapi-compatibility.js --base=origin/master`. The baseline comes from
+   that Git ref, never a second committed file; ADDITIVE and NEUTRAL pass, and an unapproved
+   BREAKING change fails. An approved breaking change runs with both `--allow-breaking` and a
+   reviewed `--approval-note="<who approved it and why>"`; a bare flag is refused and the note is
+   printed with the verdict. **UNVERIFIED:** no committed approval ledger or gate exists — the
+   approval is the reviewed note in the PR/CI log, not a machine-checked record.
+4. **Regenerate the standalone document.** Run `npm run export:openapi`
+   (`apps/api/scripts/export-openapi.js`), which writes root `docs/openapi.json` from the served
+   app plus `apps/api/scripts/lib/openapi-docs.js`. `apps/api/test/unit/openapi-docs.test.js` in
+   `npm run test:api` fails if it is stale. Never hand-edit it.
+5. **Regenerate the frontend types.** From `apps/web/`, run `npm run gen:api-types`
+   (`apps/web/scripts/check-api-types.mjs --write`) to rewrite `apps/web/lib/api/schema.d.ts`
+   from the contract. If the version or a path changed, also update `EXPECTED_VERSION` and the
+   contract path in that script and the allowlist in `apps/web/lib/api/paths.ts` (see
+   `apps/web/docs/AGENT_RULES.md` §4.3). Never hand-edit `schema.d.ts`.
+6. **Run the gates.** `npm run test:api` (snapshot, docs freshness, coverage and contract unit
+   tests), `npm run check:contract`,
+   `node scripts/check-openapi-compatibility.js --base=origin/master`,
+   `node --test scripts/lib/openapi-contract.test.js scripts/lib/openapi-compat.test.js scripts/lib/openapi-compat-cli.test.js`,
+   and `cd apps/web && npm run check:api-types && npm run typecheck && npm run test:unit`. CI runs
+   `test:api`, `check:contract` and the compatibility gate in `unit-and-docs`; the web workflow
+   runs `check:api-types` on `apps/web/**` and `contract/**`.
+7. **Update the prose.** Update route/version prose in this file (and
+   `docs/openapi-findings.md` only if a finding is affected).
+
 ### Compatibility is directional
 
 The classifier does not ask "did the document change?". It asks two different

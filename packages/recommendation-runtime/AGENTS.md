@@ -31,8 +31,8 @@ Pure logic lives in `@morocco-pc/recommendation-core`. The loader/transaction co
   section.
 - Large tests and helpers: `test/composite-lifecycle.test.js`, `test/boundary-scanner.js`,
   `test/composite-lifecycle-scanner.js`, `test/transaction-behavior.test.js`,
-  `test/boundary.test.js`, `test/golden/loaders.test.js`, `test/golden/loader-identity.js`, and
-  the legacy runtime tests `src/recommendation/orchestrator/run.test.js`, `full-run.test.js`,
+  `test/boundary.test.js`, the loader tests in the repository-root `test/golden/`
+  (`test/golden/loaders.test.js`, `test/golden/loader-identity.js`), and the legacy runtime tests `src/recommendation/orchestrator/run.test.js`, `full-run.test.js`,
   `commit.test.js`, `swap-commit.test.js`, `swap-preview.test.js`,
   `src/recommendation/filtering/context-loader.test.js`,
   `src/recommendation/persistence/persist-rejections.test.js` and
@@ -50,7 +50,7 @@ Pure logic lives in `@morocco-pc/recommendation-core`. The loader/transaction co
   `npm run test:api`, `npm run lint:boundaries` (or `cd packages/recommendation-runtime && npm test`
   for the package suite only).
 - Loaders, persistence or SQL behavior: also the DB suites `npm run test:api:db`,
-  `npm run test:loaders:ephemeral` and
+  `npm run test:loaders:ephemeral` (loads the repository-root `test/golden/loaders.test.js`) and
   `npm run eval:scenarios -- --model=launch-v2@2.5.0 --no-baseline --no-volatile`, in CI or on a
   disposable database only (never the shared database).
 - Package manifest, `src/index.js` or exports-map changes: also
