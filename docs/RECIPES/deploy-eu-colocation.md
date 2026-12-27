@@ -795,7 +795,7 @@ model pin, statements per phase, ms per phase, ms per round trip, and the four H
 
    ```bash
    git commit -m "P1 Sprint 1: co-locate the API with an EU database and record the before/after" \
-     -- fly.toml scripts/check-target-parity.js scripts/lib/target-parity.js \
+     -- scripts/check-target-parity.js scripts/lib/target-parity.js \
         scripts/lib/target-parity.test.js scripts/check-origin-readiness.js \
         scripts/lib/origin-readiness.js scripts/lib/origin-readiness.test.js \
         scripts/lib/origin-readiness-cli.test.js database/migration-applies.jsonl \
@@ -807,10 +807,14 @@ model pin, statements per phase, ms per phase, ms per round trip, and the four H
 
 ## 11. Rollback
 
+**The Fly commands in this table are Fly-only historical instructions. They do not apply to Render,
+the recommended host. The Render rollback procedure is not documented in the repository and remains
+UNVERIFIED.** The Neon project and migration rows are host-agnostic.
+
 | What | How | When |
 |---|---|---|
-| The deployed API | `fly apps destroy morocco-pc-api` (destroys the app and its machines; secrets go with it) | bad deploy, or after the sprint's numbers are recorded |
-| The app's database credentials | `fly secrets set DATABASE_URL="$TARGET_DATABASE_URL"` then `fly deploy`; the rotated-role check then reports `FAIL` naming `neondb_owner`, which is the rollback landing (§8.5) | a role credential that is wrong, leaked, or missing a grant |
+| The deployed API | `fly apps destroy morocco-pc-api` (destroys the app and its machines; secrets go with it) — Fly history only | bad deploy, or after the sprint's numbers are recorded |
+| The app's database credentials | `fly secrets set DATABASE_URL="$TARGET_DATABASE_URL"` then `fly deploy`; the rotated-role check then reports `FAIL` naming `neondb_owner`, which is the rollback landing (§8.5) — Fly history only | a role credential that is wrong, leaked, or missing a grant |
 | The Neon project | Console → Project → Delete; the `pre-p1-replay` branch is inside it and goes with it | only after the parity table and the measurement are recorded |
 | A half-applied migration set | none needed: the ledger resumes at the pending tail | re-run the runner with the same `--restore-point` |
 
