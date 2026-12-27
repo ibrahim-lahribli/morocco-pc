@@ -104,6 +104,12 @@ const {
   SwapCommitResponseSchema,
   ErrorResponseSchema,
 } = require('../contracts');
+const {
+  toNumberOrNull,
+  toIsoOrNull,
+  fieldError,
+  priceStatusForOfferClasses,
+} = require('./helpers');
 
 const POST_RATE_LIMIT = Object.freeze({ max: 30, timeWindow: '1 minute' });
 const GET_RATE_LIMIT = Object.freeze({ max: 120, timeWindow: '1 minute' });
@@ -144,15 +150,6 @@ const RANK_RE = /^[1-9][0-9]*$/;
 
 /** The one role whose candidates are variant-keyed (Engine 2B/2C identity). */
 const GPU_ROLE = 'GPU';
-
-/** pg returns NUMERIC as a string; a missing value stays null, never 0. */
-function toNumberOrNull(value) {
-  if (value === null || value === undefined || value === '') {
-    return null;
-  }
-  const numeric = typeof value === 'number' ? value : Number(value);
-  return Number.isFinite(numeric) ? numeric : null;
-}
 
 /**
  * A TEXT column as a string, or null when it was not recorded. A non-string can
@@ -197,18 +194,6 @@ async function resolveCatalogVersion(app, request, client) {
     request.log.warn({ err: error }, 'catalog version unavailable - request reuse is disabled for this pass');
     return null;
   }
-}
-
-/** Normalize a timestamp (Date or string) to an ISO string, or null. */
-function toIsoOrNull(value) {
-  if (value === null || value === undefined) {
-    return null;
-  }
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value.toISOString();
-  }
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
 }
 
 /**
@@ -344,12 +329,7 @@ function groupBuilds(rows) {
  * unknown provenance must never be advertised as verified.
  */
 function priceStatusFor(components) {
-  for (const component of components) {
-    if (component.offer_class !== 'VERIFIED') {
-      return 'indicative';
-    }
-  }
-  return 'verified';
+  return priceStatusForOfferClasses(components.map((component) => component.offer_class));
 }
 
 /**
@@ -542,15 +522,6 @@ function presentSwapPreview(source) {
     // when the digest is unavailable (resolveCatalogVersion).
     catalog_version: catalogVersion,
     engine_version: deployVersion,
-  };
-}
-
-/** 422 body for a value outside the advertised vocabulary. */
-function fieldError(field, message) {
-  return {
-    error: 'VALIDATION_ERROR',
-    message: 'Request validation failed',
-    details: [{ field, message }],
   };
 }
 
