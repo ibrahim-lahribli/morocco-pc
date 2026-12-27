@@ -262,3 +262,20 @@ These are the traps that have cost the most time; detail and evidence live in
   Citations of the old paths in the append-only decision log,
   `DEVELOPMENT_NOTES.md`, `docs/OPEN_GAPS.md` evidence and `docs/archive/**` are historical and
   deliberately left as written.
+
+## 10. Helpers and context
+
+**HELPERS**
+- Small fix or files already known: none.
+- Searching a large unfamiliar area: one "scout" only, with one narrow question and named folders. No other helper types.
+- Reviewing finished work: a separate fresh session, not the author.
+- More than one helper needs the owner's approval.
+- A task's HELPERS line overrides these defaults.
+
+**CONTEXT (main agent and helpers)**
+- Search first, then read only the matching lines.
+- Save long command output to a file and search it.
+- Don't echo full plans or reports into the chat.
+- Reuse earlier reports. Re-verify only what the task depends on.
+- One goal per session. On a second compaction, write a short handoff and stop.
+- End each task with: files read, commands run, helpers used, compactions.
