@@ -181,17 +181,16 @@ The alert renders inside `StepBody`; the hero (`:126-132`), `ShareBar` and `Shar
 render outside it. The user sees an error next to a share bar for a configuration that is no
 longer the one being fetched.
 
-### 4.3 A malformed response crashes the render
+### 4.3 A malformed response degrades to an empty state
 
-`normalizeBuilds(data.builds)` runs in a `useMemo` (`:113-116`), outside the fetch's `try`. Inside
-`normalizeBuilds`, `build.components.map` (`lib/api/views.ts:114`) throws when `components` is
-absent, and `builds.map` (`:111`) throws when `builds` is not an array. The throw now reaches
-`app/error.tsx`, which renders `Service indisponible` with the production digest and a retry that
-re-runs the server render (`error.tsx:60-73`) — proven at `e2e/error-states.spec.ts:97-121`. Before
-this change there was no boundary and the throw reached Next's default error page.
-
-Step 2 calls the same function inside its `try` (`step2-content.tsx:130`), so the same shape error
-is caught at `:138` and rendered as `Serveur injoignable.` — a network label for a data error.
+`normalizeBuilds(data.builds)` defends against malformed API shapes (R-48 M-06): `lib/api/views.ts`
+returns `[]` when `builds` is not an array, renders a build with zero components when `components`
+is absent or not an array, and skips build or component entries it cannot read. A shape error
+therefore no longer throws from the `useMemo` (`:113-116`) into `app/error.tsx`: a malformed
+payload is shown as the no-build state on step 3, and step 2 receives an empty build list instead
+of reporting `Serveur injoignable.`. Regression tests live in `test/api-views.test.mjs`.
+`app/error.tsx` still renders `Service indisponible` with the production digest for other render
+throws (`error.tsx:60-73`).
 
 
 ## 5. The share route — `/c/[id]`

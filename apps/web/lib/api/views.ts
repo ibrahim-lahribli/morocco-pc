@@ -66,6 +66,18 @@ function roleLabel(role: string): string {
   return ROLE_LABELS[role] ?? role;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isComponent(value: unknown): value is ApiComponent {
+  return (
+    isRecord(value) &&
+    typeof value.role === "string" &&
+    typeof value.name === "string"
+  );
+}
+
 function componentView(component: ApiComponent): BuildComponentView {
   return {
     role: component.role,
@@ -106,21 +118,29 @@ function isKnownKey(key: string | null | undefined): key is StrategyKey {
  * Rule A: identify builds by `strategy_key` only. Known keys keep the fixed
  * BALANCED, PERFORMANCE, VALUE order; a null or unknown key sorts last with a
  * neutral label, no badge and no delta.
+ *
+ * Malformed payloads never throw (R-48 M-06): a non-array `builds` is an empty
+ * list, a build whose `components` is absent or not an array renders with zero
+ * components, and build or component entries that cannot be read are skipped.
  */
-export function normalizeBuilds(builds: ApiBuild[]): BuildView[] {
-  const views = builds.map((build) => {
+export function normalizeBuilds(builds: unknown): BuildView[] {
+  if (!Array.isArray(builds)) return [];
+  const views = builds.filter(isRecord).map((build) => {
     const key = typeof build.strategy_key === "string" ? build.strategy_key : null;
     const known = isKnownKey(key);
-    const components = build.components.map(componentView);
+    const rawComponents = Array.isArray(build.components) ? build.components : [];
+    const components = rawComponents.filter(isComponent).map(componentView);
+    const strategyLabel =
+      typeof build.strategy_label === "string" ? build.strategy_label : null;
 
     return {
       key,
       label: known
-        ? (build.strategy_label ?? STRATEGY_LABELS[key])
-        : (build.strategy_label ?? NEUTRAL_STRATEGY_LABEL),
+        ? (strategyLabel ?? STRATEGY_LABELS[key])
+        : (strategyLabel ?? NEUTRAL_STRATEGY_LABEL),
       shortLabel: known
         ? STRATEGY_SHORT_LABELS[key]
-        : (build.strategy_label ?? NEUTRAL_STRATEGY_LABEL),
+        : (strategyLabel ?? NEUTRAL_STRATEGY_LABEL),
       description: known
         ? STRATEGY_DESCRIPTIONS_FOR[key]
         : NEUTRAL_STRATEGY_DESCRIPTION,
