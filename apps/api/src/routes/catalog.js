@@ -69,7 +69,12 @@ const {
   ErrorResponseSchema,
   DISCLAIMER,
 } = require('../contracts');
-const { toIsoOrNull, toNumberOrNull } = require('./presets');
+const {
+  toIsoOrNull,
+  toNumberOrNull,
+  fieldError,
+  priceStatusForOfferClasses,
+} = require('./helpers');
 
 const CATALOG_RATE_LIMIT = Object.freeze({ max: 120, timeWindow: '1 minute' });
 
@@ -152,7 +157,7 @@ function priceStatusFor(offers) {
   if (!Array.isArray(offers) || offers.length === 0) {
     return null;
   }
-  return offers.every((row) => offerClassFor(row) === 'VERIFIED') ? 'verified' : 'indicative';
+  return priceStatusForOfferClasses(offers.map(offerClassFor));
 }
 
 /**
@@ -323,15 +328,6 @@ function presentPriceHistory(snapshot, currency) {
     change_amount: hasTrend ? Number((last - first).toFixed(2)) : null,
     change_pct: hasTrend && first > 0 ? Number((((last - first) / first) * 100).toFixed(2)) : null,
     disclaimer: DISCLAIMER,
-  };
-}
-
-/** 422 body for a value the schema cannot range or enumerate. */
-function fieldError(field, message) {
-  return {
-    error: 'VALIDATION_ERROR',
-    message: 'Request validation failed',
-    details: [{ field, message }],
   };
 }
 

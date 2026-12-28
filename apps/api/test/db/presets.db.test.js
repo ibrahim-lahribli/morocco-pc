@@ -64,6 +64,7 @@ const engine = require('../../src/engine');
 const { STATEMENT_TIMEOUT_MS } = require('../../src/db');
 const { priceStatusFor } = require('../../src/routes/presets');
 const generator = require('../../../../scripts/generate-presets');
+const presetStore = require('../../../../scripts/lib/preset-store');
 
 const ENGINE_VERSION = 'db-test-sha';
 const CURRENCY = 'MAD';
@@ -227,7 +228,7 @@ async function queryRowsFor(db, queryIds) {
  * Insert a preset row for a key WITHOUT replacing an existing one, and return
  * the query id it wrote - or null when the key was already occupied.
  *
- * `repository.upsertPreset` is deliberately replace-idempotent
+ * `presetStore.upsertPreset` is deliberately replace-idempotent
  * (`ON CONFLICT ... DO UPDATE SET query_id = EXCLUDED.query_id`), which is right
  * for the generator and wrong for an ownership fixture: on a database that
  * already carries the key, an upsert would MOVE a preset this test does not own,
@@ -304,7 +305,7 @@ async function runOwnedCleanup(client, createdIds) {
  * successful. The failure was in the CLAIM, not the cleanup.
  */
 async function deleteCreatedPresets(client, createdIds) {
-  return repository.deletePresetByQueryId(client, createdIds);
+  return presetStore.deletePresetByQueryId(client, createdIds);
 }
 
 /**
@@ -374,19 +375,19 @@ test('the presets read derives status from real rows, and a superseded catalog v
       components: [{ productId, offerClass: 'SEED_UNVERIFIED' }],
     });
 
-    await repository.upsertPreset(client, {
+    await presetStore.upsertPreset(client, {
       useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_CURRENT, budgetAmount: 6000, queryId: noBuild,
     });
-    await repository.upsertPreset(client, {
+    await presetStore.upsertPreset(client, {
       useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_CURRENT, budgetAmount: 8000, queryId: verified,
     });
-    await repository.upsertPreset(client, {
+    await presetStore.upsertPreset(client, {
       useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_CURRENT, budgetAmount: 10000, queryId: indicative,
     });
-    await repository.upsertPreset(client, {
+    await presetStore.upsertPreset(client, {
       useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_SUPERSEDED, budgetAmount: 6000, queryId: superseded,
     });
-    await repository.upsertPreset(client, {
+    await presetStore.upsertPreset(client, {
       useCase: otherUseCase, currency: CURRENCY, catalogVersion: VERSION_CURRENT, budgetAmount: 6000, queryId: other,
     });
 
@@ -433,13 +434,13 @@ test('the presets read derives status from real rows, and a superseded catalog v
 
     // The key lookup the generator's SKIP stands on: exact on all four parts.
     assert.equal(
-      await repository.findPresetQueryId(client, {
+      await presetStore.findPresetQueryId(client, {
         useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_CURRENT, budgetAmount: 6000,
       }),
       noBuild
     );
     assert.equal(
-      await repository.findPresetQueryId(client, {
+      await presetStore.findPresetQueryId(client, {
         useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_UNKNOWN, budgetAmount: 6000,
       }),
       null
@@ -450,7 +451,7 @@ test('the presets read derives status from real rows, and a superseded catalog v
     // raising 23505. The pointer's abandoned pass is exactly what the generator's
     // skip check exists to prevent in normal operation, since nothing would then
     // reference it.
-    const replaced = await repository.upsertPreset(client, {
+    const replaced = await presetStore.upsertPreset(client, {
       useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_CURRENT, budgetAmount: 6000, queryId: listed,
     });
     assert.equal(replaced.queryId, listed);
@@ -466,7 +467,7 @@ test('the presets read derives status from real rows, and a superseded catalog v
 
     // Pruning a family down to the current version returns the passes it
     // superseded, so their dependent rows can be removed with them.
-    const pruned = await repository.deleteSupersededPresets(client, {
+    const pruned = await presetStore.deleteSupersededPresets(client, {
       useCase: 'GAMING', currency: CURRENCY, catalogVersion: VERSION_CURRENT, budgetAmount: 6000,
     });
     assert.deepEqual(pruned, [superseded]);
@@ -593,7 +594,7 @@ test('a generated ribbon is idempotent per key and is served by GET /v1/presets'
     writer = new Client({ ...getWriteTestDbUrl(), connectionTimeoutMillis: 15000 });
     await writer.connect();
 
-    assert.equal(await repository.findPresetQueryId(writer, key), null, 'the key is new before the run');
+    assert.equal(await presetStore.findPresetQueryId(writer, key), null, 'the key is new before the run');
     assert.equal(await presetRowsFor(writer, key), 0);
 
     const first = await generator.ensureKey(writer, key);
@@ -602,7 +603,7 @@ test('a generated ribbon is idempotent per key and is served by GET /v1/presets'
 
     // Recorded, and findable by the exact key - which is what makes the second
     // run a skip rather than a second pass.
-    assert.equal(await repository.findPresetQueryId(writer, key), first.queryId);
+    assert.equal(await presetStore.findPresetQueryId(writer, key), first.queryId);
     assert.equal(await presetRowsFor(writer, key), 1);
 
     // Served by the endpoint, at the version the route itself computed. This is
@@ -761,12 +762,12 @@ test('cleanup deletes only the rows this run created: a sibling budget in the sa
 
     // The row this run created is gone...
     assert.equal(await presetRowsFor(writer, mineKey), 0);
-    assert.equal(await repository.findPresetQueryId(writer, mineKey), null);
+    assert.equal(await presetStore.findPresetQueryId(writer, mineKey), null);
 
     // ...and the sibling, in the SAME scope, is untouched. A scope delete makes
     // this assertion fail, which is exactly the nightly's `36 !== 53`.
     assert.equal(await presetRowsFor(writer, siblingKey), 1, 'a sibling budget in the same scope must survive');
-    assert.equal(await repository.findPresetQueryId(writer, siblingKey), siblingQueryId);
+    assert.equal(await presetStore.findPresetQueryId(writer, siblingKey), siblingQueryId);
   } finally {
     // Corners are cleaned even on a failed assertion, through the SAME helper
     // the fixture uses: by id, each step independent of the last.
@@ -800,7 +801,7 @@ test('cleanup deletes only the rows this run created: a sibling budget in the sa
  * THE FIXTURE'S OTHER HALF: the key is ALREADY taken.
  *
  * The regression test above proves the cleanup is id-safe, but it used to create
- * its fixtures with `repository.upsertPreset` - replace-idempotent on purpose.
+ * its fixtures with `presetStore.upsertPreset` - replace-idempotent on purpose.
  * On a persistent TEST database that already carried either fixture key, the
  * fixture would have MOVED the existing pointer, and the cleanup would then have
  * deleted the row it had just moved: a preset the test never wrote, destroyed,
@@ -854,7 +855,7 @@ test('a fixture key that is already taken fails without touching the row that ow
     // ...the key still has exactly one row, pointing at the pre-existing pass...
     assert.equal(await presetRowsFor(writer, key), 1, 'the collision must neither add nor remove a row');
     assert.equal(
-      await repository.findPresetQueryId(writer, key),
+      await presetStore.findPresetQueryId(writer, key),
       plantedQueryId,
       'the pre-existing pointer is unchanged'
     );
@@ -871,7 +872,7 @@ test('a fixture key that is already taken fails without touching the row that ow
       'the fixture ids own no preset row, so nothing is deleted'
     );
     assert.equal(await presetRowsFor(writer, key), 1, 'the pre-existing preset survives the cleanup');
-    assert.equal(await repository.findPresetQueryId(writer, key), plantedQueryId);
+    assert.equal(await presetStore.findPresetQueryId(writer, key), plantedQueryId);
     assert.equal(await queryRowsFor(writer, [plantedQueryId]), 1, 'and so does its pass');
   } finally {
     const failures = [];
@@ -999,7 +1000,7 @@ test('a partial setup failure still removes the pass it already committed', asyn
 
     // And the owner this run never wrote is untouched: pointer and pass.
     assert.equal(await presetRowsFor(writer, foreignKey), 1, 'a preset this run did not write must survive');
-    assert.equal(await repository.findPresetQueryId(writer, foreignKey), foreignQueryId);
+    assert.equal(await presetStore.findPresetQueryId(writer, foreignKey), foreignQueryId);
     assert.equal(await queryRowsFor(writer, [foreignQueryId]), 1, 'and so must its pass');
     // The planted row is still there, so the count is what it was plus exactly
     // one: the cleanup removed its own row and nothing else anywhere.
