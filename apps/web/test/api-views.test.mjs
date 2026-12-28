@@ -81,6 +81,73 @@ test("rule A: 0, 1 and 2 builds are all representable", () => {
   assert.equal(buildForKey(two, "PERFORMANCE").key, "PERFORMANCE");
 });
 
+test("rule A: malformed builds shapes degrade to an empty view, never a throw", () => {
+  for (const malformed of [undefined, null, 42, "nope", {}, { builds: [] }]) {
+    assert.deepEqual(normalizeBuilds(malformed), []);
+  }
+
+  const views = normalizeBuilds([
+    { rank: 1, strategy_key: "BALANCED", total_price: 1000, compatibility_status: "PASS" },
+    { rank: 2, strategy_key: "VALUE", total_price: 2000, compatibility_status: "PASS", components: null },
+    { rank: 3, strategy_key: "PERFORMANCE", total_price: 3000, compatibility_status: "PASS", components: "bad" },
+  ]);
+  assert.equal(views.length, 3);
+  for (const view of views) {
+    assert.deepEqual(view.components, []);
+    assert.equal(view.count, 0);
+    assert.deepEqual(view.groups, []);
+  }
+  assert.equal(views[0].total, 1000);
+});
+
+test("rule A: unreadable build and component entries are skipped", () => {
+  const views = normalizeBuilds([
+    null,
+    42,
+    {
+      rank: 1,
+      strategy_key: "BALANCED",
+      strategy_label: 123,
+      total_price: 1000,
+      components: [
+        null,
+        7,
+        { role: "CPU" },
+        { role: "CPU", name: "A", price_used: 1000 },
+        { role: "GPU", name: "B", price_used: "bad" },
+      ],
+    },
+  ]);
+  assert.equal(views.length, 1);
+  assert.equal(views[0].label, "\u00c9quilibr\u00e9e");
+  assert.equal(views[0].count, 2);
+  assert.equal(views[0].total, 1000);
+  assert.equal(views[0].components[0].name, "A");
+  assert.equal(views[0].components[1].price, null);
+});
+
+test("rule A: arrays inside builds and components are not records", () => {
+  const views = normalizeBuilds([
+    [],
+    ["malformed"],
+    {
+      rank: 1,
+      strategy_key: "BALANCED",
+      total_price: 1000,
+      compatibility_status: "PASS",
+      components: [
+        [],
+        ["malformed"],
+        { role: "CPU", name: "A", price_used: 1000 },
+      ],
+    },
+  ]);
+  assert.equal(views.length, 1);
+  assert.equal(views[0].key, "BALANCED");
+  assert.equal(views[0].count, 1);
+  assert.equal(views[0].components[0].name, "A");
+});
+
 test("rule B: the role split covers the nine engine roles", () => {
   const balanced = buildForKey(two, "BALANCED");
   assert.deepEqual(

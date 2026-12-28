@@ -150,11 +150,11 @@ render as `initialData`, so no second fetch runs (`:46-47`, `:53`, `:60`).
 | Build found | 2xx, a build matches `strategy` | Hero, composition, compatibility note, excluded card, retry link, share bar and sheet (`:124-132`, `:176-224`) | `e2e/step3.spec.ts:23-44,60-96` |
 | Server-rendered share | `/c/<known id>` | The build's total and budget figures in the server HTML, from exactly one upstream read | `e2e/share-route.spec.ts:111-156` |
 | Zero builds | 2xx with `builds: []` | `no-build`: `COPY.noBuilds` + `COPY.raiseBudget`, **no share bar** | `e2e/step3.spec.ts:399-410` |
-| 404 on `/etape/3` | unknown id in `?rec=` | `data-kind="not-found"` inside a 200 page, no share bar | `e2e/error-states.spec.ts:123-141` |
+| 404 on `/etape/3` | unknown id in `?rec=` | `data-kind="not-found"` inside a 200 page, no share bar | `e2e/error-states.spec.ts:150-168` |
 | 404 on `/c/[id]` | upstream 404 | A real **404** document; the not-found page renders on hydration | `e2e/share-route.spec.ts:182-227` |
 | 429 | rate limit | `data-kind="rate-limited"` with a countdown that ends — see §4.1 | `e2e/step2.spec.ts:114-133`; `e2e/share-route.spec.ts:302-330` |
 | Any failure after a success | a retry that fails | The alert renders **and** the stale hero, share bar and share sheet stay mounted — see §4.2 | **no gate** |
-| Malformed `builds` | 2xx whose `builds` is not an array | A render-time throw — see §4.3 | `e2e/error-states.spec.ts:97-121` |
+| Malformed `builds` | 2xx whose `builds` is not an array, or a build with no usable `components` | An empty view, or a build with zero components — see §4.3 | `test/api-views.test.mjs`; `e2e/error-states.spec.ts:107-122` |
 | Outage on `/c/[id]` | 429, 503, 500, a dead socket, an HTML body on 200 | A **500** document, never a 404 and never the configuration | `e2e/share-route.spec.ts:232-284` |
 
 ### 4.1 A 429 on step 3 unlocks when the wait ends
@@ -181,17 +181,18 @@ The alert renders inside `StepBody`; the hero (`:126-132`), `ShareBar` and `Shar
 render outside it. The user sees an error next to a share bar for a configuration that is no
 longer the one being fetched.
 
-### 4.3 A malformed response crashes the render
+### 4.3 A malformed response degrades to an empty state
 
-`normalizeBuilds(data.builds)` runs in a `useMemo` (`:113-116`), outside the fetch's `try`. Inside
-`normalizeBuilds`, `build.components.map` (`lib/api/views.ts:114`) throws when `components` is
-absent, and `builds.map` (`:111`) throws when `builds` is not an array. The throw now reaches
-`app/error.tsx`, which renders `Service indisponible` with the production digest and a retry that
-re-runs the server render (`error.tsx:60-73`) — proven at `e2e/error-states.spec.ts:97-121`. Before
-this change there was no boundary and the throw reached Next's default error page.
-
-Step 2 calls the same function inside its `try` (`step2-content.tsx:130`), so the same shape error
-is caught at `:138` and rendered as `Serveur injoignable.` — a network label for a data error.
+`normalizeBuilds(data.builds)` defends against malformed API shapes (R-48 M-06): `lib/api/views.ts`
+returns `[]` when `builds` is not an array, renders a build with zero components when `components`
+is absent or not an array, and skips build or component entries it cannot read (arrays included,
+because they are not records). A shape error therefore no longer throws from the `useMemo`
+(`:113-116`) into `app/error.tsx`: a malformed payload is shown as the no-build state on step 3,
+and step 2 receives an empty build list instead of reporting `Serveur injoignable.`. Regression
+tests live in `test/api-views.test.mjs`, and `e2e/error-states.spec.ts` proves a build with no
+`components` array renders with zero components. `app/error.tsx` still renders
+`Service indisponible` with the production digest for other render throws (`error.tsx:60-73`);
+`e2e/error-states.spec.ts` keeps a separate case with a non-array `not_included`.
 
 
 ## 5. The share route — `/c/[id]`
@@ -216,7 +217,7 @@ output, and the origin is read per request.
 | File | Serves | Content | Gate |
 |---|---|---|---|
 | `app/not-found.tsx` | an unmatched route and an unknown `/c/[id]` | One card, one `<h1>` `Page introuvable`, one 44 px action back to `/etape/1`; `noindex` inherited from `app/layout.tsx:18-21` | `e2e/error-states.spec.ts:27-93`; `e2e/share-route.spec.ts:202-227` |
-| `app/error.tsx` | any throw during a server render or a client render failure | `role="alert"`, `Service indisponible`, the digest as `Référence : <digest>`, a retry that re-runs the server render, and a link to `/etape/1` | `e2e/error-states.spec.ts:96-141`; `e2e/share-route.spec.ts:268-284` |
+| `app/error.tsx` | any throw during a server render or a client render failure | `role="alert"`, `Service indisponible`, the digest as `Référence : <digest>`, a retry that re-runs the server render, and a link to `/etape/1` | `e2e/error-states.spec.ts:106-169`; `e2e/share-route.spec.ts:268-284` |
 
 `error.tsx` never prints `error.message`: production replaces it with a digest and the server text is
 engineering prose, not French (`error.tsx:15-21,51-58`). A 404 and a 500 both carry
