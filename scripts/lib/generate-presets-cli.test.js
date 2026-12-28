@@ -438,6 +438,8 @@ function fakeCollaborators(options = {}) {
     collaborators: {
       repository: {
         createRecommendationQuery: async () => ({ queryId: 'q-1' }),
+      },
+      presetStore: {
         countBuildCandidates: async (_client, queryId) => {
           calls.counted += 1;
           calls.countedFor = queryId;

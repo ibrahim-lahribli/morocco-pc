@@ -19,12 +19,13 @@
  * otherwise it is deleted in FK order and the key is reported as `empty-pool`,
  * exactly like a pass that never assembled at all.
  *
- * WHY IT REUSES THE API'S WRITER INSTEAD OF ITS OWN SQL. One writer for
+ * WHY IT REUSES THE API'S WRITER FOR THE PASS. One writer for
  * `recommendation_query` is what keeps a generated pass indistinguishable from a
  * POSTed one - same profile/query pair, same commit path, same pass facts. The
- * script therefore imports `apps/api/src/repository.js` (which owns every
- * statement against these tables) and `apps/api/src/engine.js` (the API's only
- * engine boundary), exactly as `measure-api-pass-phases.js` does.
+ * script therefore imports `apps/api/src/repository.js` for the pass writes and
+ * `apps/api/src/engine.js` (the API's only engine boundary), exactly as
+ * `measure-api-pass-phases.js` does. The `recommendation_preset` writes are the
+ * CLI's own and live in `scripts/lib/preset-store.js` (R-46).
  *
  * IDEMPOTENCY IS TWO-LAYERED, deliberately. `findPresetQueryId` is the SKIP: a
  * key that already has a preset at this catalog version runs no pass at all, so
@@ -95,6 +96,7 @@ const { CONNECTION_TIMEOUT_MILLIS, resolveTestDbUrl } = require('../packages/dat
 const { applyLogTarget, isValidRestorePointId } = require('./lib/migrations');
 const modelPin = require('./lib/model-pin');
 const passRows = require('./lib/pass-rows');
+const presetStore = require('./lib/preset-store');
 
 const repository = require('../apps/api/src/repository');
 const engine = require('../apps/api/src/engine');
@@ -466,7 +468,7 @@ async function deletePasses(client, queryIds) {
 
 /** One key's state: the pass it already has, or null. */
 async function inspectKey(db, key) {
-  return repository.findPresetQueryId(db, key);
+  return presetStore.findPresetQueryId(db, key);
 }
 
 /**
@@ -514,11 +516,13 @@ async function ensureKey(client, key) {
  *
  * @param {object} client a single dedicated connection
  * @param {object} key { scoringModelId, useCase, currency, catalogVersion, budgetAmount }
- * @param {object} [collaborators] {repository, engine, deletePasses} overrides for tests
+ * @param {object} [collaborators] {repository, presetStore, engine, deletePasses}
+ *        overrides for tests
  * @returns {Promise<{status: 'created'|'empty-pool', queryId: string|null}>}
  */
 async function generateOne(client, key, collaborators = {}) {
   const repo = collaborators.repository || repository;
+  const presets = collaborators.presetStore || presetStore;
   const run = collaborators.engine || engine;
   const removePasses = collaborators.deletePasses || deletePasses;
   const created = await repo.createRecommendationQuery(client, {
@@ -539,11 +543,11 @@ async function generateOne(client, key, collaborators = {}) {
   }
   // A committed pass with no builds is not a landing page (R-26): the endpoint
   // would serve a recommendation whose `builds` is the empty array.
-  if (await repo.countBuildCandidates(client, created.queryId) === 0) {
+  if (await presets.countBuildCandidates(client, created.queryId) === 0) {
     await removePasses(client, [created.queryId]);
     return { status: 'empty-pool', queryId: null };
   }
-  await repo.upsertPreset(client, {
+  await presets.upsertPreset(client, {
     useCase: key.useCase,
     currency: key.currency,
     catalogVersion: key.catalogVersion,
@@ -685,7 +689,7 @@ async function main() {
   try {
     if (args.mode === 'cleanup') {
       const scope = cleanupScope(args.cleanupVersion);
-      const queryIds = await repository.deletePresets(client, scope);
+      const queryIds = await presetStore.deletePresets(client, scope);
       const removed = await deletePasses(client, queryIds);
       console.log('CLEANUP: removed ' + queryIds.length + ' preset row(s) and '
         + removed.queries + ' pass(es), ' + removed.results + ' result row(s), '
@@ -739,7 +743,7 @@ async function main() {
         // Pruning runs only after a row was actually written for this key: a
         // kept key's family is already down to this version, so re-deleting
         // would be a no-op statement per key on every run.
-        const superseded = await repository.deleteSupersededPresets(client, key);
+        const superseded = await presetStore.deleteSupersededPresets(client, key);
         pruned += superseded.length;
         if (superseded.length > 0) {
           const removed = await deletePasses(client, superseded);

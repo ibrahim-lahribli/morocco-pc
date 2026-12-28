@@ -58,6 +58,7 @@
 const meta = require('../meta');
 const { CACHEABLE_HEADERS_SCHEMA, CACHE_CONTROL_STALE, sendCacheable } = require('../cache');
 const { PresetsQuerySchema, PresetsResponseSchema, ErrorResponseSchema } = require('../contracts');
+const { toNumberOrNull, toIsoOrNull, fieldError } = require('./helpers');
 
 const PRESETS_RATE_LIMIT = Object.freeze({ max: 120, timeWindow: '1 minute' });
 
@@ -78,27 +79,6 @@ function withRateLimitHeaders(schema, extraHeaders) {
   return Object.assign({}, schema, {
     headers: Object.assign({}, RATE_LIMIT_HEADERS_SCHEMA, extraHeaders || {}),
   });
-}
-
-/** pg returns a NUMERIC as a string; a missing value stays null, never 0. */
-function toNumberOrNull(value) {
-  if (value === null || value === undefined || value === '') {
-    return null;
-  }
-  const numeric = typeof value === 'number' ? value : Number(value);
-  return Number.isFinite(numeric) ? numeric : null;
-}
-
-/** Normalize a timestamp (Date or string) to an ISO string, or null. */
-function toIsoOrNull(value) {
-  if (value === null || value === undefined) {
-    return null;
-  }
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value.toISOString();
-  }
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
 }
 
 /**
@@ -184,15 +164,6 @@ function presentPresets(rows, catalogVersion, stale) {
     generated_at: generatedAt,
     presets,
     budget_stops: budgetStops,
-  };
-}
-
-/** 422 body for a value outside the advertised vocabulary. */
-function fieldError(field, message) {
-  return {
-    error: 'VALIDATION_ERROR',
-    message: 'Request validation failed',
-    details: [{ field, message }],
   };
 }
 
