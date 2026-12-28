@@ -126,6 +126,28 @@ test("rule A: unreadable build and component entries are skipped", () => {
   assert.equal(views[0].components[1].price, null);
 });
 
+test("rule A: arrays inside builds and components are not records", () => {
+  const views = normalizeBuilds([
+    [],
+    ["malformed"],
+    {
+      rank: 1,
+      strategy_key: "BALANCED",
+      total_price: 1000,
+      compatibility_status: "PASS",
+      components: [
+        [],
+        ["malformed"],
+        { role: "CPU", name: "A", price_used: 1000 },
+      ],
+    },
+  ]);
+  assert.equal(views.length, 1);
+  assert.equal(views[0].key, "BALANCED");
+  assert.equal(views[0].count, 1);
+  assert.equal(views[0].components[0].name, "A");
+});
+
 test("rule B: the role split covers the nine engine roles", () => {
   const balanced = buildForKey(two, "BALANCED");
   assert.deepEqual(

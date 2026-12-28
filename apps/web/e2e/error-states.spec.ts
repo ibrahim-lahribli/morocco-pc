@@ -18,10 +18,20 @@ const MISSING_PATHS = [
 const countMatches = (text: string, pattern: RegExp) =>
   (text.match(pattern) ?? []).length;
 
-/** A build with no `components` array: the view layer throws on it. */
-const brokenRecommendation = () => ({
+/** A build with no `components` array: the view layer renders zero components. */
+const buildWithoutComponents = () => ({
   ...fixture("recommendation-two"),
   builds: [{ strategy_key: "BALANCED", total_price: 7977 }],
+});
+
+/**
+ * A non-array `not_included`: `ExcludedCard` still maps it, so render throws and
+ * the app error boundary takes over. This is a genuine render failure, not a
+ * malformed `builds` shape.
+ */
+const unrenderableRecommendation = () => ({
+  ...fixture("recommendation-two"),
+  not_included: "not-an-array",
 });
 
 test.describe("not-found boundary", () => {
@@ -94,6 +104,23 @@ test.describe("not-found boundary", () => {
 });
 
 test.describe("error boundary", () => {
+  test("a build with no components array renders safely with zero components", async ({
+    page,
+  }) => {
+    await mockApi(page, {
+      get: (route) => route.fulfill({ json: buildWithoutComponents() }),
+    });
+
+    await page.goto(`/etape/3?rec=${RECOMMENDATION_ID}&strategy=BALANCED`);
+    await expect(page.getByTestId("app-error")).toHaveCount(0);
+    await expect(page.getByTestId("no-build")).toHaveCount(0);
+    await expect(page.getByTestId("component-composition")).toBeVisible();
+    await expect(page.getByTestId("composition-count")).toHaveText(
+      "0 composants",
+    );
+    await expect(page.getByTestId("group-toggle")).toHaveCount(0);
+  });
+
   test("a render failure shows the error page and recovers on retry", async ({
     page,
   }) => {
@@ -101,7 +128,7 @@ test.describe("error boundary", () => {
     await mockApi(page, {
       get: (route) =>
         route.fulfill({
-          json: broken ? brokenRecommendation() : fixture("recommendation-two"),
+          json: broken ? unrenderableRecommendation() : fixture("recommendation-two"),
         }),
     });
 
