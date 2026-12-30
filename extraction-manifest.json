@@ -157,6 +157,20 @@
           "source": "src/recommendation/assembly/prices.js",
           "destination": "packages/recommendation-core/src/assembly/prices.js"
         }
+      ],
+      "edits": [
+        {
+          "id": "change1-v2-assemble",
+          "destination": "packages/recommendation-core/src/assembly/assemble.js",
+          "edit_commit": "c6cf80b80591a1328eeb06d6e7026884ba8f2712",
+          "previous_commit": "53ea593052ddf18e76a689ea601e58d0e1ab7962",
+          "previous_blob": "0b057b67ed59e929032ab682e294fe882e18a1c6",
+          "new_blob": "f085f1a2be4239ed11cade148f27d631e7b429e8",
+          "reason": "Change 1 v2 section 9: add streaming full-search option, 150,000-build cap and onBuild path",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        }
       ]
     },
     {
