@@ -867,19 +867,12 @@ async function selectActiveScoringModel(db, pin) {
 }
 
 /**
- * Insert the profile+query pair in ONE transaction, so a failure leaves
- * neither row behind. Returns the ids the caller needs (the engine pins only
- * the query id; the profile id is returned for tests and diagnostics).
- *
- * `catalogVersion` is written ONCE, at INSERT, and never updated: it is the
- * catalog state this pass is about to read, and a later pass writes its own row.
- * An absent value is SQL NULL rather than an invented one - the caller degrades
- * to "not recorded" when the digest fails, which disables reuse for that row
- * instead of guessing (Decision 47 item 10).
+ * Delete the query row and then its profile row in one transaction, so an
+ * over-limit pass leaves no persisted trace. The query goes first because it
+ * references the profile.
  *
  * @param {object} client a single dedicated connection
- * @param {object} input { scoringModelId, budgetAmount, currency, useCase,
- *        resolution, priority, catalogVersion }
+ * @param {object} ids { queryId, profileId }
  * @returns {Promise<{profileId: string, queryId: string}>} frozen
  */
 async function discardRecommendationQuery(client, ids) {
@@ -896,6 +889,22 @@ async function discardRecommendationQuery(client, ids) {
   return Object.freeze({ profileId: ids.profileId, queryId: ids.queryId });
 }
 
+/**
+ * Insert the profile+query pair in ONE transaction, so a failure leaves
+ * neither row behind. Returns the ids the caller needs (the engine pins only
+ * the query id; the profile id is returned for tests and diagnostics).
+ *
+ * `catalogVersion` is written ONCE, at INSERT, and never updated: it is the
+ * catalog state this pass is about to read, and a later pass writes its own row.
+ * An absent value is SQL NULL rather than an invented one - the caller degrades
+ * to "not recorded" when the digest fails, which disables reuse for that row
+ * instead of guessing (Decision 47 item 10).
+ *
+ * @param {object} client a single dedicated connection
+ * @param {object} input { scoringModelId, budgetAmount, currency, useCase,
+ *        resolution, priority, catalogVersion }
+ * @returns {Promise<{profileId: string, queryId: string}>} frozen
+ */
 async function createRecommendationQuery(client, input) {
   const profileId = randomUUID();
   const queryId = randomUUID();
