@@ -214,6 +214,20 @@
           "source": "src/recommendation/ranking/select-diverse.js",
           "destination": "packages/recommendation-core/src/ranking/select-diverse.js"
         }
+      ],
+      "edits": [
+        {
+          "id": "change1-v2-ranking-index",
+          "destination": "packages/recommendation-core/src/ranking/index.js",
+          "edit_commit": "a0b8c48ec429aca9e8231973e2e45e73680df7c7",
+          "previous_commit": "83ac48f5217c2b2da0036ba2e6136b1a9d53a801",
+          "previous_blob": "da8b0717e611ff88bd34030304b762d0b3f20c10",
+          "new_blob": "d88ff4dbcd032634b9c5e82c7730eac84e298df5",
+          "reason": "Change 1 v2 section 9: export createSearchCollector and selectStreamedArchetypes",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        }
       ]
     },
     {
