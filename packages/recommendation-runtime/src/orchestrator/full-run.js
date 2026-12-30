@@ -20,7 +20,14 @@
  *        later write pass on the same client, after the read pass has ended
  *        (the session is idle by then); still called with an empty array
  *        when there is nothing to persist
- *     -> frozen combined result (see below)
+ *   -> frozen combined result (see below)
+ *
+ * Change 1 v2 adds one branch at the top: when the snapshot carries
+ * `search.mode === 'full'` (a model with `configuration.full_search === true`),
+ * rank -> select -> explain already ran while streaming the builds, so the
+ * snapshot's `selection` and `explained` go straight to the same commit and
+ * passFacts, and the result is selected-only (no `builds`, `ranked`, `top_n`).
+ * The legacy path below is unchanged.
  *
  * No short-circuit anywhere: a zero-build read flows through ranking (frozen
  * empties) and selection (empty selected, dropped_count 0) into the write
@@ -71,33 +78,32 @@ const explanation = core.explanation;
  */
 async function runRecommendationFullRun(client, queryId, options) {
   const snap = await snapshot.runRecommendationSnapshot(client, queryId, options);
-  const rankedResult = ranking.rankBuilds({ builds: snap.builds });
-  // E4 (Decision 41): the archetype selection REPLACES the selectDiverseTop
-  // walk as the pre-persistence showcase. Priority comes from the snapshot
-  // query row. Since Platform migration 019 added
-  // recommendation_result.strategy_key, the archetypes' keys are no longer
-  // merely returned: this function threads them to the commit as
-  // `passFacts.strategyKeys` and persistPassFacts writes each key onto the rank
-  // it nominated (Decision 46).
-  const selection = ranking.selectArchetypes({
-    ranked: rankedResult.ranked,
-    budget: { amount: snap.budget_amount, currency: snap.currency },
-    priority: snap.priority,
-    // Decision 58: the use case's archetype weights when the active model opts
-    // in, otherwise null - which keeps the pre-Decision-58 order byte-identical.
-    archetypeObjectives: snap.archetype_objectives,
-  });
-  // Decision 22 item 3: Engine 6 fills the pre-write seam - pure, DB-free, and
-  // copies only (the frozen selection is never mutated). The committed and
-  // returned `selected` is the explained array, E4-shape: the archetypes are
-  // explained with the SAME entries Engine 6 exists for (see E4 wiring note
-  // in the header).
-  const explained = explanation.explainSelection({
-    selected: selection.archetypes,
-    builds: snap.builds,
-    contributions: snap.build_contributions,
-    budget: { amount: snap.budget_amount, currency: snap.currency },
-  });
+  // Change 1 v2: the full-search snapshot carries its own selected-only
+  // `selection` and `explained`. Any other snapshot (including every snapshot
+  // from a model without `full_search: true`, such as launch-v2@2.5.0) keeps
+  // the exact legacy rank -> select -> explain path below.
+  const isFullSearch = Boolean(snap.search && snap.search.mode === 'full');
+  let rankedResult = null;
+  let selection;
+  let explained;
+  if (isFullSearch) {
+    selection = snap.selection;
+    explained = snap.explained;
+  } else {
+    rankedResult = ranking.rankBuilds({ builds: snap.builds });
+    selection = ranking.selectArchetypes({
+      ranked: rankedResult.ranked,
+      budget: { amount: snap.budget_amount, currency: snap.currency },
+      priority: snap.priority,
+      archetypeObjectives: snap.archetype_objectives,
+    });
+    explained = explanation.explainSelection({
+      selected: selection.archetypes,
+      builds: snap.builds,
+      contributions: snap.build_contributions,
+      budget: { amount: snap.budget_amount, currency: snap.currency },
+    });
+  }
   // Decision 46: the pass's OWN facts, threaded to the commit as a 5th
   // argument so persistPassFacts can write them inside the SAME transaction
   // as the rows they describe.
@@ -136,6 +142,21 @@ async function runRecommendationFullRun(client, queryId, options) {
     // after persistRanked, inside this one transaction.
     passFacts
   );
+  if (isFullSearch) {
+    return Object.freeze({
+      query_id: snap.query_id,
+      scoring_model_id: snap.scoring_model_id,
+      search: snap.search,
+      selected: explained,
+      archetypes: selection.archetypes,
+      archetype_reason_codes: selection.reason_codes,
+      dropped_count: 0,
+      persisted_ranks: persisted.persisted_ranks,
+      build_candidate_ids: persisted.build_candidate_ids,
+      recommendation_result_ids: persisted.recommendation_result_ids,
+      budget_floor: snap.budget_floor,
+    });
+  }
   return Object.freeze({
     query_id: snap.query_id,
     scoring_model_id: snap.scoring_model_id,
@@ -149,10 +170,6 @@ async function runRecommendationFullRun(client, queryId, options) {
     persisted_ranks: persisted.persisted_ranks,
     build_candidate_ids: persisted.build_candidate_ids,
     recommendation_result_ids: persisted.recommendation_result_ids,
-    // Decision 27: the pass diagnostic, passed through untouched. It is NOT
-    // handed to explainSelection - Decision 27's Out-of-scope section forbids
-    // changing Engine 6 output, and there is no UI or API surface to render
-    // it into yet.
     budget_floor: snap.budget_floor,
   });
 }
