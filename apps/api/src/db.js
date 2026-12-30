@@ -78,10 +78,11 @@ function createPool(env) {
 /**
  * Run `work(client)` inside one BEGIN/COMMIT on a dedicated client.
  *
- * The API owns exactly two transactions of its own: the profile+query insert
- * (here), and nothing else - the engine's read snapshot and write commit are
- * owned by the orchestrator wrappers and must never be nested inside this one
- * (an inner COMMIT would end the outer transaction). The ROLLBACK failure is
+ * The API owns two kinds of transaction of its own: the profile+query insert
+ * and the over-limit discard (both here), and nothing else - the engine's read
+ * snapshot and write commit are owned by the orchestrator wrappers and must
+ * never be nested inside this one (an inner COMMIT would end the outer
+ * transaction). The ROLLBACK failure is
  * deliberately swallowed so the CAUSE is never masked by the cleanup.
  *
  * @param {object} client a single dedicated connection (a checked-out
