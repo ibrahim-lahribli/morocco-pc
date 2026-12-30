@@ -108,6 +108,23 @@ test('VALUE threshold is inclusive at the configured ratio (0.90 and 0.95)', () 
   }
 });
 
+test('VALUE threshold is exact for decimal scores: 54.18 qualifies against best 60.2 at 0.9', () => {
+  const collector = createSearchCollector({ budgetAmount: 1000 });
+  add(collector, 'cpu-best', 'gpu-a', 'ssd-a', 500, 60.2);
+  add(collector, 'cpu-exact', 'gpu-a', 'ssd-a', 100, 54.18);
+  // A hair below the exact threshold, with a better ratio, must stay ineligible.
+  add(collector, 'cpu-below', 'gpu-a', 'ssd-a', 50, 54.17);
+
+  const selection = selectStreamedArchetypes(collector, {
+    budgetAmount: 1000,
+    priority: 1, // VALUE first
+    valueMinScoreRatio: 0.9,
+  });
+  assert.equal(selection.archetypes[0].strategy_key, 'VALUE');
+  assert.equal(selection.archetypes[0].build.components[0].product_id, 'cpu-exact');
+  assert.equal(selection.archetypes[0].build_score, 54.18);
+});
+
 test('VALUE tie-break: ratio, then lower price, then lower signature', () => {
   // Equal ratio, different prices -> cheaper wins.
   let collector = createSearchCollector({ budgetAmount: 1000 });
@@ -180,6 +197,64 @@ test('PERFORMANCE requires >=85% of budget; a missing strategy yields its reason
   assert.equal(selection.archetypes[1].strategy_key, 'PERFORMANCE');
   assert.equal(selection.archetypes[1].build.components[0].product_id, 'cpu-b');
   assert.deepEqual(selection.reason_codes, ['NO_VALUE_CANDIDATE']);
+});
+
+test('PERFORMANCE retention floor is exact for decimal price/budget: 4.59 qualifies against 5.40 at 0.85', () => {
+  const collector = createSearchCollector({ budgetAmount: 5.4 });
+  // Same pair; the top two spend below 85%, so the exact-floor third build is kept only by the floor slot.
+  add(collector, 'cpu-a', 'gpu-a', 'ssd-a', 4.00, 70);
+  add(collector, 'cpu-a', 'gpu-a', 'ssd-b', 4.20, 60);
+  add(collector, 'cpu-a', 'gpu-a', 'ssd-c', 4.59, 50); // exactly 85% of 5.40
+
+  const retained = collector.retainedEntries();
+  assert.equal(retained.length, 3, 'top 2 plus the exact >=85% build');
+  assert.ok(
+    retained.some((entry) => entry.build.components[2].product_id === 'ssd-c'),
+    'the exact 85% build is retained as the pair best-budget build'
+  );
+});
+
+test('PERFORMANCE retention rejects a price just below 85% of a decimal budget (4.58 against 5.40)', () => {
+  const collector = createSearchCollector({ budgetAmount: 5.4 });
+  add(collector, 'cpu-a', 'gpu-a', 'ssd-a', 4.00, 70);
+  add(collector, 'cpu-a', 'gpu-a', 'ssd-b', 4.20, 60);
+  add(collector, 'cpu-a', 'gpu-a', 'ssd-c', 4.58, 50);
+
+  const retained = collector.retainedEntries();
+  assert.equal(retained.length, 2, 'the below-floor third build is not retained');
+  assert.ok(!retained.some((entry) => entry.build.components[2].product_id === 'ssd-c'));
+});
+
+test('PERFORMANCE selection floor is exact for decimal price/budget: 4.59 qualifies against 5.40 at 0.85', () => {
+  const collector = createSearchCollector({ budgetAmount: 5.4 });
+  add(collector, 'cpu-a', 'gpu-a', 'ssd-a', 4.50, 70);
+  add(collector, 'cpu-b', 'gpu-a', 'ssd-a', 4.50, 60);
+  add(collector, 'cpu-c', 'gpu-a', 'ssd-a', 4.59, 50); // exactly 85% of 5.40
+
+  const selection = selectStreamedArchetypes(collector, {
+    budgetAmount: 5.4,
+    priority: 3, // BALANCED, PERFORMANCE, VALUE
+    valueMinScoreRatio: 0.9,
+  });
+  assert.equal(selection.archetypes[0].strategy_key, 'BALANCED');
+  assert.equal(selection.archetypes[0].build.components[0].product_id, 'cpu-a');
+  assert.equal(selection.archetypes[1].strategy_key, 'PERFORMANCE');
+  assert.equal(selection.archetypes[1].build.components[0].product_id, 'cpu-c');
+  assert.deepEqual(selection.reason_codes, ['NO_VALUE_CANDIDATE']);
+});
+
+test('PERFORMANCE selection rejects a price just below 85% of a decimal budget (4.58 against 5.40)', () => {
+  const collector = createSearchCollector({ budgetAmount: 5.4 });
+  add(collector, 'cpu-a', 'gpu-a', 'ssd-a', 4.50, 70);
+  add(collector, 'cpu-b', 'gpu-a', 'ssd-a', 4.58, 60);
+
+  const selection = selectStreamedArchetypes(collector, {
+    budgetAmount: 5.4,
+    priority: 3,
+    valueMinScoreRatio: 0.9,
+  });
+  assert.deepEqual(selection.archetypes.map((archetype) => archetype.strategy_key), ['BALANCED']);
+  assert.deepEqual(selection.reason_codes, ['NO_PERFORMANCE_CANDIDATE', 'NO_VALUE_CANDIDATE']);
 });
 
 test('a pick claims its pair so a later strategy cannot reuse it', () => {

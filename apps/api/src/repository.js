@@ -868,8 +868,10 @@ async function selectActiveScoringModel(db, pin) {
 
 /**
  * Delete the query row and then its profile row in one transaction, so an
- * over-limit pass leaves no persisted trace. The query goes first because it
- * references the profile.
+ * over-limit pass leaves no persisted trace when the role has DELETE on both
+ * tables. The query goes first because it references the profile. The deployed
+ * `morocco_pc_api` role has no DELETE on either table (Decision 68), so callers
+ * must treat a failure here as best effort and log the ids.
  *
  * @param {object} client a single dedicated connection
  * @param {object} ids { queryId, profileId }

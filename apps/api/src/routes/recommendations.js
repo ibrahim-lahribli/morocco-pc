@@ -659,8 +659,13 @@ function registerRecommendationRoutes(app) {
                 queryId,
               });
             } catch (cleanupError) {
-              request.log.error({ err: cleanupError, queryId }, 'failed to discard over-limit recommendation request');
-              throw cleanupError;
+              // Best effort: the deployed role may lack DELETE on these tables
+              // (Decision 68). Record both ids so an owner can remove the pair,
+              // then still answer the fixed 503 rather than a generic 500.
+              request.log.error(
+                { err: cleanupError, queryId, profileId: created.profileId },
+                'failed to discard over-limit recommendation request'
+              );
             }
             return reply.code(503).send(searchLimitExceeded());
           } else {

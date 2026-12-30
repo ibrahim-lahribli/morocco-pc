@@ -23,6 +23,60 @@ function fail(code, field, message) {
   throw new CandidateSelectionError(code, message, field);
 }
 
+// Inclusive thresholds in the full-search path are compared as exact decimals.
+// Binary floats turn 0.9 * 60.2 into 54.18000000000001 and 4.59 / 5.40 into
+// 0.8499999999999999, which would wrongly exclude a build exactly on either
+// boundary. String(number) is the number's shortest decimal form, so parsing it
+// into a BigInt coefficient and decimal scale compares the intended values with
+// no tolerance. The legacy launch-v2@2.5.0 path in select-archetypes.js is
+// deliberately unchanged.
+function decimalParts(value) {
+  const text = String(value);
+  const negative = text.startsWith('-');
+  let body = negative ? text.slice(1) : text;
+  let exponent = 0;
+  const exponentIndex = body.search(/[eE]/);
+  if (exponentIndex !== -1) {
+    exponent = Number(body.slice(exponentIndex + 1));
+    body = body.slice(0, exponentIndex);
+  }
+  const dot = body.indexOf('.');
+  let digits = body;
+  let fractionDigits = 0;
+  if (dot !== -1) {
+    digits = body.slice(0, dot) + body.slice(dot + 1);
+    fractionDigits = body.length - dot - 1;
+  }
+  let coefficient = BigInt(digits === '' ? '0' : digits);
+  if (negative) coefficient = -coefficient;
+  let scale = fractionDigits - exponent;
+  if (scale < 0) {
+    coefficient *= 10n ** BigInt(-scale);
+    scale = 0;
+  }
+  return { coefficient, scale };
+}
+
+function multiplyDecimalParts(left, right) {
+  return {
+    coefficient: left.coefficient * right.coefficient,
+    scale: left.scale + right.scale,
+  };
+}
+
+function compareDecimalParts(left, right) {
+  const scale = Math.max(left.scale, right.scale);
+  const leftScaled = left.coefficient * (10n ** BigInt(scale - left.scale));
+  const rightScaled = right.coefficient * (10n ** BigInt(scale - right.scale));
+  if (leftScaled === rightScaled) return 0;
+  return leftScaled > rightScaled ? 1 : -1;
+}
+
+// value >= thresholdParts (thresholdParts is already multiplied out).
+function atLeastThreshold(value, thresholdParts) {
+  return compareDecimalParts(thresholdParts, decimalParts(value)) <= 0;
+}
+
 // VALUE comparison shared by the Pareto frontier and final selection:
 // ratio DESC, price ASC, signature ASC.
 function compareValue(a, b) {
@@ -65,6 +119,7 @@ function createSearchCollector(options) {
     fail(ERROR_CODES.INVALID_FIELD_VALUE, 'budgetAmount', 'createSearchCollector requires budgetAmount > 0');
   }
   const budgetAmount = opts.budgetAmount;
+  const performanceFloor = multiplyDecimalParts(decimalParts(budgetAmount), decimalParts(PERFORMANCE_FLOOR_RATE));
   let bestScore = null;
   let emitted = 0;
   const pairTop2 = new Map();
@@ -88,7 +143,7 @@ function createSearchCollector(options) {
   }
 
   function addBestBudget(entry) {
-    if (entry.roundedPrice / budgetAmount < PERFORMANCE_FLOOR_RATE) return;
+    if (!atLeastThreshold(entry.roundedPrice, performanceFloor)) return;
     const current = pairBestBudget.get(entry.pairKey);
     if (current === undefined || rankCompare(entry, current) < 0) {
       pairBestBudget.set(entry.pairKey, entry);
@@ -202,7 +257,8 @@ function selectStreamedArchetypes(collector, options) {
     return deepFreeze({ archetypes: [], reason_codes: [REASON_CODES.EMPTY_RANKED] });
   }
   const bestScore = collector.bestScore();
-  const threshold = valueRatio * bestScore;
+  const performanceFloor = multiplyDecimalParts(decimalParts(budgetAmount), decimalParts(PERFORMANCE_FLOOR_RATE));
+  const valueThreshold = multiplyDecimalParts(decimalParts(valueRatio), decimalParts(bestScore));
   const baseOrder = strategyOrder(priority);
   const hasObjectives = archetypeObjectives !== undefined && archetypeObjectives !== null;
   const neutral = priority === undefined || priority === null || priority === 3;
@@ -218,13 +274,13 @@ function selectStreamedArchetypes(collector, options) {
     if (strategy === 'VALUE') {
       for (const e of frontier) {
         if (claimed.has(e.pairKey)) continue;
-        if (e.roundedScore < threshold) continue;
+        if (!atLeastThreshold(e.roundedScore, valueThreshold)) continue;
         if (pick === null || compareValue(e, pick) > 0) pick = e;
       }
     } else {
       for (const e of retained) {
         if (claimed.has(e.pairKey)) continue;
-        if (strategy === 'PERFORMANCE' && e.roundedPrice / budgetAmount < PERFORMANCE_FLOOR_RATE) continue;
+        if (strategy === 'PERFORMANCE' && !atLeastThreshold(e.roundedPrice, performanceFloor)) continue;
         pick = e;
         break;
       }
