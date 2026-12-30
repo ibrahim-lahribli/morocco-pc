@@ -100,6 +100,20 @@
           "source": "src/recommendation/filtering/igpu-map.js",
           "destination": "packages/recommendation-core/src/filtering/igpu-map.js"
         }
+      ],
+      "edits": [
+        {
+          "id": "change1-v2-errors",
+          "destination": "packages/recommendation-core/src/candidates/errors.js",
+          "edit_commit": "c22df48f69e3331f6fa0ef27db42806fcf0c0a5a",
+          "previous_commit": "4db9bd28298ecf2bcd4d9cd1a124a9ee6dcdea5e",
+          "previous_blob": "18b6c117081e8f3ccc5336d133e93cba788a37e5",
+          "new_blob": "66bb4146e67b635e9d7eb4b8ad429180ced6caf3",
+          "reason": "Change 1 v2 section 9: add SEARCH_LIMIT_EXCEEDED to the error code vocabulary",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        }
       ]
     },
     {
