@@ -42,5 +42,29 @@ test('SEARCH_LIMIT_EXCEEDED from the engine is a 503 with the fixed error body a
   assert.equal(body.builds, undefined, 'no partial builds in the error body');
   assert.equal(runCalls, 1, 'the engine pass was attempted');
   assert.equal(repository.state.createCalls.length, 1, 'the query row was created before the pass');
+  assert.deepEqual(repository.state.discardCalls, [
+    { profileId: 'prof-1', queryId: stub.QUERY_ROW.id },
+  ], 'the profile/query pair created by this request was discarded');
+  assert.equal(repository.state.activeRows.size, 0, 'no profile or query row remains for this request');
+  assert.equal(repository.state.readCalls.length, 0, 'no result was read or returned');
+});
+
+test('a failed cleanup of an over-limit pass is an explicit 500, not a misleading success', async () => {
+  const repository = stub.createRepositoryStub();
+  repository.state.discardError = new Error('cleanup failed');
+  const engine = stub.createEngineStub(async () => {
+    throw limitError();
+  });
+  const app = stub.createTestApp({ repository, engine });
+
+  const response = await app.inject({
+    method: 'POST',
+    url: '/v1/recommendations',
+    payload: stub.validBody(),
+  });
+
+  assert.equal(response.statusCode, 500);
+  assert.equal(response.json().error, 'INTERNAL_ERROR');
+  assert.equal(repository.state.discardCalls.length, 1, 'cleanup was attempted');
   assert.equal(repository.state.readCalls.length, 0, 'no result was read or returned');
 });

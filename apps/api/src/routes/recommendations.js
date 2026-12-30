@@ -653,6 +653,15 @@ function registerRecommendationRoutes(app) {
             request.log.warn({ err: error }, 'pinned scoring model became unavailable mid-pass');
             return reply.code(503).send(scoringUnavailable());
           } else if (error && error.code === 'SEARCH_LIMIT_EXCEEDED') {
+            try {
+              await app.repo.discardRecommendationQuery(client, {
+                profileId: created.profileId,
+                queryId,
+              });
+            } catch (cleanupError) {
+              request.log.error({ err: cleanupError, queryId }, 'failed to discard over-limit recommendation request');
+              throw cleanupError;
+            }
             return reply.code(503).send(searchLimitExceeded());
           } else {
             throw error;

@@ -115,6 +115,16 @@ const INSERT_QUERY_SQL = [
 ].join(' ');
 
 /**
+ * Change 1 v2: discard the profile/query pair created by a request whose
+ * full-search pass exceeded the 150,000-build limit. Both ids are the fresh
+ * UUIDs from createRecommendationQuery, and the query row goes first because
+ * its FK to recommendation_profile is NO ACTION. Runs in one transaction so a
+ * failure cannot leave half the pair behind.
+ */
+const DELETE_QUERY_SQL = 'DELETE FROM recommendation_query WHERE id = $1 AND recommendation_profile_id = $2';
+const DELETE_PROFILE_SQL = 'DELETE FROM recommendation_profile WHERE id = $1';
+
+/**
  * The query resource itself: presence decides 404, created_at backs
  * generated_at.
  *
@@ -872,6 +882,20 @@ async function selectActiveScoringModel(db, pin) {
  *        resolution, priority, catalogVersion }
  * @returns {Promise<{profileId: string, queryId: string}>} frozen
  */
+async function discardRecommendationQuery(client, ids) {
+  await withTransaction(client, async (tx) => {
+    const query = await tx.query(DELETE_QUERY_SQL, [ids.queryId, ids.profileId]);
+    if (!query || query.rowCount !== 1) {
+      throw new Error('could not discard recommendation query row ' + ids.queryId);
+    }
+    const profile = await tx.query(DELETE_PROFILE_SQL, [ids.profileId]);
+    if (!profile || profile.rowCount !== 1) {
+      throw new Error('could not discard recommendation profile row ' + ids.profileId);
+    }
+  });
+  return Object.freeze({ profileId: ids.profileId, queryId: ids.queryId });
+}
+
 async function createRecommendationQuery(client, input) {
   const profileId = randomUUID();
   const queryId = randomUUID();
@@ -1066,6 +1090,8 @@ module.exports = {
   SELECT_PINNED_SCORING_MODEL_SQL,
   INSERT_PROFILE_SQL,
   INSERT_QUERY_SQL,
+  DELETE_QUERY_SQL,
+  DELETE_PROFILE_SQL,
   SELECT_QUERY_SQL,
   SELECT_BUILDS_SQL,
   SELECT_BUILD_FOR_SWAP_SQL,
@@ -1084,6 +1110,7 @@ module.exports = {
   readPriceHistory,
   selectActiveScoringModel,
   createRecommendationQuery,
+  discardRecommendationQuery,
   findReusableQuery,
   readRecommendationResult,
   readBuildForSwap,
