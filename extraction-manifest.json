@@ -556,6 +556,18 @@
           "approved_by": "ibrahim-lahribli",
           "approved_on": "2026-12-29",
           "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        },
+        {
+          "id": "change1-v2-full-run",
+          "destination": "packages/recommendation-runtime/src/orchestrator/full-run.js",
+          "edit_commit": "fb63af048253b8bf6fa7fc67f0fb3db281d1e4ac",
+          "previous_commit": "328bc0a064469296d6f1de4230f45a44329b7ad0",
+          "previous_blob": "521fc2782e6f418a54261a57699cb5bf64fc4b35",
+          "new_blob": "d9759006d1505acbb84637dc5fd12b68d1274890",
+          "reason": "Change 1 v2 section 9: add full-search branch to runRecommendationFullRun, including the review cleanup in one final edit",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
         }
       ]
     },
