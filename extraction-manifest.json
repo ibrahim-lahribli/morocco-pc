@@ -170,6 +170,18 @@
           "approved_by": "ibrahim-lahribli",
           "approved_on": "2026-12-29",
           "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        },
+        {
+          "id": "change1-v2-pipeline",
+          "destination": "packages/recommendation-core/src/assembly/pipeline.js",
+          "edit_commit": "68f2dd08a00af3521927a6e3638e0346e5d2e625",
+          "previous_commit": "dfbc4dd2f21badbc4c2dbc98f776bcb81a2d3141",
+          "previous_blob": "96cb53c3010143814e5cbddcbb01ff01df09b68b",
+          "new_blob": "754825ee2cbda719c1f930c8df7e26a101e6d534",
+          "reason": "Change 1 v2 section 9: forward assembleBuilds options through assembleBuildsForRecommendation",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
         }
       ]
     },
