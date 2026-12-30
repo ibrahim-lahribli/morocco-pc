@@ -82,6 +82,14 @@ const OUT_FILE = path.join(
 /** The fixture path as a Git path, for `HEAD:<path>`. */
 const FIXTURE_REL = path.relative(REPO_ROOT, OUT_FILE).split(path.sep).join('/');
 
+// Change 1 v2 (Decision 68) adds two public ranking exports. The frozen fixture
+// predates them, so --check requires this exact additive delta on top of the
+// baseline export list and compares every other captured value unchanged.
+const CHANGE_1_V2_BARREL_EXPORTS = Object.freeze([
+  'createSearchCollector',
+  'selectStreamedArchetypes',
+]);
+
 /**
  * The committed bytes of a repository path at HEAD, or null when HEAD has no
  * such blob. Read through Git so the working tree cannot contribute.
@@ -1405,11 +1413,31 @@ function main(argv) {
       process.stderr.write('characterize-pr4: ' + source + ' is not valid JSON: ' + err.message + '\n');
       return 1;
     }
-    const captured = (doc) => {
+    const behaviourOf = (doc) => {
       const { provenance: _provenance, ...behaviour } = doc;
-      return JSON.stringify(behaviour, null, 2);
+      return behaviour;
     };
-    if (captured(existing) !== captured(document)) {
+    const existingBehaviour = behaviourOf(existing);
+    const currentBehaviour = behaviourOf(document);
+    const baselineExports = existingBehaviour.barrel && existingBehaviour.barrel.exports;
+    const currentExports = currentBehaviour.barrel && currentBehaviour.barrel.exports;
+    const expectedExports = Array.isArray(baselineExports)
+      ? baselineExports.concat(CHANGE_1_V2_BARREL_EXPORTS)
+      : null;
+    if (
+      expectedExports === null ||
+      !Array.isArray(currentExports) ||
+      JSON.stringify(currentExports) !== JSON.stringify(expectedExports)
+    ) {
+      process.stderr.write(
+        'characterize-pr4: barrel exports differ from the frozen baseline plus the approved Change 1 v2 additions (' +
+        source + ')\n'
+      );
+      return 1;
+    }
+    currentBehaviour.barrel.exports = baselineExports.slice();
+    const captured = (behaviour) => JSON.stringify(behaviour, null, 2);
+    if (captured(existingBehaviour) !== captured(currentBehaviour)) {
       process.stderr.write(
         'characterize-pr4: the captured behaviour no longer matches the pre-move baseline (' +
         source + ')\n'
