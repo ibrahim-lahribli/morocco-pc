@@ -80,7 +80,7 @@ and how to read them.
   `test/golden/CHANGELOG.md`.
 - **The decision log and long docs.** Start with [`docs/DECISION_INDEX.md`](docs/DECISION_INDEX.md),
   then read only the decision entry you need in `docs/RECOMMENDATION_ENGINE_DECISIONS.md`
-  (Decisions 1-67; every entry opens with a `Status:` line). Do not read the whole decision log.
+  (Decisions 1-68; every entry opens with a `Status:` line). Do not read the whole decision log.
   Adding an entry follows [`docs/decisions/TEMPLATE.md`](docs/decisions/TEMPLATE.md). Search other
   long documents instead of reading them whole (`DEVELOPMENT_NOTES.md`,
   `apps/api/docs/CONTRACT.md`); before touching migrations, seeds or DB scripts, search
@@ -118,7 +118,7 @@ picking a side.
 | `docs/OPEN_POINTS.md`, `docs/OPEN_GAPS.md` | open-points register and its evidence trail |
 | `docs/ROADMAP.md` | programme, sprint ledger, owner-gated backlog |
 | `docs/GLOSSARY.md`, `docs/TEST_MAP.md` | load-bearing vocabulary; which test pins which contract |
-| `docs/RECOMMENDATION_ENGINE_DECISIONS.md` | append-only decision log (Decisions 1-67) |
+| `docs/RECOMMENDATION_ENGINE_DECISIONS.md` | append-only decision log (Decisions 1-68) |
 | `packages/recommendation-core/` | pure engine: `README.md`, `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/MODULES.md`, `docs/TESTING.md`, `docs/recipes/` |
 | `packages/recommendation-runtime/` | loaders, orchestrator and persistence: `README.md`, `AGENTS.md`, `docs/*` |
 | `packages/database-guard/` | write-target guard: `README.md`, `src/index.js`, `test/` |

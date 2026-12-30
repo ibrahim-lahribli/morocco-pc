@@ -401,3 +401,41 @@ describe('full-run.golden: handcrafted BIOS-bearing case', () => {
     });
   });
 });
+
+// ---------------------------------------------------------------------------
+// Change 1 v2: full-search full-run branch persists the S03 full-search picks.
+// ---------------------------------------------------------------------------
+describe('Change 1 v2 full-search full-run', () => {
+  it('persists the S03 full-search selection with search.mode full and no full build list', async () => {
+    const { runRecommendationFullRun } = require('../../../packages/recommendation-runtime/src/orchestrator/full-run');
+    const { loadFixture, withFullSearch, withFixtureEngine } = require('../../../test/golden/fixture-orchestrator');
+    const fixture = withFullSearch(loadFixture('S03'), 0.9);
+    const QUERY = '11111111-1111-4111-8111-111111111111';
+
+    const { full, committed } = await withFixtureEngine(fixture, async ({ client, committed: calls }) => ({
+      full: await runRecommendationFullRun(client, QUERY, { engineVersion: 'test-sha' }),
+      committed: calls,
+    }));
+
+    assert.equal(full.search.mode, 'full');
+    assert.equal(full.builds, undefined);
+    assert.equal(full.ranked, undefined);
+    assert.equal(full.top_n, undefined);
+    assert.deepEqual(
+      full.selected.map((entry) => ({
+        strategy_key: entry.strategy_key,
+        total_price: entry.total_price,
+        build_score: entry.build_score,
+      })),
+      [
+        { strategy_key: 'PERFORMANCE', total_price: 11997, build_score: 67.37 },
+        { strategy_key: 'BALANCED', total_price: 11647, build_score: 67.07 },
+        { strategy_key: 'VALUE', total_price: 9297, build_score: 61.04 },
+      ]
+    );
+    assert.equal(committed.length, 1);
+    assert.equal(committed[0].selected, full.selected);
+    assert.deepEqual(committed[0].passFacts.strategyKeys, ['PERFORMANCE', 'BALANCED', 'VALUE']);
+    assert.deepEqual(full.persisted_ranks, [1, 2, 3]);
+  });
+});

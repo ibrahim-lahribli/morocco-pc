@@ -77,6 +77,7 @@ describe('compute.js is pure', () => {
     const used = [...new Set([...source.matchAll(/\bscoring\.([A-Za-z_$][\w$]*)/g)]
       .map((match) => match[1]))].sort();
     assert.deepEqual(used, [
+      'computeBuildScore',
       'computeBuildScoreContributions',
       'computeBuildScores',
       'computeCandidateScores',

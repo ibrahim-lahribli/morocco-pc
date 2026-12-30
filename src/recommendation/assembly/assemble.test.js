@@ -1623,7 +1623,7 @@ test('public surface is assembleBuilds plus the Decision 55/56 verdicts', () => 
     'evaluateBuildReplacement',
   ]);
   assert.equal(typeof assembleBuilds, 'function');
-  assert.equal(assembleBuilds.length, 1);
+  assert.equal(assembleBuilds.length, 2);
   assert.equal(typeof evaluateBuildReplacement, 'function');
   // One argument object, like assembleBuilds: no positional overload.
   assert.equal(evaluateBuildReplacement.length, 1);
@@ -1684,11 +1684,12 @@ test('assemble.js keeps its source boundary', () => {
   assert.equal(/\brank\b/i.test(ASSEMBLE_SOURCE), false, 'must not contain rank');
 });
 
-test('assemble.js uses only the five allowed engine requires', () => {
+test('assemble.js uses only the six allowed engine requires', () => {
   const requires = [...ASSEMBLE_SOURCE.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]);
   assert.deepEqual(requires, [
     '../candidates/roles',
     '../candidates/errors',
+    './limits',
     './prices',
     './gpu-policy',
     '../filtering/filter',

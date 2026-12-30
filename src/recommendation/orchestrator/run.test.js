@@ -1103,7 +1103,15 @@ test('the orchestrator calls its collaborators in the Decision 17.3 order, each 
   );
   const runSource = stripComments(fs.readFileSync(path.join(IMPLEMENTATION_DIR, 'run.js'), 'utf8'));
   const computeSource = stripComments(fs.readFileSync(path.join(IMPLEMENTATION_DIR, 'compute.js'), 'utf8'));
-  const source = runSource + '\n' + computeSource;
+  // Change 1 v2 adds a second, full-search seam (computeSelectionFromLoaded)
+  // that reuses names from the legacy sequence. The Decision 17.3 order pin
+  // applies to the legacy path, so scan run.js plus the legacy
+  // computeFromLoaded body only.
+  const legacyStart = computeSource.indexOf('function computeFromLoaded');
+  const legacyEnd = computeSource.indexOf('function resolveGpuPolicy', legacyStart);
+  assert.ok(legacyStart !== -1 && legacyEnd > legacyStart, 'computeFromLoaded body must be found');
+  const legacyComputeSource = computeSource.slice(legacyStart, legacyEnd);
+  const source = runSource + '\n' + legacyComputeSource;
   const sequence = [
     'query.loadQueryInput(',
     'await readTransactionTimestamp(',

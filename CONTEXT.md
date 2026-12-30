@@ -162,6 +162,8 @@ historical text. The adoption is an explicit PROVISIONAL OVERRIDE of Decision 57
 satisfaction of it — A1/A3/A4 are still `hypothesis` (A4's VRAM floors are separately the approved hard
 gate A4b) and OG-43 is open.
 
+Decision 68 (RESOLVED 2026-12-29) records Change 1 v2 full-build search behind `configuration.full_search === true`; seed 031 adds `launch-v2@2.6.0` (not applied) and the pin in `render.yaml` stays `launch-v2@2.5.0`, so production keeps the legacy path until the owner-gated release steps run.
+
 **Release hazard (two lines).** The `launch-v2@2.5.0` pin fails CLOSED: a database without that
 ACTIVE row answers `503 SCORING_MODEL_UNAVAILABLE` on the model routes while `/v1/health` still answers
 `200`. On EU the row is present and ACTIVE (owner-observed 2026-12-09), so the hazard is now

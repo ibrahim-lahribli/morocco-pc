@@ -766,7 +766,23 @@ test('public surface is exactly assembleBuildsForRecommendation', () => {
   const api = require('../../../packages/recommendation-core/src/assembly/pipeline');
   assert.deepEqual(Object.keys(api), ['assembleBuildsForRecommendation']);
   assert.equal(typeof assembleBuildsForRecommendation, 'function');
-  assert.equal(assembleBuildsForRecommendation.length, 1);
+  assert.equal(assembleBuildsForRecommendation.length, 2);
+});
+
+// ---------------------------------------------------------------------------
+// Change 1 v2: pipeline forwards options { onBuild, fullSearch } to Step 4.
+// ---------------------------------------------------------------------------
+test('Change 1 v2: assembleBuildsForRecommendation forwards fullSearch/onBuild options', async () => {
+  const run = await runPipeline({ useCase: 'office', cpus: [CPU_IGPU_TRUE, CPU_IGPU_FALSE], maxBuilds: 1 });
+  assert.equal(run.assembled.builds.length, 1, 'legacy run halts at max_builds_per_query = 1');
+
+  const streamed = [];
+  const out = assembleBuildsForRecommendation(validSources(run), {
+    fullSearch: true,
+    onBuild: (build) => streamed.push(build),
+  });
+  assert.equal(streamed.length, 3, 'the full-search option reaches Step 4 and streams all builds');
+  assert.equal(out.builds.length, 0);
 });
 // ---------------------------------------------------------------------------
 // E5 (Decision 42): the pipeline carries the VRAM floor to the GPU depth.

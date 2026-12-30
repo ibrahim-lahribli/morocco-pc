@@ -83,6 +83,8 @@ const RANKING_KEYS = [
   'PERFORMANCE_FLOOR',
   'STRATEGIES',
   'REASON_CODES',
+  'createSearchCollector',
+  'selectStreamedArchetypes',
 ];
 
 const RETENTION_KEYS = [

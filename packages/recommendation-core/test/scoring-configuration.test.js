@@ -632,3 +632,69 @@ test('Decision 58: a non-boolean apply_archetype_objectives is refused, never tr
     );
   }
 });
+
+// ---------------------------------------------------------------------------
+// Change 1 v2: OPTIONAL `full_search` + `value_min_score_ratio`.
+// ---------------------------------------------------------------------------
+
+test('Change 1 v2: full_search + value_min_score_ratio are optional and preserved', () => {
+  const absent = validateScoringModelConfiguration(makeConfiguration());
+  assert.equal(Object.prototype.hasOwnProperty.call(absent, 'full_search'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(absent, 'value_min_score_ratio'), false);
+
+  const validated = validateScoringModelConfiguration(makeConfiguration({
+    full_search: true,
+    value_min_score_ratio: 0.9,
+  }));
+  assert.equal(validated.full_search, true);
+  assert.equal(validated.value_min_score_ratio, 0.9);
+  assert.ok(Object.isFrozen(validated));
+
+  const disabled = validateScoringModelConfiguration(makeConfiguration({ full_search: false }));
+  assert.equal(disabled.full_search, false);
+  assert.equal(Object.prototype.hasOwnProperty.call(disabled, 'value_min_score_ratio'), false);
+});
+
+test('Change 1 v2: full_search must be a boolean', () => {
+  for (const value of ['true', 1, 0, null, {}, []]) {
+    assertFailure(
+      makeConfiguration({ full_search: value, value_min_score_ratio: 0.9 }),
+      ERROR_CODES.INVALID_FIELD_VALUE,
+      'full_search'
+    );
+  }
+});
+
+test('Change 1 v2: value_min_score_ratio must be finite and 0 < r <= 1', () => {
+  for (const value of [0, -0.1, 1.0001, 2, '0.9', Number.NaN, Number.POSITIVE_INFINITY, null]) {
+    assertFailure(
+      makeConfiguration({ full_search: true, value_min_score_ratio: value }),
+      ERROR_CODES.INVALID_FIELD_VALUE,
+      'value_min_score_ratio'
+    );
+  }
+  for (const value of [0.9, 0.95, 1]) {
+    const validated = validateScoringModelConfiguration(
+      makeConfiguration({ full_search: true, value_min_score_ratio: value })
+    );
+    assert.equal(validated.value_min_score_ratio, value);
+  }
+});
+
+test('Change 1 v2: full_search requires the ratio, and the ratio requires full_search: true', () => {
+  assertFailure(
+    makeConfiguration({ full_search: true }),
+    ERROR_CODES.MISSING_REQUIRED_FIELD,
+    'value_min_score_ratio'
+  );
+  assertFailure(
+    makeConfiguration({ value_min_score_ratio: 0.9 }),
+    ERROR_CODES.INVALID_FIELD_VALUE,
+    'value_min_score_ratio'
+  );
+  assertFailure(
+    makeConfiguration({ full_search: false, value_min_score_ratio: 0.9 }),
+    ERROR_CODES.INVALID_FIELD_VALUE,
+    'value_min_score_ratio'
+  );
+});

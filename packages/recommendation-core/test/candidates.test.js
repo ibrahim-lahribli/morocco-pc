@@ -232,6 +232,7 @@ test('ERROR_CODES is frozen and carries the canonical vocabulary', () => {
     'EMPTY_CANDIDATE_POOL',
     'CANONICAL_CATEGORY_AMBIGUITY',
     'SCORING_MODEL_UNAVAILABLE',
+    'SEARCH_LIMIT_EXCEEDED',
   ]);
 });
 

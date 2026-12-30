@@ -28,6 +28,7 @@ test('ranking barrel exposes exactly the E4 eight-export public API, in order', 
     [
       'rankBuilds', 'TOP_N_PERSISTED', 'selectDiverseTop', 'MAX_PER_PAIR',
       'selectArchetypes', 'PERFORMANCE_FLOOR', 'STRATEGIES', 'REASON_CODES',
+      'createSearchCollector', 'selectStreamedArchetypes',
     ]
   );
   assert.equal(typeof ranking.rankBuilds, 'function');
@@ -43,6 +44,8 @@ test('ranking barrel exposes exactly the E4 eight-export public API, in order', 
   assert.equal(ranking.PERFORMANCE_FLOOR, 0.85);
   assert.deepEqual(ranking.STRATEGIES, ['PERFORMANCE', 'BALANCED', 'VALUE']);
   assert.deepEqual(Object.keys(ranking.REASON_CODES).sort(), ['EMPTY_RANKED', 'NO_BALANCED_CANDIDATE', 'NO_PERFORMANCE_CANDIDATE', 'NO_VALUE_CANDIDATE']);
+  assert.equal(typeof ranking.createSearchCollector, 'function');
+  assert.equal(typeof ranking.selectStreamedArchetypes, 'function');
 });
 
 test('ranking barrel re-exports by identity - no wrapper, no copy', () => {
@@ -55,6 +58,9 @@ test('ranking barrel re-exports by identity - no wrapper, no copy', () => {
   assert.strictEqual(ranking.PERFORMANCE_FLOOR, archetypes.PERFORMANCE_FLOOR);
   assert.strictEqual(ranking.STRATEGIES, archetypes.STRATEGIES);
   assert.strictEqual(ranking.REASON_CODES, archetypes.REASON_CODES);
+  const searchStream = require('../src/ranking/search-stream');
+  assert.strictEqual(ranking.createSearchCollector, searchStream.createSearchCollector);
+  assert.strictEqual(ranking.selectStreamedArchetypes, searchStream.selectStreamedArchetypes);
 });
 
 test('TOP_N_PERSISTED is a frozen code constant (Decision 18.4)', () => {
@@ -79,7 +85,7 @@ test('ranking is a boundary only: no logic, no extra imports, no DB/persistence'
   // orchestrator / persistence / query / offers / filtering / retention /
   // scoring / candidates access.
   const requires = [...source.matchAll(/require\('([^']+)'\)/g)].map((match) => match[1]);
-  assert.deepEqual(requires, ['./rank', './select-diverse', './select-archetypes']);
+  assert.deepEqual(requires, ['./rank', './select-diverse', './select-archetypes', './search-stream']);
 
   const banned = [
     "require('pg')",

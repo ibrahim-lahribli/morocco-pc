@@ -784,3 +784,24 @@ test('a failing capture cannot change the response a client gets', async () => {
   assert.equal(response.statusCode, 500);
   assert.equal(response.json().error, 'INTERNAL_ERROR', 'the error envelope survives a broken sink');
 });
+
+test('SEARCH_LIMIT_EXCEEDED is mapped centrally to the fixed 503 body', async () => {
+  const repository = stub.createRepositoryStub({
+    async findReusableQuery() {
+      throw errorWithCode('SEARCH_LIMIT_EXCEEDED');
+    },
+  });
+  const app = stub.createTestApp({ repository });
+  const response = await app.inject({
+    method: 'POST',
+    url: '/v1/recommendations',
+    payload: stub.validBody(),
+  });
+  assert.equal(response.statusCode, 503);
+  const body = response.json();
+  assert.equal(body.error, 'SEARCH_LIMIT_EXCEEDED');
+  assert.equal(
+    body.message,
+    'Search exceeded the 150000-build safety limit; no recommendation was returned'
+  );
+});

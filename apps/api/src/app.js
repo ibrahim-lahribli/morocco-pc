@@ -73,7 +73,7 @@ const { registerCatalogRoutes } = require('./routes/catalog');
 const { registerHealthRoutes } = require('./routes/health');
 const { registerMetaRoutes } = require('./routes/meta');
 const { registerPresetRoutes } = require('./routes/presets');
-const { registerRecommendationRoutes } = require('./routes/recommendations');
+const { registerRecommendationRoutes, searchLimitExceeded } = require('./routes/recommendations');
 const { registerDocsRoutes } = require('./routes/docs');
 const { normalizeModelPin, readModelPin } = require('./scoring-model-pin');
 
@@ -602,6 +602,9 @@ function buildApp(options) {
         error: 'SCORING_MODEL_UNAVAILABLE',
         message: 'No active scoring model is configured',
       });
+    }
+    if (error && error.code === 'SEARCH_LIMIT_EXCEEDED') {
+      return reply.code(503).send(searchLimitExceeded());
     }
     // A plugin (rate limiting) that signals a client error by THROWING an error
     // carrying a 4xx statusCode would otherwise be flattened into a 500 here.
