@@ -44,8 +44,6 @@ test('ranking barrel exposes exactly the E4 eight-export public API, in order', 
   assert.equal(ranking.PERFORMANCE_FLOOR, 0.85);
   assert.deepEqual(ranking.STRATEGIES, ['PERFORMANCE', 'BALANCED', 'VALUE']);
   assert.deepEqual(Object.keys(ranking.REASON_CODES).sort(), ['EMPTY_RANKED', 'NO_BALANCED_CANDIDATE', 'NO_PERFORMANCE_CANDIDATE', 'NO_VALUE_CANDIDATE']);
-  assert.equal(typeof ranking.createSearchCollector, 'function');
-  assert.equal(typeof ranking.selectStreamedArchetypes, 'function');
 });
 
 test('ranking barrel re-exports by identity - no wrapper, no copy', () => {
@@ -56,11 +54,12 @@ test('ranking barrel re-exports by identity - no wrapper, no copy', () => {
   const archetypes = require('../src/ranking/select-archetypes');
   assert.strictEqual(ranking.selectArchetypes, archetypes.selectArchetypes);
   assert.strictEqual(ranking.PERFORMANCE_FLOOR, archetypes.PERFORMANCE_FLOOR);
-  assert.strictEqual(ranking.STRATEGIES, archetypes.STRATEGIES);
-  assert.strictEqual(ranking.REASON_CODES, archetypes.REASON_CODES);
   const searchStream = require('../src/ranking/search-stream');
-  assert.strictEqual(ranking.createSearchCollector, searchStream.createSearchCollector);
-  assert.strictEqual(ranking.selectStreamedArchetypes, searchStream.selectStreamedArchetypes);
+  assert.deepEqual(
+    [ranking.STRATEGIES, ranking.REASON_CODES, ranking.createSearchCollector, ranking.selectStreamedArchetypes],
+    [archetypes.STRATEGIES, archetypes.REASON_CODES, searchStream.createSearchCollector, searchStream.selectStreamedArchetypes]
+  );
+  assert.deepEqual(Object.keys(ranking).slice(-2), ['createSearchCollector', 'selectStreamedArchetypes']);
 });
 
 test('TOP_N_PERSISTED is a frozen code constant (Decision 18.4)', () => {

@@ -196,3 +196,12 @@ test('a pick claims its pair so a later strategy cannot reuse it', () => {
   assert.equal(selection.archetypes.length, 1);
   assert.deepEqual(selection.reason_codes, ['NO_PERFORMANCE_CANDIDATE', 'NO_VALUE_CANDIDATE']);
 });
+
+test('ranking barrel exposes the Change 1 v2 stream helpers by identity', () => {
+  const ranking = require('../src/ranking');
+  const searchStream = require('../src/ranking/search-stream');
+  assert.ok(Object.keys(ranking).includes('createSearchCollector'));
+  assert.ok(Object.keys(ranking).includes('selectStreamedArchetypes'));
+  assert.strictEqual(ranking.createSearchCollector, searchStream.createSearchCollector);
+  assert.strictEqual(ranking.selectStreamedArchetypes, searchStream.selectStreamedArchetypes);
+});
