@@ -544,6 +544,18 @@
           "approved_by": "ibrahim-lahribli",
           "approved_on": "2026-12-01",
           "approval_ref": "RFC §21.4 Option A (owner decision 2026-11-26), condition 5; docs/OPEN_POINTS.md R-33"
+        },
+        {
+          "id": "change1-v2-run",
+          "destination": "packages/recommendation-runtime/src/orchestrator/run.js",
+          "edit_commit": "3b295763db2900b5230b0a9b3655adc92598fbfb",
+          "previous_commit": "d4bbe0a01c57a5137b7b053a896f596d47c410ba",
+          "previous_blob": "9dd739968882a6751637475c4296cc4eed93a9b6",
+          "new_blob": "a0e3f7cc6a8daceb8b1d7e3631ad319d5a8b2c99",
+          "reason": "Change 1 v2 section 9: gate computeSelectionFromLoaded on configuration.full_search === true",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
         }
       ]
     },
