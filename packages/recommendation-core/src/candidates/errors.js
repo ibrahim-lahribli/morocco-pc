@@ -29,6 +29,8 @@ const ERROR_CODES = Object.freeze({
   // exist or is not active. Fail-fast: no discovery, no substitution, no
   // fallback (Decision 11, Rule 5).
   SCORING_MODEL_UNAVAILABLE: 'SCORING_MODEL_UNAVAILABLE',
+  // Full-build search passed the hard safety cap; no recommendation is returned.
+  SEARCH_LIMIT_EXCEEDED: 'SEARCH_LIMIT_EXCEEDED',
 });
 
 class CandidateSelectionError extends Error {
