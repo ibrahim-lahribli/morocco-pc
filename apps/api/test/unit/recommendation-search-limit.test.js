@@ -106,3 +106,45 @@ test('a failed cleanup of an over-limit pass still returns 503, logs both ids an
   assert.equal(cleanupLogs[0].profileId, 'prof-1', 'the log names the profile id');
   assert.equal(cleanupLogs[0].err.code, '42501', 'the log carries the cleanup error');
 });
+
+test('a logger that throws while reporting a failed cleanup still returns the fixed 503', async () => {
+  const repository = stub.createRepositoryStub();
+  const cleanupError = new Error('permission denied for table recommendation_query');
+  cleanupError.code = '42501';
+  repository.state.discardError = cleanupError;
+  const engine = stub.createEngineStub(async () => {
+    throw limitError();
+  });
+  const app = stub.createTestApp({
+    repository,
+    engine,
+    logger: {
+      level: 'warn',
+      stream: {
+        write(chunk) {
+          if (String(chunk).includes('failed to discard over-limit recommendation request')) {
+            throw new Error('log sink failed');
+          }
+        },
+      },
+    },
+  });
+
+  const response = await app.inject({
+    method: 'POST',
+    url: '/v1/recommendations',
+    payload: stub.validBody(),
+  });
+
+  assert.equal(response.statusCode, 503, 'the logging failure cannot replace the fixed 503');
+  const body = response.json();
+  assert.equal(body.error, 'SEARCH_LIMIT_EXCEEDED');
+  assert.equal(
+    body.message,
+    'Search exceeded the 150000-build safety limit; no recommendation was returned'
+  );
+  assert.equal(body.builds, undefined, 'no partial builds in the error body');
+  assert.equal(repository.state.discardCalls.length, 1, 'cleanup was attempted');
+  assert.equal(repository.state.activeRows.size, 1, 'the profile/query pair remains committed');
+  assert.equal(repository.state.readCalls.length, 0, 'no result was read or returned');
+});
