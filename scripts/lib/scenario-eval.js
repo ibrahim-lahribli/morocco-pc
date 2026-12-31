@@ -49,6 +49,8 @@
 // only an empty build set, because a landed epic means the harness should be able
 // to judge the row.
 
+const { snapshotBuildCount } = require('./result-shape');
+
 const DEFAULT_SCORE_TOLERANCE = 1e-3;
 
 /** Status vocabulary - the only three values any evaluator may return. */
@@ -351,7 +353,9 @@ function projectArtifact(id, snapshot, rankedResult, selection, maps) {
 
   return {
     scenario_id: id,
-    build_count: snapshot.builds.length,
+    // R-53: legacy snapshots carry `builds`; a full-search snapshot carries
+    // `search.emitted_builds` instead. Both count the assembled builds.
+    build_count: snapshotBuildCount(snapshot),
     ranked_count: ranked.length,
     ranked_signatures: ranked.map((entry) => entry.signature),
     scores_by_signature: scoresBySignature,

@@ -25,6 +25,7 @@ const { runRecommendationFullRun } = require('../packages/recommendation-runtime
 const { ERROR_CODES, CandidateSelectionError } = require('../packages/recommendation-core/src/candidates/errors');
 const modelPin = require('./lib/model-pin');
 const passRows = require('./lib/pass-rows');
+const { isFullSearchResult } = require('./lib/result-shape');
 
 let passed = 0;
 let failed = 0;
@@ -208,7 +209,12 @@ async function preflight(client, pin = modelPin.DEFAULT_MODEL_PIN) {
   }
   // Step-2 item 1 (OG-39): resolve the PIN instead of a hard-coded name.
   const model = await modelPin.resolvePinnedModel(client, pin);
-  return { observed, scoringModelId: model.id, pin };
+  return {
+    observed,
+    scoringModelId: model.id,
+    pin,
+    fullSearch: Boolean(model.configuration && model.configuration.full_search === true),
+  };
 }
 
 async function insertQuery(client, scoringModelId) {
@@ -247,17 +253,37 @@ async function testFullPass(client, other, ctx, createdIds) {
   createdIds.push(queryId);
 
   const result = await runRecommendationFullRun(client, queryId);
+  const fullSearch = isFullSearchResult(result);
   assert(Object.isFrozen(result), 'the full-run result is frozen');
   assert(result.query_id === queryId, 'the result echoes the pinned query id');
   assert(typeof result.scoring_model_id === 'string', 'the result carries the scoring model id');
-  assert(Array.isArray(result.builds), 'the result carries the scored builds array');
-  assert(Array.isArray(result.ranked), 'the result carries the full ranked list');
-  assert(Array.isArray(result.top_n), 'the result carries the top_n slice');
+  assert(fullSearch === ctx.fullSearch,
+    'the result shape matches the pinned model full_search configuration (' + ctx.fullSearch + ')');
   assert(Array.isArray(result.selected), 'the result carries the diversity-selected array');
   assert(typeof result.dropped_count === 'number', 'the result carries dropped_count');
   assert(result.selected.length > 0, 'the seed query produced a non-empty selection (' + result.selected.length + ')');
-  assert(result.ranked.length >= result.selected.length, 'ranked covers at least the selected rows');
-  assert(result.top_n.length <= 10, 'top_n is capped at TOP_N_PERSISTED (10)');
+  if (fullSearch) {
+    // R-53: the full-search result is selected-only: it carries `search`,
+    // `selected` and the selection metadata, and no legacy build list.
+    assert(result.search && result.search.mode === 'full', 'the full-search result carries search.mode "full"');
+    assert(typeof result.search.emitted_builds === 'number' && result.search.emitted_builds >= result.selected.length,
+      'search.emitted_builds counts the assembled builds: ' + result.search.emitted_builds);
+    assert(!Object.prototype.hasOwnProperty.call(result, 'builds'),
+      'the full-search result carries NO legacy builds array');
+    assert(!Object.prototype.hasOwnProperty.call(result, 'ranked'),
+      'the full-search result carries NO legacy ranked array');
+    assert(!Object.prototype.hasOwnProperty.call(result, 'top_n'),
+      'the full-search result carries NO legacy top_n slice');
+    assert(Array.isArray(result.archetypes), 'the full-search result carries the selected archetypes');
+    assert(Array.isArray(result.archetype_reason_codes), 'the full-search result carries archetype reason codes');
+  } else {
+    // Legacy result (models without configuration.full_search === true).
+    assert(Array.isArray(result.builds), 'the result carries the scored builds array');
+    assert(Array.isArray(result.ranked), 'the result carries the full ranked list');
+    assert(Array.isArray(result.top_n), 'the result carries the top_n slice');
+    assert(result.ranked.length >= result.selected.length, 'ranked covers at least the selected rows');
+    assert(result.top_n.length <= 10, 'top_n is capped at TOP_N_PERSISTED (10)');
+  }
   assert(result.persisted_ranks.length === result.selected.length,
     'persisted_ranks matches the selection size: ' + JSON.stringify(result.persisted_ranks));
   assert(result.build_candidate_ids.length === result.selected.length
@@ -344,7 +370,9 @@ async function testPassFactsEngineVersion(client, other, ctx, createdIds) {
 
   const engineVersion = 'pass-facts-gate@1.0.0';
   const result = await runRecommendationFullRun(client, queryId, { engineVersion });
-  assert(result.selected.length > 0, 'the second pass selected a build too');
+  assert(isFullSearchResult(result) === ctx.fullSearch,
+    'the second pass keeps the pinned model result shape');
+  assert(Array.isArray(result.selected) && result.selected.length > 0, 'the second pass selected a build too');
 
   const facts = await readPassFacts(other, queryId);
   assert(facts.ranks.length === result.selected.length

@@ -68,6 +68,7 @@ const scenarioEval = require('./lib/scenario-eval');
 const orphans = require('./lib/harness-orphans');
 const passRows = require('./lib/pass-rows');
 const modelPin = require('./lib/model-pin');
+const { assertNotFullSearchModel, requireAllSnapshotBuilds } = require('./lib/result-shape');
 
 const DEFAULT_SCENARIO_FILE = 'test/golden/scenarios.json';
 const DEFAULT_BASELINE_FILE = 'test/golden/baseline-2026-10.md';
@@ -139,6 +140,12 @@ async function preflight(client, pin = modelPin.DEFAULT_MODEL_PIN) {
   // an inactive row (resolvePinnedModel enforces all three and lists the active
   // models when the pin does not resolve).
   const model = await modelPin.resolvePinnedModel(client, pin);
+  assertNotFullSearchModel(
+    model,
+    'scripts/eval-scenarios.js',
+    'the golden suite needs every ranked build (A2 max_total_price, A3/F8 ranked signatures and scores);'
+      + ' a full-search snapshot carries only selection/explained and search counters'
+  );
   const counts = await client.query(
     "SELECT (SELECT count(*)::int FROM product WHERE name LIKE 'Seed %') AS products,"
     + " (SELECT count(*)::int FROM store_offer o JOIN product p ON p.id = o.product_id WHERE p.name LIKE 'Seed %') AS offers,"
@@ -681,7 +688,13 @@ async function main() {
     // profile below is the first write, and a mistyped --model= must not leave
     // one behind. Read-only, so a bad pin costs no cleanup.
     const pin = modelPin.modelPinValue(args.model);
-    await modelPin.resolvePinnedModel(client, pin);
+    const pinned = await modelPin.resolvePinnedModel(client, pin);
+    assertNotFullSearchModel(
+      pinned,
+      'scripts/eval-scenarios.js',
+      'the golden suite needs every ranked build (A2 max_total_price, A3/F8 ranked signatures and scores);'
+        + ' a full-search snapshot carries only selection/explained and search counters'
+    );
     const runId = newRunId();
     runProfileId = await createHarnessProfile(client, orphans.harnessProfileName(runId));
     console.log('run marker: ' + orphans.harnessProfileName(runId) + ' (' + runProfileId + ')');
@@ -733,7 +746,9 @@ async function main() {
         queryIdByScenario.set(scenario.id, queryId);
         const first = await orchestrator.runRecommendationSnapshot(client, queryId, engineOptions);
         const second = await orchestrator.runRecommendationSnapshot(client, queryId, engineOptions);
-        const rankedFirst = ranking.rankBuilds({ builds: first.builds });
+        const firstBuilds = requireAllSnapshotBuilds(first, 'scripts/eval-scenarios.js');
+        const secondBuilds = requireAllSnapshotBuilds(second, 'scripts/eval-scenarios.js');
+        const rankedFirst = ranking.rankBuilds({ builds: firstBuilds });
         // E4 (Decision 41): the archetype selection replaces the DiverseTop walk
         // as the pre-persistence showcase; both pins get the same E4 arguments
         // the full-run wiring passes. That includes Decision 58's
@@ -746,7 +761,7 @@ async function main() {
           priority: first.priority,
           archetypeObjectives: first.archetype_objectives,
         });
-        const rankedSecond = ranking.rankBuilds({ builds: second.builds });
+        const rankedSecond = ranking.rankBuilds({ builds: secondBuilds });
         const selectedSecond = ranking.selectArchetypes({
           ranked: rankedSecond.ranked,
           budget: { amount: second.budget_amount, currency: second.currency },

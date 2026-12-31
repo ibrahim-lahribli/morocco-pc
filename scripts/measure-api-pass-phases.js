@@ -58,6 +58,7 @@ const { Client } = require('pg');
 const { getWriteTestDbUrl } = require('../packages/database-guard/src');
 const modelPin = require('./lib/model-pin');
 const passRows = require('./lib/pass-rows');
+const { resultBuildCount } = require('./lib/result-shape');
 
 // Namespace seams (all called through their module namespace by the engine).
 const run = require('../packages/recommendation-runtime/src/orchestrator/run');
@@ -412,7 +413,9 @@ async function main() {
       scoring_model: { pin: modelPin.formatModelPin(model), requested: args.modelPin, id: model.id },
       input: { budget: args.budget, currency: 'MAD', use_case: args.useCase },
       outcome: {
-        builds: runResult.builds.length,
+        // R-53: legacy results carry `builds`; full-search results carry
+        // `search.emitted_builds` (same assembled-build count).
+        builds: resultBuildCount(runResult),
         budget_floor: runResult.budget_floor,
         read_back_found: snapshot.found,
         read_back_rows: snapshot.found ? snapshot.rows.length : 0,

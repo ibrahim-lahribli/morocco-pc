@@ -67,6 +67,7 @@ const { rankBuilds, TOP_N_PERSISTED } = require('../packages/recommendation-core
 const { EXPANSION_ORDER } = require('../packages/recommendation-core/src/assembly');
 const { SELECT_SCORING_MODEL_SQL } = require('../packages/recommendation-runtime/src/scoring/load-scoring-model');
 const modelPin = require('./lib/model-pin');
+const { assertNotFullSearchModel, requireAllSnapshotBuilds } = require('./lib/result-shape');
 
 /** The uncapped variant cap: never written anywhere, only seen by the loader. */
 const HIGH_CAP = 100000;
@@ -212,6 +213,12 @@ async function preflight(client, pin = modelPin.DEFAULT_MODEL_PIN) {
   // Step-2 item 1 (OG-39): resolve the PIN instead of a hard-coded name, so a
   // two-active-model branch is measurable; it must match exactly one ACTIVE row.
   const model = await modelPin.resolvePinnedModel(client, pin);
+  assertNotFullSearchModel(
+    model,
+    'scripts/measure-orchestrator.js',
+    'this measurement inspects every build (structure, score spread, pair concentration, catalog reach);'
+      + ' a full-search snapshot carries only selected archetypes and search counters'
+  );
   // The Decision 23 O1 criteria need the per-occurrence penalty; it is read
   // from the same pinned row (read-only) so the acceptance margin is printed
   // rather than only the sign of the net score.
@@ -705,7 +712,7 @@ function o1ExposureFacts(ranked, penaltyPerOccurrence) {
  */
 function printO1Acceptance(query, runs, penaltyPerOccurrence) {
   const measured = runs.map((run) => {
-    const ranked = rankBuilds({ builds: run.result.builds }).ranked;
+    const ranked = rankBuilds({ builds: requireAllSnapshotBuilds(run.result, 'scripts/measure-orchestrator.js') }).ranked;
     return {
       label: run.label,
       cap: run.cap,
@@ -837,7 +844,7 @@ function printQueryReport(query, queryId, runs, labels, penaltyPerOccurrence) {
 
   const record = { useCase: query.useCase, runs: [], pairConcentrations: [], rank1: null };
   for (const run of runs) {
-    const builds = run.result.builds;
+    const builds = requireAllSnapshotBuilds(run.result, 'scripts/measure-orchestrator.js');
     const spread = scoreSpread(builds);
     console.log('');
     console.log('  ' + run.label + ': ' + builds.length + ' build(s)');
@@ -879,7 +886,10 @@ function printQueryReport(query, queryId, runs, labels, penaltyPerOccurrence) {
     record.runs.push({ label: run.label, cap: run.cap, buildCount: builds.length, spread, varying });
   }
 
-  const ranked = runs.map((run) => ({ run, rank1: rankBuilds({ builds: run.result.builds }).ranked[0] || null }));
+  const ranked = runs.map((run) => ({
+    run,
+    rank1: rankBuilds({ builds: requireAllSnapshotBuilds(run.result, 'scripts/measure-orchestrator.js') }).ranked[0] || null,
+  }));
   const capped = ranked[0];
   const raised = ranked[1];
   console.log('');

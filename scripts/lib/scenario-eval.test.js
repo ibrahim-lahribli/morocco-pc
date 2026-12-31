@@ -141,6 +141,21 @@ test('projectArtifact derives shares, pair count, vram and iGPU from the run', (
   assert.equal(legacy.selected_pair_count, 1);
 });
 
+test('projectArtifact reads build_count from a full-search snapshot search.emitted_builds', () => {
+  const fullSnapshot = {
+    search: { mode: 'full', emitted_builds: 17, retained_builds: 4, best_score: 60 },
+    selection: { archetypes: [ENTRY], reason_codes: [] },
+    explained: [ENTRY],
+    budget_floor: { cheapest_total: 4477, within_budget: true },
+    budget_amount: 12000,
+    currency: 'MAD',
+  };
+  const artifact = projectArtifact('S03', fullSnapshot, { ranked: [ENTRY] }, fullSnapshot.selection, MAPS);
+  assert.equal(artifact.build_count, 17);
+  assert.equal(artifact.ranked_count, 1);
+  assert.equal(artifact.selected.length, 1);
+});
+
 test('projectArtifact carries rank-1 component names and exact selected prices, with explicit absence', () => {
   const build = { ...BUILD, components: [...BUILD.components, component('CPU_COOLER', 'cooler-1', null, 200)] };
   const entry = { ...ENTRY, build };

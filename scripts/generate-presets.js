@@ -467,8 +467,9 @@ async function deletePasses(client, queryIds) {
 }
 
 /** One key's state: the pass it already has, or null. */
-async function inspectKey(db, key) {
-  return presetStore.findPresetQueryId(db, key);
+async function inspectKey(db, key, collaborators = {}) {
+  const presets = collaborators.presetStore || presetStore;
+  return presets.findPresetQueryId(db, key);
 }
 
 /**
@@ -487,14 +488,15 @@ async function inspectKey(db, key) {
  *
  * @param {object} client a single dedicated connection
  * @param {object} key { scoringModelId, useCase, currency, catalogVersion, budgetAmount }
- * @returns {Promise<{status: 'kept'|'created'|'empty-pool', queryId: string|null}>}
+ * @param {object} [collaborators] overrides for tests (see `generateOne`)
+ * @returns {Promise<{status: 'kept'|'created'|'empty-pool'|'over-limit', queryId: string|null}>}
  */
-async function ensureKey(client, key) {
-  const existing = await inspectKey(client, key);
+async function ensureKey(client, key, collaborators = {}) {
+  const existing = await inspectKey(client, key, collaborators);
   if (existing !== null) {
     return { status: 'kept', queryId: existing };
   }
-  return generateOne(client, key);
+  return generateOne(client, key, collaborators);
 }
 
 /**
@@ -514,11 +516,22 @@ async function ensureKey(client, key) {
  * that re-implemented the rule could agree with itself while the script
  * disagreed.
  *
+ * `SEARCH_LIMIT_EXCEEDED` (Change 1 v2 / R-52, R-53): the engine fails closed
+ * before committing facts, so the pair `createRecommendationQuery` inserted is
+ * the only residue. We try to discard exactly that pair in one transaction
+ * (`discardRecommendationQuery`), never a broader pass delete, because other
+ * passes and any existing preset for this budget must be left alone. A cleanup
+ * failure is reported with BOTH ids (the deployed API role can lack DELETE),
+ * no preset is written, and the key is returned as `over-limit` so `main` can
+ * report the use case and budget and exit non-zero.
+ *
  * @param {object} client a single dedicated connection
  * @param {object} key { scoringModelId, useCase, currency, catalogVersion, budgetAmount }
  * @param {object} [collaborators] {repository, presetStore, engine, deletePasses}
  *        overrides for tests
- * @returns {Promise<{status: 'created'|'empty-pool', queryId: string|null}>}
+ * @returns {Promise<{status: 'created'|'empty-pool'|'over-limit', queryId: string|null,
+ *   useCase?: string, budgetAmount?: number, currency?: string,
+ *   failedQueryId?: string, profileId?: string, cleanupError?: string|null}>}
  */
 async function generateOne(client, key, collaborators = {}) {
   const repo = collaborators.repository || repository;
@@ -539,6 +552,29 @@ async function generateOne(client, key, collaborators = {}) {
       await removePasses(client, [created.queryId]);
       return { status: 'empty-pool', queryId: null };
     }
+    if (error && error.code === 'SEARCH_LIMIT_EXCEEDED') {
+      let cleanupError = null;
+      try {
+        await repo.discardRecommendationQuery(client, {
+          profileId: created.profileId,
+          queryId: created.queryId,
+        });
+      } catch (discardError) {
+        cleanupError = discardError && discardError.message
+          ? discardError.message
+          : String(discardError);
+      }
+      return {
+        status: 'over-limit',
+        queryId: null,
+        useCase: key.useCase,
+        budgetAmount: key.budgetAmount,
+        currency: key.currency,
+        failedQueryId: created.queryId,
+        profileId: created.profileId,
+        cleanupError,
+      };
+    }
     throw error;
   }
   // A committed pass with no builds is not a landing page (R-26): the endpoint
@@ -555,6 +591,23 @@ async function generateOne(client, key, collaborators = {}) {
     queryId: created.queryId,
   });
   return { status: 'created', queryId: created.queryId };
+}
+
+/**
+ * Human-readable report for an over-limit key (R-53): names the failing use
+ * case and budget, and both ids when the best-effort cleanup failed.
+ *
+ * @param {object} outcome the `over-limit` outcome from `generateOne`
+ * @returns {string} one or two lines
+ */
+function overLimitReport(outcome) {
+  const lines = ['OVER-LIMIT: ' + outcome.useCase + ' ' + outcome.budgetAmount
+    + ' ' + outcome.currency + ' exceeded the search limit; no preset recorded'];
+  if (outcome.cleanupError) {
+    lines.push('  could not remove the over-limit query/profile pair: ' + outcome.cleanupError
+      + ' (query id ' + outcome.failedQueryId + ', profile id ' + outcome.profileId + ')');
+  }
+  return lines.join('\n');
 }
 
 /**
@@ -708,6 +761,7 @@ async function main() {
     let created = 0;
     let kept = 0;
     let emptyPool = 0;
+    let overLimit = 0;
     let pruned = 0;
     let prunedPasses = 0;
 
@@ -735,6 +789,12 @@ async function main() {
           emptyPool += 1;
           continue;
         }
+        if (outcome.status === 'over-limit') {
+          overLimit += 1;
+          console.error(overLimitReport(outcome));
+          // No prune here: an existing preset for this budget stays in place.
+          continue;
+        }
         if (outcome.status === 'kept') {
           kept += 1;
           continue;
@@ -756,7 +816,11 @@ async function main() {
       + created + (args.mode === 'dry-run' ? ' key(s) would be generated, ' : ' generated, ')
       + kept + ' kept (already present at this catalog version)'
       + (emptyPool > 0 ? ', ' + emptyPool + ' key(s) assembled nothing and were not recorded' : '')
+      + (overLimit > 0 ? ', ' + overLimit + ' key(s) exceeded the search limit and were not recorded' : '')
       + (pruned > 0 ? ', ' + pruned + ' superseded row(s) pruned with ' + prunedPasses + ' pass(es)' : ''));
+    if (overLimit > 0) {
+      throw new Error(overLimit + ' key(s) failed with SEARCH_LIMIT_EXCEEDED; no preset was recorded for them');
+    }
     if (args.mode === 'commit' && created > 0) {
       // The golden-harness warning is TRUE only for the TEST branch: the harness
       // targets TEST_DATABASE_URL alone, so a release environment's passes cannot
@@ -783,6 +847,7 @@ module.exports = {
   budgetRibbon,
   deletePasses,
   generateOne,
+  overLimitReport,
   ensureKey,
   inspectKey,
   resolveRun,
