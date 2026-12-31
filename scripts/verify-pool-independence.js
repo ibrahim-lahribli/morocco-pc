@@ -52,6 +52,7 @@ const { rankBuilds } = require('../packages/recommendation-core/src/ranking');
 const { captureScoreVector, scoreVectorDrift } = require('./lib/score-vector');
 const modelPin = require('./lib/model-pin');
 const { classifyRun, VERDICTS } = require('./lib/pool-independence');
+const { assertNotFullSearchModel, requireAllSnapshotBuilds } = require('./lib/result-shape');
 
 // The engine option that makes a seed catalogue visible to the snapshot. OFF by
 // default so the gate measures the same offer policy the API uses unless the
@@ -84,6 +85,12 @@ function fail(message) {
  */
 async function readScoringModelId(client, modelPinValue) {
   const model = await modelPin.resolvePinnedModel(client, modelPinValue);
+  assertNotFullSearchModel(
+    model,
+    'scripts/verify-pool-independence.js',
+    'PI-1 compares EVERY pre-existing build score; a full-search snapshot carries only selected'
+      + ' archetypes and search counters, not the full score vector'
+  );
   return model.id;
 }
 
@@ -215,7 +222,7 @@ async function deleteProbeProduct(client, productId) {
 /** Run one profile and return its signature-keyed score vector. */
 async function captureForProfile(client, queryId, label) {
   const result = await runRecommendationSnapshot(client, queryId, ENGINE_OPTIONS);
-  const { ranked } = rankBuilds({ builds: result.builds });
+  const { ranked } = rankBuilds({ builds: requireAllSnapshotBuilds(result, 'scripts/verify-pool-independence.js') });
   console.log(
     '  ' + label + ': ' + ranked.length + ' ranked build(s), '
     + new Set(ranked.map((e) => e.build_score)).size + ' distinct build_score',

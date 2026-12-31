@@ -81,6 +81,7 @@ const { Client } = require('pg');
 const { getWriteTestDbUrl, describeTarget, toDirectUrl } = require('../packages/database-guard/src');
 const apiRole = require('./lib/api-role');
 const passRows = require('./lib/pass-rows');
+const { resultBuildCount } = require('./lib/result-shape');
 const repository = require('../apps/api/src/repository');
 const engine = require('../apps/api/src/engine');
 
@@ -348,9 +349,9 @@ async function main() {
 
     const runResult = await engine.runFullRun(roleClient, created.queryId, REHEARSAL_ENGINE_VERSION);
     const snapshot = await repository.readRecommendationResult(roleClient, created.queryId);
-    report.active_path.builds = Array.isArray(runResult.builds)
-      ? runResult.builds.length
-      : runResult.selected.length;
+    // R-53: legacy results carry `builds`; full-search results carry
+    // `search.emitted_builds` (the same assembled-build count).
+    report.active_path.builds = resultBuildCount(runResult);
     report.active_path.budget_floor_recorded = runResult.budget_floor !== undefined && runResult.budget_floor !== null;
     report.active_path.read_back = { found: snapshot.found, rows: snapshot.found ? snapshot.rows.length : 0 };
 

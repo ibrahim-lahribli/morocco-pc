@@ -121,6 +121,23 @@ test('preflight fails closed on an ambiguous, inactive or unmatched pin, before 
   }
 });
 
+test('preflight refuses a full_search model explicitly (R-53)', async () => {
+  const responses = [
+    [{ ok: 1 }],
+    [{ id: 'm-full', name: 'launch-v2', version: '2.6.0', configuration: { full_search: true } }],
+  ];
+  const db = { async query(sql) {
+    const row = responses.shift();
+    if (!row) throw new Error('the full_search refusal must happen before any catalog query: ' + sql);
+    return { rows: row };
+  } };
+  await assert.rejects(
+    preflight(db, 'launch-v2@2.6.0'),
+    /scripts\/eval-scenarios\.js refuses a full_search scoring model.*needs every ranked build/
+  );
+  assert.equal(responses.length, 0);
+});
+
 test('CLI exposes the model pin alongside the sidecar path and opt-out', () => {
   assert.equal(parseArgs(['node', 'cli', '--volatile=custom.json']).volatile, 'custom.json');
   assert.equal(parseArgs(['node', 'cli', '--no-volatile']).volatile, false);

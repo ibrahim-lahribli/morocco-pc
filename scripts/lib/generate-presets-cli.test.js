@@ -30,7 +30,7 @@ const { spawnSync } = require('node:child_process');
 
 const {
   parseArgs, budgetRibbon, USAGE, resolveTarget, targetLine, auditTargetLine, generateOne,
-  cleanupScope, CLEANUP_SCOPE_ALL, CLEANUP_ALL_FLAG, UsageError,
+  overLimitReport, ensureKey, cleanupScope, CLEANUP_SCOPE_ALL, CLEANUP_ALL_FLAG, UsageError,
 } = require('../../scripts/generate-presets');
 const modelPin = require('./model-pin');
 
@@ -432,12 +432,19 @@ const KEY = {
 
 function fakeCollaborators(options = {}) {
   const buildCount = options.buildCount === undefined ? 3 : options.buildCount;
-  const calls = { upserted: [], deleted: [], ran: 0, counted: 0, countedFor: null };
+  const calls = {
+    upserted: [], deleted: [], discarded: [], ran: 0, counted: 0, countedFor: null,
+  };
   return {
     calls,
     collaborators: {
       repository: {
-        createRecommendationQuery: async () => ({ queryId: 'q-1' }),
+        createRecommendationQuery: async () => ({ profileId: 'p-1', queryId: 'q-1' }),
+        discardRecommendationQuery: async (_client, ids) => {
+          calls.discarded.push(ids);
+          if (options.discardError) throw options.discardError;
+          return ids;
+        },
       },
       presetStore: {
         countBuildCandidates: async (_client, queryId) => {
@@ -501,6 +508,84 @@ test('a REAL failure is rethrown, not reported as a budget outcome', async () =>
   });
   await assert.rejects(() => generateOne({}, KEY, collaborators), /connection reset/);
   assert.deepEqual(calls.deleted, [], 'nothing is deleted on an unknown failure');
+  assert.equal(calls.upserted.length, 0);
+});
+
+// --- R-53: SEARCH_LIMIT_EXCEEDED leaves no residue and no preset --------------
+
+test('R-53: SEARCH_LIMIT_EXCEEDED discards exactly the created query/profile pair, saves no preset', async () => {
+  const { calls, collaborators } = fakeCollaborators({
+    runError: Object.assign(new Error('search limit'), { code: 'SEARCH_LIMIT_EXCEEDED' }),
+  });
+  const outcome = await generateOne({}, KEY, collaborators);
+  assert.equal(outcome.status, 'over-limit');
+  assert.equal(outcome.queryId, null, 'an over-limit key names no landing page');
+  assert.equal(outcome.useCase, 'GAMING');
+  assert.equal(outcome.budgetAmount, 6000);
+  assert.equal(outcome.currency, 'MAD');
+  assert.equal(outcome.failedQueryId, 'q-1');
+  assert.equal(outcome.profileId, 'p-1');
+  assert.equal(outcome.cleanupError, null);
+  assert.deepEqual(calls.discarded, [{ profileId: 'p-1', queryId: 'q-1' }],
+    'only the pair this key just created is discarded, transactionally');
+  assert.deepEqual(calls.deleted, [], 'the broader pass delete is NOT used for over-limit cleanup');
+  assert.equal(calls.counted, 0, 'a pass that threw before writing is not counted');
+  assert.equal(calls.upserted.length, 0, 'no recommendation_preset row for the failed key');
+});
+
+test('R-53: an over-limit cleanup failure still reports both ids and never saves a preset', async () => {
+  const { calls, collaborators } = fakeCollaborators({
+    runError: Object.assign(new Error('search limit'), { code: 'SEARCH_LIMIT_EXCEEDED' }),
+    discardError: Object.assign(new Error('permission denied for table recommendation_query'), { code: '42501' }),
+  });
+  const outcome = await generateOne({}, KEY, collaborators);
+  assert.equal(outcome.status, 'over-limit');
+  assert.match(outcome.cleanupError, /permission denied/);
+  assert.equal(outcome.failedQueryId, 'q-1', 'the query id is reported for manual removal');
+  assert.equal(outcome.profileId, 'p-1', 'the profile id is reported for manual removal');
+  assert.equal(outcome.useCase, 'GAMING');
+  assert.equal(outcome.budgetAmount, 6000);
+  assert.deepEqual(calls.deleted, []);
+  assert.equal(calls.upserted.length, 0);
+  const report = overLimitReport(outcome);
+  assert.match(report, /OVER-LIMIT: GAMING 6000 MAD/);
+  assert.match(report, /query id q-1, profile id p-1/);
+  assert.match(report, /permission denied/);
+  assert.doesNotMatch(
+    overLimitReport({ useCase: 'OFFICE', budgetAmount: 8000, currency: 'MAD', cleanupError: null }),
+    /query id/
+  );
+});
+
+test('R-53: an existing preset for the budget is kept (ensureKey skips before any pass)', async () => {
+  const calls = { discarded: [], ran: 0, upserted: [] };
+  const outcome = await ensureKey({}, KEY, {
+    repository: {
+      createRecommendationQuery: async () => {
+        throw new Error('must not create a query when the key already has a preset');
+      },
+      discardRecommendationQuery: async (_client, ids) => {
+        calls.discarded.push(ids);
+        return ids;
+      },
+    },
+    presetStore: {
+      findPresetQueryId: async () => 'existing-q',
+      upsertPreset: async (_client, row) => {
+        calls.upserted.push(row);
+        return { queryId: row.queryId };
+      },
+    },
+    engine: {
+      runFullRun: async () => {
+        calls.ran += 1;
+      },
+    },
+  });
+  assert.equal(outcome.status, 'kept');
+  assert.equal(outcome.queryId, 'existing-q');
+  assert.equal(calls.ran, 0);
+  assert.deepEqual(calls.discarded, []);
   assert.equal(calls.upserted.length, 0);
 });
 
