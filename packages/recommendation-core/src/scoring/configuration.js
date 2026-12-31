@@ -86,10 +86,15 @@ const RESOLUTION_PROFILES_KEY = 'resolution_profiles';
  */
 const APPLY_ARCHETYPE_OBJECTIVES_KEY = 'apply_archetype_objectives';
 
+const FULL_SEARCH_KEY = 'full_search';
+const VALUE_MIN_SCORE_RATIO_KEY = 'value_min_score_ratio';
+
 const OPTIONAL_CONFIGURATION_KEYS = Object.freeze([
   USE_CASE_PROFILES_KEY,
   RESOLUTION_PROFILES_KEY,
   APPLY_ARCHETYPE_OBJECTIVES_KEY,
+  FULL_SEARCH_KEY,
+  VALUE_MIN_SCORE_RATIO_KEY,
 ]);
 
 /** `resolution_profiles.<resolution>` is a strict closed one-field contract. */
@@ -590,6 +595,43 @@ function validateScoringModelConfiguration(configuration) {
     }
     validated[APPLY_ARCHETYPE_OBJECTIVES_KEY] = flag;
   }
+  // Optional (change 1 v2): full-build streaming search opt-in. Absent/false
+  // keeps the pinned older model on the legacy path byte-for-byte. When true,
+  // value_min_score_ratio is required and must be 0 < r <= 1.
+  const hasFullSearch = Object.prototype.hasOwnProperty.call(configuration, FULL_SEARCH_KEY);
+  const hasValueRatio = Object.prototype.hasOwnProperty.call(configuration, VALUE_MIN_SCORE_RATIO_KEY);
+  if (hasFullSearch) {
+    const flag = configuration[FULL_SEARCH_KEY];
+    if (typeof flag !== 'boolean') {
+      fail(ERROR_CODES.INVALID_FIELD_VALUE, FULL_SEARCH_KEY, `"${FULL_SEARCH_KEY}" must be a boolean`);
+    }
+    validated[FULL_SEARCH_KEY] = flag;
+  }
+  if (hasValueRatio) {
+    const ratio = configuration[VALUE_MIN_SCORE_RATIO_KEY];
+    if (!isFiniteNumber(ratio) || ratio <= 0 || ratio > 1) {
+      fail(
+        ERROR_CODES.INVALID_FIELD_VALUE,
+        VALUE_MIN_SCORE_RATIO_KEY,
+        `"${VALUE_MIN_SCORE_RATIO_KEY}" must be a finite number > 0 and <= 1`
+      );
+    }
+    if (validated[FULL_SEARCH_KEY] !== true) {
+      fail(
+        ERROR_CODES.INVALID_FIELD_VALUE,
+        VALUE_MIN_SCORE_RATIO_KEY,
+        `"${VALUE_MIN_SCORE_RATIO_KEY}" requires "${FULL_SEARCH_KEY}": true`
+      );
+    }
+    validated[VALUE_MIN_SCORE_RATIO_KEY] = ratio;
+  }
+  if (validated[FULL_SEARCH_KEY] === true && !hasValueRatio) {
+    fail(
+      ERROR_CODES.MISSING_REQUIRED_FIELD,
+      VALUE_MIN_SCORE_RATIO_KEY,
+      `"${FULL_SEARCH_KEY}": true requires "${VALUE_MIN_SCORE_RATIO_KEY}"`
+    );
+  }
 
   return deepFreeze(validated);
 }
@@ -600,6 +642,8 @@ module.exports = {
   OPTIONAL_CONFIGURATION_KEYS,
   RESOLUTION_PROFILES_KEY,
   APPLY_ARCHETYPE_OBJECTIVES_KEY,
+  FULL_SEARCH_KEY,
+  VALUE_MIN_SCORE_RATIO_KEY,
   TOP_K_BY_ROLE_KEY,
   validateResolutionProfiles,
 };

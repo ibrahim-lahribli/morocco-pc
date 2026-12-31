@@ -348,7 +348,9 @@ async function main() {
 
     const runResult = await engine.runFullRun(roleClient, created.queryId, REHEARSAL_ENGINE_VERSION);
     const snapshot = await repository.readRecommendationResult(roleClient, created.queryId);
-    report.active_path.builds = runResult.builds.length;
+    report.active_path.builds = Array.isArray(runResult.builds)
+      ? runResult.builds.length
+      : runResult.selected.length;
     report.active_path.budget_floor_recorded = runResult.budget_floor !== undefined && runResult.budget_floor !== null;
     report.active_path.read_back = { found: snapshot.found, rows: snapshot.found ? snapshot.rows.length : 0 };
 

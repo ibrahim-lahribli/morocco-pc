@@ -125,7 +125,7 @@ function isPlainObject(value) {
  *        any Engine 3 step contract violation, and on any candidate without a
  *        price (no price is ever invented).
  */
-function assembleBuildsForRecommendation(sources) {
+function assembleBuildsForRecommendation(sources, options) {
   if (sources === undefined || sources === null) {
     fail(
       ERROR_CODES.MISSING_REQUIRED_FIELD,
@@ -210,7 +210,7 @@ function assembleBuildsForRecommendation(sources) {
   // --- Steps 1, 2, 4 (unchanged modules; no logic duplicated here) ---------
   const validated = validateEngine3Input(engine3Input);
   const frozenPrices = validatePrices(validated.prices);
-  return assembleBuilds({ ...validated, prices: frozenPrices });
+  return assembleBuilds({ ...validated, prices: frozenPrices }, options);
 }
 
 module.exports = { assembleBuildsForRecommendation };

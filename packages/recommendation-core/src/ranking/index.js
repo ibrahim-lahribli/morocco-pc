@@ -32,6 +32,7 @@
 const { rankBuilds, TOP_N_PERSISTED } = require('./rank');
 const { selectDiverseTop, MAX_PER_PAIR } = require('./select-diverse');
 const { selectArchetypes, PERFORMANCE_FLOOR, STRATEGIES, REASON_CODES } = require('./select-archetypes');
+const { createSearchCollector, selectStreamedArchetypes } = require('./search-stream');
 
 module.exports = {
   rankBuilds,
@@ -42,4 +43,6 @@ module.exports = {
   PERFORMANCE_FLOOR,
   STRATEGIES,
   REASON_CODES,
+  createSearchCollector,
+  selectStreamedArchetypes,
 };

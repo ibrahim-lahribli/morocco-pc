@@ -532,6 +532,14 @@ function scoringUnavailable() {
   };
 }
 
+/** Change 1 v2: one body for both the route catch and the central error handler. */
+function searchLimitExceeded() {
+  return {
+    error: 'SEARCH_LIMIT_EXCEEDED',
+    message: 'Search exceeded the 150000-build safety limit; no recommendation was returned',
+  };
+}
+
 function registerRecommendationRoutes(app) {
   app.post('/v1/recommendations', {
     config: { rateLimit: POST_RATE_LIMIT },
@@ -644,6 +652,27 @@ function registerRecommendationRoutes(app) {
           } else if (error && error.code === 'SCORING_MODEL_UNAVAILABLE') {
             request.log.warn({ err: error }, 'pinned scoring model became unavailable mid-pass');
             return reply.code(503).send(scoringUnavailable());
+          } else if (error && error.code === 'SEARCH_LIMIT_EXCEEDED') {
+            try {
+              await app.repo.discardRecommendationQuery(client, {
+                profileId: created.profileId,
+                queryId,
+              });
+            } catch (cleanupError) {
+              // Best effort: the deployed role may lack DELETE on these tables
+              // (Decision 68). Record both ids so an owner can remove the pair,
+              // then still answer the fixed 503 rather than a generic 500.
+              // A failing log sink must not replace that 503 either.
+              try {
+                request.log.error(
+                  { err: cleanupError, queryId, profileId: created.profileId },
+                  'failed to discard over-limit recommendation request'
+                );
+              } catch {
+                // Logging is best effort; the fixed 503 is the answer.
+              }
+            }
+            return reply.code(503).send(searchLimitExceeded());
           } else {
             throw error;
           }
@@ -1118,6 +1147,7 @@ module.exports = {
   toNumberOrNull,
   toStringOrNull,
   resolveCatalogVersion,
+  searchLimitExceeded,
   toIsoOrNull,
   UUID_RE,
   RANK_RE,

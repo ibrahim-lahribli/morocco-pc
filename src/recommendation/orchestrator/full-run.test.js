@@ -724,3 +724,77 @@ test('Decision 46: full-run reads no environment and hardcodes no engine version
   assert.ok(source.includes('passFacts'));
 });
 
+
+// ---------------------------------------------------------------------------
+// Change 1 v2: full-search snapshot branch (selected-only shape, persistence).
+// ---------------------------------------------------------------------------
+test('full-run full-search branch skips rank/select/explain and persists the snapshot selection directly', async () => {
+  const fx = happyStubs();
+  const selection = Object.freeze({
+    archetypes: Object.freeze([
+      Object.freeze({ strategy_key: 'PERFORMANCE', persisted_rank: 1 }),
+      Object.freeze({ strategy_key: 'BALANCED', persisted_rank: 2 }),
+    ]),
+    reason_codes: Object.freeze(['NO_VALUE_CANDIDATE']),
+  });
+  const search = Object.freeze({ mode: 'full', emitted_builds: 42, retained_builds: 5 });
+  const explained = Object.freeze([
+    Object.freeze({ persisted_rank: 1, explanation: 'rank-1' }),
+    Object.freeze({ persisted_rank: 2, explanation: 'rank-2' }),
+  ]);
+  const snapshotResult = Object.freeze({
+    query_id: QUERY_ID,
+    scoring_model_id: 'model-1',
+    search,
+    selection,
+    explained,
+    filter_verdicts: fx.snapshotResult.filter_verdicts,
+    budget_floor: fx.snapshotResult.budget_floor,
+  });
+  const commitResult = Object.freeze({
+    query_id: QUERY_ID,
+    persisted_ranks: Object.freeze([1, 2]),
+    build_candidate_ids: Object.freeze(['bc-1', 'bc-2']),
+    recommendation_result_ids: Object.freeze(['rr-1', 'rr-2']),
+  });
+
+  const out = await withStubbedStages({
+    ...fx,
+    snapshotResult,
+    selectResult: selection,
+    explainResult: explained,
+    commitResult,
+  }, async (stub) => {
+    const result = await runRecommendationFullRun({ query() {} }, QUERY_ID, { engineVersion: 'launch-v2@2.6.0' });
+    assert.deepEqual(stub.order, ['snapshot', 'commit'], 'rank/select/explain are not called');
+    assert.equal(stub.commitCalls.length, 1);
+    assert.equal(stub.commitCalls[0].selected, explained);
+    assert.deepEqual(stub.commitCalls[0].passFacts.strategyKeys, ['PERFORMANCE', 'BALANCED']);
+    assert.equal(stub.commitCalls[0].passFacts.engineVersion, 'launch-v2@2.6.0');
+    return result;
+  });
+
+  assert.deepEqual(Object.keys(out), [
+    'query_id',
+    'scoring_model_id',
+    'search',
+    'selected',
+    'archetypes',
+    'archetype_reason_codes',
+    'dropped_count',
+    'persisted_ranks',
+    'build_candidate_ids',
+    'recommendation_result_ids',
+    'budget_floor',
+  ]);
+  assert.equal(out.search, search);
+  assert.equal(out.selected, explained);
+  assert.equal(out.archetypes, selection.archetypes);
+  assert.deepEqual(out.archetype_reason_codes, ['NO_VALUE_CANDIDATE']);
+  assert.equal(out.dropped_count, 0);
+  assert.deepEqual(out.persisted_ranks, [1, 2]);
+  assert.equal(out.builds, undefined);
+  assert.equal(out.ranked, undefined);
+  assert.equal(out.top_n, undefined);
+  assert.ok(Object.isFrozen(out));
+});

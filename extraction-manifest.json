@@ -100,6 +100,20 @@
           "source": "src/recommendation/filtering/igpu-map.js",
           "destination": "packages/recommendation-core/src/filtering/igpu-map.js"
         }
+      ],
+      "edits": [
+        {
+          "id": "change1-v2-errors",
+          "destination": "packages/recommendation-core/src/candidates/errors.js",
+          "edit_commit": "c22df48f69e3331f6fa0ef27db42806fcf0c0a5a",
+          "previous_commit": "4db9bd28298ecf2bcd4d9cd1a124a9ee6dcdea5e",
+          "previous_blob": "18b6c117081e8f3ccc5336d133e93cba788a37e5",
+          "new_blob": "66bb4146e67b635e9d7eb4b8ad429180ced6caf3",
+          "reason": "Change 1 v2 section 9: add SEARCH_LIMIT_EXCEEDED to the error code vocabulary",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        }
       ]
     },
     {
@@ -143,6 +157,32 @@
           "source": "src/recommendation/assembly/prices.js",
           "destination": "packages/recommendation-core/src/assembly/prices.js"
         }
+      ],
+      "edits": [
+        {
+          "id": "change1-v2-assemble",
+          "destination": "packages/recommendation-core/src/assembly/assemble.js",
+          "edit_commit": "c6cf80b80591a1328eeb06d6e7026884ba8f2712",
+          "previous_commit": "53ea593052ddf18e76a689ea601e58d0e1ab7962",
+          "previous_blob": "0b057b67ed59e929032ab682e294fe882e18a1c6",
+          "new_blob": "f085f1a2be4239ed11cade148f27d631e7b429e8",
+          "reason": "Change 1 v2 section 9: add streaming full-search option, 150,000-build cap and onBuild path",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        },
+        {
+          "id": "change1-v2-pipeline",
+          "destination": "packages/recommendation-core/src/assembly/pipeline.js",
+          "edit_commit": "68f2dd08a00af3521927a6e3638e0346e5d2e625",
+          "previous_commit": "dfbc4dd2f21badbc4c2dbc98f776bcb81a2d3141",
+          "previous_blob": "96cb53c3010143814e5cbddcbb01ff01df09b68b",
+          "new_blob": "754825ee2cbda719c1f930c8df7e26a101e6d534",
+          "reason": "Change 1 v2 section 9: forward assembleBuilds options through assembleBuildsForRecommendation",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        }
       ]
     },
     {
@@ -173,6 +213,20 @@
         {
           "source": "src/recommendation/ranking/select-diverse.js",
           "destination": "packages/recommendation-core/src/ranking/select-diverse.js"
+        }
+      ],
+      "edits": [
+        {
+          "id": "change1-v2-ranking-index",
+          "destination": "packages/recommendation-core/src/ranking/index.js",
+          "edit_commit": "a0b8c48ec429aca9e8231973e2e45e73680df7c7",
+          "previous_commit": "83ac48f5217c2b2da0036ba2e6136b1a9d53a801",
+          "previous_blob": "da8b0717e611ff88bd34030304b762d0b3f20c10",
+          "new_blob": "d88ff4dbcd032634b9c5e82c7730eac84e298df5",
+          "reason": "Change 1 v2 section 9: export createSearchCollector and selectStreamedArchetypes",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
         }
       ]
     },
@@ -243,6 +297,20 @@
         {
           "source": "src/recommendation/scoring/build-score.js",
           "destination": "packages/recommendation-core/src/scoring/build-score.js"
+        }
+      ],
+      "edits": [
+        {
+          "id": "change1-v2-configuration",
+          "destination": "packages/recommendation-core/src/scoring/configuration.js",
+          "edit_commit": "432927846803783c081c067c4f179da6b7adf75e",
+          "previous_commit": "8d24880de97934fe5a07e3068473a438faf2fa06",
+          "previous_blob": "d8a9966fbd49f4057faa42d1771b8196b65c81ad",
+          "new_blob": "29b276aea9d4c8898630dd0267aa9fefb982240a",
+          "reason": "Change 1 v2 section 9: validate optional full_search and value_min_score_ratio keys",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
         }
       ]
     },
@@ -476,6 +544,42 @@
           "approved_by": "ibrahim-lahribli",
           "approved_on": "2026-12-01",
           "approval_ref": "RFC §21.4 Option A (owner decision 2026-11-26), condition 5; docs/OPEN_POINTS.md R-33"
+        },
+        {
+          "id": "change1-v2-run",
+          "destination": "packages/recommendation-runtime/src/orchestrator/run.js",
+          "edit_commit": "3b295763db2900b5230b0a9b3655adc92598fbfb",
+          "previous_commit": "d4bbe0a01c57a5137b7b053a896f596d47c410ba",
+          "previous_blob": "9dd739968882a6751637475c4296cc4eed93a9b6",
+          "new_blob": "a0e3f7cc6a8daceb8b1d7e3631ad319d5a8b2c99",
+          "reason": "Change 1 v2 section 9: gate computeSelectionFromLoaded on configuration.full_search === true",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        },
+        {
+          "id": "change1-v2-full-run",
+          "destination": "packages/recommendation-runtime/src/orchestrator/full-run.js",
+          "edit_commit": "fb63af048253b8bf6fa7fc67f0fb3db281d1e4ac",
+          "previous_commit": "328bc0a064469296d6f1de4230f45a44329b7ad0",
+          "previous_blob": "521fc2782e6f418a54261a57699cb5bf64fc4b35",
+          "new_blob": "d9759006d1505acbb84637dc5fd12b68d1274890",
+          "reason": "Change 1 v2 section 9: add full-search branch to runRecommendationFullRun, including the review cleanup in one final edit",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        },
+        {
+          "id": "change1-v2-compute",
+          "destination": "packages/recommendation-runtime/src/orchestrator/compute.js",
+          "edit_commit": "8b3ae15dbe8a6d2b03d6f9366c85177ad8318a88",
+          "previous_commit": "e30b8df9b92f78fdae2dc0f792fc31acc9be1070",
+          "previous_blob": "6336b1802bfc9f96940123a48fa6a9d5fea982d5",
+          "new_blob": "8cc93bbb309f61699f1a7ac0b0a4d6a4e0044f29",
+          "reason": "Change 1 v2 section 9: add computeSelectionFromLoaded full-search seam, including the review cleanup in one final edit",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2026-12-29",
+          "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
         }
       ]
     },

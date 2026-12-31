@@ -313,7 +313,7 @@ async function runRecommendation(args) {
   //        half below is pure, so it lives in ./compute and is replayed from
   //        test/golden/fixtures/<ID>.json. Stage order is unchanged - the call
   //        site stands exactly where the first of those stages used to.
-  return compute.computeFromLoaded({
+  const loadedInputs = {
     query: queryInput,
     scoringModel,
     candidatePoolResult: offerResult,
@@ -321,7 +321,11 @@ async function runRecommendation(args) {
     filterResult,
     assessments,
     nowMs,
-  });
+  };
+  if (scoringModel.configuration.full_search === true) {
+    return compute.computeSelectionFromLoaded(loadedInputs);
+  }
+  return compute.computeFromLoaded(loadedInputs);
 }
 
 module.exports = { runRecommendation, SELECT_NOW_SQL };

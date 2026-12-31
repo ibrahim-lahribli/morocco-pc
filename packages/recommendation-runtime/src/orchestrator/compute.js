@@ -336,8 +336,111 @@ function resolveVramFloorGb(configuration, queryInput) {
   return typeof floor === 'number' && Number.isInteger(floor) && floor >= 1 ? floor : null;
 }
 
+/**
+ * Change 1 v2: pure full-search seam. Runs the same candidate scoring,
+ * retention and budget-floor steps as computeFromLoaded, streams every
+ * assembled build through computeBuildScore into the bounded collector, then
+ * explains only the selected builds. No full build list is materialized.
+ */
+function computeSelectionFromLoaded(loaded) {
+  const queryInput = loaded.query;
+  const scoringModel = loaded.scoringModel;
+  const offerResult = loaded.candidatePoolResult;
+  const filteringContext = loaded.filteringContext;
+  const filterResult = loaded.filterResult;
+  const assessments = loaded.assessments;
+  const nowMs = loaded.nowMs;
+  const configuration = scoringModel.configuration;
+  if (configuration.full_search !== true) {
+    fail(ERROR_CODES.INVALID_FIELD_VALUE, 'full_search', 'computeSelectionFromLoaded requires configuration.full_search === true');
+  }
+  const valueMinScoreRatio = configuration.value_min_score_ratio;
+  if (typeof valueMinScoreRatio !== 'number' || !(valueMinScoreRatio > 0 && valueMinScoreRatio <= 1)) {
+    fail(ERROR_CODES.INVALID_FIELD_VALUE, 'value_min_score_ratio', '"value_min_score_ratio" must be > 0 and <= 1');
+  }
+  const candidateScores = core.scoring.computeCandidateScores({ candidates: offerResult.pool, assessments, configuration, nowMs });
+  const gpuPolicy = resolveGpuPolicy(configuration, queryInput);
+  const excludedCpuIds = retention.excludedCpuProductIds({ gpuPolicy, filteringContext });
+  const retentionResult = retention.retainTopKPerRole({
+    filterResult,
+    candidateScores,
+    topKPerRole: configuration.candidate_caps.top_k_per_role,
+    prices: offerResult.prices,
+    roleTargets: resolveRoleTargets(configuration, queryInput),
+    roleExclusions: excludedCpuIds === null ? null : { CPU: excludedCpuIds },
+    topKByRole: configuration.candidate_caps.top_k_by_role ?? null,
+  });
+  const budgetAmount = queryInput.input.budget_amount;
+  const currency = queryInput.input.currency;
+  const budgetFloor = retention.computeBudgetFloor({
+    retained: retentionResult.results,
+    prices: offerResult.prices,
+    budgetAmount,
+    currency,
+  });
+  const collector = core.ranking.createSearchCollector({ budgetAmount });
+  assembly.assembleBuildsForRecommendation({
+    candidatePoolResult: offerResult,
+    filteringContext,
+    filterResult: retentionResult,
+    scoringModel,
+    prices: offerResult.prices,
+    vramFloorGb: resolveVramFloorGb(configuration, queryInput),
+    gpuPolicy,
+  }, {
+    fullSearch: true,
+    onBuild: (build) => {
+      const rawScore = core.scoring.computeBuildScore({
+        build,
+        assessments,
+        configuration,
+        nowMs,
+        unknownPairwiseCount: build.unknown_pairwise_count,
+      });
+      collector.add(build, rawScore);
+    },
+  });
+  const archetypeObjectives = resolveArchetypeObjectives(configuration, queryInput);
+  const selection = core.ranking.selectStreamedArchetypes(collector, {
+    budgetAmount,
+    priority: queryInput.priority,
+    archetypeObjectives,
+    valueMinScoreRatio,
+  });
+  const selectedBuilds = selection.archetypes.map((a) => a.build);
+  const contributions = core.scoring.computeBuildScoreContributions({
+    builds: selectedBuilds,
+    assessments,
+    configuration,
+    nowMs,
+  });
+  if (contributions.contributions.length !== selectedBuilds.length) {
+    fail(ERROR_CODES.INVALID_FIELD_VALUE, 'buildContributions', 'build score contributions must stay index-aligned with the selected builds');
+  }
+  const explained = core.explanation.explainSelection({
+    selected: selection.archetypes,
+    builds: selectedBuilds,
+    contributions: contributions.contributions,
+    budget: { amount: budgetAmount, currency },
+  });
+  return Object.freeze({
+    query_id: queryInput.query_id,
+    scoring_model_id: queryInput.scoring_model_id,
+    budget_amount: budgetAmount,
+    currency,
+    priority: queryInput.priority,
+    archetype_objectives: archetypeObjectives,
+    search: Object.freeze({ mode: 'full', ...collector.stats() }),
+    selection,
+    explained: Object.freeze(explained),
+    budget_floor: budgetFloor,
+    filter_verdicts: filterResult.results,
+  });
+}
+
 module.exports = {
   computeFromLoaded,
+  computeSelectionFromLoaded,
   // Exported so the golden test can pin the four derivations the result does
   // not carry separately (E6 policy, E2 targets, E5 floor, Decision 58
   // objectives) against the values the live run actually used.

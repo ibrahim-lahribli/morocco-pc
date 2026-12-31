@@ -91,6 +91,7 @@ const {
   expectedCategoryForRole,
 } = require('../candidates/roles');
 const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors');
+const { MAX_BUILDS_SEARCHED, SEARCH_MAX_FIELD } = require('./limits');
 const { lookupPrice } = require('./prices');
 const { resolveGpuRequirement } = require('./gpu-policy');
 // E6 (Decision 43): staged, boundary-local copy of the Decision 37
@@ -985,12 +986,25 @@ function belowVramFloor(filteringContext, verdict, floorGb) {
  * partners first (Decision 16): a FAIL pair abandons the branch before
  * descent. Exactly one build-assembly routine exists in this file.
  */
-function assembleBuilds(engine3Input) {
-  const traversal = readTraversalInputs(engine3Input);
+function assembleBuilds(engine3Input, options) {
+  const opts = options || {};
+  const onBuild = typeof opts.onBuild === 'function' ? opts.onBuild : null;
+  const fullSearch = opts.fullSearch === true;
+  let input = engine3Input;
+  if (fullSearch) {
+    // Full-build search ignores the model's build caps and pair quota; the
+    // 150,000 safety cap replaces max_builds_per_query. No other cap key is
+    // read or applied by this walk.
+    const caps = { ...engine3Input.candidate_caps, max_builds_per_query: MAX_BUILDS_SEARCHED };
+    delete caps.max_builds_per_pair;
+    input = { ...engine3Input, candidate_caps: caps };
+  }
+  const traversal = readTraversalInputs(input);
   const buckets = groupEligible(traversal.results);
   const builds = [];
   const pairCounts = new Map();
   let halted = false;
+  let emitted = 0;
 
   function finishPath(picked, runningTotal) {
     // Decision 40 (E3): a path whose pair is already full is not emitted; only
@@ -1044,11 +1058,23 @@ function assembleBuilds(engine3Input) {
       unknown_pairwise_count: unknownPairwiseCount,
     };
     deepFreeze(build);
-    builds.push(build);
+    if (fullSearch && emitted >= MAX_BUILDS_SEARCHED) {
+      throw new CandidateSelectionError(
+        ERROR_CODES.SEARCH_LIMIT_EXCEEDED,
+        'Search exceeded the ' + MAX_BUILDS_SEARCHED + '-build safety limit; no recommendation was returned',
+        SEARCH_MAX_FIELD
+      );
+    }
+    emitted += 1;
+    if (onBuild !== null) {
+      onBuild(build);
+    } else {
+      builds.push(build);
+    }
     if (pair !== null) {
       pairCounts.set(pair, (pairCounts.get(pair) || 0) + 1);
     }
-    if (builds.length >= traversal.maxBuilds) {
+    if (!fullSearch && builds.length >= traversal.maxBuilds) {
       halted = true;
     }
   }

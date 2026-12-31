@@ -766,7 +766,7 @@ test('public surface is exactly assembleBuildsForRecommendation', () => {
   const api = require('../../../packages/recommendation-core/src/assembly/pipeline');
   assert.deepEqual(Object.keys(api), ['assembleBuildsForRecommendation']);
   assert.equal(typeof assembleBuildsForRecommendation, 'function');
-  assert.equal(assembleBuildsForRecommendation.length, 1);
+  assert.equal(assembleBuildsForRecommendation.length, 2);
 });
 // ---------------------------------------------------------------------------
 // E5 (Decision 42): the pipeline carries the VRAM floor to the GPU depth.

@@ -294,6 +294,9 @@ const SAMPLE_SWAP_PREVIEW = Object.freeze({
 function createRepositoryStub(overrides) {
   const state = {
     createCalls: [],
+    discardCalls: [],
+    discardError: null,
+    activeRows: new Map(),
     readCalls: [],
     swapReadCalls: [],
     findCalls: [],
@@ -318,7 +321,16 @@ function createRepositoryStub(overrides) {
     },
     async createRecommendationQuery(_client, input) {
       state.createCalls.push(input);
+      state.activeRows.set('prof-1', QUERY_ROW.id);
       return Object.freeze({ profileId: 'prof-1', queryId: QUERY_ROW.id });
+    },
+    async discardRecommendationQuery(_client, ids) {
+      state.discardCalls.push(ids);
+      if (state.discardError) {
+        throw state.discardError;
+      }
+      state.activeRows.delete(ids.profileId);
+      return Object.freeze({ profileId: ids.profileId, queryId: ids.queryId });
     },
     async readRecommendationResult(_db, queryId) {
       state.readCalls.push(queryId);

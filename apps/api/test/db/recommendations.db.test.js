@@ -130,6 +130,139 @@ async function countAll(pool) {
   return result.rows[0];
 }
 
+test('an over-limit pass leaves no query or profile row in the real database', async () => {
+  const pool = createPool();
+  const beforeCounts = await countAll(pool);
+  let created = null;
+  let engineQueryId = null;
+  const limitEngine = Object.assign({}, engine, {
+    async runFullRun(_client, queryId) {
+      engineQueryId = queryId;
+      const error = new Error('Full-build search exceeded 150000 builds');
+      error.code = 'SEARCH_LIMIT_EXCEEDED';
+      throw error;
+    },
+  });
+  const recordingRepository = Object.assign({}, repository, {
+    async createRecommendationQuery(client, input) {
+      created = await repository.createRecommendationQuery(client, input);
+      return created;
+    },
+  });
+  const app = createApp(pool, { engine: limitEngine, repository: recordingRepository });
+
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/v1/recommendations',
+      payload: { budget_amount: 20001, currency: 'MAD', use_case: 'GAMING' },
+    });
+
+    assert.equal(response.statusCode, 503);
+    const body = response.json();
+    assert.equal(body.error, 'SEARCH_LIMIT_EXCEEDED');
+    assert.equal(
+      body.message,
+      'Search exceeded the 150000-build safety limit; no recommendation was returned'
+    );
+    assert.equal(body.builds, undefined, 'no partial builds in the error body');
+    assert.ok(created !== null, 'the request created its profile/query pair before the engine ran');
+    assert.equal(engineQueryId, created.queryId, 'the engine ran against the new query row');
+
+    const rows = (await pool.query(
+      'SELECT'
+      + ' (SELECT count(*)::int FROM recommendation_query WHERE id = $1::uuid) AS queries,'
+      + ' (SELECT count(*)::int FROM recommendation_profile WHERE id = $2::uuid) AS profiles',
+      [created.queryId, created.profileId]
+    )).rows[0];
+    assert.deepEqual(rows, { queries: 0, profiles: 0 }, 'the created query/profile pair is gone');
+    assert.deepEqual(await countAll(pool), beforeCounts, 'no table gained a row from the over-limit pass');
+  } finally {
+    try {
+      if (created !== null) {
+        await cleanup(pool, [created.queryId]);
+      }
+    } finally {
+      await pool.end();
+    }
+  }
+});
+
+test('a denied over-limit cleanup still answers 503, keeps the pair, writes no result/build rows and cleans up', async () => {
+  const pool = createPool();
+  const beforeCounts = await countAll(pool);
+  let created = null;
+  const limitEngine = Object.assign({}, engine, {
+    async runFullRun() {
+      const error = new Error('Full-build search exceeded 150000 builds');
+      error.code = 'SEARCH_LIMIT_EXCEEDED';
+      throw error;
+    },
+  });
+  // The ephemeral/test connection is privileged, so simulate the deployed
+  // `morocco_pc_api` role's missing DELETE grant with a 42501 refusal here.
+  const deniedRepository = Object.assign({}, repository, {
+    async createRecommendationQuery(client, input) {
+      created = await repository.createRecommendationQuery(client, input);
+      return created;
+    },
+    async discardRecommendationQuery() {
+      const error = new Error('permission denied for table recommendation_query');
+      error.code = '42501';
+      throw error;
+    },
+  });
+  const app = createApp(pool, { engine: limitEngine, repository: deniedRepository });
+
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/v1/recommendations',
+      payload: { budget_amount: 20002, currency: 'MAD', use_case: 'GAMING' },
+    });
+
+    assert.equal(response.statusCode, 503);
+    const body = response.json();
+    assert.equal(body.error, 'SEARCH_LIMIT_EXCEEDED');
+    assert.equal(
+      body.message,
+      'Search exceeded the 150000-build safety limit; no recommendation was returned'
+    );
+    assert.equal(body.builds, undefined, 'no partial builds in the error body');
+    assert.ok(created !== null, 'the request created its profile/query pair before the engine ran');
+
+    const rows = (await pool.query(
+      'SELECT'
+      + ' (SELECT count(*)::int FROM recommendation_query WHERE id = $1::uuid) AS queries,'
+      + ' (SELECT count(*)::int FROM recommendation_profile WHERE id = $2::uuid) AS profiles,'
+      + ' (SELECT count(*)::int FROM recommendation_result WHERE recommendation_query_id = $1::uuid) AS results,'
+      + ' (SELECT count(*)::int FROM build_candidate WHERE recommendation_query_id = $1::uuid) AS candidates,'
+      + ' (SELECT count(*)::int FROM build_component WHERE build_candidate_id IN'
+      + '   (SELECT id FROM build_candidate WHERE recommendation_query_id = $1::uuid)) AS components,'
+      + ' (SELECT count(*)::int FROM build_rejection WHERE recommendation_query_id = $1::uuid) AS rejections',
+      [created.queryId, created.profileId]
+    )).rows[0];
+    assert.deepEqual(
+      rows,
+      { queries: 1, profiles: 1, results: 0, candidates: 0, components: 0, rejections: 0 },
+      'the profile/query pair remains, with no result or build rows'
+    );
+  } finally {
+    try {
+      if (created !== null) {
+        await cleanup(pool, [created.queryId]);
+      }
+      assert.deepEqual(
+        await countAll(pool),
+        beforeCounts,
+        'the test removed the leftover pair so later steps see no residue'
+      );
+    } finally {
+      await pool.end();
+    }
+  }
+});
+
 test('the API round-trips a real recommendation and leaves no residue', async () => {
   const pool = createPool();
   const app = createApp(pool);

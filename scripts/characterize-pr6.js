@@ -89,6 +89,19 @@ const buildModule = require('../packages/recommendation-core/src/scoring/build-s
 // recorded here as a frozen literal: the legacy 18 keys in the exact order of
 // packages/recommendation-runtime/src/scoring/index.js. The fixture must not
 // change; reproducing the order without the barrel keeps --check byte-identical.
+// Change 1 v2 (Decision 68) adds two configuration exports and two optional
+// configuration keys. The frozen fixture predates them, so --check requires
+// these exact additive deltas on top of the baseline and compares every other
+// captured value unchanged.
+const CHANGE_1_V2_CONFIGURATION_EXPORTS = Object.freeze([
+  'FULL_SEARCH_KEY',
+  'VALUE_MIN_SCORE_RATIO_KEY',
+]);
+const CHANGE_1_V2_OPTIONAL_CONFIGURATION_KEYS = Object.freeze([
+  'full_search',
+  'value_min_score_ratio',
+]);
+
 const SCORING_BARREL_EXPORTS = Object.freeze([
   'loadScoringModel',
   'SELECT_SCORING_MODEL_SQL',
@@ -743,11 +756,57 @@ function main(argv) {
       process.stderr.write('characterize-pr6: ' + source + ' is not valid JSON: ' + err.message + '\n');
       return 1;
     }
-    const captured = (doc) => {
+    const behaviourOf = (doc) => {
       const { provenance: _provenance, ...behaviour } = doc;
-      return JSON.stringify(behaviour, null, 2);
+      return behaviour;
     };
-    if (captured(existing) !== captured(document)) {
+    const existingBehaviour = behaviourOf(existing);
+    const currentBehaviour = behaviourOf(document);
+    const baselineConfigExports =
+      existingBehaviour.barrel && existingBehaviour.barrel.modules &&
+      existingBehaviour.barrel.modules.configuration;
+    const currentConfigExports =
+      currentBehaviour.barrel && currentBehaviour.barrel.modules &&
+      currentBehaviour.barrel.modules.configuration;
+    const expectedConfigExports = Array.isArray(baselineConfigExports)
+      ? baselineConfigExports.slice(0, -2).concat(
+          CHANGE_1_V2_CONFIGURATION_EXPORTS,
+          baselineConfigExports.slice(-2)
+        )
+      : null;
+    if (
+      expectedConfigExports === null ||
+      !Array.isArray(currentConfigExports) ||
+      JSON.stringify(currentConfigExports) !== JSON.stringify(expectedConfigExports)
+    ) {
+      process.stderr.write(
+        'characterize-pr6: configuration exports differ from the frozen baseline plus the approved Change 1 v2 additions (' +
+        source + ')\n'
+      );
+      return 1;
+    }
+    const baselineOptionalKeys =
+      existingBehaviour.configuration && existingBehaviour.configuration.optional_keys;
+    const currentOptionalKeys =
+      currentBehaviour.configuration && currentBehaviour.configuration.optional_keys;
+    const expectedOptionalKeys = Array.isArray(baselineOptionalKeys)
+      ? baselineOptionalKeys.concat(CHANGE_1_V2_OPTIONAL_CONFIGURATION_KEYS)
+      : null;
+    if (
+      expectedOptionalKeys === null ||
+      !Array.isArray(currentOptionalKeys) ||
+      JSON.stringify(currentOptionalKeys) !== JSON.stringify(expectedOptionalKeys)
+    ) {
+      process.stderr.write(
+        'characterize-pr6: optional configuration keys differ from the frozen baseline plus the approved Change 1 v2 additions (' +
+        source + ')\n'
+      );
+      return 1;
+    }
+    currentBehaviour.barrel.modules.configuration = baselineConfigExports.slice();
+    currentBehaviour.configuration.optional_keys = baselineOptionalKeys.slice();
+    const captured = (behaviour) => JSON.stringify(behaviour, null, 2);
+    if (captured(existingBehaviour) !== captured(currentBehaviour)) {
       process.stderr.write(
         'characterize-pr6: the captured behaviour no longer matches the pre-move baseline (' + source + ')\n'
       );
