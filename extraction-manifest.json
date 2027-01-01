@@ -652,6 +652,18 @@
           "approved_by": "ibrahim-lahribli",
           "approved_on": "2027-01-01",
           "approval_ref": "PR #151 owner instruction: per-use spending rules (2027-01-01)"
+        },
+        {
+          "id": "spending-rules-compute",
+          "destination": "packages/recommendation-runtime/src/orchestrator/compute.js",
+          "edit_commit": "31be0ed44d68cd1d95f9025cb9164f90210f2568",
+          "previous_commit": "3294b50714a5c4b2a5dbb4176edce57574dfc916",
+          "previous_blob": "8cc93bbb309f61699f1a7ac0b0a4d6a4e0044f29",
+          "new_blob": "d36c21a690dc456559ba2be8e788eee2ae7b28e1",
+          "reason": "Decision 69: add model-gated per-use spending rules scoring",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: per-use spending rules (2027-01-01)"
         }
       ]
     },
