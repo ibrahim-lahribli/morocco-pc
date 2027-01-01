@@ -13,7 +13,9 @@
         "capture_command": "node scripts/characterize-pr2.js",
         "capture_commit_subject": "test(core): freeze the PR 2 surface before anything moves",
         "expect_touch_commits": 1,
-        "capture_paths": ["scripts/characterize-pr2.js"]
+        "capture_paths": [
+          "scripts/characterize-pr2.js"
+        ]
       },
       "modules": [
         {
@@ -126,7 +128,9 @@
         "capture_command": "node scripts/characterize-pr3.js",
         "capture_commit_subject": "test(core): freeze the assembly surface before anything moves",
         "expect_touch_commits": 1,
-        "capture_paths": ["scripts/characterize-pr3.js"]
+        "capture_paths": [
+          "scripts/characterize-pr3.js"
+        ]
       },
       "modules": [
         {
@@ -195,7 +199,9 @@
         "capture_command": "node scripts/characterize-pr4.js",
         "capture_commit_subject": "test(core): freeze the ranking surface before anything moves",
         "expect_touch_commits": 1,
-        "capture_paths": ["scripts/characterize-pr4.js"]
+        "capture_paths": [
+          "scripts/characterize-pr4.js"
+        ]
       },
       "modules": [
         {
@@ -240,7 +246,9 @@
         "capture_command": "node scripts/characterize-pr5.js",
         "capture_commit_subject": "test(core): freeze the retention surface before anything moves",
         "expect_touch_commits": 1,
-        "capture_paths": ["scripts/characterize-pr5.js"]
+        "capture_paths": [
+          "scripts/characterize-pr5.js"
+        ]
       },
       "modules": [
         {
@@ -275,7 +283,9 @@
         "capture_command": "node scripts/characterize-pr6.js",
         "capture_commit_subject": "test(core): freeze the scoring surface before anything moves",
         "expect_touch_commits": 1,
-        "capture_paths": ["scripts/characterize-pr6.js"]
+        "capture_paths": [
+          "scripts/characterize-pr6.js"
+        ]
       },
       "modules": [
         {
@@ -311,6 +321,18 @@
           "approved_by": "ibrahim-lahribli",
           "approved_on": "2026-12-29",
           "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        },
+        {
+          "id": "spending-rules-configuration",
+          "destination": "packages/recommendation-core/src/scoring/configuration.js",
+          "edit_commit": "43e62ed4a5c8d79ecf91f661016d15ddd6b3e71d",
+          "previous_commit": "74b8eb1878b20e162ca5d70941f7528fa04a3de7",
+          "previous_blob": "29b276aea9d4c8898630dd0267aa9fefb982240a",
+          "new_blob": "f0044bdcf2bd769578945448456e6e12d47f6579",
+          "reason": "Decision 69: add model-gated per-use spending rules scoring",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: per-use spending rules (2027-01-01)"
         }
       ]
     },
