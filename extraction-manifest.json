@@ -628,6 +628,18 @@
           "approved_by": "ibrahim-lahribli",
           "approved_on": "2026-12-29",
           "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        },
+        {
+          "id": "spending-rules-run",
+          "destination": "packages/recommendation-runtime/src/orchestrator/run.js",
+          "edit_commit": "8e9a6fa9ea5ba4d41e62435329a8a3e7b044050a",
+          "previous_commit": "3c03e357fefbbe92d474f5574ab4b4c29c794fd6",
+          "previous_blob": "a0e3f7cc6a8daceb8b1d7e3631ad319d5a8b2c99",
+          "new_blob": "fe84e852cc75a351fd7ddcd3603b510c8459aed9",
+          "reason": "Decision 69: add model-gated per-use spending rules scoring",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: per-use spending rules (2027-01-01)"
         }
       ]
     },
