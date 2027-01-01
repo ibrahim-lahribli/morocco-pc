@@ -299,7 +299,10 @@ async function runRecommendation(args) {
 
   // 7./8. Engine 2D: the context is loaded ONCE and the SAME object is handed
   //    to the pure filter and to Engine 3 (Decision 16 pairwise gate).
-  const filteringContext = await loaders.loadFilteringContext(offerResult, db);
+  const contextOptions = scoringModel.configuration.spending_rules === undefined
+    ? []
+    : [{ loadSsdCapacities: true }];
+  const filteringContext = await loaders.loadFilteringContext(offerResult, db, ...contextOptions);
   const filterResult = core.filtering.filterCandidates(filteringContext);
 
   // 9. Engine 4 data, ONCE, covering candidate scoring and build scoring.
