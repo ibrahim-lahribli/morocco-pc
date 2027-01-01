@@ -452,7 +452,7 @@ test('configuration.js is a pure validator with no database dependency', () => {
   // Decision 59 adds ../candidates/roles: the same PURE vocabulary constant
   // module the scoring score builders already import, so `top_k_by_role` is
   // keyed by the one canonical component-role list rather than a local copy.
-  assert.deepEqual(required, ['../candidates/errors', '../candidates/roles', './use-cases']);
+  assert.deepEqual(required, ['../candidates/errors', '../candidates/roles', './use-cases', './spending-rules']);
 
   const banned = ["require('pg')", '.query(', 'SELECT ', 'INSERT ', 'new Pool'];
   for (const token of banned) {

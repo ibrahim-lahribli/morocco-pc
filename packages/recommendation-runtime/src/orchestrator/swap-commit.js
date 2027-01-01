@@ -78,6 +78,7 @@ const assembly = core.assembly;
 const { CandidateSelectionError, ERROR_CODES } = core.candidates;
 const { composeSwap } = require('./swap-preview');
 const { SELECT_NOW_SQL } = require('./run');
+const { loadSsdCapacities } = require('../scoring/load-ssd-capacities');
 
 /** Decision 18-D9: plain BEGIN, exactly like the pass's write wrapper. */
 const BEGIN_SQL = 'BEGIN';
@@ -365,6 +366,29 @@ async function commitSwap(args) {
     uniqueProductIds(components),
     db
   );
+  let spendingScoring = {};
+  if (scoringModel.configuration.spending_rules !== undefined) {
+    const baseSpecs = composed.filteringContext !== null
+      && composed.filteringContext !== undefined
+      && composed.filteringContext.specs
+      ? composed.filteringContext.specs
+      : {};
+    const mergedSpecs = {};
+    for (const key of Object.keys(baseSpecs)) mergedSpecs[key] = baseSpecs[key];
+    const ssdProductIds = components
+      .filter((component) => component.component_role === 'SSD_BOOT')
+      .map((component) => component.product_id);
+    if (ssdProductIds.length > 0) {
+      const ssdResult = await loadSsdCapacities(ssdProductIds, db);
+      for (const productId of Object.keys(ssdResult.capacities)) {
+        mergedSpecs[`p:${productId}`] = Object.freeze({ capacity_gb: ssdResult.capacities[productId] });
+      }
+    }
+    spendingScoring = {
+      useCase: composed.query.input.use_case,
+      specs: Object.freeze(mergedSpecs),
+    };
+  }
   const nowMs = await readNowMs(db);
   const score = core.scoring.computeBuildScore({
     build: Object.freeze({
@@ -381,6 +405,7 @@ async function commitSwap(args) {
     configuration: scoringModel.configuration,
     nowMs,
     unknownPairwiseCount: verdict.unknown_pairwise_count,
+    ...spendingScoring,
   });
 
   // 6. The three INSERTs, in ONE statement each, in this transaction.

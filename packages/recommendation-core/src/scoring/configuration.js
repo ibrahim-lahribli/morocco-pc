@@ -54,6 +54,7 @@ const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors')
 // scoring module's own score builders already use for role validation.
 const { isValidComponentRole } = require('../candidates/roles');
 const { validateUseCaseProfiles, USE_CASE_PROFILES_KEY } = require('./use-cases');
+const { SPENDING_RULES_KEY, validateSpendingRules } = require('./spending-rules');
 
 /** The frozen Decision 3(a) top-level vocabulary, in documented order. */
 const SCORING_MODEL_CONFIGURATION_KEYS = Object.freeze([
@@ -95,6 +96,7 @@ const OPTIONAL_CONFIGURATION_KEYS = Object.freeze([
   APPLY_ARCHETYPE_OBJECTIVES_KEY,
   FULL_SEARCH_KEY,
   VALUE_MIN_SCORE_RATIO_KEY,
+  SPENDING_RULES_KEY,
 ]);
 
 /** `resolution_profiles.<resolution>` is a strict closed one-field contract. */
@@ -631,6 +633,12 @@ function validateScoringModelConfiguration(configuration) {
       VALUE_MIN_SCORE_RATIO_KEY,
       `"${FULL_SEARCH_KEY}": true requires "${VALUE_MIN_SCORE_RATIO_KEY}"`
     );
+  }
+  // Optional (Decision 69): per-use-case role shares and component spending
+  // caps. Present iff declared, so earlier versions keep their exact shape and
+  // their legacy build-score arithmetic.
+  if (Object.prototype.hasOwnProperty.call(configuration, SPENDING_RULES_KEY)) {
+    validated[SPENDING_RULES_KEY] = validateSpendingRules(configuration[SPENDING_RULES_KEY]);
   }
 
   return deepFreeze(validated);

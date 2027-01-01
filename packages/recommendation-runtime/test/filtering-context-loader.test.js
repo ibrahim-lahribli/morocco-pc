@@ -189,6 +189,7 @@ const ROWS_BY_MARKER = Object.freeze([
   }]],
   ['FROM case_motherboard_form_factor', [{ id: 'cf-1', case_product_id: 'p-case', form_factor: 'ATX' }]],
   ['FROM case_radiator_support', [{ id: 'cr-1', case_product_id: 'p-case', radiator_size_mm: 360, position: 'TOP' }]],
+  ['FROM ssd_spec', [{ product_id: 'p-ssd', capacity_gb: 500 }]],
 ]);
 
 /** Every statement one full-pool load issues, in order, with its ONE parameter. */
@@ -273,6 +274,18 @@ test('a query whose id set is empty is never issued', async () => {
   assert.deepEqual(context.specs, {});
   assert.deepEqual(context.platform_by_socket, {});
   assert.deepEqual(Object.keys(context.compat), [...CONTEXT_COMPAT_KEYS]);
+});
+
+test('SSD capacity is loaded only when the spending-rules option is enabled', async () => {
+  const db = makeDb();
+  const pool = [{ product_id: 'p-ssd', product_variant_id: null, category: 'STORAGE', component_role: 'SSD_BOOT' }];
+
+  const context = await loadFilteringContext({ input: INPUT, pool }, db, { loadSsdCapacities: true });
+
+  assert.equal(db.calls.length, 1, 'only the SSD capacity statement is issued for a storage-only pool');
+  assert.ok(db.calls[0].sql.includes('FROM ssd_spec'));
+  assert.deepEqual(db.calls[0].params, [['p-ssd']]);
+  assert.deepEqual(context.specs, { 'p:p-ssd': { capacity_gb: 500 } });
 });
 
 test('candidate ids are sorted before binding, so the same pool always binds the same array', async () => {

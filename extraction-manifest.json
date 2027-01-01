@@ -13,7 +13,9 @@
         "capture_command": "node scripts/characterize-pr2.js",
         "capture_commit_subject": "test(core): freeze the PR 2 surface before anything moves",
         "expect_touch_commits": 1,
-        "capture_paths": ["scripts/characterize-pr2.js"]
+        "capture_paths": [
+          "scripts/characterize-pr2.js"
+        ]
       },
       "modules": [
         {
@@ -126,7 +128,9 @@
         "capture_command": "node scripts/characterize-pr3.js",
         "capture_commit_subject": "test(core): freeze the assembly surface before anything moves",
         "expect_touch_commits": 1,
-        "capture_paths": ["scripts/characterize-pr3.js"]
+        "capture_paths": [
+          "scripts/characterize-pr3.js"
+        ]
       },
       "modules": [
         {
@@ -195,7 +199,9 @@
         "capture_command": "node scripts/characterize-pr4.js",
         "capture_commit_subject": "test(core): freeze the ranking surface before anything moves",
         "expect_touch_commits": 1,
-        "capture_paths": ["scripts/characterize-pr4.js"]
+        "capture_paths": [
+          "scripts/characterize-pr4.js"
+        ]
       },
       "modules": [
         {
@@ -240,7 +246,9 @@
         "capture_command": "node scripts/characterize-pr5.js",
         "capture_commit_subject": "test(core): freeze the retention surface before anything moves",
         "expect_touch_commits": 1,
-        "capture_paths": ["scripts/characterize-pr5.js"]
+        "capture_paths": [
+          "scripts/characterize-pr5.js"
+        ]
       },
       "modules": [
         {
@@ -275,7 +283,9 @@
         "capture_command": "node scripts/characterize-pr6.js",
         "capture_commit_subject": "test(core): freeze the scoring surface before anything moves",
         "expect_touch_commits": 1,
-        "capture_paths": ["scripts/characterize-pr6.js"]
+        "capture_paths": [
+          "scripts/characterize-pr6.js"
+        ]
       },
       "modules": [
         {
@@ -311,6 +321,42 @@
           "approved_by": "ibrahim-lahribli",
           "approved_on": "2026-12-29",
           "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        },
+        {
+          "id": "spending-rules-configuration",
+          "destination": "packages/recommendation-core/src/scoring/configuration.js",
+          "edit_commit": "43e62ed4a5c8d79ecf91f661016d15ddd6b3e71d",
+          "previous_commit": "74b8eb1878b20e162ca5d70941f7528fa04a3de7",
+          "previous_blob": "29b276aea9d4c8898630dd0267aa9fefb982240a",
+          "new_blob": "f0044bdcf2bd769578945448456e6e12d47f6579",
+          "reason": "Decision 69: add model-gated per-use spending rules scoring",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: per-use spending rules (2027-01-01)"
+        },
+        {
+          "id": "spending-rules-build-score",
+          "destination": "packages/recommendation-core/src/scoring/build-score.js",
+          "edit_commit": "d32cc14f092fd364b9cb45918f482a528fbf738a",
+          "previous_commit": "ca48230c903a2e230b0c58280065964e346a00ce",
+          "previous_blob": "42aa79990844d05056877d8245d63be39f1039f4",
+          "new_blob": "06cba9de3db2d00c52810b9bca4396d0d5e29f1f",
+          "reason": "Decision 69: add model-gated per-use spending rules scoring",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: per-use spending rules (2027-01-01)"
+        },
+        {
+          "id": "spending-rules-review-build-score",
+          "destination": "packages/recommendation-core/src/scoring/build-score.js",
+          "edit_commit": "b7a6dfe1e75fcfedb550d5d3f297faf4ab63f549",
+          "previous_commit": "cae610885adc64417d920132ed6bb57752f44dcb",
+          "previous_blob": "06cba9de3db2d00c52810b9bca4396d0d5e29f1f",
+          "new_blob": "7f1a60cbb24e818d589b3c411228ec21e99054a2",
+          "reason": "Decision 69 review: share role-type mixing and guard use-case lookup",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: review spending-rules change (2027-01-01)"
         }
       ]
     },
@@ -403,6 +449,20 @@
         {
           "source": "src/recommendation/filtering/context-loader.js",
           "destination": "packages/recommendation-runtime/src/filtering/context-loader.js"
+        }
+      ],
+      "edits": [
+        {
+          "id": "spending-rules-context-loader",
+          "destination": "packages/recommendation-runtime/src/filtering/context-loader.js",
+          "edit_commit": "83b00afe939d09adadd7893dc966e7cb45f69bd6",
+          "previous_commit": "20ef2eba2115bd0cb294aecfa06d96d77853bc65",
+          "previous_blob": "3a77151b9d11aa0ab8e22b3ebd26d1238f0567db",
+          "new_blob": "7b8e0a02dd5eb7cbe840848706443a568b8a6836",
+          "reason": "Decision 69: add model-gated per-use spending rules scoring",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: per-use spending rules (2027-01-01)"
         }
       ]
     },
@@ -580,6 +640,66 @@
           "approved_by": "ibrahim-lahribli",
           "approved_on": "2026-12-29",
           "approval_ref": "PR #149 owner instruction: Change 1 v2 provenance repair (2026-12-29)"
+        },
+        {
+          "id": "spending-rules-run",
+          "destination": "packages/recommendation-runtime/src/orchestrator/run.js",
+          "edit_commit": "8e9a6fa9ea5ba4d41e62435329a8a3e7b044050a",
+          "previous_commit": "3c03e357fefbbe92d474f5574ab4b4c29c794fd6",
+          "previous_blob": "a0e3f7cc6a8daceb8b1d7e3631ad319d5a8b2c99",
+          "new_blob": "fe84e852cc75a351fd7ddcd3603b510c8459aed9",
+          "reason": "Decision 69: add model-gated per-use spending rules scoring",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: per-use spending rules (2027-01-01)"
+        },
+        {
+          "id": "spending-rules-swap-commit",
+          "destination": "packages/recommendation-runtime/src/orchestrator/swap-commit.js",
+          "edit_commit": "d4a8b3c5032e053cbca417012fb23587352bb084",
+          "previous_commit": "39a55c8f4f06ba5d794c607afe0a3f47bd2479e1",
+          "previous_blob": "71f6ef45534743684301794c7f59d9ebc371cc2a",
+          "new_blob": "bff484a6501bfd781759aa51f10996af2900d87e",
+          "reason": "Decision 69: add model-gated per-use spending rules scoring",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: per-use spending rules (2027-01-01)"
+        },
+        {
+          "id": "spending-rules-compute",
+          "destination": "packages/recommendation-runtime/src/orchestrator/compute.js",
+          "edit_commit": "31be0ed44d68cd1d95f9025cb9164f90210f2568",
+          "previous_commit": "3294b50714a5c4b2a5dbb4176edce57574dfc916",
+          "previous_blob": "8cc93bbb309f61699f1a7ac0b0a4d6a4e0044f29",
+          "new_blob": "d36c21a690dc456559ba2be8e788eee2ae7b28e1",
+          "reason": "Decision 69: add model-gated per-use spending rules scoring",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: per-use spending rules (2027-01-01)"
+        },
+        {
+          "id": "spending-rules-review-run",
+          "destination": "packages/recommendation-runtime/src/orchestrator/run.js",
+          "edit_commit": "1c757869695e5882c3ffa63211270cddc090b8d3",
+          "previous_commit": "ff3e0b9c72a78742e9e644a9a628e429856ab32a",
+          "previous_blob": "fe84e852cc75a351fd7ddcd3603b510c8459aed9",
+          "new_blob": "0612b37e57e438109fde8cd7e19a1dfdbef1f4eb",
+          "reason": "Decision 69 review: share role-type mixing and guard use-case lookup",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: review spending-rules change (2027-01-01)"
+        },
+        {
+          "id": "spending-rules-review-compute",
+          "destination": "packages/recommendation-runtime/src/orchestrator/compute.js",
+          "edit_commit": "fb2a451244e036ff0c9d5215eec75fed9c9c4306",
+          "previous_commit": "d308703eacb6fc84c04e9cb497d9d6254bb66ade",
+          "previous_blob": "d36c21a690dc456559ba2be8e788eee2ae7b28e1",
+          "new_blob": "305e45ceed8db56860cf254343ecc522df5f0e74",
+          "reason": "Decision 69 review: share role-type mixing and guard use-case lookup",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: review spending-rules change (2027-01-01)"
         }
       ]
     },

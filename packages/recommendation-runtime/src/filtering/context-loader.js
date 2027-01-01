@@ -62,6 +62,7 @@
  */
 
 const core = require('../core-entry');
+const { loadSsdCapacities } = require('../scoring/load-ssd-capacities');
 
 const {
   COMPONENT_ROLES,
@@ -474,7 +475,7 @@ function collectProductIdsByRole(candidates) {
  * candidate ids are queried (never the whole catalog); keys are inserted in
  * sorted order so the same DB state always yields the same map shape.
  */
-async function loadSpecs(db, candidates) {
+async function loadSpecs(db, candidates, options = {}) {
   const specs = {};
 
   const idsByRole = collectProductIdsByRole(candidates);
@@ -509,6 +510,18 @@ async function loadSpecs(db, candidates) {
     const rows = await queryRows(db, GPU_VARIANT_SPEC_SQL, [variantIds]);
     for (const row of rows) {
       specs[`v:${row.product_variant_id}`] = normalizeGpuSpec(row);
+    }
+  }
+
+  // Decision 69: only a model that declares spending_rules asks for SSD
+  // capacity; every earlier model issues the exact legacy statement sequence.
+  if (options !== null && typeof options === 'object' && options.loadSsdCapacities === true) {
+    const ssdIds = sortedIds(new Set(candidates.SSD_BOOT.map((c) => c.product_id)));
+    if (ssdIds.length > 0) {
+      const ssdResult = await loadSsdCapacities(ssdIds, db);
+      for (const productId of Object.keys(ssdResult.capacities)) {
+        specs[`p:${productId}`] = { capacity_gb: ssdResult.capacities[productId] };
+      }
     }
   }
 
@@ -721,7 +734,7 @@ async function loadCompatContext(db, candidates, platform_by_socket) {
  * @param {object} db  pg-compatible client exposing db.query(sql, params)
  * @returns {Promise<object>} frozen { candidates, specs, platform_by_socket, compat }
  */
-async function loadFilteringContext(candidatePoolResult, db) {
+async function loadFilteringContext(candidatePoolResult, db, options = {}) {
   validateCandidatePoolResult(candidatePoolResult);
   validateDatabaseClient(db);
 
@@ -730,7 +743,7 @@ async function loadFilteringContext(candidatePoolResult, db) {
   // DB-backed population. The B2-A frozen placeholders are REPLACED with
   // newly built frozen structures - never mutated in place. PostgreSQL
   // errors propagate to the caller unchanged.
-  const specs = await loadSpecs(db, candidates);
+  const specs = await loadSpecs(db, candidates, options);
   const platform_by_socket = await loadPlatformMapping(db, specs, candidates);
   const compat = await loadCompatContext(db, candidates, platform_by_socket);
 
