@@ -79,6 +79,7 @@ const { CandidateSelectionError, ERROR_CODES } = require('../candidates/errors')
 const { isValidComponentRole } = require('../candidates/roles');
 const { EXPANSION_ORDER } = require('../assembly/assemble');
 const { selectAssessmentRow, computeEffectiveScore } = require('./effective-score');
+const { validateSpendingRules } = require('./spending-rules');
 
 function fail(code, field, message) {
   throw new CandidateSelectionError(code, message, field);
@@ -293,6 +294,225 @@ function accumulateBuild({ build, assessments, configuration, nowMs }) {
   return { numerator, denominator, contributions };
 }
 
+/** Resolve one component's spec entry from the filtering-context specs map. */
+function resolveComponentSpec(component, specs) {
+  if (component === undefined || specs === null || typeof specs !== 'object') {
+    return null;
+  }
+  const key = component.component_role === 'GPU'
+    ? (component.product_variant_id === null || component.product_variant_id === undefined
+      ? null
+      : `v:${component.product_variant_id}`)
+    : `p:${component.product_id}`;
+  if (key === null) return null;
+  const spec = specs[key];
+  return spec !== null && typeof spec === 'object' && !Array.isArray(spec) ? spec : null;
+}
+
+function specField(spec, field) {
+  return spec !== null && isFiniteNumber(spec[field]) ? spec[field] : null;
+}
+
+function applyPsuRule({ rawScore, byRole, specs, rule }) {
+  const psuSpec = resolveComponentSpec(byRole.PSU, specs);
+  const watts = specField(psuSpec, 'rated_wattage');
+  let need = null;
+  if (byRole.GPU !== undefined) {
+    const gpuSpec = resolveComponentSpec(byRole.GPU, specs);
+    const recommended = specField(gpuSpec, 'recommended_psu_watts');
+    if (recommended !== null) need = recommended;
+  } else {
+    const cpuSpec = resolveComponentSpec(byRole.CPU, specs);
+    const tdp = specField(cpuSpec, 'tdp_watts');
+    if (tdp !== null) {
+      need = Math.max(rule.without_gpu_min_watts, tdp + rule.cpu_tdp_headroom_watts);
+    }
+  }
+  if (watts === null || need === null) {
+    return Math.max(0, Math.min(rawScore, rule.adequate_cap));
+  }
+  if (watts < need) {
+    return Math.max(0, Math.min(rawScore, rule.below_need_cap));
+  }
+  let score = Math.min(rawScore, rule.adequate_cap);
+  if (watts > need * 1.5) score -= rule.over_1_5x_penalty;
+  if (watts > need * 2) score -= rule.over_2x_penalty;
+  return Math.max(0, score);
+}
+
+function applyCoolerRule({ rawScore, byRole, specs, rule }) {
+  const coolerSpec = resolveComponentSpec(byRole.CPU_COOLER, specs);
+  const cpuSpec = resolveComponentSpec(byRole.CPU, specs);
+  const maxTdp = specField(coolerSpec, 'max_tdp_watts');
+  const cpuTdp = specField(cpuSpec, 'tdp_watts');
+  if (maxTdp === null || cpuTdp === null) {
+    return Math.max(0, Math.min(rawScore, rule.adequate_cap));
+  }
+  if (maxTdp < cpuTdp) {
+    return Math.max(0, Math.min(rawScore, rule.below_adequate_cap));
+  }
+  let score = Math.min(rawScore, rule.adequate_cap);
+  if (coolerSpec.cooling_type === 'LIQUID' && cpuTdp <= rule.liquid_max_cpu_tdp_watts) {
+    score -= rule.liquid_penalty;
+  }
+  return Math.max(0, score);
+}
+
+function applySsdRule({ rawScore, byRole, specs, rule, useCaseRule }) {
+  const ssdSpec = resolveComponentSpec(byRole.SSD_BOOT, specs);
+  const capacity = specField(ssdSpec, 'capacity_gb');
+  if (capacity === null) {
+    return Math.max(0, Math.min(rawScore, rule.adequate_cap));
+  }
+  if (capacity < useCaseRule.ssd_min_capacity_gb) {
+    return Math.max(0, Math.min(rawScore, rule.below_minimum_cap));
+  }
+  return Math.max(0, Math.min(rawScore, rule.adequate_cap));
+}
+
+function applyRoleRule(role, args) {
+  if (role === 'PSU') return applyPsuRule(args);
+  if (role === 'CPU_COOLER') return applyCoolerRule(args);
+  if (role === 'SSD_BOOT') return applySsdRule(args);
+  return args.rawScore;
+}
+
+/**
+ * Decision 69 accumulation path: role shares from the query's use case, each
+ * role scored with its existing (role_weights x type_weights) mix, then the
+ * role rule applied and the role scores blended by share. Missing roles are
+ * excluded and the share denominator renormalizes. Contributions carry the
+ * rule-adjusted role contribution so their `weight * effective_score` values
+ * add up to the pre-penalty build score.
+ */
+function accumulateSpendingBuild({
+  build,
+  assessments,
+  configuration,
+  nowMs,
+  spendingRules,
+  useCase,
+  specs,
+}) {
+  if (typeof useCase !== 'string' || useCase.length === 0) {
+    fail(
+      ERROR_CODES.MISSING_REQUIRED_FIELD,
+      'useCase',
+      'spending_rules build scoring requires the query use case'
+    );
+  }
+  const useCaseRule = spendingRules.use_cases[useCase];
+  if (useCaseRule === undefined) {
+    fail(
+      ERROR_CODES.INVALID_FIELD_VALUE,
+      'useCase',
+      `"spending_rules.use_cases" has no rule for use case "${useCase}"`
+    );
+  }
+
+  const byRole = componentsByRole(build);
+  const presentRoles = EXPANSION_ORDER.filter((role) => byRole[role] !== undefined);
+  let shareTotal = 0;
+  for (const role of presentRoles) {
+    const share = useCaseRule.role_shares[role];
+    if (!isFiniteNumber(share)) {
+      fail(
+        ERROR_CODES.INVALID_FIELD_VALUE,
+        `spending_rules.use_cases.${useCase}.role_shares.${role}`,
+        `"spending_rules.use_cases.${useCase}.role_shares" requires the build role "${role}"`
+      );
+    }
+    shareTotal += share;
+  }
+  if (!(shareTotal > 0)) {
+    fail(
+      ERROR_CODES.INVALID_FIELD_VALUE,
+      `spending_rules.use_cases.${useCase}.role_shares`,
+      'the build share denominator must be a positive number'
+    );
+  }
+
+  let numerator = 0;
+  let denominator = 0;
+  const contributions = [];
+  const roleEntries = [];
+  for (const role of presentRoles) {
+    const component = byRole[role];
+    const byType = configuration.role_weights[role];
+    if (byType === undefined || byType === null || typeof byType !== 'object' || Array.isArray(byType)) {
+      fail(
+        ERROR_CODES.INVALID_FIELD_VALUE,
+        `role_weights.${role}`,
+        `"role_weights" requires the build role "${role}" (DECISION REQUIRED A6: fail-fast chosen)`
+      );
+    }
+    const productRows =
+      assessments === undefined || assessments === null ? undefined : assessments[component.product_id];
+    const types = [];
+    let typeWeightTotal = 0;
+    let roleNumerator = 0;
+    for (const assessmentType of Object.keys(byType)) {
+      const roleWeight = byType[assessmentType];
+      if (!isFiniteNumber(roleWeight)) {
+        fail(
+          ERROR_CODES.INVALID_FIELD_VALUE,
+          `role_weights.${role}.${assessmentType}`,
+          `"role_weights.${role}.${assessmentType}" must be a finite number`
+        );
+      }
+      const typeWeight = configuration.type_weights[assessmentType];
+      if (!isFiniteNumber(typeWeight)) {
+        fail(
+          ERROR_CODES.INVALID_FIELD_VALUE,
+          `type_weights.${assessmentType}`,
+          `"type_weights" must cover the configured type "${assessmentType}" (DECISION REQUIRED A4: fail-fast chosen)`
+        );
+      }
+      const row = selectAssessmentRow(productRows, assessmentType);
+      const effective = computeEffectiveScore({ assessment: row, configuration, nowMs });
+      const combinedWeight = roleWeight * typeWeight;
+      typeWeightTotal += combinedWeight;
+      roleNumerator += combinedWeight * effective;
+      types.push({ type: assessmentType, effective, combinedWeight });
+    }
+    if (!(typeWeightTotal > 0)) {
+      fail(
+        ERROR_CODES.INVALID_FIELD_VALUE,
+        `role_weights.${role}`,
+        `the role weight denominator for "${role}" must be a positive number`
+      );
+    }
+    const rawRoleScore = roleNumerator / typeWeightTotal;
+    const roleScore = applyRoleRule(role, {
+      rawScore: rawRoleScore,
+      byRole,
+      specs,
+      rule: role === 'PSU' ? spendingRules.psu
+        : role === 'CPU_COOLER' ? spendingRules.cooler
+          : spendingRules.ssd,
+      useCaseRule,
+    });
+    const share = useCaseRule.role_shares[role];
+    numerator += share * roleScore;
+    roleEntries.push({ role, share, roleScore, rawRoleScore, types, typeWeightTotal });
+  }
+  denominator = shareTotal;
+  for (const entry of roleEntries) {
+    const shareNorm = entry.share / shareTotal;
+    const scale = entry.rawRoleScore > 0 ? entry.roleScore / entry.rawRoleScore : 0;
+    for (const item of entry.types) {
+      const typeCoeff = item.combinedWeight / entry.typeWeightTotal;
+      contributions.push({
+        role: entry.role,
+        type: item.type,
+        effective_score: item.effective,
+        weight: shareNorm * typeCoeff * scale,
+      });
+    }
+  }
+  return { numerator, denominator, contributions };
+}
+
 /**
  * Compute the Decision 13 STEP 3 build score for one assembled build.
  *
@@ -310,7 +530,7 @@ function accumulateBuild({ build, assessments, configuration, nowMs }) {
  * @returns {number} the clamped build score
  * @throws {CandidateSelectionError} on any contract violation (fail fast)
  */
-function computeBuildScore({ build, assessments, configuration, nowMs, unknownPairwiseCount }) {
+function computeBuildScore({ build, assessments, configuration, nowMs, unknownPairwiseCount, useCase, specs }) {
   validateBuild(build);
   validateConfiguration(configuration);
   validateAssessments(assessments);
@@ -319,7 +539,20 @@ function computeBuildScore({ build, assessments, configuration, nowMs, unknownPa
 
   // Decision 22 item 1: the single accumulation path (identical arithmetic and
   // iteration order); the contribution list it also builds is ignored here.
-  const { numerator, denominator } = accumulateBuild({ build, assessments, configuration, nowMs });
+  const spendingRules = configuration.spending_rules === undefined
+    ? null
+    : validateSpendingRules(configuration.spending_rules);
+  const { numerator, denominator } = spendingRules === null
+    ? accumulateBuild({ build, assessments, configuration, nowMs })
+    : accumulateSpendingBuild({
+      build,
+      assessments,
+      configuration,
+      nowMs,
+      spendingRules,
+      useCase,
+      specs,
+    });
 
   if (denominator <= 0) {
     fail(
@@ -350,7 +583,7 @@ function computeBuildScore({ build, assessments, configuration, nowMs, unknownPa
  *                        unknownPairwiseCounts? }
  * @returns {object} frozen { scores: [ { build_index, build_score }, ... ] }
  */
-function computeBuildScores({ builds, assessments, configuration, nowMs, unknownPairwiseCounts }) {
+function computeBuildScores({ builds, assessments, configuration, nowMs, unknownPairwiseCounts, useCase, specs }) {
   if (!Array.isArray(builds)) {
     fail(ERROR_CODES.INVALID_FIELD_VALUE, 'builds', '"builds" must be an array of Engine 3 builds');
   }
@@ -383,6 +616,8 @@ function computeBuildScores({ builds, assessments, configuration, nowMs, unknown
           configuration,
           nowMs,
           unknownPairwiseCount: counts[index],
+          useCase,
+          specs,
         }),
       })
     );
@@ -408,7 +643,7 @@ function computeBuildScores({ builds, assessments, configuration, nowMs, unknown
  *                   weight }, ... ], ... ] } index-aligned with `builds`
  * @throws {CandidateSelectionError} on any contract violation (fail fast)
  */
-function computeBuildScoreContributions({ builds, assessments, configuration, nowMs }) {
+function computeBuildScoreContributions({ builds, assessments, configuration, nowMs, useCase, specs }) {
   if (!Array.isArray(builds)) {
     fail(ERROR_CODES.INVALID_FIELD_VALUE, 'builds', '"builds" must be an array of Engine 3 builds');
   }
@@ -418,12 +653,25 @@ function computeBuildScoreContributions({ builds, assessments, configuration, no
     validateConfiguration(configuration);
     validateAssessments(assessments);
     validateNowMs(nowMs);
-    const accumulated = accumulateBuild({
-      build: builds[index],
-      assessments,
-      configuration,
-      nowMs,
-    });
+    const spendingRules = configuration.spending_rules === undefined
+      ? null
+      : validateSpendingRules(configuration.spending_rules);
+    const accumulated = spendingRules === null
+      ? accumulateBuild({
+        build: builds[index],
+        assessments,
+        configuration,
+        nowMs,
+      })
+      : accumulateSpendingBuild({
+        build: builds[index],
+        assessments,
+        configuration,
+        nowMs,
+        spendingRules,
+        useCase,
+        specs,
+      });
     if (accumulated.denominator <= 0) {
       fail(
         ERROR_CODES.INVALID_FIELD_VALUE,
