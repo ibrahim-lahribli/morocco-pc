@@ -676,6 +676,18 @@
           "approved_by": "ibrahim-lahribli",
           "approved_on": "2027-01-01",
           "approval_ref": "PR #151 owner instruction: per-use spending rules (2027-01-01)"
+        },
+        {
+          "id": "spending-rules-review-run",
+          "destination": "packages/recommendation-runtime/src/orchestrator/run.js",
+          "edit_commit": "1c757869695e5882c3ffa63211270cddc090b8d3",
+          "previous_commit": "ff3e0b9c72a78742e9e644a9a628e429856ab32a",
+          "previous_blob": "fe84e852cc75a351fd7ddcd3603b510c8459aed9",
+          "new_blob": "0612b37e57e438109fde8cd7e19a1dfdbef1f4eb",
+          "reason": "Decision 69 review: share role-type mixing and guard use-case lookup",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: review spending-rules change (2027-01-01)"
         }
       ]
     },
