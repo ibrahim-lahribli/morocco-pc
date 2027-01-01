@@ -6474,3 +6474,68 @@ Raising the caps for every model was rejected because it would change launch-v2@
 ### Supersedes / superseded by
 
 None. This decision adds full-search behavior gated by model configuration; it does not amend Decision 18, Decision 20, Decision 41, Decision 58 or Decision 66.
+
+## Decision 69 — launch-v2@2.7.0 adds per-use spending rules for PSU, cooler and SSD_BOOT
+
+Status: RESOLVED 2027-01-01; IMPLEMENTED 2027-01-01 — a scoring model that declares the optional `spending_rules` key scores each build as per-use-case role shares over each role's existing grade-type mix, then caps/penalises PSU, cooler and SSD_BOOT against loaded specs; launch-v2@2.7.0 (seed 032, NOT applied here) declares the rules, while launch-v2@2.5.0, launch-v2@2.6.0 and every model without the key keep the legacy build-score arithmetic and loader sequence byte-identically.
+
+Date: 2027-01-01. Scope: implements per-use spending rules in core scoring, the optional configuration contract, an SSD capacity loader, orchestrator wiring and seed 032 only. No schema migration, no seed apply, no preset regeneration, no `SCORING_MODEL_PIN` or `render.yaml` change, no shortlist/top-K change, no AM4 rows, no new parts, no BIOS-penalty change and no production or shared database access.
+
+### Current situation
+
+The legacy build score is one weighted average across all present roles (`role_weights[role][type] * type_weights[type] * effective`). It cannot express a different role share per use case, and it ignores PSU wattage, cooler adequacy and SSD capacity because no spec reaches build scoring. `launch-v2@2.6.0` keeps that arithmetic and adds full-build search; `launch-v2@2.7.0` adds the rules behind a new optional configuration key.
+
+### Decision
+
+1. `configuration.spending_rules` is an optional top-level key validated fail-fast (packages/recommendation-core/src/scoring/spending-rules.js, configuration.js). A model without the key validates and scores byte-identically.
+2. Role shares are relative weights over canonical roles, per use case: GAMING CPU .18 / GPU .42 / MOTHERBOARD .10 / RAM .07 / SSD_BOOT .08 / PSU .05 / CASE .06 / CPU_COOLER .04; WORKSTATION .32 / .28 / .20 / .07 / .06 / .03 / .02 / .02; OFFICE .35 / 0 / .25 / .12 / .15 / .05 / .05 / .03. OFFICE's GPU share is 0 even when a GPU is present. SSD shares and rules apply to SSD_BOOT only; SSD_SECONDARY adds nothing.
+3. A role score is its existing grade-type mix, with `type_weights` applied inside that role: `sum_type(role_weights[role][type] * type_weights[type] * effective) / sum_type(role_weights[role][type] * type_weights[type])`. The build score is `sum_roles(share * role_score) / sum_present_roles(share)` minus the existing per-occurrence `unknown_compat_penalty`, clamped to [0, 100]. Missing roles renormalize the share denominator.
+4. PSU need is the GPU `recommended_psu_watts`, or `max(400, CPU tdp_watts + 200)` without a GPU. Below need: `min(score, 30)`. Adequate (`rated_wattage >= need`): `min(score, 60)`, then -10 if `rated_wattage > 1.5 * need`, then another -10 if `rated_wattage > 2 * need`. Missing rated wattage, missing GPU recommended watts (with a GPU) or missing CPU TDP (without a GPU) is unknown: `min(score, 60)` with no size penalty.
+5. Cooler adequate is `max_tdp_watts >= cpu_spec.tdp_watts`. Below: `min(score, 30)`. Adequate: `min(score, 60)`, then -20 when `cooling_type = LIQUID` and CPU TDP <= 65 W. Missing cooler or CPU TDP is unknown: `min(score, 60)`.
+6. SSD adequate is `ssd_spec.capacity_gb >= 500` for GAMING/WORKSTATION and `>= 250` for OFFICE. Below: `min(score, 30)`. Adequate: `min(score, 50)`. Missing capacity is unknown: `min(score, 50)`. No role score goes below 0.
+7. Contributions keep the `{role, type, effective_score, weight}` shape. In the spending path their `weight * effective_score` values add up to the pre-penalty build score, including rule caps/penalties (packages/recommendation-core/src/scoring/build-score.js).
+8. The SSD capacity loader reads `ssd_spec.capacity_gb` only when the pinned model declares `spending_rules`; `loadFilteringContext` receives `{ loadSsdCapacities: true }` only for that model and issues the legacy statement sequence otherwise (packages/recommendation-runtime/src/scoring/load-ssd-capacities.js, filtering/context-loader.js, orchestrator/run.js, swap-commit.js, compute.js). The legacy path passes neither `useCase` nor `specs` to build scoring.
+9. Seed 032 inserts `launch-v2@2.7.0` from 2.6.0 with the single `spending_rules` key when absent and is inert while the pin stays `launch-v2@2.5.0` (database/seeds/032_scoring_model_launch_v2_spending_rules.sql).
+10. The shortlist (retention top-K) is unchanged. Candidate scores still use only grade types, so this decision does not re-rank the shortlist.
+
+### Verdict for this pass
+
+- PASS (pure, in-memory; no database): config validation, build-score caps/penalties and unknown branches, OFFICE zero GPU share, contribution additivity, SSD loader, context-loader option, runtime/core/API unit suites, golden replay for 2.5.0 and characterize-pr6.
+- NOT run: any database-backed test, seed apply, golden harness against a database, preset regeneration or deployed-service probe. The 8,000 / 12,000 / 30,000 three-use check below is a synthetic in-memory matrix, not a database evaluation; real catalog availability and shortlist effects remain unverified.
+- Shortlist risk (not changed): a part the new rules prefer (for example an adequate 500 GB SSD or a right-sized PSU) can still be excluded by the unchanged grade-based top-K shortlist.
+
+### Synthetic before/after matrix (2.6.0 config vs 2.7.0 config, same synthetic builds/specs)
+
+| use | budget | strategy | before | after |
+|---|---|---|---|---|
+| GAMING | 8000 | PERFORMANCE | 93.20@7840 | 85.31@7840 |
+| GAMING | 8000 | BALANCED | 81.20@7200 | 75.35@7200 |
+| GAMING | 8000 | VALUE | 67.20@4000 | 63.73@4000 |
+| GAMING | 12000 | PERFORMANCE | 93.20@11760 | 86.51@11760 |
+| GAMING | 12000 | BALANCED | 81.20@10800 | 76.55@10800 |
+| GAMING | 12000 | VALUE | 67.20@6000 | 64.93@6000 |
+| GAMING | 30000 | PERFORMANCE | 93.20@29400 | 86.01@29400 |
+| GAMING | 30000 | BALANCED | 81.20@27000 | 76.05@27000 |
+| GAMING | 30000 | VALUE | 67.20@15000 | 64.43@15000 |
+| WORKSTATION | 8000 | PERFORMANCE | 81.20@7200 | 77.55@7200 |
+| WORKSTATION | 8000 | BALANCED | 93.20@7840 | 88.23@7840 |
+| WORKSTATION | 8000 | VALUE | 67.20@4000 | 65.09@4000 |
+| WORKSTATION | 12000 | PERFORMANCE | 81.20@10800 | 78.15@10800 |
+| WORKSTATION | 12000 | BALANCED | 93.20@11760 | 88.83@11760 |
+| WORKSTATION | 12000 | VALUE | 67.20@6000 | 65.69@6000 |
+| WORKSTATION | 30000 | PERFORMANCE | 81.20@27000 | 77.85@27000 |
+| WORKSTATION | 30000 | BALANCED | 93.20@29400 | 88.53@29400 |
+| WORKSTATION | 30000 | VALUE | 67.20@15000 | 65.39@15000 |
+| OFFICE | 8000 | PERFORMANCE | 81.20@7200 | 73.39@7200 |
+| OFFICE | 8000 | BALANCED | 93.20@7840 | 82.63@7840 |
+| OFFICE | 8000 | VALUE | 67.09@4000 | 63.11@4000 |
+| OFFICE | 12000 | PERFORMANCE | 81.20@10800 | 74.29@10800 |
+| OFFICE | 12000 | BALANCED | 93.20@11760 | 83.53@11760 |
+| OFFICE | 12000 | VALUE | 67.09@6000 | 63.51@6000 |
+| OFFICE | 30000 | PERFORMANCE | 81.20@27000 | 73.79@27000 |
+| OFFICE | 30000 | BALANCED | 93.20@29400 | 83.03@29400 |
+| OFFICE | 30000 | VALUE | 67.09@15000 | 63.01@15000 |
+
+### Supersedes / superseded by
+
+None. This decision adds an optional model-gated scoring path; it does not amend Decision 13's legacy formula, Decision 68's full-search path or Decision 66's pin.

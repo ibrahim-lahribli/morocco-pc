@@ -101,6 +101,10 @@ const CHANGE_1_V2_OPTIONAL_CONFIGURATION_KEYS = Object.freeze([
   'full_search',
   'value_min_score_ratio',
 ]);
+// Decision 69 adds the optional spending_rules key after the Change 1 v2 keys.
+const DECISION_69_OPTIONAL_CONFIGURATION_KEYS = Object.freeze([
+  'spending_rules',
+]);
 
 const SCORING_BARREL_EXPORTS = Object.freeze([
   'loadScoringModel',
@@ -790,7 +794,10 @@ function main(argv) {
     const currentOptionalKeys =
       currentBehaviour.configuration && currentBehaviour.configuration.optional_keys;
     const expectedOptionalKeys = Array.isArray(baselineOptionalKeys)
-      ? baselineOptionalKeys.concat(CHANGE_1_V2_OPTIONAL_CONFIGURATION_KEYS)
+      ? baselineOptionalKeys.concat(
+          CHANGE_1_V2_OPTIONAL_CONFIGURATION_KEYS,
+          DECISION_69_OPTIONAL_CONFIGURATION_KEYS
+        )
       : null;
     if (
       expectedOptionalKeys === null ||

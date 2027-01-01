@@ -161,6 +161,7 @@ test('orchestrator modules import exactly their collaborators', () => {
   assert.deepEqual(requiresOf('swap-commit.js'), [
     '../core-entry',
     '../loaders',
+    '../scoring/load-ssd-capacities',
     './run',
     './swap-preview',
     'node:crypto',
