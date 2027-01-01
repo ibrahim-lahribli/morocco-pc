@@ -217,13 +217,27 @@ test('GAMING build score uses shares, caps PSU 60, cooler 60, SSD 50, and clamps
   assert.ok(Math.abs(scoreFor() - expected) < 1e-9, `expected ${expected}, got ${scoreFor()}`);
 });
 
-test('type_weights change each role score but not the role shares', () => {
-  const base = scoreFor();
+test('type_weights change a multi-type role score but not the role shares', () => {
+  const assessments = makeAssessments();
+  assessments.CPU = [
+    Object.freeze({ assessment_type: 'PERFORMANCE', score: 80, confidence: 'CONFIRMED', assessed_at: NOW_MS }),
+    Object.freeze({ assessment_type: 'VALUE', score: 20, confidence: 'CONFIRMED', assessed_at: NOW_MS }),
+  ];
   const config = makeConfiguration();
-  config.type_weights = { PERFORMANCE: 5, QUALITY: 0.5, THERMALS: 0.25 };
-  // With one type per role, weighting the type changes nothing inside a role;
-  // the shares stay the same.
-  assert.ok(Math.abs(scoreFor({ config }) - base) < 1e-9);
+  config.role_weights.CPU = { PERFORMANCE: 1, VALUE: 1 };
+  config.type_weights = { PERFORMANCE: 4, VALUE: 1, QUALITY: 1, THERMALS: 1 };
+  // CPU mix = (4*80 + 1*20) / 5 = 68; every other role stays 80/50/60.
+  const score = scoreFor({ config, assessments });
+  assert.ok(Math.abs(score - 73.64) < 1e-9, `expected 73.64, got ${score}`);
+  const contributions = contributionsFor({ config, assessments });
+  const sum = contributions.reduce((acc, item) => acc + item.weight * item.effective_score, 0);
+  assert.ok(Math.abs(sum - score) < 1e-9);
+
+  // Equal type weights give CPU mix 50; the CPU share stays 0.18, so only
+  // 0.18 * (68 - 50) moves the build score.
+  config.type_weights = { PERFORMANCE: 1, VALUE: 1, QUALITY: 1, THERMALS: 1 };
+  const equal = scoreFor({ config, assessments });
+  assert.ok(Math.abs(equal - 70.4) < 1e-9, `expected 70.4, got ${equal}`);
 });
 
 test('PSU: below need caps at 30, adequate caps at 60, over 1.5x and 2x subtract 10 each', () => {
@@ -252,6 +266,11 @@ test('PSU without GPU uses max(400, CPU TDP+200) and missing inputs are unknown'
   // Without a GPU, missing CPU TDP is unknown (cap 60), never below (30).
   const missingCpuTdp = scoreFor({ build: noGpu, specs: makeSpecs({ 'p:CPU': {}, 'p:PSU': { rated_wattage: 100 } }) });
   assert.ok(Math.abs((missingCpuTdp - with399) / (0.05 / 0.58) - 30) < 1e-9);
+
+  // Missing rated wattage is unknown (cap 60), never below need (cap 30).
+  const missingPsuRating = makeSpecs();
+  delete missingPsuRating['p:PSU'];
+  assert.ok(Math.abs(scoreFor({ specs: missingPsuRating }) - 75.8) < 1e-9);
 });
 
 test('cooler: below adequate caps at 30, adequate at 60, liquid on <=65W CPU subtracts 20', () => {
@@ -320,8 +339,10 @@ test('computeBuildScores passes useCase/specs per build and fails on an unknown 
     specs: makeSpecs(),
   });
   assert.ok(Math.abs(out.scores[0].build_score - 75.8) < 1e-9);
-  assert.throws(
-    () => scoreFor({ useCase: 'STUDIO' }),
-    (error) => error.field === 'useCase'
-  );
+  for (const useCase of ['STUDIO', 'constructor', '__proto__']) {
+    assert.throws(
+      () => scoreFor({ useCase }),
+      (error) => error.name === 'CandidateSelectionError' && error.field === 'useCase'
+    );
+  }
 });
