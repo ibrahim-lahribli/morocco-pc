@@ -384,6 +384,9 @@ function computeSelectionFromLoaded(loaded) {
     currency,
   });
   const collector = core.ranking.createSearchCollector({ budgetAmount });
+  const spendingArgs = configuration.spending_rules === undefined
+    ? {}
+    : { useCase: queryInput.input.use_case, specs: filteringContext.specs };
   assembly.assembleBuildsForRecommendation({
     candidatePoolResult: offerResult,
     filteringContext,
@@ -401,9 +404,7 @@ function computeSelectionFromLoaded(loaded) {
         configuration,
         nowMs,
         unknownPairwiseCount: build.unknown_pairwise_count,
-        ...(configuration.spending_rules === undefined
-          ? {}
-          : { useCase: queryInput.input.use_case, specs: filteringContext.specs }),
+        ...spendingArgs,
       });
       collector.add(build, rawScore);
     },
@@ -421,9 +422,7 @@ function computeSelectionFromLoaded(loaded) {
     assessments,
     configuration,
     nowMs,
-    ...(configuration.spending_rules === undefined
-      ? {}
-      : { useCase: queryInput.input.use_case, specs: filteringContext.specs }),
+    ...spendingArgs,
   });
   if (contributions.contributions.length !== selectedBuilds.length) {
     fail(ERROR_CODES.INVALID_FIELD_VALUE, 'buildContributions', 'build score contributions must stay index-aligned with the selected builds');
