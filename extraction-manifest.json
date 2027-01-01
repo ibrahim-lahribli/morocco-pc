@@ -438,6 +438,20 @@
           "source": "src/recommendation/filtering/context-loader.js",
           "destination": "packages/recommendation-runtime/src/filtering/context-loader.js"
         }
+      ],
+      "edits": [
+        {
+          "id": "spending-rules-context-loader",
+          "destination": "packages/recommendation-runtime/src/filtering/context-loader.js",
+          "edit_commit": "83b00afe939d09adadd7893dc966e7cb45f69bd6",
+          "previous_commit": "20ef2eba2115bd0cb294aecfa06d96d77853bc65",
+          "previous_blob": "3a77151b9d11aa0ab8e22b3ebd26d1238f0567db",
+          "new_blob": "7b8e0a02dd5eb7cbe840848706443a568b8a6836",
+          "reason": "Decision 69: add model-gated per-use spending rules scoring",
+          "approved_by": "ibrahim-lahribli",
+          "approved_on": "2027-01-01",
+          "approval_ref": "PR #151 owner instruction: per-use spending rules (2027-01-01)"
+        }
       ]
     },
     {
