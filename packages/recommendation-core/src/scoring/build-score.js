@@ -89,6 +89,10 @@ function isFiniteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
+function hasOwn(object, key) {
+  return Object.prototype.hasOwnProperty.call(object, key);
+}
+
 /**
  * Light gate over the fields STEP 3 consumes (role_weights, type_weights,
  * unknown_compat_penalty).
@@ -245,6 +249,42 @@ function componentsByRole(build) {
  * byte-identical; computeBuildScoreContributions returns the items. Validation
  * is the CALLER's responsibility - the UNKNOWN count is not consumed here.
  */
+function accumulateRoleTypes({ role, component, assessments, configuration, nowMs }) {
+  const byType = configuration.role_weights[role];
+  if (byType === undefined || byType === null || typeof byType !== 'object' || Array.isArray(byType)) {
+    fail(
+      ERROR_CODES.INVALID_FIELD_VALUE,
+      `role_weights.${role}`,
+      `"role_weights" requires the build role "${role}" (DECISION REQUIRED A6: fail-fast chosen)`
+    );
+  }
+  const productRows =
+    assessments === undefined || assessments === null ? undefined : assessments[component.product_id];
+  const items = [];
+  for (const assessmentType of Object.keys(byType)) {
+    const roleWeight = byType[assessmentType];
+    if (!isFiniteNumber(roleWeight)) {
+      fail(
+        ERROR_CODES.INVALID_FIELD_VALUE,
+        `role_weights.${role}.${assessmentType}`,
+        `"role_weights.${role}.${assessmentType}" must be a finite number`
+      );
+    }
+    const typeWeight = configuration.type_weights[assessmentType];
+    if (!isFiniteNumber(typeWeight)) {
+      fail(
+        ERROR_CODES.INVALID_FIELD_VALUE,
+        `type_weights.${assessmentType}`,
+        `"type_weights" must cover the configured type "${assessmentType}" (DECISION REQUIRED A4: fail-fast chosen)`
+      );
+    }
+    const row = selectAssessmentRow(productRows, assessmentType);
+    const effective = computeEffectiveScore({ assessment: row, configuration, nowMs });
+    items.push({ type: assessmentType, effective_score: effective, weight: roleWeight * typeWeight });
+  }
+  return items;
+}
+
 function accumulateBuild({ build, assessments, configuration, nowMs }) {
   const byRole = componentsByRole(build);
 
@@ -256,39 +296,11 @@ function accumulateBuild({ build, assessments, configuration, nowMs }) {
     if (component === undefined) {
       continue; // Missing/optional role: excluded, denominator renormalizes.
     }
-    const byType = configuration.role_weights[role];
-    if (byType === undefined || byType === null || typeof byType !== 'object' || Array.isArray(byType)) {
-      fail(
-        ERROR_CODES.INVALID_FIELD_VALUE,
-        `role_weights.${role}`,
-        `"role_weights" requires the build role "${role}" (DECISION REQUIRED A6: fail-fast chosen)`
-      );
-    }
-    const productRows =
-      assessments === undefined || assessments === null ? undefined : assessments[component.product_id];
-    for (const assessmentType of Object.keys(byType)) {
-      const roleWeight = byType[assessmentType];
-      if (!isFiniteNumber(roleWeight)) {
-        fail(
-          ERROR_CODES.INVALID_FIELD_VALUE,
-          `role_weights.${role}.${assessmentType}`,
-          `"role_weights.${role}.${assessmentType}" must be a finite number`
-        );
-      }
-      const typeWeight = configuration.type_weights[assessmentType];
-      if (!isFiniteNumber(typeWeight)) {
-        fail(
-          ERROR_CODES.INVALID_FIELD_VALUE,
-          `type_weights.${assessmentType}`,
-          `"type_weights" must cover the configured type "${assessmentType}" (DECISION REQUIRED A4: fail-fast chosen)`
-        );
-      }
-      const row = selectAssessmentRow(productRows, assessmentType);
-      const effective = computeEffectiveScore({ assessment: row, configuration, nowMs });
-      const weight = roleWeight * typeWeight;
-      numerator += weight * effective;
-      denominator += weight;
-      contributions.push({ role, type: assessmentType, effective_score: effective, weight });
+    const items = accumulateRoleTypes({ role, component, assessments, configuration, nowMs });
+    for (const item of items) {
+      numerator += item.weight * item.effective_score;
+      denominator += item.weight;
+      contributions.push({ role, type: item.type, effective_score: item.effective_score, weight: item.weight });
     }
   }
   return { numerator, denominator, contributions };
@@ -358,22 +370,28 @@ function applyCoolerRule({ rawScore, byRole, specs, rule }) {
   return Math.max(0, score);
 }
 
-function applySsdRule({ rawScore, byRole, specs, rule, useCaseRule }) {
+function applySsdRule({ rawScore, byRole, specs, rule, minCapacityGb }) {
   const ssdSpec = resolveComponentSpec(byRole.SSD_BOOT, specs);
   const capacity = specField(ssdSpec, 'capacity_gb');
   if (capacity === null) {
     return Math.max(0, Math.min(rawScore, rule.adequate_cap));
   }
-  if (capacity < useCaseRule.ssd_min_capacity_gb) {
+  if (capacity < minCapacityGb) {
     return Math.max(0, Math.min(rawScore, rule.below_minimum_cap));
   }
   return Math.max(0, Math.min(rawScore, rule.adequate_cap));
 }
 
-function applyRoleRule(role, args) {
-  if (role === 'PSU') return applyPsuRule(args);
-  if (role === 'CPU_COOLER') return applyCoolerRule(args);
-  if (role === 'SSD_BOOT') return applySsdRule(args);
+function applyRoleRule(role, args, spendingRules, useCaseRule) {
+  if (role === 'PSU') return applyPsuRule({ ...args, rule: spendingRules.psu });
+  if (role === 'CPU_COOLER') return applyCoolerRule({ ...args, rule: spendingRules.cooler });
+  if (role === 'SSD_BOOT') {
+    return applySsdRule({
+      ...args,
+      rule: spendingRules.ssd,
+      minCapacityGb: useCaseRule.ssd_min_capacity_gb,
+    });
+  }
   return args.rawScore;
 }
 
@@ -401,20 +419,21 @@ function accumulateSpendingBuild({
       'spending_rules build scoring requires the query use case'
     );
   }
-  const useCaseRule = spendingRules.use_cases[useCase];
-  if (useCaseRule === undefined) {
+  if (!hasOwn(spendingRules.use_cases, useCase)) {
     fail(
       ERROR_CODES.INVALID_FIELD_VALUE,
       'useCase',
       `"spending_rules.use_cases" has no rule for use case "${useCase}"`
     );
   }
+  const useCaseRule = spendingRules.use_cases[useCase];
+  const shares = useCaseRule.role_shares;
 
   const byRole = componentsByRole(build);
   const presentRoles = EXPANSION_ORDER.filter((role) => byRole[role] !== undefined);
   let shareTotal = 0;
   for (const role of presentRoles) {
-    const share = useCaseRule.role_shares[role];
+    const share = hasOwn(shares, role) ? shares[role] : undefined;
     if (!isFiniteNumber(share)) {
       fail(
         ERROR_CODES.INVALID_FIELD_VALUE,
@@ -438,42 +457,12 @@ function accumulateSpendingBuild({
   const roleEntries = [];
   for (const role of presentRoles) {
     const component = byRole[role];
-    const byType = configuration.role_weights[role];
-    if (byType === undefined || byType === null || typeof byType !== 'object' || Array.isArray(byType)) {
-      fail(
-        ERROR_CODES.INVALID_FIELD_VALUE,
-        `role_weights.${role}`,
-        `"role_weights" requires the build role "${role}" (DECISION REQUIRED A6: fail-fast chosen)`
-      );
-    }
-    const productRows =
-      assessments === undefined || assessments === null ? undefined : assessments[component.product_id];
-    const types = [];
+    const types = accumulateRoleTypes({ role, component, assessments, configuration, nowMs });
     let typeWeightTotal = 0;
     let roleNumerator = 0;
-    for (const assessmentType of Object.keys(byType)) {
-      const roleWeight = byType[assessmentType];
-      if (!isFiniteNumber(roleWeight)) {
-        fail(
-          ERROR_CODES.INVALID_FIELD_VALUE,
-          `role_weights.${role}.${assessmentType}`,
-          `"role_weights.${role}.${assessmentType}" must be a finite number`
-        );
-      }
-      const typeWeight = configuration.type_weights[assessmentType];
-      if (!isFiniteNumber(typeWeight)) {
-        fail(
-          ERROR_CODES.INVALID_FIELD_VALUE,
-          `type_weights.${assessmentType}`,
-          `"type_weights" must cover the configured type "${assessmentType}" (DECISION REQUIRED A4: fail-fast chosen)`
-        );
-      }
-      const row = selectAssessmentRow(productRows, assessmentType);
-      const effective = computeEffectiveScore({ assessment: row, configuration, nowMs });
-      const combinedWeight = roleWeight * typeWeight;
-      typeWeightTotal += combinedWeight;
-      roleNumerator += combinedWeight * effective;
-      types.push({ type: assessmentType, effective, combinedWeight });
+    for (const item of types) {
+      typeWeightTotal += item.weight;
+      roleNumerator += item.weight * item.effective_score;
     }
     if (!(typeWeightTotal > 0)) {
       fail(
@@ -483,16 +472,13 @@ function accumulateSpendingBuild({
       );
     }
     const rawRoleScore = roleNumerator / typeWeightTotal;
-    const roleScore = applyRoleRule(role, {
-      rawScore: rawRoleScore,
-      byRole,
-      specs,
-      rule: role === 'PSU' ? spendingRules.psu
-        : role === 'CPU_COOLER' ? spendingRules.cooler
-          : spendingRules.ssd,
-      useCaseRule,
-    });
-    const share = useCaseRule.role_shares[role];
+    const roleScore = applyRoleRule(
+      role,
+      { rawScore: rawRoleScore, byRole, specs },
+      spendingRules,
+      useCaseRule
+    );
+    const share = shares[role];
     numerator += share * roleScore;
     roleEntries.push({ role, share, roleScore, rawRoleScore, types, typeWeightTotal });
   }
@@ -501,11 +487,11 @@ function accumulateSpendingBuild({
     const shareNorm = entry.share / shareTotal;
     const scale = entry.rawRoleScore > 0 ? entry.roleScore / entry.rawRoleScore : 0;
     for (const item of entry.types) {
-      const typeCoeff = item.combinedWeight / entry.typeWeightTotal;
+      const typeCoeff = item.weight / entry.typeWeightTotal;
       contributions.push({
         role: entry.role,
         type: item.type,
-        effective_score: item.effective,
+        effective_score: item.effective_score,
         weight: shareNorm * typeCoeff * scale,
       });
     }
