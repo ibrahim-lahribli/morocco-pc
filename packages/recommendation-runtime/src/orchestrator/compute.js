@@ -161,11 +161,15 @@ function computeFromLoaded(loaded) {
 
   // 13. Engine 4 STEP 3 (index-aligned with the builds in discovery order; the
   //     Decision 23 build-local UNKNOWN count is read per build).
+  const spendingArgs = configuration.spending_rules === undefined
+    ? {}
+    : { useCase: queryInput.input.use_case, specs: filteringContext.specs };
   const buildScores = core.scoring.computeBuildScores({
     builds: assemblyResult.builds,
     assessments,
     configuration,
     nowMs,
+    ...spendingArgs,
   });
   if (buildScores.scores.length !== assemblyResult.builds.length) {
     fail(
@@ -184,6 +188,7 @@ function computeFromLoaded(loaded) {
     assessments,
     configuration,
     nowMs,
+    ...spendingArgs,
   });
   if (buildContributions.contributions.length !== assemblyResult.builds.length) {
     fail(
@@ -396,6 +401,9 @@ function computeSelectionFromLoaded(loaded) {
         configuration,
         nowMs,
         unknownPairwiseCount: build.unknown_pairwise_count,
+        ...(configuration.spending_rules === undefined
+          ? {}
+          : { useCase: queryInput.input.use_case, specs: filteringContext.specs }),
       });
       collector.add(build, rawScore);
     },
@@ -413,6 +421,9 @@ function computeSelectionFromLoaded(loaded) {
     assessments,
     configuration,
     nowMs,
+    ...(configuration.spending_rules === undefined
+      ? {}
+      : { useCase: queryInput.input.use_case, specs: filteringContext.specs }),
   });
   if (contributions.contributions.length !== selectedBuilds.length) {
     fail(ERROR_CODES.INVALID_FIELD_VALUE, 'buildContributions', 'build score contributions must stay index-aligned with the selected builds');
